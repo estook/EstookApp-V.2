@@ -1065,6 +1065,7 @@ export interface DesviacionDeLosPlatos {
  */
 export const laDesviacionDeLosPlatos = consulta<Record<string, never>, DesviacionDeLosPlatos>({
   nombre: 'la_desviacion_de_los_platos',
+  noEnGestion: true,
   entrada: z.object({}).strict(),
   exige: 'app.almacen',
 

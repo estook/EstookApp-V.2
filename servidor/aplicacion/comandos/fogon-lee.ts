@@ -26,7 +26,7 @@ import { elRelojDelLocal, loQuePuedeConLosPrecios } from '../compras.ts';
 import { soloQuienVeLosPrecios } from './recibir.ts';
 import { comando, FalloDeAplicacion, falloQueSeGuarda, type Contexto } from '../contrato.ts';
 import { decodificar, esDeVerdadDeEseTipo } from '../ficheros.ts';
-import { elFogonDeLaSesion, leerElJson, pedirAFogon, type LoQueQueda } from '../fogon.ts';
+import { elFogonDeLaSesion, enJson, leerElJson, pedirAFogon, type LoQueQueda } from '../fogon.ts';
 import { productosActivos, productosDelProveedor } from '../consultas/almacen.ts';
 import { guardarLasHojas } from '../hojas-de-compra.ts';
 import {
@@ -353,6 +353,10 @@ export const leerAlbaranConFogon = comando<EntradaLeerAlbaran, AlbaranLeido>({
           productos: ensenados.length,
           hojas: hojas.length,
         },
+        seLee: (t) => {
+          const papel = albaranCopiado.safeParse(enJson(t));
+          return papel.success && papel.data.tipo !== 'otro';
+        },
       },
     );
     const copiado = albaranCopiado.safeParse(leerElJson(contesta.texto));
@@ -587,7 +591,12 @@ export const leerElCierreConFogon = comando<EntradaLeerElCierre, CierreLeido>({
         forma: FORMA_DEL_Z,
         foto: imagen,
       },
-      { donde: 'servicio/caja', pregunta: 'El Z de la caja', sello: { localId: fogon.localId } },
+      {
+        donde: 'servicio/caja',
+        pregunta: 'El Z de la caja',
+        sello: { localId: fogon.localId },
+        seLee: (t) => (zDeFogon.safeParse(enJson(t)).data?.total ?? 0) > 0,
+      },
     );
     const leido = zDeFogon.safeParse(leerElJson(contesta.texto));
     if (!leido.success || leido.data.total <= 0) noLoHaLeido('este cierre');

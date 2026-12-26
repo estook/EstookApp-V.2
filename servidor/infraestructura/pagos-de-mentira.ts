@@ -7,6 +7,7 @@ import {
   traducirCobro,
   traducirSuscripcion,
   type CatalogoDeStripe,
+  type DatosDeLaFactura,
   type DatosDelPago,
   type CambioDeLoQueSePaga,
   type Pagos,
@@ -101,6 +102,8 @@ export interface PagosDeMentira extends Pagos {
   avisarDeQueAcabaLaPrueba(organizacionId: string): Promise<void>;
   /** Los cupones creados, y el que lleva puesto la suscripción de una organización. */
   readonly cupones: ReadonlySet<string>;
+  /** Con qué datos sale la factura de un cliente, si se han puesto (0231). */
+  laFacturaDe(cliente: string): DatosDeLaFactura | null;
   elCuponDe(organizacionId: string): string | null;
   /** El cupón con que se abrió una página de pago. */
   elCuponDelPago(sesion: string): string | null;
@@ -116,6 +119,7 @@ export function pagosDeMentira(
   // Qué suscripción abrió cada página de pago: quien vuelve tiene más de una.
   const abiertaPor = new Map<string, string>();
   const cupones = new Set<string>();
+  const conNif = new Map<string, DatosDeLaFactura>();
   // El importe de cada precio, como lo creó el catálogo: lo que dice `unit_amount`.
   const importes = new Map<string, number>();
   // Las facturas cobradas, con su cargo y lo devuelto de él.
@@ -226,6 +230,18 @@ export function pagosDeMentira(
 
     async crearCliente() {
       return nuevo('cus');
+    },
+
+    async tieneNif(cliente) {
+      return conNif.has(cliente);
+    },
+
+    async ponerLaFactura(cliente, datos) {
+      conNif.set(cliente, datos);
+    },
+
+    laFacturaDe(cliente) {
+      return conNif.get(cliente) ?? null;
     },
 
     async crearPago(datos) {

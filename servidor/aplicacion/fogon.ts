@@ -1,11 +1,21 @@
 import {
   CREDITOS_DE_FOGON,
+  CUPO_DE_GESTION,
   PARTE_DEL_MES_AL_DIA,
   POR_QUE_NO_HABLA,
+  cabeEnGestion,
   cabeEnLosTopes,
   costeEnMicroEuros,
   creditosDelPlan,
+  esDeGestion,
+  fechaEnElLocal,
+  fechaEnLetra,
+  masMeses,
+  queGastaEnGestion,
+  fechaOperativa,
+  type CodigoDePlan,
   type LoGastado,
+  type LoGastadoEnGestion,
   type QueSeLePide,
 } from '@estook/dominio';
 import { FogonNoContesta, type ModeloDeFogon, type PeticionAFogon } from '../ia/modelo.ts';
@@ -35,10 +45,12 @@ export interface FogonDeLaSesion {
   readonly organizacionId: string;
   readonly localId: string;
   readonly creditosDelMes: number;
+  /** El plan de gestión cuenta fotos y preguntas, y no créditos (0231). */
+  readonly enGestion: boolean;
 }
 
 export type ComoEstaFogon =
-  | { readonly habla: true; readonly creditosDelMes: number }
+  | { readonly habla: true; readonly creditosDelMes: number; readonly enGestion: boolean }
   | {
       readonly habla: false;
       readonly porque: 'sin_clave' | 'apagado_general' | 'apagado_cliente' | 'sin_local';
@@ -67,7 +79,15 @@ export async function comoEstaFogon(contexto: Contexto): Promise<ComoEstaFogon> 
   if (fila.como !== 'encendido') return { habla: false, porque: 'apagado_cliente' };
   // La clave, lo último: con Fogón encendido y sin clave es cosa nuestra, y se dice.
   if (contexto.fogon == null) return { habla: false, porque: 'sin_clave' };
-  return { habla: true, creditosDelMes: creditosDelPlan(fila.plan, fila.de_la_casa) };
+  return {
+    habla: true,
+    creditosDelMes: creditosDelPlan(fila.plan, fila.de_la_casa),
+    enGestion: esDeGestion({
+      plan: fila.plan as CodigoDePlan | null,
+      deLaCasa: fila.de_la_casa,
+      esEjemplo: false,
+    }),
+  };
 }
 
 /** Lo gastado en el local hoy y este mes. Ceros si todavía no hay nada. */
@@ -97,6 +117,73 @@ export interface LoQueQueda {
   readonly hoy: number;
   readonly mes: number;
   readonly delMes: number;
+  /** En el plan de gestión, lo que manda: lo usado este mes y lo que hay (0231). */
+  readonly gestion?: {
+    readonly fotos: { readonly usadas: number; readonly de: number };
+    readonly preguntas: { readonly usadas: number; readonly de: number };
+  };
+}
+
+/** Lo gastado este mes en un local con el plan de gestión. */
+async function loGastadoEnGestion(
+  contexto: Contexto,
+  localId: string,
+): Promise<LoGastadoEnGestion> {
+  const [fila] = await contexto.sql<
+    { fotos: number; preguntas: number; micro_euros: string | number }[]
+  >`select fotos, preguntas, micro_euros from estook.lo_gastado_en_gestion(${localId}::uuid)`;
+  return {
+    fotos: fila?.fotos ?? 0,
+    preguntas: fila?.preguntas ?? 0,
+    microEuros: Number(fila?.micro_euros ?? 0),
+  };
+}
+
+function loQueQuedaEnGestion(gastado: LoGastadoEnGestion): LoQueQueda {
+  const { fotos, preguntas } = CUPO_DE_GESTION;
+  const quedan = Math.max(0, preguntas - gastado.preguntas);
+  return {
+    hoy: quedan,
+    mes: quedan,
+    delMes: preguntas,
+    gestion: {
+      fotos: { usadas: gastado.fotos, de: fotos },
+      preguntas: { usadas: gastado.preguntas, de: preguntas },
+    },
+  };
+}
+
+/** Lo que le queda al local, según cómo cuente su plan. Sin gastar nada. */
+export async function loQueLeQueda(
+  contexto: Contexto,
+  localId: string,
+  como: { readonly creditosDelMes: number; readonly enGestion: boolean },
+): Promise<LoQueQueda> {
+  return como.enGestion
+    ? loQueQuedaEnGestion(await loGastadoEnGestion(contexto, localId))
+    : loQueQueda(await loGastadoEnElLocal(contexto, localId), como.creditosDelMes);
+}
+
+/** Por qué no cabe, con el día en que vuelven y qué hacer mientras. */
+async function noCabeEnGestion(
+  contexto: Contexto,
+  localId: string,
+  porque: NonNullable<ReturnType<typeof cabeEnGestion>>,
+): Promise<FalloDeAplicacion> {
+  const [local] = await contexto.sql<{ zona_horaria: string }[]>`
+    select zona_horaria from estook.local where id = ${localId}::uuid
+  `;
+  const hoy = fechaEnElLocal(contexto.ahora, local?.zona_horaria ?? 'Europe/Madrid');
+  const vuelve = fechaEnLetra(masMeses(fechaOperativa(`${hoy.slice(0, 7)}-01`), 1)).replace(
+    / de \d+$/,
+    '',
+  );
+  const que = {
+    sin_fotos: `Ya has hecho las ${String(CUPO_DE_GESTION.fotos)} fotos de este mes. Vuelven el ${vuelve}. Mientras, todo se puede apuntar a mano, sin límite.`,
+    sin_preguntas: `Ya has hecho las ${String(CUPO_DE_GESTION.preguntas)} preguntas de este mes. Vuelven el ${vuelve}.`,
+    tope_de_euros_mes: `Fogón ha llegado a su tope de este mes en este local. Vuelve el ${vuelve}. Mientras, todo se puede apuntar a mano, sin límite.`,
+  }[porque];
+  return new FalloDeAplicacion('faltan_datos', { porque: que, motivo: porque });
 }
 
 export function loQueQueda(gastado: LoGastado, creditosDelMes: number): LoQueQueda {
@@ -124,6 +211,7 @@ export async function elFogonDeLaSesion(contexto: Contexto): Promise<FogonDeLaSe
     organizacionId: sesion.organizacionId,
     localId: sesion.localId,
     creditosDelMes: como.creditosDelMes,
+    enGestion: como.enGestion,
   };
 }
 
@@ -135,6 +223,8 @@ export interface LoQueSeApunta {
   readonly sello: Record<string, unknown>;
   /** La revisión de noche (0098): la lanza el reloj, y no se apunta a nadie. */
   readonly sinPersona?: boolean;
+  /** Si se ha podido leer. En el plan de gestión, una foto que no se lee no se cuenta (0231). */
+  readonly seLee?: (texto: string) => boolean;
 }
 
 export interface LoQueContesta {
@@ -167,9 +257,16 @@ export async function pedirAFogon(
   // De una en una por local, hasta acabar la transacción: así el tope no se pasa.
   await contexto.sql`select pg_advisory_xact_lock(hashtext(${`fogon:${fogon.localId}`}))`;
   const gastado = await loGastadoEnElLocal(contexto, fogon.localId);
-  const noCabe = cabeEnLosTopes(gastado, fogon.creditosDelMes, creditos);
-  if (noCabe !== null) {
-    throw new FalloDeAplicacion('faltan_datos', { porque: POR_QUE_NO_HABLA[noCabe] });
+  const enGestion = fogon.enGestion ? await loGastadoEnGestion(contexto, fogon.localId) : null;
+  const gasta = queGastaEnGestion(que, peticion.fotos?.length ?? 1);
+  if (enGestion !== null) {
+    const noCabe = cabeEnGestion(enGestion, gasta);
+    if (noCabe !== null) throw await noCabeEnGestion(contexto, fogon.localId, noCabe);
+  } else {
+    const noCabe = cabeEnLosTopes(gastado, fogon.creditosDelMes, creditos);
+    if (noCabe !== null) {
+      throw new FalloDeAplicacion('faltan_datos', { porque: POR_QUE_NO_HABLA[noCabe] });
+    }
   }
 
   let respuesta;
@@ -193,19 +290,34 @@ export async function pedirAFogon(
     throw fallo;
   }
   const coste = costeEnMicroEuros(respuesta.modelo, respuesta.tokens);
+  const seLee =
+    !respuesta.rechazada && respuesta.texto !== '' && (apunte.seLee?.(respuesta.texto) ?? true);
+  const contadas = { fotos: seLee ? gasta.fotos : 0, preguntas: gasta.preguntas };
+  const fila = {
+    id: crypto.randomUUID(),
+    organizacion_id: fogon.organizacionId,
+    local_id: fogon.localId,
+    persona_id: apunte.sinPersona === true ? null : contexto.personaId,
+    que,
+    donde: apunte.donde,
+    pregunta: apunte.pregunta,
+    sello: apunte.sello,
+    modelo: respuesta.modelo,
+    tokens_entrada: respuesta.tokens.entrada,
+    tokens_cache_leidos: respuesta.tokens.cacheLeidos,
+    tokens_cache_escritos: respuesta.tokens.cacheEscritos,
+    tokens_salida: respuesta.tokens.salida,
+    busquedas_en_internet: respuesta.tokens.busquedas ?? 0,
+    coste_micro_euros: coste,
+    creditos,
+    hecha_en: contexto.ahora.toISOString(),
+    // Sin la 0197 no están esas columnas, y no estorban: se apunta lo demás.
+    ...(enGestion === null ? {} : contadas),
+  };
   await contexto.sql`
     insert into estook.llamada_a_fogon
-      (organizacion_id, local_id, persona_id, que, donde, pregunta, sello, modelo,
-       tokens_entrada, tokens_cache_leidos, tokens_cache_escritos, tokens_salida,
-       busquedas_en_internet, coste_micro_euros, creditos, hecha_en)
-    values (${fogon.organizacionId}::uuid, ${fogon.localId}::uuid,
-            ${apunte.sinPersona === true ? null : contexto.personaId}::uuid,
-            ${que}, ${apunte.donde}, ${apunte.pregunta},
-            ${JSON.stringify(apunte.sello)}::text::jsonb, ${respuesta.modelo},
-            ${respuesta.tokens.entrada}, ${respuesta.tokens.cacheLeidos},
-            ${respuesta.tokens.cacheEscritos}, ${respuesta.tokens.salida},
-            ${respuesta.tokens.busquedas ?? 0},
-            ${coste}, ${creditos}, ${contexto.ahora.toISOString()}::timestamptz)
+    select f.* from jsonb_populate_record(
+      null::estook.llamada_a_fogon, ${JSON.stringify(fila)}::text::jsonb) f
   `;
 
   // **Lo contestado se cuenta aunque no sirva** (auditoría del 20-oct): Anthropic lo
@@ -231,9 +343,25 @@ export async function pedirAFogon(
   };
   return {
     texto: respuesta.texto,
-    queda: loQueQueda(despues, fogon.creditosDelMes),
+    queda:
+      enGestion === null
+        ? loQueQueda(despues, fogon.creditosDelMes)
+        : loQueQuedaEnGestion({
+            fotos: enGestion.fotos + contadas.fotos,
+            preguntas: enGestion.preguntas + contadas.preguntas,
+            microEuros: enGestion.microEuros + coste,
+          }),
     ...(respuesta.enlacesVistos === undefined ? {} : { enlacesVistos: respuesta.enlacesVistos }),
   };
+}
+
+/** El JSON de un texto, o nada si no lo es. */
+export function enJson(texto: string): unknown {
+  try {
+    return JSON.parse(texto) as unknown;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -241,15 +369,15 @@ export async function pedirAFogon(
  * deja leer, se dice: no se rellena nada a medias.
  */
 export function leerElJson(texto: string): unknown {
-  try {
-    return JSON.parse(texto) as unknown;
-  } catch {
+  const leido = enJson(texto);
+  if (leido === undefined) {
     // Con lo gastado apuntado: la llamada ya está hecha (auditoría del 20-oct).
     throw falloQueSeGuarda('faltan_datos', {
       porque:
         'Fogón ha contestado algo que no se entiende. No se ha rellenado nada: prueba otra vez.',
     });
   }
+  return leido;
 }
 
 /**

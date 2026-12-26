@@ -280,6 +280,14 @@ export const ERRORES = {
     403,
   ),
 
+  // El plan de gestión (0231): lo que no lleva, con dónde se cambia.
+  gestion_no_lo_lleva: error(
+    'gestion_no_lo_lleva',
+    'El plan Gestión no lleva esto.',
+    'Lo tuyo sigue igual. Si lo necesitas, quien lleva la suscripción puede pasar a otro plan en Ajustes › Suscripción.',
+    403,
+  ),
+
   // Desde T1 (0107) los aparatos se vinculan en Estook TPV, y desde allí se desvinculan.
   aparato_retirado: error(
     'aparato_retirado',

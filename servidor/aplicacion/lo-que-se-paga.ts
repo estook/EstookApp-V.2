@@ -452,6 +452,22 @@ export async function loQueCostaria(
   };
 }
 
+/**
+ * Si para pasar a ese plan falta el NIF (0231): quien paga Gestión con recibo no lo ha puesto, y los demás
+ * planes emiten tickets o conectan una caja que los emite. En la Pausa no se emite nada.
+ */
+export async function leFaltaElNif(
+  contexto: Contexto,
+  fila: Pick<FilaDeSuscripcion, 'plan' | 'stripeCliente'>,
+  plan: CodigoDePlan,
+): Promise<boolean> {
+  if (fila.plan !== 'gestion' || plan === 'gestion' || plan === 'pausa') return false;
+  const cliente = fila.stripeCliente;
+  if (cliente === null) return true;
+  const pagos = losPagos(contexto);
+  return !(await conStripe(contexto, () => pagos.tieneNif(cliente)));
+}
+
 /** El instante que manda la pantalla vale una hora: después, se cuenta desde ahora. */
 export function elMomentoQueSeVio(contexto: Contexto, momento: number | undefined) {
   const ahora = Math.floor(contexto.ahora.getTime() / 1000);

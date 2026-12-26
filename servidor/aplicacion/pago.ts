@@ -10,6 +10,7 @@ import {
   elEstadoDeStripe,
   elPrecioPorLocal,
   laCuotaSinIva,
+  esDeGestion,
   llevaEstookTpv,
   type CodigoDePlan,
   type CodigoDeError,
@@ -283,6 +284,7 @@ export async function porQueNoPasaElPago(
   }
   // Y lo de Estook TPV que se hace desde Estook, con la sesión de una persona (S1, 0147).
   if (puertas.deEstookTpv && !llevaEstookTpv(paraElDominio(fila))) return 'estook_tpv_es_de_pro';
+  if (puertas.noEnGestion && esDeGestion(paraElDominio(fila))) return 'gestion_no_lo_lleva';
   return null;
 }
 
@@ -564,6 +566,11 @@ async function ponerElDescuentoAlAcabarLaPrueba(
 
 // ── Lo que dice Stripe, guardado ─────────────────────────────────────────────
 
+/** Los planes salen de la lista: uno nuevo que faltara aquí se pagaría y no se abriría (0231). */
+const NOMBRE_DEL_PRECIO = new RegExp(
+  `^estook-(${PLANES.map((p) => p.codigo).join('|')}|cadena)-(mes|ano)(?:-grupo)?-v\\d+$`,
+);
+
 /**
  * El plan y el intervalo, de su nombre en Stripe (`estook-pro-mes-v4`, `estook-pro-mes-grupo-v4`).
  * **Cadena ya no es un plan** (0160): un precio de Cadena que quede en Stripe se lee como Pro, que
@@ -572,9 +579,7 @@ async function ponerElDescuentoAlAcabarLaPrueba(
 export function delNombreDelPrecio(
   clave: string | null,
 ): { plan: CodigoDePlan; intervalo: Intervalo } | null {
-  const partes = /^estook-(esencial|pro|pay|cadena|pausa)-(mes|ano)(?:-grupo)?-v\d+$/.exec(
-    clave ?? '',
-  );
+  const partes = NOMBRE_DEL_PRECIO.exec(clave ?? '');
   if (partes === null) return null;
   const plan = partes[1] === 'cadena' ? 'pro' : (partes[1] as CodigoDePlan);
   return { plan, intervalo: partes[2] as Intervalo };

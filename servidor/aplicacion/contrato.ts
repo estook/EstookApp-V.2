@@ -321,6 +321,12 @@ export interface Puertas {
    */
   readonly deEstookTpv?: true;
   /**
+   * **El plan de gestión no la lleva** (0231): Jornadas, los informes de Negocio, el análisis de la carta y
+   * de la zona, y las apps de reparto. Con ese plan, `gestion_no_lo_lleva`; los demás no lo notan. Lo de
+   * Estook TPV ya lo cierran las dos puertas de arriba. Una prueba obliga a decidir cada operación nueva.
+   */
+  readonly noEnGestion?: true;
+  /**
    * **En qué aparatos**, si no vale en todos: lo que separa la caja del comandero es el
    * cajón, y un comandero no lo abre aunque teclee el gerente (Anexo 11.3, punto 5).
    */

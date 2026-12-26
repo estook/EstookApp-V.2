@@ -72,7 +72,7 @@ export interface OfertaDePrueba {
  * tienen un descuento por local. Las suscripciones que eran de Cadena pasaron a Pro (migración
  * 0149).
  */
-export type CodigoDePlan = 'esencial' | 'pro' | 'pay' | 'pausa';
+export type CodigoDePlan = 'gestion' | 'esencial' | 'pro' | 'pay' | 'pausa';
 
 export interface Plan {
   readonly codigo: CodigoDePlan;
@@ -90,6 +90,8 @@ export interface Plan {
   readonly proximamente: boolean;
   /** Lo que se cuenta en la pantalla de elegir plan. */
   readonly loQueLleva: readonly string[];
+  /** Lo que se dice antes de pagar que **no** lleva (0231). */
+  readonly loQueNoLleva?: readonly string[];
 }
 
 /**
@@ -133,6 +135,25 @@ export const HORARIO_DE_AYUDA = 'de 9:00 a 22:00, de lunes a domingo';
  * locales, un 5 % menos cada uno.
  */
 export const PLANES: readonly Plan[] = [
+  {
+    // Gestión (0224, 0227 y 0231): sin Estook TPV, sin Pausa y sin límite de personas.
+    codigo: 'gestion',
+    nombre: 'Gestión',
+    paraQuien: 'Lleva las compras, los costes y el equipo. Sigues cobrando con tu caja de siempre.',
+    alMesPorLocal: 1_499,
+    alAnoPorLocal: 16_489,
+    // Se enciende al acabar sus pantallas.
+    proximamente: true,
+    loQueLleva: [
+      'Almacén, compras y precios, con una foto',
+      'Lo que cuesta cada plato',
+      'Carta con QR y alérgenos',
+      'Turnos, fichajes y chat del equipo',
+      'El total del día, a mano o con foto',
+      '120 fotos y 30 preguntas a Fogón al mes',
+    ],
+    loQueNoLleva: ['Sin TPV, cocina ni caja', 'Sin informes de lo que vende cada plato'],
+  },
   {
     codigo: 'esencial',
     nombre: 'Esencial',

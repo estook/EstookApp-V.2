@@ -186,6 +186,7 @@ async function loQueSeLeDice(contexto: Contexto, localId: string): Promise<LoQue
 
 export const analizarMiZona = comando<Record<string, never>, MiZona>({
   nombre: 'analizar_mi_zona',
+  noEnGestion: true,
   entrada: z.object({}).strict(),
   exige: 'app.carta',
 

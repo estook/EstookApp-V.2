@@ -277,13 +277,16 @@ export async function revisarLosDatos(
 
   let deLaIa: Hallazgo[] = [];
   let soloReglas = false;
-  try {
-    deLaIa = await enUnPuntoDeGuardado(contexto, (c) => loQueVeLaIa(c, fogon, deNoche));
-  } catch (fallo) {
-    // Sin créditos o sin respuesta, lo de las reglas vale igual: no se pierde.
-    if (!(fallo instanceof FalloDeAplicacion)) throw fallo;
-    soloReglas = true;
-  }
+  // En el plan de gestión, la de noche no gasta: las 30 preguntas son para quien las hace (0231).
+  if (deNoche && fogon.enGestion) soloReglas = true;
+  else
+    try {
+      deLaIa = await enUnPuntoDeGuardado(contexto, (c) => loQueVeLaIa(c, fogon, deNoche));
+    } catch (fallo) {
+      // Sin créditos o sin respuesta, lo de las reglas vale igual: no se pierde.
+      if (!(fallo instanceof FalloDeAplicacion)) throw fallo;
+      soloReglas = true;
+    }
 
   // Lo de la IA, primero: es lo que no se ve en ninguna otra pantalla.
   const hallazgos = [...deLaIa, ...reglas];

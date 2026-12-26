@@ -148,6 +148,7 @@ export interface SalidaMiNotaEnGoogle {
  */
 export const miNotaEnGoogle = consulta<Record<string, never>, SalidaMiNotaEnGoogle>({
   nombre: 'mi_nota_en_google',
+  noEnGestion: true,
   entrada: z.object({}).strict(),
   exige: 'app.negocio',
 

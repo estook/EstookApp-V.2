@@ -248,6 +248,7 @@ function elEntero(texto: string | number): number {
 
 export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
   nombre: 'como_va_hoy',
+  noEnGestion: true,
   entrada: z.object({}).strict(),
   exige: 'dato.ventas',
 

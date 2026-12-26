@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { catalogo } from './catalogo.ts';
 import type { Puertas } from './contrato.ts';
+import { LO_QUE_LLEVA_GESTION } from './lo-que-lleva-gestion.ts';
 
 /**
  * **S1 · Cada plan, lo suyo** (decisión 0147): cada operación de Estook TPV está decidida.
@@ -159,5 +160,74 @@ describe('S1 · Cada plan, lo suyo (0147)', () => {
     for (const n of Object.keys(SE_QUEDAN)) {
       expect(TODAS.find((o) => o.nombre === n)?.deEstookTpv, n).toBeUndefined();
     }
+  });
+});
+
+/** Lo que Gestión no lleva, además de Estook TPV (0227 y 0231). */
+const NO_EN_GESTION = [
+  'analizar_mi_zona',
+  'cerrar_la_caja',
+  'como_va_hoy',
+  'configurar_canal',
+  'el_equilibrio_de_la_carta',
+  'el_servicio_por_dentro',
+  'elegir_como_se_cierra',
+  'emparejar_concepto',
+  'empezar_el_cobro_con_tarjeta',
+  'empezar_la_carta_en_uber',
+  'guardar_la_regla_de_uber',
+  'guardar_los_objetivos_de_venta',
+  'la_carta_en_uber',
+  'la_carta_que_hay_en_uber',
+  'la_desviacion_de_los_platos',
+  'la_jornada',
+  'la_venta_de_cada_uno',
+  'lo_que_se_vende',
+  'lo_vendido_por_producto',
+  'mi_informe',
+  'mi_informe_en_pdf',
+  'mi_nota_en_google',
+  'mi_zona',
+  'mirar_mi_nota_de_google',
+  'mis_cierres',
+  'pedidos_de_las_plataformas',
+  'poner_plato_en_uber',
+  'reabrir_la_jornada',
+  'responder_resena_con_fogon',
+  'subir_la_carta_a_uber',
+  'un_cierre',
+  'vendidos_sin_escandallo',
+  'ventas_del_almacen',
+];
+
+describe('el plan de gestión (0231)', () => {
+  /** Lo que ya cierran las puertas de Estook TPV, o no es de ningún restaurante. */
+  const yaCerrada = (o: Operacion) =>
+    o.deEstookTpv === true || o.enElTpv === 'solo' || o.soloAdmin === true;
+
+  it('se cierra lo que no lleva, y nada más', () => {
+    expect(
+      TODAS.filter((o) => o.noEnGestion === true)
+        .map((o) => o.nombre)
+        .sort(),
+    ).toEqual(NO_EN_GESTION);
+  });
+
+  it('cada operación está decidida: o la lleva, o se cierra', () => {
+    const lleva = new Set(LO_QUE_LLEVA_GESTION);
+    const sinDecidir = TODAS.filter((o) => !yaCerrada(o) && o.noEnGestion !== true)
+      .map((o) => o.nombre)
+      .filter((n) => !lleva.has(n));
+    expect(
+      sinDecidir,
+      'decide si las lleva Gestión: lo-que-lleva-gestion.ts o noEnGestion',
+    ).toEqual([]);
+  });
+
+  it('la lista no tiene nombres viejos ni nada cerrado', () => {
+    const abiertas = new Set(
+      TODAS.filter((o) => !yaCerrada(o) && o.noEnGestion !== true).map((o) => o.nombre),
+    );
+    expect(LO_QUE_LLEVA_GESTION.filter((n) => !abiertas.has(n))).toEqual([]);
   });
 });

@@ -1000,6 +1000,7 @@ export const configurarCanal = comando<
   { canal: CanalDeVenta; activo: boolean }
 >({
   nombre: 'configurar_canal',
+  noEnGestion: true,
   entrada: entradaConfigurarCanal,
   exige: 'accion.ajustes_del_tpv',
   // Desde la caja, que es donde está la pantalla; la API de Estook la sigue aceptando, como

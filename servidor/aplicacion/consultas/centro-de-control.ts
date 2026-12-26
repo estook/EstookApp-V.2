@@ -260,7 +260,7 @@ export const queLoVea = (
 ) => locales.filter((l) => puede.get(l.id)?.verTodos(permisos) === true).map((l) => l.id);
 
 /** Los objetivos de género y de personal de cada local, en puntos: 30 es el 30 %. */
-async function losObjetivosDeCadaUno(contexto: Contexto, locales: readonly string[]) {
+export async function losObjetivosDeCadaUno(contexto: Contexto, locales: readonly string[]) {
   const filas = await contexto.sql<{ local_id: string; clave: string; valor: string }[]>`
     select local_id::text as local_id, clave::text as clave, valor::text as valor
       from estook.objetivo

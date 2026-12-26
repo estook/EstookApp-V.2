@@ -101,17 +101,20 @@ export function loDeUnasMesas(
   };
 }
 
-/** Las cifras de un trozo: de las mesas si vendieron algo; si no, del cierre de caja. */
+/**
+ * Las cifras de un trozo: de las mesas si vendieron algo; si no, del cierre de caja. En varios días juntos
+ * (`juntarLosDias`) puede haber de los dos, y se suman: el mes en que se pasa a Estook TPV (0231).
+ */
 export function lasCifrasDe(lo: LoDeUnTrozo, iva: number | null): LasCifras {
   if (lo.lineas > 0) {
     // Lo cobrado menos lo devuelto (0156): la misma cifra que la caja y que Tickets.
     const conIva = Math.max(0, lo.cobrado - lo.devuelto);
     return {
       origen: 'tpv',
-      ventas: sinIva(conIva, iva),
-      platos: lo.platos,
+      ventas: sinIva(conIva + (lo.cierre?.total ?? 0), iva),
+      platos: lo.platos + (lo.cierre?.platos ?? 0),
       ticketMedio: lo.mesas === 0 ? null : alCentimo(conIva / lo.mesas),
-      personas: lo.personas === 0 ? null : lo.personas,
+      personas: sumaONulo(lo.personas === 0 ? null : lo.personas, lo.cierre?.comensales ?? null),
     };
   }
   if (lo.cierre === null) {
@@ -150,7 +153,10 @@ const NADA: LoDeUnTrozo = {
   cierre: null,
 };
 
-/** Varios días juntos: da lo mismo, al céntimo, que leer el periodo entero. */
+/**
+ * Varios días juntos. **Cada día sale de un solo sitio**: si tuvo ventas en las mesas, su cierre es el mismo
+ * dinero y no se suma otra vez; si no las tuvo, cuenta lo de su cierre.
+ */
 export function juntarLosDias(dias: readonly LoDeUnTrozo[]): LoDeUnTrozo {
   return dias.reduce<LoDeUnTrozo>(
     (s, d) => ({
@@ -160,7 +166,7 @@ export function juntarLosDias(dias: readonly LoDeUnTrozo[]): LoDeUnTrozo {
       mesas: s.mesas + d.mesas,
       personas: s.personas + d.personas,
       platos: s.platos + d.platos,
-      cierre: sumarLosCierres(s.cierre, d.cierre),
+      cierre: d.lineas > 0 ? s.cierre : sumarLosCierres(s.cierre, d.cierre),
     }),
     NADA,
   );
@@ -205,15 +211,18 @@ async function losCierresDeCadaDia(
   );
 }
 
-/** Lo del cierre de todo un periodo. */
+/** Lo del cierre de un periodo, sin los días que ya cuentan por sus mesas. */
 export async function loDelCierreEntre(
   contexto: Contexto,
   localId: string,
   desde: string,
   hasta: string,
+  conMesas: ReadonlySet<string>,
 ): Promise<LoDelCierre | null> {
   const dias = await losCierresDeCadaDia(contexto, localId, desde, hasta);
-  return [...dias.values()].reduce<LoDelCierre | null>(sumarLosCierres, null);
+  return [...dias]
+    .filter(([dia]) => !conMesas.has(dia))
+    .reduce<LoDelCierre | null>((s, [, cierre]) => sumarLosCierres(s, cierre), null);
 }
 
 /** Lo cobrado menos lo devuelto en cada cuarto de hora, desde la hora de corte. */

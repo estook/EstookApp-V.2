@@ -296,26 +296,70 @@ describe('lo que se le pide a Stripe (0223)', () => {
     });
   });
 
+  const alContratar = async (pideElNif: boolean) =>
+    (
+      await loQueSeManda((p) =>
+        p.crearPago({
+          cliente: 'cus_1',
+          precio: 'price_1',
+          cantidad: 1,
+          diasDePrueba: null,
+          organizacionId: 'org',
+          iva: 'txr_1',
+          exito: 'https://x',
+          cancelar: 'https://x',
+          aviso: 'x',
+          cupon: null,
+          pideElNif,
+        }),
+      )
+    ).campos;
+
   it('al contratar, el NIF es obligatorio', async () => {
-    const { campos } = await loQueSeManda((p) =>
-      p.crearPago({
-        cliente: 'cus_1',
-        precio: 'price_1',
-        cantidad: 1,
-        diasDePrueba: null,
-        organizacionId: 'org',
-        iva: 'txr_1',
-        exito: 'https://x',
-        cancelar: 'https://x',
-        aviso: 'x',
-        cupon: null,
-      }),
-    );
-    expect(campos).toMatchObject({
+    expect(await alContratar(true)).toMatchObject({
       'tax_id_collection[enabled]': 'true',
       'tax_id_collection[required]': 'if_supported',
       'customer_update[name]': 'auto',
     });
+  });
+
+  it('en Gestión no se pide: ni el NIF ni la dirección entera (0231)', async () => {
+    const campos = await alContratar(false);
+    expect(Object.keys(campos).filter((c) => c.startsWith('tax_id'))).toEqual([]);
+    expect(campos).toMatchObject({ billing_address_collection: 'auto' });
+  });
+
+  it('el NIF de la factura cambia al de antes, y primero se pone el nuevo (0231)', async () => {
+    const pasos: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((direccion: string, opciones: { method: string; body?: string }) => {
+        const campos = new URLSearchParams(opciones.body);
+        pasos.push(
+          [
+            opciones.method,
+            new URL(direccion).pathname.replace('/v1/customers/cus_1', ''),
+            campos.get('type') ?? '',
+            campos.get('value') ?? campos.get('name') ?? '',
+          ]
+            .filter((x) => x !== '')
+            .join(' '),
+        );
+        const hay = { id: 'txi_viejo', value: 'A11111111' };
+        return Promise.resolve(new Response(JSON.stringify({ data: [hay] })));
+      }),
+    );
+    await pagosDeStripe('sk_test_prueba')?.ponerLaFactura('cus_1', {
+      nif: 'B12345674',
+      nombre: 'Bar Sol, S. L.',
+      direccion: 'Calle Mayor, 1, Madrid',
+    });
+    expect(pasos).toEqual([
+      'GET /tax_ids',
+      'POST /tax_ids es_cif B12345674',
+      'DELETE /tax_ids/txi_viejo',
+      'POST Bar Sol, S. L.',
+    ]);
   });
 });
 

@@ -233,6 +233,7 @@ import {
 } from './comandos/equipo.ts';
 import { lasIncidenciasDelEquipo } from './consultas/incidencias.ts';
 import { cerrarLaCaja, elegirComoSeCierra, reabrirLaJornada } from './comandos/cierre.ts';
+import { ponerLosTotales } from './comandos/total-del-dia.ts';
 import { ponerPrecio } from './comandos/precios.ts';
 import {
   cambiarProducto,
@@ -587,6 +588,7 @@ import {
   unaPersona,
 } from './consultas/equipo.ts';
 import { misCierres, unCierre } from './consultas/cierre.ts';
+import { lasCuentas } from './consultas/las-cuentas.ts';
 import { laJornada } from './consultas/jornada.ts';
 import { elPlano, laCartaDeLaSala, laCocina, laMesa } from './consultas/sala.ts';
 import { elPlanoDelLocal } from './consultas/plano.ts';
@@ -858,6 +860,7 @@ export const catalogo = {
     // M6½ · lo que entra. Sin esto Estook sabia lo que cuesta el genero y no
     //        lo que se factura, que es la mitad del negocio.
     [misCierres.nombre]: misCierres,
+    [lasCuentas.nombre]: lasCuentas,
     [unCierre.nombre]: unCierre,
     [laJornada.nombre]: laJornada,
     // M20A · 1 · la sala y la cocina (0106): el plano, una mesa y la cocina sin un euro.
@@ -1207,6 +1210,7 @@ export const catalogo = {
     [guardarMargenDeRetraso.nombre]: guardarMargenDeRetraso,
     [elegirComoSeCierra.nombre]: elegirComoSeCierra,
     [cerrarLaCaja.nombre]: cerrarLaCaja,
+    [ponerLosTotales.nombre]: ponerLosTotales,
     [reabrirLaJornada.nombre]: reabrirLaJornada,
 
     // ── M20A · 1 · la sala y la cocina (0106) ─────────────────────────────

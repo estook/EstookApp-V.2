@@ -50,6 +50,7 @@ export const elegirComoSeCierra = comando<
   { como: string; tpv: string | null }
 >({
   nombre: 'elegir_como_se_cierra',
+  noEnGestion: true,
   entrada: entradaElegirComoSeCierra,
   exige: 'app.ajustes',
 
@@ -162,6 +163,7 @@ async function laJornadaDelLocal(contexto: Contexto, localId: string): Promise<s
  */
 export const cerrarLaCaja = comando<EntradaCerrarLaCaja, SalidaCerrarLaCaja>({
   nombre: 'cerrar_la_caja',
+  noEnGestion: true,
   entrada: entradaCerrarLaCaja,
   exige: 'dato.ventas',
 
@@ -179,94 +181,107 @@ export const cerrarLaCaja = comando<EntradaCerrarLaCaja, SalidaCerrarLaCaja>({
        for update
     `;
     if (habia[0]?.estado === 'cerrada') throw new FalloDeAplicacion('jornada_cerrada', { fecha });
-    const seHaCorregido = habia.length > 0;
+    return guardarElCierre(contexto, localId, organizacionId, fecha, entrada, habia.length > 0);
+  },
+});
 
-    const puestos = await contexto.sql<{ id: string }[]>`
-      insert into estook.cierre_de_caja (
-        local_id, fecha_operativa, total_centimos,
-        efectivo_centimos, tarjeta_centimos, otros_centimos,
-        comensales, tickets, origen, notas, cerrado_por
+/**
+ * Deja cerrado un día con lo que se diga, y corrige el que hubiera. Lo usan «Cerrar la caja» y «El total del
+ * día» del plan de gestión (0231): es el mismo cierre, y todo lo que lo lee sigue igual.
+ */
+export async function guardarElCierre(
+  contexto: Contexto,
+  localId: string,
+  organizacionId: string,
+  fecha: string,
+  entrada: Omit<EntradaCerrarLaCaja, 'fecha'>,
+  seHaCorregido: boolean,
+): Promise<SalidaCerrarLaCaja> {
+  const puestos = await contexto.sql<{ id: string }[]>`
+    insert into estook.cierre_de_caja (
+      local_id, fecha_operativa, total_centimos,
+      efectivo_centimos, tarjeta_centimos, otros_centimos,
+      comensales, tickets, origen, notas, cerrado_por
+    )
+    values (
+      ${localId}, ${fecha}::date, ${entrada.total_centimos},
+      ${entrada.efectivo_centimos ?? null}, ${entrada.tarjeta_centimos ?? null},
+      ${entrada.otros_centimos ?? null},
+      ${entrada.comensales ?? null}, ${entrada.tickets ?? null},
+      ${entrada.origen ?? 'a_mano'}, ${entrada.notas ?? null}, ${contexto.personaId}
+    )
+    on conflict (local_id, fecha_operativa) do update
+      set total_centimos = excluded.total_centimos,
+          efectivo_centimos = excluded.efectivo_centimos,
+          tarjeta_centimos = excluded.tarjeta_centimos,
+          otros_centimos = excluded.otros_centimos,
+          comensales = excluded.comensales,
+          tickets = excluded.tickets,
+          origen = excluded.origen,
+          notas = excluded.notas,
+          cerrado_por = excluded.cerrado_por,
+          -- El día reabierto queda cerrado otra vez, y a nombre de quien lo cierra ahora.
+          estado = 'cerrada',
+          cerrado_en = now(),
+          actualizado_en = now()
+    returning id
+  `;
+
+  const cierreId = puestos[0]?.id;
+  if (cierreId === undefined) throw new FalloDeAplicacion('sin_permiso');
+
+  const lineas = entrada.lineas ?? [];
+  await contexto.sql`delete from estook.linea_de_cierre where cierre_id = ${cierreId}`;
+
+  for (const linea of lineas) {
+    await contexto.sql`
+      insert into estook.linea_de_cierre (
+        cierre_id, concepto, concepto_normalizado, unidades, importe_centimos
       )
       values (
-        ${localId}, ${fecha}::date, ${entrada.total_centimos},
-        ${entrada.efectivo_centimos ?? null}, ${entrada.tarjeta_centimos ?? null},
-        ${entrada.otros_centimos ?? null},
-        ${entrada.comensales ?? null}, ${entrada.tickets ?? null},
-        ${entrada.origen ?? 'a_mano'}, ${entrada.notas ?? null}, ${contexto.personaId}
-      )
-      on conflict (local_id, fecha_operativa) do update
-        set total_centimos = excluded.total_centimos,
-            efectivo_centimos = excluded.efectivo_centimos,
-            tarjeta_centimos = excluded.tarjeta_centimos,
-            otros_centimos = excluded.otros_centimos,
-            comensales = excluded.comensales,
-            tickets = excluded.tickets,
-            origen = excluded.origen,
-            notas = excluded.notas,
-            cerrado_por = excluded.cerrado_por,
-            -- El día reabierto queda cerrado otra vez, y a nombre de quien lo cierra ahora.
-            estado = 'cerrada',
-            cerrado_en = now(),
-            actualizado_en = now()
-      returning id
-    `;
-
-    const cierreId = puestos[0]?.id;
-    if (cierreId === undefined) throw new FalloDeAplicacion('sin_permiso');
-
-    const lineas = entrada.lineas ?? [];
-    await contexto.sql`delete from estook.linea_de_cierre where cierre_id = ${cierreId}`;
-
-    for (const linea of lineas) {
-      await contexto.sql`
-        insert into estook.linea_de_cierre (
-          cierre_id, concepto, concepto_normalizado, unidades, importe_centimos
-        )
-        values (
-          ${cierreId}, ${linea.concepto},
-          -- El disparador de la 0029 lo recalcula: se manda algo para cumplir el
-          -- «not null» y el unico dueno del normalizado sigue siendo la base.
-          '', ${linea.unidades}, ${linea.importe_centimos ?? null}
-        )
-      `;
-    }
-
-    await contexto.sql`
-      select estook.anotar(
-        ${organizacionId}::uuid, ${seHaCorregido ? 'cambiar' : 'crear'}, 'cierre_de_caja',
-        ${cierreId}, ${localId}::uuid, null,
-        ${JSON.stringify({ fecha, total_centimos: entrada.total_centimos, lineas: lineas.length })}::text::jsonb,
-        ${entrada.notas ?? null}
+        ${cierreId}, ${linea.concepto},
+        -- El disparador de la 0029 lo recalcula: se manda algo para cumplir el
+        -- «not null» y el unico dueno del normalizado sigue siendo la base.
+        '', ${linea.unidades}, ${linea.importe_centimos ?? null}
       )
     `;
+  }
 
-    // La cascada de verdad de este módulo: ventas del día, ticket medio, food cost
-    // sobre ventas, Pulse y —cuando llegue M20— el consumo que genera cada plato
-    // vendido. Es el evento con más gente escuchando de todo el catálogo.
-    await publicar(contexto.sql, {
-      tipo: 'caja.cerrada',
-      organizacionId,
-      localId,
-      datos: {
-        cierreId,
-        fecha,
-        totalCentimos: entrada.total_centimos,
-        lineas: lineas.length,
-        origen: entrada.origen ?? 'a_mano',
-        seHaCorregido,
-      },
-      correlacionId: contexto.correlacionId,
-    });
+  await contexto.sql`
+    select estook.anotar(
+      ${organizacionId}::uuid, ${seHaCorregido ? 'cambiar' : 'crear'}, 'cierre_de_caja',
+      ${cierreId}, ${localId}::uuid, null,
+      ${JSON.stringify({ fecha, total_centimos: entrada.total_centimos, lineas: lineas.length })}::text::jsonb,
+      ${entrada.notas ?? null}
+    )
+  `;
 
-    return {
+  // La cascada de verdad de este módulo: ventas del día, ticket medio, food cost
+  // sobre ventas, Pulse y —cuando llegue M20— el consumo que genera cada plato
+  // vendido. Es el evento con más gente escuchando de todo el catálogo.
+  await publicar(contexto.sql, {
+    tipo: 'caja.cerrada',
+    organizacionId,
+    localId,
+    datos: {
       cierreId,
       fecha,
       totalCentimos: entrada.total_centimos,
       lineas: lineas.length,
+      origen: entrada.origen ?? 'a_mano',
       seHaCorregido,
-    };
-  },
-});
+    },
+    correlacionId: contexto.correlacionId,
+  });
+
+  return {
+    cierreId,
+    fecha,
+    totalCentimos: entrada.total_centimos,
+    lineas: lineas.length,
+    seHaCorregido,
+  };
+}
 
 // ── Reabrir un día cerrado (M16a, 0105) ──────────────────────────────────────
 
@@ -302,6 +317,7 @@ export interface SalidaReabrirLaJornada {
  */
 export const reabrirLaJornada = comando<EntradaReabrirLaJornada, SalidaReabrirLaJornada>({
   nombre: 'reabrir_la_jornada',
+  noEnGestion: true,
   entrada: entradaReabrirLaJornada,
   exige: 'dato.ventas',
 
@@ -327,34 +343,44 @@ export const reabrirLaJornada = comando<EntradaReabrirLaJornada, SalidaReabrirLa
       throw new FalloDeAplicacion('jornada_abierta', { fecha: entrada.fecha });
     if (cierre.estado === 'reabierta') return { fecha: entrada.fecha, yaEstabaReabierta: true };
 
-    // Primero el porqué y después el estado: la base solo deja pasar a «reabierta» un
-    // día que tiene escrito, en esta misma transacción, por qué se reabre (0080).
-    await contexto.sql`
-      insert into estook.reapertura_de_jornada (cierre_id, local_id, motivo, reabierta_por)
-      values (${cierre.id}, ${localId}, ${entrada.motivo}, ${contexto.personaId})
-    `;
-    await contexto.sql`
-      update estook.cierre_de_caja set estado = 'reabierta', actualizado_en = now()
-       where id = ${cierre.id}
-    `;
-
-    await contexto.sql`
-      select estook.anotar(
-        ${organizacionId}::uuid, 'cambiar', 'cierre_de_caja',
-        ${cierre.id}, ${localId}::uuid, null,
-        ${JSON.stringify({ fecha: entrada.fecha, estado: 'reabierta' })}::text::jsonb,
-        ${entrada.motivo}
-      )
-    `;
-
-    await publicar(contexto.sql, {
-      tipo: 'jornada.reabierta',
-      organizacionId,
-      localId,
-      datos: { cierreId: cierre.id, fecha: entrada.fecha, motivo: entrada.motivo },
-      correlacionId: contexto.correlacionId,
-    });
-
+    await reabrirElCierre(contexto, localId, organizacionId, cierre.id, entrada);
     return { fecha: entrada.fecha, yaEstabaReabierta: false };
   },
 });
+
+/** Reabre un día cerrado, con su motivo escrito y a nombre de quien lo hace. */
+export async function reabrirElCierre(
+  contexto: Contexto,
+  localId: string,
+  organizacionId: string,
+  cierreId: string,
+  { fecha, motivo }: { readonly fecha: string; readonly motivo: string },
+): Promise<void> {
+  // Primero el porqué y después el estado: la base solo deja pasar a «reabierta» un
+  // día que tiene escrito, en esta misma transacción, por qué se reabre (0080).
+  await contexto.sql`
+    insert into estook.reapertura_de_jornada (cierre_id, local_id, motivo, reabierta_por)
+    values (${cierreId}, ${localId}, ${motivo}, ${contexto.personaId})
+  `;
+  await contexto.sql`
+    update estook.cierre_de_caja set estado = 'reabierta', actualizado_en = now()
+     where id = ${cierreId}
+  `;
+
+  await contexto.sql`
+    select estook.anotar(
+      ${organizacionId}::uuid, 'cambiar', 'cierre_de_caja',
+      ${cierreId}, ${localId}::uuid, null,
+      ${JSON.stringify({ fecha, estado: 'reabierta' })}::text::jsonb,
+      ${motivo}
+    )
+  `;
+
+  await publicar(contexto.sql, {
+    tipo: 'jornada.reabierta',
+    organizacionId,
+    localId,
+    datos: { cierreId, fecha, motivo },
+    correlacionId: contexto.correlacionId,
+  });
+}

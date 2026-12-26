@@ -213,6 +213,7 @@ export async function miZonaDelLocal(contexto: Contexto, localId: string): Promi
 
 export const miZona = consulta<Record<string, never>, MiZona>({
   nombre: 'mi_zona',
+  noEnGestion: true,
   entrada: z.object({}).strict(),
   exige: 'app.carta',
 

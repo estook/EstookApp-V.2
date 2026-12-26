@@ -157,8 +157,8 @@ async function lasCifras(
     loDevueltoEn(contexto, localId, desde, hasta),
   ]);
   const deLasMesas = loDeUnasMesas(lineas, mesas, sumaDe(devuelto));
-  const cierre =
-    deLasMesas.lineas > 0 ? null : await loDelCierreEntre(contexto, localId, desde, hasta);
+  const conMesas = new Set(lineas.filter(seVendio).map((l) => l.jornada));
+  const cierre = await loDelCierreEntre(contexto, localId, desde, hasta, conMesas);
   return { lineas, mesas, ...lasCifrasDe({ ...deLasMesas, cierre }, iva) };
 }
 
@@ -255,6 +255,7 @@ function losPlatosVendidos(
 
 export const loQueSeVende = consulta<Entrada, LoQueSeVende>({
   nombre: 'lo_que_se_vende',
+  noEnGestion: true,
   entrada,
   exige: 'dato.ventas',
 
@@ -504,6 +505,7 @@ const media = mediaConUnDecimal;
 
 export const elServicioPorDentro = consulta<Entrada, ElServicioPorDentro>({
   nombre: 'el_servicio_por_dentro',
+  noEnGestion: true,
   entrada,
   exige: 'dato.ventas',
 
@@ -612,7 +614,10 @@ export const elServicioPorDentro = consulta<Entrada, ElServicioPorDentro>({
          and fecha_operativa between ${primerLunes}::date and ${periodo.hasta}::date
     `;
     const deLosCierres = new Map<string, number>();
-    for (const c of cierres) {
+    const conMesas = new Set(todasLasSemanas.filter(seVendio).map((l) => l.jornada));
+    // Un día con mesas ya cuenta por ellas: su cierre es el mismo dinero (0231).
+    const sinMesas = cierres.filter((c) => !conMesas.has(c.fecha));
+    for (const c of sinMesas) {
       const lunes = lunesDe(c.fecha);
       deLosCierres.set(lunes, (deLosCierres.get(lunes) ?? 0) + Number(c.total));
     }
@@ -625,11 +630,10 @@ export const elServicioPorDentro = consulta<Entrada, ElServicioPorDentro>({
         const habia = porDia.get(d.jornada);
         if (habia !== undefined) porDia.set(d.jornada, Math.max(0, habia - d.importe));
       }
-    } else {
-      for (const c of cierres) {
-        if (c.fecha >= periodo.desde && c.fecha <= periodo.hasta)
-          porDia.set(c.fecha, Number(c.total));
-      }
+    }
+    for (const c of sinMesas) {
+      if (c.fecha >= periodo.desde && c.fecha <= periodo.hasta)
+        porDia.set(c.fecha, Number(c.total));
     }
     const dias = [...porDia.entries()].sort((a, b) => b[1] - a[1]);
     const mejor = dias[0];

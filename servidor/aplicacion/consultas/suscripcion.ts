@@ -13,6 +13,7 @@ import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { consulta, FalloDeAplicacion } from '../contrato.ts';
 import { comoEstaAhora, elDescuentoDe, laSuscripcionDe } from '../pago.ts';
 import {
+  leFaltaElNif,
   elDiaQueEmpezariaLaPausa,
   loQueCostaria,
   losLocalesDelCambio,
@@ -160,11 +161,15 @@ export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
 
 // ── Lo que se cobra, antes de confirmar (0223) ───────────────────────────────
 
+/** Si antes de cambiar hay que pedir el NIF, que en Gestión era opcional (0231). */
+const conElNif = (cobra: LoQueSeCobraAlCambiar | null, pideElNif: boolean) =>
+  cobra === null ? null : { ...cobra, pideElNif };
+
 export const entradaCuantoSeCobra = z.discriminatedUnion('que', [
   z
     .object({
       que: z.literal('plan'),
-      plan: z.enum(['esencial', 'pro', 'pay', 'pausa']),
+      plan: z.enum(['gestion', 'esencial', 'pro', 'pay', 'pausa']),
       intervalo: z.enum(['mes', 'ano']),
     })
     .strict(),
@@ -181,7 +186,7 @@ export const entradaCuantoSeCobra = z.discriminatedUnion('que', [
  */
 export const cuantoSeCobra = consulta<
   z.infer<typeof entradaCuantoSeCobra>,
-  LoQueSeCobraAlCambiar | null
+  (LoQueSeCobraAlCambiar & { readonly pideElNif: boolean }) | null
 >({
   nombre: 'cuanto_se_cobra',
   entrada: entradaCuantoSeCobra,
@@ -204,7 +209,8 @@ export const cuantoSeCobra = consulta<
             : entrada.intervalo;
       const a = { plan: entrada.plan, intervalo };
       const locales = vuelve ? Math.max(1, fila.localesActivos) : losLocalesDelCambio(fila, a);
-      return loQueCostaria(contexto, id, { ...a, locales });
+      const cobra = await loQueCostaria(contexto, id, { ...a, locales });
+      return conElNif(cobra, await leFaltaElNif(contexto, fila, entrada.plan));
     }
     if (fila.plan === null || fila.plan === 'pausa') return null;
     const pagados = Math.max(1, fila.localesPagados ?? 1);
@@ -212,13 +218,19 @@ export const cuantoSeCobra = consulta<
     if (entrada.que === 'un_local_mas') {
       const locales = Math.max(1, fila.localesActivos + 1);
       if (locales <= pagados) return null;
-      return loQueCostaria(contexto, id, { ...deHoy, locales, mantieneLoPedido: true });
+      return conElNif(
+        await loQueCostaria(contexto, id, { ...deHoy, locales, mantieneLoPedido: true }),
+        false,
+      );
     }
     const locales = Math.max(1, fila.localesActivos);
     if (locales >= pagados) return null;
     // Con otra bajada ya pedida, los locales van con ella: no la quita.
     const pide = fila.pide;
     const dicho = await loQueCostaria(contexto, id, { ...(pide ?? deHoy), locales });
-    return dicho === null || dicho.quita !== 'lo_pedido' ? dicho : { ...dicho, quita: null };
+    return conElNif(
+      dicho === null || dicho.quita !== 'lo_pedido' ? dicho : { ...dicho, quita: null },
+      false,
+    );
   },
 });

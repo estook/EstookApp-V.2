@@ -48,6 +48,7 @@ export const emparejarConcepto = comando<
   { readonly concepto: string; readonly como: 'emparejado' | 'ignorado' | 'quitado' }
 >({
   nombre: 'emparejar_concepto',
+  noEnGestion: true,
   entrada: entradaEmparejarConcepto,
   exige: 'accion.cerrar_recuento',
 

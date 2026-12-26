@@ -1,8 +1,7 @@
 # El Centro de control y el plan de gestión · la propuesta y sus maquetas
 
-> **Espera el sí de Richi: nada de esto está construido** (25-dic-2026). Qué entra en cada uno, en sus fichas del
-> [Plan](maestros/Estook-Plan-de-Desarrollo.md), M24 y M33. Aquí, las maquetas, de dónde sale cada idea, las cuentas y lo que falta por decidir.
-> Al aprobarse, lo decidido pasa a una decisión con su número.
+> **Aprobada por Richi el 26-dic-2026** ([0227](decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)). **Nada de esto está construido.** Qué entra en cada uno, en sus fichas del
+> [Plan](maestros/Estook-Plan-de-Desarrollo.md), M24 y M33. Aquí, las maquetas, de dónde sale cada idea y las cuentas.
 
 **Las maquetas, en Figma**: [Estook · Centro de control y plan de gestión](https://www.figma.com/design/EOh2kiS3IiZUJD5PfgjXsA), en dos páginas, con todo el texto editable. Las mismas, para abrirlas en el navegador sin cuenta: [el Centro de control](maquetas/centro-de-control.html) y [el plan de gestión](maquetas/el-plan-de-gestion.html). Los restaurantes, las personas y las cifras son inventados.
 
@@ -41,7 +40,7 @@
 | Marco   | Qué enseña                                                                                 |
 | ------- | ------------------------------------------------------------------------------------------ |
 | 1 y 2   | Elegir plan y pagar, con «Necesito factura con NIF»: ordenador, tablet y móvil             |
-| 3 y 4   | La web de precios en los tres tamaños, sin el carrusel                                     |
+| 3 y 4   | La web de precios. **Se rehacen con el carrusel de hoy**                                   |
 | 5 y 6   | El Panel en los tres tamaños, antes y después de poner el total                            |
 | 7       | El total del día: la foto, lo que ha leído, a mano y si se ha olvidado                     |
 | 8       | El primer día, cargando, sin conexión, una foto que no se lee y las fotos del mes gastadas |
@@ -102,13 +101,15 @@
 - **Lo caro de este plan no es la máquina: es el teléfono.** Con 13 € al mes, una llamada larga se come el margen. Por eso el primer día está guiado en cuatro pasos.
 - **Cinco locales de Gestión dejan lo que uno de Pro.** Sirve para entrar, no para sustituirlo.
 
-## 3 · Lo que decide Richi
+## 3 · Lo que decidió Richi (26-dic)
 
-1. **¿Un límite de 10 personas en Gestión? La recomendación es que no.** Con el límite, un bar con 11 en agosto tendría a una sin fichar, y fichar es obligatorio para todos; o compartirían una cuenta y dejaría de saberse quién hizo qué. Una persona más no cuesta casi nada. Lo que separa los planes es el TPV y que las ventas entren solas, y las 120 fotos ya frenan a un local grande.
-2. **La web de precios sin carrusel.** Es cambiar algo aprobado. La recomendación es que sí: hoy hay un plan que se puede contratar y serán dos, y hay que poder compararlos a la vez.
-3. **Gestión pagando al año: 164,89 €**, once meses, igual que los demás planes. La recomendación es que sí.
-4. **El nombre, «Gestión».** Dice lo que es, sin explicar nada.
-5. **Los textos del apartado 5**, uno a uno.
+Entero, en la [0227](decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md):
+
+1. **Gestión, sin límite de personas.**
+2. **El carrusel de los planes se queda**, con Gestión dentro, y debajo, en el inicio, «Ver qué lleva cada plan».
+3. **Gestión también se paga al año**: 164,89 € + IVA.
+4. **Se llama «Gestión».**
+5. **Los textos del apartado 5 se cambian.**
 
 ## 4 · Lo que se ha mirado, y qué se toma de cada uno
 
@@ -138,7 +139,7 @@ Mirado el 25-dic en sus webs, sus centros de ayuda y las opiniones publicadas. *
 
 ## 5 · Textos que mejorar
 
-**Ninguno se ha cambiado.** «Lo que da más» no sale tal cual en la app; lo más parecido es «Deja más». La lista es de lo que se ha encontrado buscando frases del mismo estilo en la app, el TPV y la web, no un repaso de todas las frases.
+**Aprobados el 26-dic, y sin cambiar todavía.** «Lo que da más» no sale tal cual en la app; lo más parecido es «Deja más». La lista es de lo que se ha encontrado buscando frases del mismo estilo en la app, el TPV y la web, no un repaso de todas las frases.
 
 | Dónde                                          | Hoy                                                          | Propuesta                                                                  |
 | ---------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------- |

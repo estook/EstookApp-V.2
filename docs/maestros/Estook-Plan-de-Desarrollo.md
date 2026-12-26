@@ -580,7 +580,7 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 
 ### M24 · El Centro de control, para varios locales
 
-**Cómo se llama y qué sustituye** (Richi, 25-dic; [0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md)). El **Centro de control** ocupa el sitio de «¿Dónde estás hoy?». Resuelve también el Chat y Mi ficha cuando no hay local elegido. Con un solo local no se nota nada. **Las maquetas, hechas y a la espera del sí de Richi** (25-dic): [la propuesta](../centro-de-control-y-plan-de-gestion.md), apartado 1.
+**Cómo se llama y qué sustituye** (Richi, 25-dic; [0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md)). El **Centro de control** ocupa el sitio de «¿Dónde estás hoy?». Resuelve también el Chat y Mi ficha cuando no hay local elegido. Con un solo local no se nota nada. **Las maquetas, aprobadas** (26-dic, [0227](../decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)): [la propuesta](../centro-de-control-y-plan-de-gestion.md), apartado 1.
 
 **Cómo entra el area manager** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.3; el detalle, en [Roles](Estook-Roles-y-Administracion.md), 2). Al contratar varios restaurantes, quien los lleva recibe el rol de **area manager**. Al entrar ve **la lista de todos sus restaurantes** que usan Estook; debajo, **un resumen de todos**: un top, los ingresos totales y separados; y puede **entrar en un local y verlo todo como lo vería su gerente**.
 
@@ -603,7 +603,7 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 
 **De dónde sale** (Richi, 25-dic; [0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md)). Un plan de entrada para quien quiere llevar el restaurante sin cambiar de TPV ni conectar sus ventas: **14,99 € + IVA al mes por local**, sin Pausa.
 
-**Las maquetas, las cuentas y el repaso pantalla por pantalla, hechos y a la espera del sí de Richi** (25-dic): [la propuesta](../centro-de-control-y-plan-de-gestion.md), apartado 2.
+**Las maquetas, las cuentas y el repaso pantalla por pantalla, aprobados** (26-dic, [0227](../decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)): [la propuesta](../centro-de-control-y-plan-de-gestion.md), apartado 2.
 
 **Falta.**
 
@@ -613,7 +613,7 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 - **Fogón**: unas 120 fotos y 30 preguntas al mes, contadas aparte, con un tope de 0,50 € por local.
 - **El NIF, opcional**, con «Necesito factura con NIF».
 - **Pasar a Pro sin perder datos.**
-- **Por decidir**: si tiene un límite de 10 personas.
+- **Sin límite de personas. También al año**: 164,89 € + IVA. Entra en el carrusel de la web y se queda en «Próximamente» hasta que esté entero.
 
 **Reglas.** Lo que no lleva lo niegan **el servidor y la base**, no solo la pantalla ([0147](../decisiones/0147-s1-cada-plan-lo-suyo.md)). Ninguna pantalla se queda vacía por no tener ventas: enseña otra cosa que sirva o no está. La diferencia con Esencial es clara: allí las ventas entran solas, el almacén baja solo y está Negocio entero.
 

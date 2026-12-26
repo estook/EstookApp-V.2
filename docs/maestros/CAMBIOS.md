@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 26 de diciembre, con el sí a las maquetas** ([0227](../decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md), **decidido por Richi**), sin cambiar de versión: el **Manifiesto** (32) y el **Plan** (M24 y M33) dicen que las maquetas están aprobadas, que Gestión no tiene límite de personas y se paga también al año, y que bajar de plan entrará al acabar lo pagado, sin saldo.
+
 **El 25 de diciembre, con las maquetas del Centro de control y del plan de gestión**, sin cambiar de versión: el **Plan** (M24 y M33) enlaza [la propuesta](../centro-de-control-y-plan-de-gestion.md), que espera el sí de Richi.
 
 **El 25 de diciembre, con el datáfono al cerrar y el móvil perdido** ([0226](../decisiones/0226-el-datafono-al-cerrar-y-el-movil-perdido.md), **decidido por Richi**), sin cambiar de versión: el **Anexo** (10.6 y 11) dice que al cerrar se resta lo devuelto con tarjeta y que nadie escribe el total del datáfono; la **Auditoría de flujos** (2.11), qué se cierra y qué no al perder un móvil; y el **Manifiesto**, el botón nuevo de «Acceso».

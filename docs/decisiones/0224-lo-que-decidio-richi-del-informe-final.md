@@ -35,6 +35,4 @@ Si falla una, la salida es otra: un índice, una cifra guardada o una base más 
 
 ## 3 · Lo que queda sin decidir
 
-De la lista del informe, los números 13 a 19, y con las maquetas: el límite de 10 personas del plan de gestión. Y uno nuevo:
-
-**El saldo a favor de quien pasa de pagar al año a pagar al mes.** Hoy lo que sobra del año queda en su cuenta y se gasta en las cuotas siguientes. Si se va antes de gastarlo, se queda en Stripe sin devolver.
+De la lista del informe, los números 13 a 19. El límite de personas de Gestión y el saldo a favor, contestados el 26-dic ([0227](0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)).

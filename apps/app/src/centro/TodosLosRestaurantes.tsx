@@ -51,6 +51,7 @@ export function TodosLosRestaurantes({ datos }: { readonly datos: MisRestaurante
           </option>
         ))}
       </select>
+      <span aria-hidden>{ORDENES.find(([valor]) => valor === orden)?.[1]}</span>
       <IconoFlechaAbajo size={15} />
     </label>
   );
@@ -264,7 +265,7 @@ export function ListaDeRestaurantes({
         {...(muchos && zonas.length > 1
           ? {
               derecha: (
-                <label className="cc-elegir -my-e2">
+                <label className="cc-elegir">
                   <span className="sr-only">De qué zona</span>
                   <select
                     value={zona ?? ''}
@@ -279,6 +280,7 @@ export function ListaDeRestaurantes({
                       </option>
                     ))}
                   </select>
+                  <span aria-hidden>{zona ?? 'Todas las zonas'}</span>
                   <IconoFlechaAbajo size={15} />
                 </label>
               ),

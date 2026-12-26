@@ -28,6 +28,12 @@ export function inicialesDe(nombre: string): string {
   return `${primera}${segunda}`.toUpperCase();
 }
 
+/** Las de un restaurante (0230): siempre dos, para que «Grao» y «Goya» no sean la misma letra. */
+export function inicialesDelRestaurante(nombre: string): string {
+  const suyas = inicialesDe(nombre);
+  return suyas.length > 1 ? suyas : nombre.trim().slice(0, 2).toUpperCase() || suyas;
+}
+
 export function colorDe(nombre: string): string {
   let suma = 0;
   for (const letra of nombre) suma = (suma + letra.charCodeAt(0)) % 1024;
@@ -44,7 +50,7 @@ const COLORES_DE_RESTAURANTE = [
   '#8a5a36',
   '#2c6e9b',
   '#6b4fbb',
-  '#56656a',
+  '#8e3b9e',
   '#187648',
   '#a8431f',
 ] as const;

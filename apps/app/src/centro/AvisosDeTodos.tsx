@@ -5,7 +5,7 @@ import { IconoFlechaDerecha, IconoSinConexion } from '@estook/iconos';
 import { EstadoVacio, usarElReloj } from '@estook/ui';
 import { cuandoEnLaLista } from '../chat/contrato.ts';
 import { usarElAncho } from '../ganchos/usarElAncho.ts';
-import { usarEntrarEn, usarLosMios } from '../ganchos/usarElCentro.ts';
+import { usarEntrarEn, usarLosMios, usarMisRestaurantes } from '../ganchos/usarElCentro.ts';
 import { usarLeerAvisos, usarMisAvisos, type UnAviso } from '../ganchos/usarLosAvisos.ts';
 import { Cabeza, Hueco, Marca } from './Piezas.tsx';
 
@@ -25,6 +25,7 @@ export function AvisosDeTodos() {
   const navegar = useNavigate();
   const entrarEn = usarEntrarEn();
   const mios = usarLosMios();
+  const enSuOrden = usarMisRestaurantes().data?.restaurantes;
   const consulta = usarMisAvisos(true);
   const leer = usarLeerAvisos();
   const [solo, setSolo] = useState<string | null>(null);
@@ -33,6 +34,10 @@ export function AvisosDeTodos() {
 
   const grupos = useMemo((): readonly LosDeUno[] => {
     if (datos === undefined) return [];
+    const puesto = (id: string | null) => {
+      const donde = (enSuOrden ?? mios).findIndex((r) => r.id === id);
+      return donde === -1 ? Number.MAX_SAFE_INTEGER : donde;
+    };
     const suyos = mios.map((l) => ({
       id: l.id,
       nombre: l.nombre,
@@ -58,9 +63,10 @@ export function AvisosDeTodos() {
       .sort(
         (a, b) =>
           Number(b.sinLeer > 0) - Number(a.sinLeer > 0) ||
-          (b.avisos[0]?.cuando ?? '').localeCompare(a.avisos[0]?.cuando ?? ''),
+          // El mismo orden que en el Resumen: el que más lo necesita, delante.
+          puesto(a.id) - puesto(b.id),
       );
-  }, [datos, mios]);
+  }, [datos, mios, enSuOrden]);
 
   const conAlgo = grupos.filter((g) => g.sinLeer > 0);
   const sinLeer = conAlgo.reduce((n, g) => n + g.sinLeer, 0);

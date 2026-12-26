@@ -235,13 +235,13 @@ function EnElMovil({ datos }: { readonly datos: MisRestaurantes }) {
           ))}
         </tbody>
       </table>
-      <div className="grid grid-cols-2 gap-e2 border-t border-[var(--linea)] px-[14px] py-[12px]">
+      <div className="flex gap-e2 border-t border-[var(--linea)] px-[14px] py-[12px]">
         {[a, b].map((r, i) => (
           <button
             key={r.id}
             type="button"
             aria-label={`Entrar en ${r.nombre}`}
-            className="cc-boton chico min-w-0"
+            className="cc-boton chico min-w-0 !shrink flex-auto !px-[10px]"
             onClick={() => {
               void entrarEn(r.id);
             }}

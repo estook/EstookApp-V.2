@@ -36,7 +36,8 @@ export function losQueSeVen(
     .sort((x, y) => {
       switch (a.orden) {
         case 'atencion':
-          return Number(y.atencion.length > 0) - Number(x.atencion.length > 0) || porNombre(x, y);
+          // Ya vienen así del servidor, con el que más lo necesita delante.
+          return 0;
         case 'ventas':
           return (y.ventas?.valor ?? -1) - (x.ventas?.valor ?? -1) || porNombre(x, y);
         case 'peor': {

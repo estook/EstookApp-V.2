@@ -9,7 +9,7 @@
   --e: var(--escala);
   --linea: color-mix(in srgb, var(--color-borde) 82%, transparent);
   --carril: light-dark(#f0eee9, rgba(255, 255, 255, 0.09));
-  --hueco: light-dark(#e4e0d8, rgba(255, 255, 255, 0.1));
+  --hueco: light-dark(#ded9cf, rgba(255, 255, 255, 0.1));
   --cabecera: light-dark(#faf9f6, rgba(255, 255, 255, 0.03));
   --numero: light-dark(#e9e5dd, rgba(255, 255, 255, 0.13));
   --barra: light-dark(#7d9a9c, #6f9194);
@@ -56,6 +56,15 @@
   .cc-cabeza h1 {
     font-size: calc(26px * var(--e));
   }
+}
+
+/* El carril de «Hoy · Semana · Mes» se ve sobre el fondo de la página, como en la maqueta. */
+.cc [role='radiogroup'].bg-fondo {
+  background: light-dark(#e8e4dc, rgba(255, 255, 255, 0.07));
+}
+.cc [role='radiogroup'].bg-fondo > button {
+  font-size: calc(14px * var(--e));
+  padding: 0 16px;
 }
 
 /* ── La tarjeta ───────────────────────────────────────────────────────────── */
@@ -144,6 +153,17 @@
   }
   .cc-cifra .valor {
     font-size: calc(29px * var(--e));
+  }
+}
+/* En una tablet de pie, cada título en su renglón: si uno se parte, las cifras dejan de ir a la par. */
+@media (min-width: 768px) and (max-width: 939px) {
+  .cc-cifras.cuatro .cc-cifra {
+    padding: 16px 14px;
+  }
+  .cc-cifras.cuatro .cc-cifra dt,
+  .cc-cifras.cuatro .cc-cifra .detalle {
+    font-size: calc(12.5px * var(--e));
+    letter-spacing: -0.01em;
   }
 }
 .cc .bien {
@@ -362,6 +382,7 @@ a.cc-fila:hover {
   align-items: center;
   gap: 12px;
   font-weight: 600;
+  white-space: nowrap;
 }
 .cc-tabla tr.se-toca {
   cursor: pointer;
@@ -493,8 +514,11 @@ a.cc-fila:hover {
   .cc-aviso {
     flex-wrap: wrap;
   }
+  .cc-aviso .cuerpo {
+    flex-basis: calc(100% - 36px);
+  }
   .cc-aviso > .cc-boton {
-    margin-left: 34px;
+    margin-left: 36px;
   }
 }
 
@@ -520,21 +544,30 @@ a.cc-fila:hover {
 
 /* Lo que se elige sin que parezca un campo: el orden y la zona. */
 .cc-elegir {
+  position: relative;
   display: inline-flex;
   min-height: 44px;
+  margin-block: -10px;
   align-items: center;
   gap: 8px;
   color: var(--color-texto-suave);
   font-size: calc(13.5px * var(--e));
   font-weight: 500;
 }
+/* El de verdad va encima, transparente y a 16 px: con menos, el iPhone acerca la pantalla al tocarlo. */
 .cc-elegir select {
-  max-width: 100%;
+  position: absolute;
+  inset: 0;
+  width: 100%;
   cursor: pointer;
   appearance: none;
-  background: none;
-  text-align: right;
-  font-weight: 500;
+  opacity: 0;
+  font-size: 16px;
+}
+.cc-elegir:focus-within:has(select:focus-visible) {
+  border-radius: 10px;
+  outline: 2px solid var(--color-foco, var(--color-naranja));
+  outline-offset: 2px;
 }
 .cc-elegir option {
   background: var(--color-superficie);

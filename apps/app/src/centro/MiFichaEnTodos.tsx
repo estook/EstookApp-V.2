@@ -51,7 +51,7 @@ export function MiFichaEnTodos() {
                 id={r.id}
                 nombre={r.nombre}
                 tamano={34}
-                detalle={`${puesto === null ? 'Tu' : `${puesto} · tu`} contrato, tus horas y tus nóminas`}
+                detalle={puesto === null ? 'Contrato y nóminas' : `${puesto} · contrato y nóminas`}
                 alPulsar={() => {
                   void entrarEn(r.id, '/mi-ficha');
                 }}

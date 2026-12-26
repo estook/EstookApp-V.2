@@ -41,7 +41,7 @@ export function ADondeVas({
   };
   const conCampo = buscando || sitios.length > CUANTOS_SE_MIRAN;
   return (
-    <Hoja abierta={abierta} alCerrar={cerrar} titulo="¿A dónde vas?">
+    <Hoja abierta={abierta} alCerrar={cerrar} titulo="¿A dónde vas?" ajustada>
       <div className="cc !gap-0">
         {conCampo && (
           <form

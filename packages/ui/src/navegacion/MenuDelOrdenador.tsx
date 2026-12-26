@@ -15,7 +15,7 @@ import { clases } from '../clases.ts';
 import { Logo } from '../componentes/Marca.tsx';
 import { Avatar } from '../componentes/Tarjeta.tsx';
 import { LogoDelLocal } from './LogoDelLocal.tsx';
-import { avisosDeUnLocal, losDeLosOtros } from './LaCampana.tsx';
+import { avisosDeUnLocal, comoSeVuelve, losDeLosOtros } from './LaCampana.tsx';
 import {
   Apartado,
   Bocadillo,
@@ -292,10 +292,7 @@ function VolverAlCentro({
   readonly cuantos: number;
   readonly alPulsar: () => void;
 }) {
-  const etiqueta =
-    cuantos === 0
-      ? `Volver a ${nombre}`
-      : `Volver a ${nombre}. ${avisosDeUnLocal(cuantos)} en tus otros restaurantes`;
+  const etiqueta = comoSeVuelve(nombre, cuantos);
   if (!abierto) {
     return (
       <div className="group relative mx-auto mb-e2 shrink-0">

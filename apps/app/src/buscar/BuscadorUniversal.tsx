@@ -14,6 +14,7 @@ import {
 } from '@estook/ui';
 import { hayApi } from '../datos/cliente.ts';
 import { usarSiSeVeElCobroConTarjeta } from '../ganchos/usarMiCobroConTarjeta.ts';
+import { usarVolverAlCentro } from '../ganchos/usarElCentro.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import {
   ajustesQueVe,
@@ -58,6 +59,7 @@ export interface BuscadorUniversalProps {
 
 export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversalProps) {
   const navegar = useNavigate();
+  const volverAlCentro = usarVolverAlCentro();
   // M4: el cliente es el de la sesion. Antes se creaba uno con el identificador
   // de desarrollo puesto a mano; ahora lleva el token de quien ha entrado, asi
   // que el buscador encuentra exactamente lo que esa persona puede ver.
@@ -280,8 +282,9 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
           };
         case 'organizacion':
         case 'area':
+          // Su empresa o su zona se miran en el Centro de control (0230).
           return () => {
-            void navegar('/cadena');
+            void volverAlCentro();
           };
         default:
           return null;
@@ -323,6 +326,7 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
     carta,
     localDeAhora,
     cambiarDeSitio,
+    volverAlCentro,
   ]);
 
   const alEscribir = useCallback((valor: string) => {

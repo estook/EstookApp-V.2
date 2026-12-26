@@ -1,4 +1,4 @@
-import { inicialesDe } from './iniciales.ts';
+import { inicialesDelRestaurante } from './iniciales.ts';
 
 /**
  * Un restaurante de un vistazo (0230): sus iniciales en su color. **Su nombre va siempre al lado**, así que
@@ -25,7 +25,7 @@ export function MarcaDelRestaurante({
         fontSize: Math.trunc(tamano * 0.36),
       }}
     >
-      {inicialesDe(nombre)}
+      {inicialesDelRestaurante(nombre)}
     </span>
   );
 }

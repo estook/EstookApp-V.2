@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
-import { escribirLaContrasena } from './en-la-app.ts';
+import { elBotonDeVolver, entrarEnElRestaurante, escribirLaContrasena } from './en-la-app.ts';
 
 /**
  * M4 · aceptacion, punto por punto.
@@ -172,37 +172,30 @@ test.describe('entrar', () => {
 // ── Criterio 1 · la camarera con dos locales ─────────────────────────────────
 
 test.describe('criterio · una camarera con dos locales elige donde esta', () => {
-  test('se le pregunta, y no se le elige por ella', async ({ page }) => {
+  test('ve sus dos restaurantes, y no se le elige uno por ella', async ({ page }) => {
     await entrar(page, 'nuria@ejemplo.estook.com');
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('¿Dónde estás hoy?');
-    await expect(page.getByRole('button', { name: /Bar Puerto/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Bar Playa/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Hola, Nuria');
+    const suyos = page.getByRole('main');
+    await expect(suyos.getByRole('button', { name: /Bar Puerto/ })).toBeVisible();
+    await expect(suyos.getByRole('button', { name: /Bar Playa/ })).toBeVisible();
+    // Es camarera: ni un euro.
+    await expect(suyos).not.toContainText('€');
   });
 
   test('elige uno y entra en su Panel', async ({ page }) => {
     await entrar(page, 'nuria@ejemplo.estook.com');
-    await page.getByRole('button', { name: /Bar Puerto/ }).click();
-
+    await entrarEnElRestaurante(page, 'Bar Puerto');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
       /Buen(?:os|as) (?:días|tardes|noches), Nuria/,
     );
-    // En el Panel, debajo del saludo, pone donde esta. Se busca en un parrafo a
-    // proposito: los selectores de local llevan ese mismo texto dentro de sus
-    // opciones, que estan escondidas hasta que se abren.
-    await expect(
-      page.getByRole('heading', { level: 1 }).filter({ hasText: 'Bar Puerto' }),
-    ).toBeVisible();
   });
 
   test('y **no se le vuelve a preguntar** al recargar', async ({ page }) => {
     // El contexto vive en la sesion, no en la pantalla: quien deja Bar Puerto
     // abierto el martes vuelve a Bar Puerto el miercoles.
     await entrar(page, 'nuria@ejemplo.estook.com');
-    await page.getByRole('button', { name: /Bar Puerto/ }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(
-      /Buen(?:os|as) (?:días|tardes|noches)/,
-    );
+    await entrarEnElRestaurante(page, 'Bar Puerto');
 
     await recargarSinQueSeCaiga(page);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
@@ -210,59 +203,47 @@ test.describe('criterio · una camarera con dos locales elige donde esta', () =>
     );
   });
 
-  test('a quien solo tiene uno **no se le pregunta nada**', async ({ page }) => {
+  test('a quien solo tiene uno **no se le pregunta nada**, ni ve el botón de volver', async ({
+    page,
+  }) => {
     await entrar(page, 'sara@ejemplo.estook.com');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
       /Buen(?:os|as) (?:días|tardes|noches), Sara/,
     );
+    await expect(elBotonDeVolver(page)).toHaveCount(0);
   });
 });
 
-// ── Criterio 2 · el area manager entra en su consolidado ─────────────────────
+// ── Criterio 2 · el area manager entra en su Centro de control (0230) ────────
 
-test.describe('criterio · un area manager entra en su consolidado', () => {
-  test('no entra en un local: entra en su conjunto', async ({ page }) => {
+test.describe('criterio · un area manager entra en su Centro de control', () => {
+  test('no entra en un local: ve los suyos', async ({ page }) => {
     await entrar(page, 'ignacio@ejemplo.estook.com');
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Grupo Costa');
-    await expect(page.getByText('3 locales')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Centro de control');
+    const suyos = page.getByRole('region', { name: 'Todos los restaurantes' });
+    await expect(suyos.getByRole('button')).toHaveCount(3);
   });
 
-  test('**no se le pregunta donde esta**, aunque llegue a varios', async ({ page }) => {
-    // Es la diferencia con Nuria, y lo que hace que el orden de las seis
-    // comprobaciones importe: a quien lleva tres locales no se le pregunta en
-    // cual esta, porque la respuesta es «en ninguno y en todos».
+  test('entra en uno, y vuelve en un toque desde cualquier pantalla', async ({ page }) => {
     await entrar(page, 'ignacio@ejemplo.estook.com');
-    await expect(page.getByRole('heading', { level: 1, name: '¿Dónde estás hoy?' })).toHaveCount(0);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  });
-
-  test('entra en uno, y tiene la flecha para volver al conjunto', async ({ page }) => {
-    await entrar(page, 'ignacio@ejemplo.estook.com');
-    await page.getByRole('button', { name: 'Entrar' }).first().click();
-
+    await entrarEnElRestaurante(page, 'Bar Puerto');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
       /Buen(?:os|as) (?:días|tardes|noches), Ignacio/,
     );
 
-    // «Una flecha permanente que devuelve al consolidado desde cualquier
-    // pantalla, en un toque» (Roles, 2.2).
-    const volver = page.getByRole('button', { name: /Grupo Costa/ });
-    await expect(volver).toBeVisible();
-
-    await volver.click();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Grupo Costa');
+    await abrirSinQueSeCaiga(page, `${APP}#/almacen`);
+    await expect(elBotonDeVolver(page)).toBeVisible();
+    await elBotonDeVolver(page).click();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Centro de control');
   });
 
-  test('y **no vuelve al consolidado solo** al navegar', async ({ page }) => {
+  test('y **no vuelve al Centro de control solo** al navegar', async ({ page }) => {
     // El fallo que cazo una prueba de `destino.prueba.ts`: como la resolucion se
     // rehace en cada peticion, sin cuidado el area manager que entra en un local
-    // volveria al consolidado en el clic siguiente.
+    // volveria al Centro de control en el clic siguiente.
     await entrar(page, 'ignacio@ejemplo.estook.com');
-    await page.getByRole('button', { name: 'Entrar' }).first().click();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(
-      /Buen(?:os|as) (?:días|tardes|noches)/,
-    );
+    await entrarEnElRestaurante(page, 'Bar Puerto');
 
     await abrirSinQueSeCaiga(page, `${APP}#/ajustes`);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Ajustes');

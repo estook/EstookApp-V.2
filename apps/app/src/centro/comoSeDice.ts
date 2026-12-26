@@ -127,6 +127,7 @@ export function elDetalleDelObjetivo(
 /** Género y personal juntos: menos del 60 % es lo que se busca. */
 export function losDosJuntos(
   datos: MisRestaurantes,
+  como: 'entero' | 'corto' = 'entero',
 ): { readonly valor: number; readonly detalle: Detalle } | null {
   const { genero, personal } = datos.grupo;
   if (genero === null || personal === null) return null;
@@ -136,7 +137,10 @@ export function losDosJuntos(
     valor,
     detalle: bien
       ? { texto: `Se busca menos del ${String(LO_QUE_SE_BUSCA_EN_LOS_DOS)} %`, tono: 'bien' }
-      : { texto: `Lo que se busca: menos del ${String(LO_QUE_SE_BUSCA_EN_LOS_DOS)} %`, tono: null },
+      : {
+          texto: `${como === 'corto' ? 'Se busca' : 'Lo que se busca:'} menos del ${String(LO_QUE_SE_BUSCA_EN_LOS_DOS)} %`,
+          tono: null,
+        },
   };
 }
 

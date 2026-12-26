@@ -265,13 +265,13 @@ function ElSelector({
         <IconoDelCentro />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-secundario font-semibold text-texto">{nombre}</span>
-          {restaurantes.length > 0 && (
-            <span className="block truncate text-etiqueta text-texto-tenue">
-              {restaurantes.length === 1
+          <span className="block truncate text-etiqueta text-texto-tenue">
+            {restaurantes.length === 0
+              ? 'Sin restaurantes'
+              : restaurantes.length === 1
                 ? '1 restaurante'
                 : `${String(restaurantes.length)} restaurantes`}
-            </span>
-          )}
+          </span>
         </span>
         <span className="shrink-0 text-texto-tenue">
           <IconoCambiar size={16} />

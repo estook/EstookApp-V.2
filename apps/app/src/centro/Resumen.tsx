@@ -148,7 +148,7 @@ function LasCifras({
   const { grupo } = datos;
   if (grupo.ventas === null) return null;
   const enMovil = ancho === 'movil';
-  const juntos = losDosJuntos(datos);
+  const juntos = losDosJuntos(datos, ancho === 'ordenador' ? 'entero' : 'corto');
   const deCuando = deCuandoEs(datos);
   const vendido = deUnVistazo(grupo.ventas.valor);
   const queVendido = vendidoEn(datos.periodo);

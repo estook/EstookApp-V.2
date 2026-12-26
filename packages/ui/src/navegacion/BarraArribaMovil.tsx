@@ -6,6 +6,7 @@ import {
   avisosDeUnLocal,
   ElBocadillo,
   EnLosOtros,
+  comoSeVuelve,
   LaCampana,
   losDeLosOtros,
 } from './LaCampana.tsx';
@@ -155,7 +156,10 @@ export function BarraArribaMovil({
         <button
           type="button"
           onClick={volver.alPulsar}
-          aria-label={`Volver a ${volver.nombre}`}
+          aria-label={comoSeVuelve(
+            volver.nombre,
+            local === null ? 0 : losDeLosOtros(locales, local.id),
+          )}
           className="mr-e1 flex min-h-toque shrink-0 items-center"
         >
           <span className="flex min-h-[38px] items-center gap-e1 rounded-medio border border-[#ffc48f] bg-naranja-suave px-e2 text-secundario font-semibold text-texto md:px-e3">

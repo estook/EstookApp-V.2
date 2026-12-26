@@ -190,8 +190,10 @@ function LoDeAyer({
     personal: suyo.personal?.porciento ?? null,
   });
   const partes = [
-    seVa.genero === null ? null : `Género, ${String(seVa.genero)} %.`,
-    seVa.personal === null ? null : `Personal, ${String(seVa.personal)} %.`,
+    seVa.genero === null || suyo.genero?.importe === 0 ? null : `Género, ${String(seVa.genero)} %.`,
+    seVa.personal === null || suyo.personal?.importe === 0
+      ? null
+      : `Personal, ${String(seVa.personal)} %.`,
   ].filter((p) => p !== null);
   return (
     <div className="ct-puesto" role="status">

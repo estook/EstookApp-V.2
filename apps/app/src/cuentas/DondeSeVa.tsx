@@ -24,6 +24,8 @@ export function DondeSeVa({
   const cien = elRepartoDeCien(seVa);
   const trozos = losTrozosDeLaBarra(seVa);
   const { queda } = cuentas;
+  // Sin una sola compra apuntada, «queda el 100 %» sería mentira: se dice qué falta.
+  const sinCompras = cuentas.genero?.importe === 0;
   return (
     <section
       aria-label={elNombreDelPeriodo(cuentas)}
@@ -45,7 +47,9 @@ export function DondeSeVa({
       <div className="ct-barra" aria-hidden>
         <span className="genero" style={{ width: `${String(trozos.genero)}%` }} />
         <span className="personal" style={{ width: `${String(trozos.personal)}%` }} />
-        {queda !== null && <span className="queda" style={{ width: `${String(trozos.queda)}%` }} />}
+        {queda !== null && queda.porciento !== null && !sinCompras && (
+          <span className="queda" style={{ width: `${String(trozos.queda)}%` }} />
+        )}
       </div>
       <dl className="ct-partes">
         {cuentas.genero !== null && (
@@ -55,9 +59,11 @@ export function DondeSeVa({
             puntos={cien.genero}
             importe={cuentas.genero.importe}
             frente={
-              cuentas.genero.porciento === null
-                ? null
-                : frenteASuObjetivo(cuentas.genero.porciento, cuentas.genero.objetivo)
+              sinCompras
+                ? { texto: 'Sin ningún albarán apuntado', como: null }
+                : cuentas.genero.porciento === null
+                  ? null
+                  : frenteASuObjetivo(cuentas.genero.porciento, cuentas.genero.objetivo)
             }
           />
         )}
@@ -86,12 +92,14 @@ export function DondeSeVa({
           <UnaParte
             cual="queda"
             nombre="Lo que queda"
-            puntos={queda.porciento === null ? null : cien.queda}
-            importe={queda.importe}
+            puntos={queda.porciento === null || sinCompras ? null : cien.queda}
+            importe={sinCompras ? null : queda.importe}
             frente={
-              queda.importe < 0
-                ? { texto: 'Se ha ido más de lo que se ha vendido', como: 'mal' }
-                : { texto: 'Para alquiler, luz, impuestos y tu sueldo', como: null }
+              sinCompras
+                ? { texto: 'Sale al apuntar lo que compras', como: null }
+                : queda.importe < 0
+                  ? { texto: 'Se ha ido más de lo que se ha vendido', como: 'mal' }
+                  : { texto: 'Para alquiler, luz, impuestos y tu sueldo', como: null }
             }
           />
         )}
@@ -110,7 +118,8 @@ function UnaParte({
   readonly cual: 'genero' | 'personal' | 'queda';
   readonly nombre: string;
   readonly puntos: number | null;
-  readonly importe: number;
+  /** Nulo si no se puede saber todavía. */
+  readonly importe: number | null;
   readonly frente: { readonly texto: string; readonly como: 'bien' | 'mal' | null } | null;
 }) {
   return (
@@ -121,7 +130,7 @@ function UnaParte({
       </dt>
       <dd className="cifras">
         <span className="puntos">{puntos === null ? '—' : `${String(puntos)} %`}</span>
-        <span className="euros">{euros(importe)}</span>
+        <span className="euros">{importe === null ? '' : euros(importe)}</span>
       </dd>
       {frente !== null && <dd className={clases('frente', frente.como)}>{frente.texto}</dd>}
     </div>

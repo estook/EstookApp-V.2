@@ -91,13 +91,26 @@
   font-weight: 600;
   color: var(--color-texto-suave);
 }
+.cc .en-corto {
+  display: none;
+}
 @media (max-width: 639px) {
+  .cc .con-sitio {
+    display: none;
+  }
+  .cc .en-corto {
+    display: inline;
+  }
+  .ga-botones svg {
+    flex-shrink: 0;
+  }
   .ga-botones {
     width: 100%;
   }
   .ga-botones > * {
-    flex: 1;
+    flex: 1 1 auto;
     padding: 0 10px;
+    white-space: nowrap;
   }
 }
 @media (min-width: 768px) {
@@ -121,7 +134,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px 20px;
+    gap: 10px clamp(12px, 1.4vw, 20px);
   }
   .ga-gastado dl > div {
     position: relative;
@@ -161,6 +174,7 @@
     color: var(--color-texto-suave);
   }
   .ga-gastado .frase {
+    min-width: 210px;
     max-width: 300px;
     margin: 0;
   }

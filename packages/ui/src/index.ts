@@ -30,6 +30,7 @@ export {
   comoSeLlamaElModulo,
   destinoPorId,
   destinosConstruidos,
+  esUnaSolaPantalla,
   laAppParaQuien,
   laAppParaElLocal,
   destinosQueSeAbren,

@@ -858,6 +858,15 @@ export function destinosConstruidos(app: App): readonly Destino[] {
 }
 
 /**
+ * La app que es una sola pantalla con su mismo nombre, como Cuentas en el plan de gestión (0232): «Cuentas ›
+ * Cuentas» no dice nada, así que ni se despliega en el menú ni cambia la barra de abajo.
+ */
+export function esUnaSolaPantalla(app: App): boolean {
+  const destinos = destinosConstruidos(app);
+  return destinos.length === 1 && destinos[0]?.nombre === app.nombre;
+}
+
+/**
  * La app como la ve quien la mira: sin los destinos que piden un permiso que no tiene
  * (19-oct). `puede` lo pone quien sabe de permisos, la app; aquí solo se filtra.
  */

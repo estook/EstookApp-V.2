@@ -7,6 +7,7 @@ import {
   BarraDeApp,
   BarraDeArribaDelOrdenador,
   BarraMovil,
+  esUnaSolaPantalla,
   MenuDelOrdenador,
   Deshacer,
   Cargando,
@@ -170,7 +171,7 @@ export function Esqueleto() {
   ) : appActiva !== null ? (
     <span className="flex items-center gap-e2">
       <span>{appActiva.nombre}</span>
-      {destinoDeAhora !== undefined && (
+      {destinoDeAhora !== undefined && destinoDeAhora.nombre !== appActiva.nombre && (
         <>
           <span aria-hidden className="text-texto-tenue">
             /
@@ -423,7 +424,10 @@ export function Esqueleto() {
             alAbrirMiCuenta={() => {
               setMiCuentaAbierta(true);
             }}
-            enPanel={enPanel}
+            // En el plan de gestión, el Panel del móvil empieza por la pregunta: el local, arriba (0232).
+            enPanel={
+              enPanel && !(yo?.cuenta?.enGestion === true && puedeVer(permisos, 'dato.ventas'))
+            }
             volver={volver}
           />
 
@@ -486,7 +490,7 @@ export function Esqueleto() {
           </main>
         </div>
 
-        {appActiva === null ? (
+        {appActiva === null || esUnaSolaPantalla(appActiva) ? (
           <BarraMovil
             enPanel={enPanel}
             enAjustes={enAjustes}

@@ -8,6 +8,12 @@
   --ct-queda: light-dark(#1f8f5f, #3fb583);
 }
 
+.ct-hasta {
+  margin-top: -6px;
+  font-size: calc(14px * var(--e));
+  color: var(--color-texto-suave);
+}
+
 /* La pregunta de cada mañana: es lo único que se pide, y se ve la primera. */
 .ct-pregunta {
   display: flex;
@@ -242,7 +248,16 @@
     display: block;
     font-size: calc(13px * var(--e));
     line-height: 1.4;
+    font-weight: 400;
     color: var(--color-texto-suave);
+  }
+  .ct-parte .frente.bien {
+    font-weight: 600;
+    color: var(--color-bien);
+  }
+  .ct-parte .frente.mal {
+    font-weight: 600;
+    color: var(--color-mal);
   }
   .ct-parte.se-pasa .puntos {
     color: inherit;
@@ -273,8 +288,13 @@
 }
 @media (min-width: 1024px) {
   .ct-columnas {
-    grid-template-columns: minmax(0, 1.94fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
     align-items: start;
+  }
+}
+@media (min-width: 1360px) {
+  .ct-columnas {
+    grid-template-columns: minmax(0, 1.94fr) minmax(0, 1fr);
   }
 }
 .ct-cara {
@@ -324,6 +344,15 @@
   text-align: right;
   font: inherit;
   letter-spacing: -0.02em;
+}
+/* El recuadro del foco, en la tarjeta entera: alrededor del número lo tapaba. */
+.ct-total input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.ct-total:has(input:focus-visible) {
+  outline: 2px solid var(--color-naranja);
+  outline-offset: -1px;
 }
 .ct-total input::placeholder {
   color: var(--color-texto-tenue);
@@ -438,12 +467,17 @@
 /* Cuentas: el periodo, su descarga y los días. */
 .ct-elegir {
   display: flex;
+  flex-direction: row;
+  padding: 0;
   align-items: center;
   gap: 10px;
 }
 .ct-sin {
   font-size: calc(14.5px * var(--e)) !important;
   color: var(--color-texto-suave);
+}
+.ct-dias .mal {
+  font-weight: 700;
 }
 .ct-dias th:last-child,
 .ct-dias td:last-child {

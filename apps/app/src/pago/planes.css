@@ -29,6 +29,19 @@
   line-height: 1.45;
   color: var(--color-texto-suave);
 }
+/* «Cada año · 1 mes gratis» es el largo: en el teléfono se lleva más sitio que «Cada mes». */
+.pl [role='radiogroup'].bg-fondo > button {
+  padding: 0 8px;
+}
+@media (max-width: 639px) {
+  .pl [role='radiogroup'].bg-fondo {
+    display: flex;
+  }
+  .pl [role='radiogroup'].bg-fondo > button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+}
 .pl-cuantos {
   display: flex;
   flex-wrap: wrap;

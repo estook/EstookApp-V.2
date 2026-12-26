@@ -125,6 +125,7 @@ export function Panel() {
     <div className="flex flex-col gap-e4">
       <CabeceraDelPanel
         puesto={NOMBRE_DEL_PUESTO[puesto]}
+        enGestion={conElDeGestion}
         saludo={conElDeGestion && conLaPuesta && hechos === 0 ? 'Hola' : undefined}
         acciones={
           <>
@@ -160,7 +161,7 @@ export function Panel() {
             )}
             {elige ? (
               <BotonDeLaCabecera
-                principal
+                principal={!conElDeGestion}
                 icono={<IconoAnadir size={18} />}
                 etiqueta="Añadir un widget"
                 alPulsar={() => {
@@ -296,6 +297,19 @@ export function Panel() {
             </div>
           )}
         </section>
+      )}
+
+      {/* Sin sitio para el botón de arriba, añadir un widget va al final. */}
+      {elige && conElDeGestion && !editando && mio.puestos.length === 0 && (
+        <button
+          type="button"
+          className="min-h-toque self-center px-e3 text-secundario font-semibold text-texto-suave underline underline-offset-4 lg:hidden"
+          onClick={() => {
+            setAnadiendo(true);
+          }}
+        >
+          Añadir un widget
+        </button>
       )}
 
       {/* «Hoy»: lo que necesita atención, lo de arrancar y el tablón, en su hoja (0148). */}

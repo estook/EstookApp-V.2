@@ -231,7 +231,7 @@ function AMano({
                 : cuentas.iva === null
                   ? 'Lo que marcó la caja en todo el día.'
                   : vale
-                    ? `Sin IVA, ${enEuros(sinIva(total, cuentas.iva))} €. Casi todo lo tuyo va al ${enTanto(cuentas.iva)} %.`
+                    ? `Sin IVA, ${enEuros(sinIva(total, cuentas.iva))} €. Casi todo lo tuyo va al ${enTanto(cuentas.iva)}\u00a0%.`
                     : 'Lo que marcó la caja en todo el día, con el IVA dentro.'}
             </p>
           </div>
@@ -633,7 +633,11 @@ export function LosQueFaltan({
           {alMarcar !== undefined && (
             <>
               {' '}
-              <button type="button" className="font-semibold underline" onClick={alMarcar}>
+              <button
+                type="button"
+                className="text-left font-semibold underline"
+                onClick={alMarcar}
+              >
                 Si algún día no se abrió, márcalo en Cuentas.
               </button>
             </>

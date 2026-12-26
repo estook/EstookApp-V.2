@@ -160,7 +160,9 @@ export function LaCarta({ parte = 'comida' }: { readonly parte?: ParteDeLaCarta 
   const deBebidas = parte === 'bebidas';
   // Con los permisos de la sesión, que están desde el principio: con los de la carta,
   // el «Añadir platos» del «+» se perdía si llegaba antes que ella (repaso, 15-oct).
-  const { permisos, cliente } = usarSesion();
+  const { permisos, cliente, yo } = usarSesion();
+  // El equilibrio sale de lo que se vende de cada plato: no es del plan de gestión (0232).
+  const conAnalisis = yo?.cuenta?.enGestion !== true;
   usarQueHacer('nuevo', () => {
     if (puedeEditar(permisos, 'app.carta')) setAnadiendo(null);
   });
@@ -228,15 +230,17 @@ export function LaCarta({ parte = 'comida' }: { readonly parte?: ParteDeLaCarta 
               <IconoMas size={20} />
             </Boton>
           )}
-          <Boton
-            tono="secundario"
-            icono={<IconoNegocio size={18} />}
-            onClick={() => {
-              void navegar(`/carta/analisis/equilibrio?mirar=${parte}`);
-            }}
-          >
-            Análisis
-          </Boton>
+          {conAnalisis && (
+            <Boton
+              tono="secundario"
+              icono={<IconoNegocio size={18} />}
+              onClick={() => {
+                void navegar(`/carta/analisis/equilibrio?mirar=${parte}`);
+              }}
+            >
+              Análisis
+            </Boton>
+          )}
           {datos.puedeEditar && (
             <Boton
               tono="principal"

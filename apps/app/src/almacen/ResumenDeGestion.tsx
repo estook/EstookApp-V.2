@@ -13,13 +13,15 @@ import {
 } from '@estook/dominio';
 import { IconoCamara, IconoFlechaDerecha } from '@estook/iconos';
 import { puedeEditar, puedeVer } from '@estook/permisos';
+import { clases } from '@estook/ui';
 import type { CompararPrecios } from '../compras/contrato.ts';
 import type { MisFichas } from '../escandallos/contrato.ts';
 import { usarElHuecoDeLosBotones } from '../ganchos/laCabecera.ts';
 import { usarAccion } from '../ganchos/usarAccion.ts';
 import { usarLectura } from '../ganchos/usarLectura.ts';
+import { euros } from '../panel/elPanel/piezas.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import { comoDinero, conUnidadDeUso, type AlmacenHoy, type ProductoEnLista } from './contrato.ts';
+import { conUnidadDeUso, type AlmacenHoy, type ProductoEnLista } from './contrato.ts';
 import type { ElFoodCostReal } from './contratoDeLaDesviacion.ts';
 import type { ElInventario } from './contratoDelInventario.ts';
 import '../centro/centro.css';
@@ -163,21 +165,24 @@ function LoGastado({ f, fallo }: { readonly f: ElFoodCostReal | null; readonly f
   const recetas = fichas.data?.cifras.foodCostMedio ?? null;
   return (
     <section className="cc-tarjeta ga-gastado">
-      <h2>Lo gastado entre los dos últimos recuentos</h2>
-      <p className="de">{entreQueDias(f.desde, f.hasta)}</p>
+      <h2>
+        <span className="con-sitio">Lo gastado entre los dos últimos recuentos</span>
+        <span className="en-corto">Lo gastado, {enCorto(f.desde, f.hasta)}</span>
+      </h2>
+      <p className="de con-sitio">{entreQueDias(f.desde, f.hasta)}</p>
       <div className="cuenta">
         <dl>
           {partes.map((p) => (
             <div key={p.que}>
               {p.signo !== '' && <i aria-hidden>{p.signo}</i>}
               <dt>{p.que}</dt>
-              <dd>{comoDinero(p.valor)}</dd>
+              <dd>{euros(p.valor)}</dd>
             </div>
           ))}
           <div className="total">
             <i aria-hidden>=</i>
             <dt>Se gastó</dt>
-            <dd>{comoDinero(f.consumoRealCentimos)}</dd>
+            <dd>{euros(f.consumoRealCentimos)}</dd>
           </div>
         </dl>
         <LaComparacion f={f} recetas={recetas} />
@@ -224,8 +229,8 @@ function LaComparacion({
   return (
     <p className="frase">
       <strong className={deMas ? 'mal' : 'bien'}>{parte} % de lo vendido.</strong> Tus recetas dan
-      un {Math.trunc(recetas + 0.5)} % de media
-      {deMas ? `: la diferencia son ${comoDinero(diferencia)}.` : '.'}
+      un {Math.trunc(recetas + 0.5)}{'\u00a0'}% de media
+      {deMas ? `: la diferencia son ${euros(diferencia)}.` : '.'}
     </p>
   );
 }
@@ -236,6 +241,13 @@ function entreQueDias(desde: string, hasta: string): string {
   return desde.slice(0, 7) === hasta.slice(0, 7)
     ? `Del ${String(Number(desde.slice(8)))} al ${b}`
     : `Del ${a} al ${b}`;
+}
+
+/** «del 7 al 14», o «del 28 de noviembre al 5 de diciembre». */
+function enCorto(desde: string, hasta: string): string {
+  return desde.slice(0, 7) === hasta.slice(0, 7)
+    ? `del ${String(Number(desde.slice(8)))} al ${String(Number(hasta.slice(8)))}`
+    : entreQueDias(desde, hasta).replace('Del', 'del');
 }
 
 function PorPedir({
@@ -256,9 +268,16 @@ function PorPedir({
       <header>
         <h2>Por pedir</h2>
         <span className="ga-segun">
-          {contadoEl === null
-            ? 'Según lo apuntado'
-            : `Según el recuento del ${String(Number(contadoEl.slice(8)))}`}
+          {contadoEl === null ? (
+            'Según lo apuntado'
+          ) : (
+            <>
+              <span className="con-sitio">
+                Según el recuento del {String(Number(contadoEl.slice(8)))}
+              </span>
+              <span className="en-corto">Del día {String(Number(contadoEl.slice(8)))}</span>
+            </>
+          )}
         </span>
       </header>
       {productos.length === 0 ? (
@@ -276,15 +295,15 @@ function PorPedir({
                 }}
               >
                 <span className="que">{p.nombre}</span>
-                <span className="porque">
+                <span className="porque con-sitio">
                   Quedaban {conUnidadDeUso(p.cantidad, p.unidadDeUso)}
                   {p.minimo === null ? '' : ` · mínimo, ${conUnidadDeUso(p.minimo, p.unidadDeUso)}`}
                 </span>
               </button>
-              {puedePedir && p.proveedorId !== null ? (
+              {puedePedir && p.proveedorId !== null && (
                 <button
                   type="button"
-                  className="cc-boton chico"
+                  className="cc-boton chico con-sitio"
                   aria-label={`Pedir ${p.nombre}`}
                   onClick={() => {
                     void navegar(`/almacen/compras/pedidos?pedir=${p.proveedorId ?? ''}`);
@@ -292,9 +311,11 @@ function PorPedir({
                 >
                   Pedir
                 </button>
-              ) : (
-                <IconoFlechaDerecha size={18} />
               )}
+              <IconoFlechaDerecha
+                size={18}
+                className={clases(puedePedir && p.proveedorId !== null && 'en-corto')}
+              />
             </li>
           ))}
         </ul>

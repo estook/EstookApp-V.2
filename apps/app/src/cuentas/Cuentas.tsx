@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { celdaDeCsv } from '@estook/dominio';
+import { DIAS_QUE_SE_RECLAMAN, celdaDeCsv, fechaOperativa, masDias } from '@estook/dominio';
 import { IconoDescargar, IconoFlechaDerecha } from '@estook/iconos';
 import { Segmentado, clases } from '@estook/ui';
-import { Cabeza } from '../centro/Piezas.tsx';
+import { usarElHuecoDeLosBotones } from '../ganchos/laCabecera.ts';
 import { usarElAncho } from '../ganchos/usarElAncho.ts';
 import { usarLasCuentas } from '../ganchos/usarLasCuentas.ts';
 import { euros, porCiento } from '../panel/elPanel/piezas.tsx';
@@ -38,9 +39,12 @@ export function Cuentas() {
   const [abre, setAbre] = useState<QueTotal | null>(null);
   const consulta = usarLasCuentas(periodo);
   const cuentas = consulta.data;
+  const hueco = usarElHuecoDeLosBotones(true);
+  const dias = cuentas === undefined ? [] : losDiasQueSeEnsenan(cuentas);
+  const conAlgo = dias.some((d) => d.como !== 'sin_poner');
 
   const paraLaGestoria =
-    cuentas === undefined || cuentas.dias.length === 0 ? null : (
+    cuentas === undefined || !conAlgo ? null : (
       <button
         type="button"
         className={clases('cc-boton', enMovil && 'ancho')}
@@ -55,18 +59,21 @@ export function Cuentas() {
 
   return (
     <div className="cc ct">
-      <Cabeza titulo="Cuentas" frase={cuentas === undefined ? ' ' : hastaCuando(cuentas)}>
-        <div className="ct-elegir">
-          <Segmentado
-            etiqueta="De cuándo"
-            opciones={LOS_PERIODOS}
-            valor={periodo}
-            alElegir={setPeriodo}
-            ancho={enMovil}
-          />
-          {!enMovil && paraLaGestoria}
-        </div>
-      </Cabeza>
+      {hueco !== null &&
+        createPortal(
+          <div className="cc ct ct-elegir">
+            <Segmentado
+              etiqueta="De cuándo"
+              opciones={LOS_PERIODOS}
+              valor={periodo}
+              alElegir={setPeriodo}
+              ancho={enMovil}
+            />
+            {!enMovil && paraLaGestoria}
+          </div>,
+          hueco,
+        )}
+      <p className="ct-hasta">{cuentas === undefined ? ' ' : hastaCuando(cuentas)}</p>
 
       {cuentas === undefined ? (
         consulta.isError ? (
@@ -80,9 +87,19 @@ export function Cuentas() {
         )
       ) : (
         <>
-          <DondeSeVa cuentas={cuentas} />
-          {cuentas.dias.length > 0 && (
-            <DiaADia key={periodo} cuentas={cuentas} enMovil={enMovil} alAbrir={setAbre} />
+          {cuentas.empezado || conAlgo ? (
+            <DondeSeVa cuentas={cuentas} />
+          ) : (
+            <ElPrimero cuentas={cuentas} alAbrir={setAbre} />
+          )}
+          {dias.length > 0 && (
+            <DiaADia
+              key={periodo}
+              cuentas={cuentas}
+              losDias={dias}
+              enMovil={enMovil}
+              alAbrir={setAbre}
+            />
           )}
           {enMovil && paraLaGestoria}
           {cuentas.conTickets && <LoDeOtroPlan />}
@@ -96,6 +113,47 @@ export function Cuentas() {
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * Los días de antes de empezar no son días que falten: «Sin poner» sale desde el primero que se puso, y
+ * siempre los siete últimos, que son los que se reclaman.
+ */
+function losDiasQueSeEnsenan(cuentas: LasCuentas): readonly UnDiaDeLasCuentas[] {
+  const primero = cuentas.dias.findLast((d) => d.como !== 'sin_poner')?.fecha;
+  const hace7 = masDias(fechaOperativa(cuentas.hoy), -DIAS_QUE_SE_RECLAMAN);
+  const desde = primero !== undefined && primero < hace7 ? primero : hace7;
+  return cuentas.dias.filter((d) => d.fecha >= desde);
+}
+
+/** Sin ningún total todavía: qué sale aquí y cómo se empieza. */
+function ElPrimero({
+  cuentas,
+  alAbrir,
+}: {
+  readonly cuentas: LasCuentas;
+  readonly alAbrir: (que: QueTotal) => void;
+}) {
+  const falta = cuentas.faltan.at(-1);
+  return (
+    <section className="cc-tarjeta ct-pregunta" aria-label="Para empezar">
+      <div>
+        <h2>Pon el total de un día y empieza</h2>
+        <p>Aquí verás, de lo que se vende, cuánto se va en género y en personal.</p>
+      </div>
+      {cuentas.puedePoner && falta !== undefined && (
+        <button
+          type="button"
+          className="cc-boton principal"
+          onClick={() => {
+            alAbrir({ fecha: falta });
+          }}
+        >
+          Poner el total
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -121,15 +179,18 @@ function LoDeOtroPlan() {
 
 function DiaADia({
   cuentas,
+  losDias,
   enMovil,
   alAbrir,
 }: {
   readonly cuentas: LasCuentas;
+  readonly losDias: readonly UnDiaDeLasCuentas[];
   readonly enMovil: boolean;
   readonly alAbrir: (que: QueTotal) => void;
 }) {
   const [todos, setTodos] = useState(false);
-  const dias = todos ? cuentas.dias : cuentas.dias.slice(0, DIAS_DE_UNA_VEZ);
+  const dias = todos ? cuentas.dias : losDias.slice(0, DIAS_DE_UNA_VEZ);
+  // También los de antes de empezar: quien quiera traer sus totales de otros meses los pone ahí.
   const quedan = cuentas.dias.length - dias.length;
   /** Lo de Estook TPV no se cambia aquí; lo demás, quien pone los totales. */
   const seAbre = (d: UnDiaDeLasCuentas) => cuentas.puedePoner && d.origen !== 'tpv';

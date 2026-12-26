@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { LogoDelLocal, usarElReloj } from '@estook/ui';
+import { LogoDelLocal, clases, usarElReloj } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
@@ -18,12 +18,18 @@ export function CabeceraDelPanel({
   puesto,
   acciones,
   saludo,
+  enGestion = false,
 }: {
   /** «Gerente», «Jefe de cocina»… */
   readonly puesto: string;
   readonly acciones?: ReactNode;
   /** Otro saludo que el de la hora: «Hola», el primer día en el plan de gestión. */
   readonly saludo?: string | undefined;
+  /**
+   * El Panel del plan de gestión (0232, láminas 5, 6 y 8): en el móvil y en la tablet el local va en la barra
+   * de arriba y aquí queda lo que hay que hacer; el primer día, solo el saludo.
+   */
+  readonly enGestion?: boolean;
 }) {
   const { yo } = usarSesion();
   const local = yo?.local ?? null;
@@ -35,25 +41,44 @@ export function CabeceraDelPanel({
   const ahora = new Date(usarElReloj(60_000));
 
   return (
-    <header className="flex flex-wrap items-center gap-x-e4 gap-y-e3">
+    <header
+      className={clases(
+        'flex flex-wrap items-center gap-x-e4 gap-y-e3',
+        enGestion && saludo === undefined && 'max-lg:sr-only',
+      )}
+    >
       {local !== null && (
-        <LogoDelLocal
-          nombre={local.nombre}
-          logo={local.logo}
-          colorDeMarca={local.colorDeMarca}
-          alto={48}
-        />
+        <span className={clases(enGestion && 'max-lg:hidden')}>
+          <LogoDelLocal
+            nombre={local.nombre}
+            logo={local.logo}
+            colorDeMarca={local.colorDeMarca}
+            alto={48}
+          />
+        </span>
       )}
       <h1 className="min-w-[12rem] flex-1">
         <span className="block truncate text-[calc(24px*var(--escala))] font-extrabold leading-tight tracking-[-0.01em] lg:text-[calc(26px*var(--escala))]">
           {saludo ?? elSaludo(ahora.getHours())}, {nombre}
         </span>
-        <span className="block truncate text-secundario font-semibold text-texto-tenue">
+        <span
+          className={clases(
+            'block truncate text-secundario font-semibold text-texto-tenue',
+            enGestion && 'max-lg:hidden',
+          )}
+        >
           {[laFecha(ahora), donde, puesto].filter((parte) => parte !== '').join(' · ')}
         </span>
       </h1>
       {acciones !== undefined && (
-        <div className="flex w-full flex-wrap items-center gap-e2 sm:w-auto">{acciones}</div>
+        <div
+          className={clases(
+            'flex w-full flex-wrap items-center gap-e2 sm:w-auto',
+            enGestion && 'max-lg:hidden',
+          )}
+        >
+          {acciones}
+        </div>
       )}
     </header>
   );

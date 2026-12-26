@@ -3908,6 +3908,10 @@ _25 de diciembre de 2026._ **Lo que faltaba para encender el Stripe de verdad** 
 
 _25 de diciembre de 2026._ **Para que con miles de restaurantes vaya como con uno** ([0225](decisiones/0225-preparado-para-crecer.md), con las migraciones 0191, 0192 y 0193, y la API). Miradas las 181 consultas con 3.000 restaurantes: la lista de clientes del admin tardaba casi seis minutos y lo vendido del Almacén, nueve segundos; ahora, menos de uno y trece milésimas. La caja avisa al momento a los demás aparatos y pregunta cuatro veces menos, las fotos no se descargan otra vez, el Almacén dibuja lo que se ve y las cifras de cada día quedan hechas para el Centro de control. Y [el plan para crecer](crecer-a-miles-de-restaurantes.md), hasta 5.000.
 
+### El datáfono al cerrar la caja, y el móvil perdido
+
+_25 de diciembre de 2026._ **Dos cosas que decidió Richi del informe final** ([0226](decisiones/0226-el-datafono-al-cerrar-y-el-movil-perdido.md), con la migración 0194, la API y la caja 1.17.0). Con 500 € cobrados y 20 € devueltos con tarjeta, el datáfono decía 480 y la caja, 500: ahora dice lo mismo, en la pantalla, en el papel, en el historial y con varias cajas. Y si alguien pierde el móvil con Estook abierto, se le cierra desde «Acceso» sin echarlo del equipo.
+
 ### La auditoría a fondo · Parte 6 · El informe final
 
 _25 de diciembre de 2026._ **La última** ([el informe](auditorias/auditoria-2026-12-25-parte-6-el-informe-final.md), solo documentos). Ochenta fallos arreglados en las seis partes, y los trece importantes, vueltos a mirar con su prueba en verde. **Todavía no se puede vender**: la gestión es la que está más cerca, y al TPV con facturación le queda algo en diez de las once condiciones. Lo de probar y lo de decidir, en dos listas únicas. Y un coste que no se había medido: con el repositorio en privado, las comprobaciones de GitHub costarían unos 100 € al mes al ritmo de diciembre.

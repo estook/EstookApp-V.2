@@ -120,6 +120,16 @@ export function ComoVa() {
       </section>
       <section className="flex flex-col gap-e2 rounded-grande border border-borde bg-superficie p-e4">
         <RenglonDeLaCaja que="Con tarjeta" cuanto={c.tarjeta} />
+        {(c.tarjetaDevuelta ?? 0) > 0 && (
+          <>
+            <RenglonDeLaCaja que="Devuelto con tarjeta" cuanto={-(c.tarjetaDevuelta ?? 0)} />
+            <RenglonDeLaCaja
+              que="En el datáfono"
+              cuanto={c.tarjeta - (c.tarjetaDevuelta ?? 0)}
+              fuerte
+            />
+          </>
+        )}
         {c.bizum > 0 && <RenglonDeLaCaja que="Bizum" cuanto={c.bizum} />}
         {c.cheque > 0 && <RenglonDeLaCaja que="Cheques" cuanto={c.cheque} />}
         <div className="flex justify-between">

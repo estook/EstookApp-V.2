@@ -29,6 +29,8 @@ const LO_QUE_TRAE: Readonly<Record<string, string>> = {
   '1.14.0': 'Lo que cambia después de mandar sale en papel con lo de antes tachado.',
   '1.15.0': 'Sin internet, el ticket a partes iguales lleva debajo lo consumido en la mesa.',
   '1.16.0': 'Quien falla muchos PIN en un día tiene que esperar un poco entre uno y otro.',
+  '1.17.0':
+    'La caja avisa al momento a los demás aparatos, y al cerrar resta lo devuelto con tarjeta.',
 };
 
 export function loQueTrae(version: string): string {

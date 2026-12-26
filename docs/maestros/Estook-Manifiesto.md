@@ -906,7 +906,7 @@ El **coste por hora** vive aquí, con vigencia y con permiso propio. Y para quie
 
 **Lo que cobra, aparte y privado.** Por hora, o al mes con sus horas de contrato —y entonces Estook lo reparte: `sueldo ÷ (horas semanales × 52 ÷ 12)`—. **Cada uno ve lo suyo.** El de los demás lo ve y lo pone solo quien tiene el permiso de coste de personal, **nunca hacia arriba** —un gerente no ve ni pone lo que cobra quien está por encima de él— y **nadie se pone el suyo**. A quien no tiene ese permiso el dato no le llega: no se esconde, no se envía.
 
-El acceso de cada uno —PIN nuevo, contraseña nueva, retirar— va dentro de un solo botón, **«Acceso»**, y retirar pregunta antes. En la lista, en vez de «dentro», se lee **«en línea»** o **la última vez que entró**.
+El acceso de cada uno —PIN nuevo, contraseña nueva, cerrar Estook en sus aparatos, retirar— va dentro de un solo botón, **«Acceso»**, y cerrar y retirar preguntan antes. En la lista, en vez de «dentro», se lee **«en línea»** o **la última vez que entró**.
 
 ## Fichajes
 

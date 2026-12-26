@@ -1077,6 +1077,8 @@ export interface LaCajaEnElPapel {
   readonly fondo: number;
   readonly efectivo: number;
   readonly tarjeta: number;
+  /** Lo devuelto con tarjeta (0226): el datáfono dice la tarjeta menos esto. */
+  readonly tarjetaDevuelta?: number;
   readonly bizum: number;
   readonly cheque: number;
   /** Lo metido y lo sacado, con su para qué: «Sacar · Un proveedor · el pan». */
@@ -1157,6 +1159,10 @@ export function laCajaEnPapel(c: LaCajaEnElPapel): PapelCompuesto {
   }
   piezas.push(RAYA);
   piezas.push(linea('Con tarjeta', c.tarjeta));
+  if (c.tarjetaDevuelta !== undefined && c.tarjetaDevuelta > 0) {
+    piezas.push(linea('Devuelto con tarjeta', -c.tarjetaDevuelta));
+    piezas.push(linea('En el datáfono', c.tarjeta - c.tarjetaDevuelta, true));
+  }
   if (c.datafono !== null) piezas.push(linea('El datáfono', c.datafono));
   if (c.bizum > 0) piezas.push(linea('Bizum', c.bizum));
   if (c.cheque > 0) piezas.push(linea('Cheques', c.cheque));

@@ -112,6 +112,8 @@ interface UnaCaja {
   readonly fondo: number;
   readonly efectivo: number;
   readonly tarjeta: number;
+  /** Lo devuelto con tarjeta (0226): el datáfono dice la tarjeta menos esto. Una API de antes no lo dice. */
+  readonly tarjetaDevuelta?: number;
   readonly datafono: number | null;
   readonly bizum: number;
   readonly cheque: number;
@@ -930,6 +932,16 @@ function ElCuadre({
       )}
       <div style={{ marginTop: 8 }}>
         <Linea que="Con tarjeta" cuanto={enDinero(c.tarjeta)} />
+        {(c.tarjetaDevuelta ?? 0) > 0 && (
+          <>
+            <Linea que="Devuelto con tarjeta" cuanto={`−${enDinero(c.tarjetaDevuelta ?? 0)}`} />
+            <Linea
+              que="En el datáfono"
+              cuanto={enDinero(c.tarjeta - (c.tarjetaDevuelta ?? 0))}
+              fuerte
+            />
+          </>
+        )}
         {c.bizum > 0 && <Linea que="Bizum" cuanto={enDinero(c.bizum)} />}
         {c.cheque > 0 && <Linea que="Cheques" cuanto={enDinero(c.cheque)} />}
         {c.paraManana !== null && c.entregadaA == null && (

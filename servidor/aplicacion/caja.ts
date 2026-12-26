@@ -15,6 +15,7 @@ import { avisar, losQueLoQuieren, quienesPuedenRecibir } from './avisos.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { losDocumentosDeLaVenta } from './de-que-ticket-es.ts';
 import { losQueNoCuentanEnLaCaja } from './lo-anulado.ts';
+import { loDevueltoConTarjetaEnLaCaja } from './lo-devuelto-con-tarjeta.ts';
 import { enNombreDelSistema } from './pago.ts';
 import {
   comoVaLaRonda,
@@ -157,6 +158,8 @@ export interface UnMovimientoDeLaCaja {
 export interface LoQueLlevaLaCaja {
   readonly efectivo: number;
   readonly tarjeta: number;
+  /** Lo devuelto con tarjeta (0226): el datáfono dice la tarjeta menos esto. */
+  readonly tarjetaDevuelta: number;
   readonly bizum: number;
   readonly cheque: number;
   readonly tickets: number;
@@ -184,9 +187,12 @@ export interface LoQueLlevaLaCaja {
 export async function loQueLlevaLaCaja(
   contexto: Contexto,
   turnoId: string,
+  /** Hasta cuándo: al cerrarla sin internet, la hora en que se cerró. */
+  hasta: Date = contexto.ahora,
 ): Promise<LoQueLlevaLaCaja> {
   // Lo anulado con la caja abierta no cuenta (0214).
   const fuera = await losQueNoCuentanEnLaCaja(contexto, turnoId);
+  const tarjetaDevuelta = await loDevueltoConTarjetaEnLaCaja(contexto, turnoId, hasta);
   const [pagos, cobros, movimientos, descontado] = await enNombreDelSistema(contexto, () =>
     Promise.all([
       contexto.sql<{ forma: FormaDePago; importe: number }[]>`
@@ -236,6 +242,7 @@ export async function loQueLlevaLaCaja(
   return {
     efectivo: deLaForma('efectivo'),
     tarjeta: deLaForma('tarjeta'),
+    tarjetaDevuelta,
     bizum: deLaForma('bizum'),
     cheque: deLaForma('cheque'),
     tickets: cobros[0]?.tickets ?? 0,

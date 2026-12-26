@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { CREDITOS_DE_FOGON, LETRAS_PARA_FOGON, NOMBRE_DEL_MOTIVO_DE_MERMA } from '@estook/dominio';
+import { LETRAS_PARA_FOGON, NOMBRE_DEL_MOTIVO_DE_MERMA } from '@estook/dominio';
 import { Boton, CAJA, ErrorEnCristiano, IconoDeFogon } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarSesion } from '../sesion/Sesion.tsx';
+import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
 import { Dictar } from '../fogon/Dictar.tsx';
 import { FotoParaFogon } from '../fogon/FotoParaFogon.tsx';
-import { creditos, type MermaLeida, type MermasLeidas } from '../fogon/contrato.ts';
+import { type MermaLeida, type MermasLeidas } from '../fogon/contrato.ts';
 import { conUnidadDeUso } from './contrato.ts';
 
 /**
@@ -19,6 +20,7 @@ import { conUnidadDeUso } from './contrato.ts';
  */
 export function MermaConFogon({ alElegir }: { readonly alElegir: (merma: MermaLeida) => void }) {
   const { cliente } = usarSesion();
+  const gasta = usarLoQueGasta();
   const [dicho, setDicho] = useState('');
   const [entendiendo, setEntendiendo] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
@@ -82,14 +84,14 @@ export function MermaConFogon({ alElegir }: { readonly alElegir: (merma: MermaLe
             });
           }}
         >
-          Entenderlo · {creditos(CREDITOS_DE_FOGON.leer_merma_voz)}
+          Entenderlo · {gasta('leer_merma_voz')}
         </Boton>
         <FotoParaFogon
           compacto
           titulo="Con una foto"
           ayuda=""
           boton="Con una foto"
-          gasta={CREDITOS_DE_FOGON.leer_merma_foto}
+          gasta="leer_merma_foto"
           alLeer={(foto) => pedir({ foto })}
         />
       </div>

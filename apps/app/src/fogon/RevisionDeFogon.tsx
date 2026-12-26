@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { CREDITOS_DE_FOGON, cuandoFue } from '@estook/dominio';
+import { cuandoFue } from '@estook/dominio';
 import { IconoAtencion, IconoBien } from '@estook/iconos';
 import { Boton, ErrorEnCristiano, IconoDeFogon } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
-import { creditos, type RevisionDeFogon } from './contrato.ts';
+import { type RevisionDeFogon } from './contrato.ts';
 
 /**
  * «Revisar mis datos» (Fogón 1 · 3, decisión 0098), arriba de la ventana de Fogón, para
@@ -29,6 +30,7 @@ export function RevisionEnFogon({
   readonly alIr: () => void;
 }) {
   const { cliente } = usarSesion();
+  const gasta = usarLoQueGasta();
   const cache = useQueryClient();
   const navegar = useNavigate();
   const consulta = usarLectura<{ revision: RevisionDeFogon | null }>('la_revision_de_fogon');
@@ -128,7 +130,7 @@ export function RevisionEnFogon({
                 void revisar();
               }}
             >
-              Revisar ahora · {creditos(CREDITOS_DE_FOGON.revisar_datos)}
+              Revisar ahora · {gasta('revisar_datos')}
             </Boton>
           </div>
           <p className="text-etiqueta text-texto-tenue">

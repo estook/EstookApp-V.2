@@ -1,25 +1,29 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Aviso, Boton, Cargando, ErrorEnCristiano, Etiqueta, clases } from '@estook/ui';
+import { Aviso, Boton, Cargando, ErrorEnCristiano, Logo, Segmentado, clases } from '@estook/ui';
 import {
   CORREO_DE_AYUDA,
   DESCUENTO_DE_GRUPO,
   LOCALES_PARA_EL_DESCUENTO,
   LOCALES_SIN_HABLAR_CON_NOSOTROS,
   PLANES,
-  centimos,
-  conSimbolo,
   elDescuentoEnPalabras,
-  elPrecioPorLocal,
   llevaDescuentoDeGrupo,
-  type Plan,
+  type CodigoDePlan,
 } from '@estook/dominio';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { IconoAtras } from '@estook/iconos';
 import { FalloDeLaApi } from '../datos/FalloDeLaApi.ts';
 import { usarMiSuscripcion } from '../ganchos/usarMiSuscripcion.ts';
 import { ComoFunciona } from '../pago/ComoFunciona.tsx';
+import { losQueSeContratan } from '../pago/contrato.ts';
+import type { DatosDeLaFactura } from '../pago/LosDatosDeLaFactura.tsx';
+import { LleganMasAdelante, TarjetaDePlan } from '../pago/LosPlanes.tsx';
+import { Pagar } from '../pago/Pagar.tsx';
 import { MarcoDelPlan } from './Formas.tsx';
 import { usarSesion } from './Sesion.tsx';
+import '../centro/centro.css';
+import '../pago/planes.css';
 
 /**
  * Elige tu plan (0042, y desde la 0048 con el pago de verdad).
@@ -29,10 +33,10 @@ import { usarSesion } from './Sesion.tsx';
  * se paga en la página de Stripe; con oferta, la prueba empieza con la tarjeta
  * puesta y hoy no se cobra nada. Lo legal va plegado en «Cómo funciona».
  *
- * Los planes salen de `PLANES`: Esencial, Pro y Pay (0160). **Los que llegan pronto se ven, pero
- * no se eligen** (Esencial espera a los conectores; Pay, al cobro con Tapaya). Desde tres locales,
- * cada uno un 5 % menos. Pausa no se contrata al empezar: es para quien ya lleva tiempo y cierra
- * una temporada.
+ * Los planes salen de `PLANES`, y **cuáles se contratan lo dice el servidor** (0232): los que llegan más
+ * adelante se ven en una línea, sin botón. Antes de ir a Stripe se enseña lo que se paga y se pide el NIF:
+ * opcional en Gestión, obligatorio en los demás. Desde tres locales, cada uno un 5 % menos. Pausa no se
+ * contrata al empezar: es para quien ya lleva tiempo y cierra una temporada.
  */
 const MAS_DE_ESTOS_SE_HABLA = LOCALES_SIN_HABLAR_CON_NOSOTROS;
 
@@ -42,17 +46,26 @@ export function ElegirPlan() {
   const [anual, setAnual] = useState(false);
   // Cuántos locales, antes de pagar (la pausa del 8-nov, 0142). Nulo: los que ya tiene.
   const [cuantos, setCuantos] = useState<number | null>(null);
+  /** El plan que se está pagando (lámina 2). Nulo: se está eligiendo. */
+  const [pagando, setPagando] = useState<CodigoDePlan | null>(null);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [cancelado] = useState(
     () => new URLSearchParams(window.location.search).get('pago') === 'cancelado',
   );
 
   const pagar = useMutation({
-    mutationFn: async (plan: Plan['codigo']) => {
+    mutationFn: async ({
+      plan,
+      factura,
+    }: {
+      readonly plan: CodigoDePlan;
+      readonly factura: DatosDeLaFactura | null;
+    }) => {
       const respuesta = await cliente.ejecutar<{ url: string }>('empezar_a_pagar', {
         plan,
         intervalo: anual ? 'ano' : 'mes',
         locales,
+        ...(factura === null ? {} : { factura }),
       });
       if (!respuesta.ok) throw new FalloDeLaApi(respuesta.error);
       return respuesta.datos.url;
@@ -91,72 +104,93 @@ export function ElegirPlan() {
   const datos = suya.data;
   const yaTiene = Math.max(1, datos?.localesActivos ?? 1);
   const locales = Math.max(yaTiene, cuantos ?? yaTiene);
-  const planes = PLANES.filter((plan) => plan.codigo !== 'pausa');
   const diasDePrueba = datos?.diasDePrueba ?? null;
 
-  return (
-    <MarcoDelPlan
-      titulo={
-        diasDePrueba === null ? 'Elige tu plan' : `Empieza tus ${String(diasDePrueba)} días gratis`
-      }
-      frase={
-        diasDePrueba === null
-          ? `Tu cuenta${negocio ? ` de ${negocio}` : ''} está creada. Elige cómo quieres usar Estook.`
-          : 'Elige tu plan y pon tu tarjeta. Hoy no se cobra nada.'
-      }
-    >
-      {datos?.descuento != null && (
-        <div className="mb-e4">
-          {/* El código con que llegó (A3 · 0076): solo en el pago mensual. */}
-          <Aviso
-            tono={anual ? 'info' : 'bien'}
-            titulo={`Con ${datos.descuento.codigo}: ${(elDescuentoEnPalabras(datos.descuento.porcentaje) ?? '').toLowerCase()}`}
+  const seContratan = losQueSeContratan(datos);
+  const deCuota = PLANES.filter((plan) => plan.codigo !== 'pausa');
+  const seEligen = deCuota.filter((plan) => seContratan.includes(plan.codigo));
+  const elegido = seEligen.find((plan) => plan.codigo === pagando) ?? null;
+
+  if (elegido !== null && datos !== undefined) {
+    return (
+      <Marco estrecho>
+        <div className="flex items-center gap-e2">
+          <button
+            type="button"
+            aria-label="Volver a los planes"
+            className="-ml-e2 grid size-toque place-items-center rounded-redondo hover:bg-superficie"
+            onClick={() => {
+              setError(null);
+              setPagando(null);
+            }}
           >
-            {anual
-              ? 'El descuento es para el pago mensual: el anual ya lleva un mes gratis.'
-              : diasDePrueba === null
-                ? 'Se aplica en el pago de hoy.'
-                : 'Se aplica en tu primer cobro, al acabar la prueba.'}
-          </Aviso>
+            <IconoAtras size={20} />
+          </button>
+          <h1 className="text-seccion font-bold">{elegido.nombre}</h1>
         </div>
+        <Pagar
+          plan={elegido}
+          anual={anual}
+          locales={locales}
+          suscripcion={datos}
+          yendo={pagar.isPending || pagar.isSuccess}
+          error={error}
+          alPagar={(factura) => {
+            setError(null);
+            pagar.mutate({ plan: elegido.codigo, factura });
+          }}
+        />
+      </Marco>
+    );
+  }
+
+  return (
+    <Marco>
+      <header className="pl-cabeza">
+        <h1>
+          {diasDePrueba === null
+            ? 'Elige tu plan'
+            : `Empieza tus ${String(diasDePrueba)} días gratis`}
+        </h1>
+        <p>
+          {diasDePrueba === null
+            ? 'Lo cambias cuando quieras, sin perder nada.'
+            : 'Elige tu plan y pon tu tarjeta. Hoy no se cobra nada.'}
+        </p>
+      </header>
+
+      {datos?.descuento != null && (
+        // El código con que llegó (A3 · 0076): solo en el pago mensual.
+        <Aviso
+          tono={anual ? 'info' : 'bien'}
+          titulo={`Con ${datos.descuento.codigo}: ${(elDescuentoEnPalabras(datos.descuento.porcentaje) ?? '').toLowerCase()}`}
+        >
+          {anual
+            ? 'El descuento es para el pago mensual: el anual ya lleva un mes gratis.'
+            : diasDePrueba === null
+              ? 'Se aplica en el pago de hoy.'
+              : 'Se aplica en tu primer cobro, al acabar la prueba.'}
+        </Aviso>
       )}
 
       {cancelado && (
-        <div className="mb-e4">
-          <Aviso tono="info" titulo="No se ha cobrado nada">
-            Has vuelto sin terminar el pago. Cuando quieras, elige tu plan otra vez.
-          </Aviso>
-        </div>
+        <Aviso tono="info" titulo="No se ha cobrado nada">
+          Has vuelto sin terminar el pago. Cuando quieras, elige tu plan otra vez.
+        </Aviso>
       )}
 
-      <div
-        role="tablist"
-        aria-label="Cómo pagar"
-        className="mb-e4 grid grid-cols-2 gap-e1 rounded-medio bg-borde/40 p-e1"
-      >
-        {[
-          { valor: false, texto: 'Cada mes' },
-          { valor: true, texto: 'Cada año · 1 mes gratis' },
-        ].map((opcion) => (
-          <button
-            key={opcion.texto}
-            type="button"
-            role="tab"
-            aria-selected={anual === opcion.valor}
-            onClick={() => {
-              setAnual(opcion.valor);
-            }}
-            className={clases(
-              'min-h-toque rounded-medio px-e2 text-secundario',
-              anual === opcion.valor
-                ? 'bg-superficie font-medium text-texto shadow-s1'
-                : 'text-texto-suave hover:text-texto',
-            )}
-          >
-            {opcion.texto}
-          </button>
-        ))}
-      </div>
+      <Segmentado
+        etiqueta="Cómo pagar"
+        ancho
+        opciones={[
+          { valor: 'mes', texto: 'Cada mes' },
+          { valor: 'ano', texto: 'Cada año · 1 mes gratis' },
+        ]}
+        valor={anual ? 'ano' : 'mes'}
+        alElegir={(cada) => {
+          setAnual(cada === 'ano');
+        }}
+      />
 
       {/*
         ── Cuántos locales, lo primero (la pausa del 8-nov, 0142) ─────────────────
@@ -164,20 +198,16 @@ export function ElegirPlan() {
         Se paga por todos, y en el alta solo se les pone nombre. Desde tres, cada uno un 5 %
         menos (0160). Más de diez, se escribe a info@estook.com (Richi, 2-dic).
       */}
-      <div className="mb-e4 flex flex-wrap items-center justify-between gap-e3 rounded-mayor border border-borde bg-superficie p-e4">
-        <div className="min-w-0">
-          <p className="text-cuerpo font-semibold">¿Cuántos locales tienes?</p>
-          <p className="text-secundario text-texto-suave">
+      <div className="cc-tarjeta pl-cuantos">
+        <div>
+          <strong>¿Cuántos locales tienes?</strong>
+          <p>
             {llevaDescuentoDeGrupo(locales)
               ? `Con ${String(locales)} locales, cada uno paga un ${String(DESCUENTO_DE_GRUPO)} % menos.`
               : `Cada local, su cuota. Desde ${String(LOCALES_PARA_EL_DESCUENTO)}, un ${String(DESCUENTO_DE_GRUPO)} % menos cada uno.`}
           </p>
         </div>
-        <div
-          role="group"
-          aria-label="Cuántos locales"
-          className="flex items-center overflow-hidden rounded-medio border border-borde-fuerte"
-        >
+        <div role="group" aria-label="Cuántos locales" className="pl-contador">
           <button
             type="button"
             aria-label="Uno menos"
@@ -185,16 +215,10 @@ export function ElegirPlan() {
             onClick={() => {
               setCuantos(Math.max(yaTiene, locales - 1));
             }}
-            className="min-h-toque min-w-toque text-pantalla font-semibold disabled:text-texto-tenue"
           >
             −
           </button>
-          <output
-            aria-live="polite"
-            className="min-w-[2.5rem] text-center text-pantalla font-semibold tabular-nums"
-          >
-            {locales}
-          </output>
+          <output aria-live="polite">{locales}</output>
           <button
             type="button"
             aria-label="Uno más"
@@ -202,13 +226,12 @@ export function ElegirPlan() {
             onClick={() => {
               setCuantos(Math.min(MAS_DE_ESTOS_SE_HABLA, locales + 1));
             }}
-            className="min-h-toque min-w-toque text-pantalla font-semibold disabled:text-texto-tenue"
           >
             +
           </button>
         </div>
         {locales >= MAS_DE_ESTOS_SE_HABLA && (
-          <p className="w-full text-secundario text-texto-suave">
+          <p className="w-full">
             ¿Más de {MAS_DE_ESTOS_SE_HABLA}? Escríbenos a{' '}
             <a className="font-medium text-texto underline" href={`mailto:${CORREO_DE_AYUDA}`}>
               {CORREO_DE_AYUDA}
@@ -221,50 +244,51 @@ export function ElegirPlan() {
       {suya.isLoading ? (
         <Cargando que="los planes" lineas={3} />
       ) : (
-        <ul className="flex flex-col gap-e3">
-          {planes.map((plan) => (
-            <TarjetaDePlan
-              key={plan.codigo}
-              plan={plan}
-              anual={anual}
-              locales={locales}
-              conPrueba={diasDePrueba !== null}
-              abierto={datos?.pagoAbierto !== false}
-              yendo={pagar.isPending && pagar.variables === plan.codigo}
-              ocupado={pagar.isPending}
-              alElegir={() => {
-                setError(null);
-                pagar.mutate(plan.codigo);
-              }}
-            />
-          ))}
-        </ul>
+        <>
+          <ul className="contents">
+            {seEligen.map((plan) => (
+              <TarjetaDePlan
+                key={plan.codigo}
+                plan={plan}
+                anual={anual}
+                locales={locales}
+                boton={
+                  diasDePrueba === null ? `Elegir ${plan.nombre}` : `Probar ${plan.nombre} gratis`
+                }
+                apagado={datos?.pagoAbierto === false || datos === undefined}
+                alElegir={() => {
+                  setError(null);
+                  setPagando(plan.codigo);
+                  window.scrollTo(0, 0);
+                }}
+              />
+            ))}
+          </ul>
+          <LleganMasAdelante
+            planes={deCuota.filter((plan) => !seContratan.includes(plan.codigo))}
+            anual={anual}
+          />
+        </>
       )}
 
-      {error !== null && (
-        <div className="mt-e4">
-          <ErrorEnCristiano error={error} />
-        </div>
-      )}
+      {suya.error !== null && <ErrorEnCristiano error={suya.error.error} />}
 
       {datos?.pagoAbierto === false && (
-        <div className="mt-e4">
-          <Aviso tono="info" titulo="El pago con tarjeta se abre en unos días">
-            Tu cuenta y tu negocio ya están creados y no se pierden. En cuanto esté, podrás elegir
-            tu plan desde aquí y empezar.
-          </Aviso>
-        </div>
+        <Aviso tono="info" titulo="El pago con tarjeta se abre en unos días">
+          Tu cuenta y tu negocio ya están creados y no se pierden. En cuanto esté, podrás elegir tu
+          plan desde aquí y empezar.
+        </Aviso>
       )}
 
-      <p className="mt-e3 text-center text-secundario text-texto-suave">
-        Precios por local, más IVA.
+      <p className="pl-pie">
+        {anual
+          ? 'Precios por local, más IVA. El año pagado no se devuelve.'
+          : 'Precios por local, más IVA. Sin permanencia.'}
       </p>
 
-      <div className="mt-e4">
-        <ComoFunciona diasDePrueba={diasDePrueba} />
-      </div>
+      <ComoFunciona diasDePrueba={diasDePrueba} />
 
-      <div className="mt-e4 flex justify-center">
+      <div className="flex justify-center">
         <Boton
           tono="texto"
           onClick={() => {
@@ -274,84 +298,26 @@ export function ElegirPlan() {
           Salir
         </Boton>
       </div>
-    </MarcoDelPlan>
+    </Marco>
   );
 }
 
-function TarjetaDePlan({
-  plan,
-  anual,
-  locales,
-  conPrueba,
-  abierto,
-  yendo,
-  ocupado,
-  alElegir,
+/** La página, con el logo arriba (0232, láminas 1 y 2): ancha para comparar, estrecha para pagar. */
+function Marco({
+  estrecho = false,
+  children,
 }: {
-  readonly plan: Plan;
-  readonly anual: boolean;
-  readonly locales: number;
-  readonly conPrueba: boolean;
-  readonly abierto: boolean;
-  readonly yendo: boolean;
-  readonly ocupado: boolean;
-  readonly alElegir: () => void;
+  readonly estrecho?: boolean;
+  readonly children: ReactNode;
 }) {
-  const normal = anual && plan.alAnoPorLocal !== null ? plan.alAnoPorLocal : plan.alMesPorLocal;
-  const precio = elPrecioPorLocal(normal, locales);
-  const cada = anual && plan.alAnoPorLocal !== null ? 'al año' : 'al mes';
-  const pronto = plan.proximamente;
-  const recomendado = plan.codigo === 'pro';
-
   return (
-    <li
-      className={clases(
-        'rounded-mayor border bg-superficie p-e4',
-        recomendado ? 'border-naranja/60 [box-shadow:var(--sombra-tarjeta)]' : 'border-borde',
-        pronto && 'bg-superficie/70',
-      )}
-    >
-      <div className="flex items-baseline justify-between gap-e3">
-        <h2 className="text-seccion font-semibold">{plan.nombre}</h2>
-        {recomendado && <Etiqueta tono="marca">Recomendado</Etiqueta>}
-        {pronto && <Etiqueta tono="info">Próximamente</Etiqueta>}
+    <main className="cc pl">
+      <div className={clases('dentro cc', estrecho && 'estrecho')}>
+        <a href="../" aria-label="Estook, la portada" className="self-start">
+          <Logo alto={26} />
+        </a>
+        {children}
       </div>
-      <p className="mt-e1 text-secundario text-texto-suave">{plan.paraQuien}</p>
-      <p className="mt-e3">
-        <span className="text-pantalla font-semibold">{conSimbolo(centimos(precio))}</span>{' '}
-        <span className="text-secundario text-texto-suave">+ IVA por local {cada}</span>
-        {precio !== normal && (
-          <span className="ml-e2 text-secundario text-texto-tenue line-through">
-            {conSimbolo(centimos(normal))}
-          </span>
-        )}
-      </p>
-      {locales > 1 && (
-        <p className="text-secundario font-medium text-texto">
-          Con tus {locales} locales: {conSimbolo(centimos(precio * locales))} + IVA {cada}.
-        </p>
-      )}
-      <ul className="mt-e3 flex flex-col gap-e1 text-secundario">
-        {plan.loQueLleva.map((cosa) => (
-          <li key={cosa}>· {cosa}</li>
-        ))}
-      </ul>
-      <div className="mt-e4">
-        <Boton
-          tono={recomendado ? 'principal' : 'secundario'}
-          ancho
-          disabled={pronto || !abierto || ocupado}
-          cargando={yendo}
-          textoCargando="Abriendo el pago"
-          onClick={alElegir}
-        >
-          {pronto
-            ? 'Llega pronto'
-            : conPrueba
-              ? `Probar ${plan.nombre} gratis`
-              : `Elegir ${plan.nombre}`}
-        </Boton>
-      </div>
-    </li>
+    </main>
   );
 }

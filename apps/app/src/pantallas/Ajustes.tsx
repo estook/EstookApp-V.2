@@ -83,6 +83,7 @@ import { TuFacturacion } from '../facturacion/TuFacturacion.tsx';
 import { TusAvisos } from './TusAvisos.tsx';
 import { BotonDeEstookTpv } from './BotonDeEstookTpv.tsx';
 import { TuCobroConTarjeta } from '../tarjeta/TuCobroConTarjeta.tsx';
+import { usarSiTieneFacturacion } from '../ganchos/usarLaFacturacion.ts';
 import { usarSiSeVeElCobroConTarjeta } from '../ganchos/usarMiCobroConTarjeta.ts';
 import type { MiFichaje } from '../equipo/contrato.ts';
 import {
@@ -94,6 +95,7 @@ import {
   rutaDelAjuste,
   seccionesQueVe,
   type IdDeSeccion,
+  llevaLaFacturacion,
 } from './lasSeccionesDeAjustes.ts';
 
 /**
@@ -133,6 +135,10 @@ export function Ajustes() {
   // El cobro con tarjeta solo se enseña si se le ofrece (0161): lo dice la API, y mientras contesta,
   // lo último que dijo en este local (0199, punto 7).
   const cobroConTarjeta = usarSiSeVeElCobroConTarjeta(tieneLocal && llevaLaSuscripcion);
+  const enGestion = yo?.cuenta?.enGestion === true;
+  const conFacturacion = usarSiTieneFacturacion(
+    enGestion && llevaLaFacturacion(permisos, tieneLocal),
+  );
   const quien = {
     permisos,
     tieneLocal,
@@ -140,6 +146,8 @@ export function Ajustes() {
     llevaLaSuscripcion,
     deTodaLaOrganizacion: yo?.organizacion?.alcance === 'organizacion',
     veElCobroConTarjeta: cobroConTarjeta.seVe,
+    enGestion,
+    conFacturacion,
   };
   const secciones = seccionesQueVe(quien);
   const encontrados = buscarAjustes(ajustesQueVe(quien), buscando);

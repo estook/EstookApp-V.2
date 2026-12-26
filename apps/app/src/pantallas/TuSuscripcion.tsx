@@ -19,8 +19,9 @@ import { usarCuantoSeCobra } from '../ganchos/usarCuantoSeCobra.ts';
 import { usarMiSuscripcion } from '../ganchos/usarMiSuscripcion.ts';
 import { ComoFunciona } from '../pago/ComoFunciona.tsx';
 import { LoQueSeCobraHoy } from '../pago/CuantoSeCobra.tsx';
-import type { LoPedido, MiSuscripcion } from '../pago/contrato.ts';
+import { losQueSeContratan, type LoPedido, type MiSuscripcion } from '../pago/contrato.ts';
 import { elDia } from '../pago/elDia.ts';
+import { EnGestion } from '../pago/EnGestion.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
@@ -44,13 +45,15 @@ const COMO_SE_LLAMA: Record<
 };
 
 export function TuSuscripcion() {
-  const { cliente } = usarSesion();
+  const { cliente, refrescar } = usarSesion();
   const cache = useQueryClient();
   const suya = usarMiSuscripcion();
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [cambiando, setCambiando] = useState(false);
   const [cancelando, setCancelando] = useState(false);
   const [volviendo, setVolviendo] = useState(false);
+  /** De Gestión, viendo qué cambia con Pro (0232). */
+  const [pasando, setPasando] = useState(false);
 
   const ir = useMutation({
     mutationFn: async () => {
@@ -82,7 +85,10 @@ export function TuSuscripcion() {
       setCambiando(false);
       setCancelando(false);
       setVolviendo(false);
-      await cache.invalidateQueries({ queryKey: ['mi_suscripcion'] });
+      setPasando(false);
+      // Con otro plan cambian las apps, el Panel y lo que se ve: se vuelve a leer todo.
+      await refrescar();
+      await cache.invalidateQueries();
     },
     onError: (fallo: FalloDeLaApi) => {
       setError(fallo.error);
@@ -122,6 +128,198 @@ export function TuSuscripcion() {
         ? { texto: 'Cancelada', tono: 'atencion' as const }
         : COMO_SE_LLAMA[s.como];
 
+  /** Lo pedido, un cobro que falla, la Pausa: lo mismo en todos los planes. */
+  const avisos = (
+    <>
+      {pide !== null && !cambiando && !cancelando && (
+        <LoQueHaPedido
+          s={s}
+          pide={pide}
+          ocupado={hacer.isPending}
+          alQuitar={() => {
+            hacer.mutate({ nombre: 'quitar_el_cambio_pedido', entrada: {} });
+          }}
+        />
+      )}
+      {s.como === 'impago' && (
+        <Aviso
+          tono="mal"
+          titulo={`No hemos podido cobrar. Te ${s.diasQuedan === 1 ? 'queda 1 día' : `quedan ${String(s.diasQuedan ?? 0)} días`}.`}
+        >
+          Cambia la tarjeta o paga desde «Tarjeta y facturas». Después la cuenta pasa a solo
+          lectura; no se pierde nada.
+        </Aviso>
+      )}
+      {s.pausa !== null && s.conStripe && !volviendo && (
+        <EnPausa
+          pausa={s.pausa}
+          alVolver={() => {
+            setError(null);
+            setCambiando(false);
+            setVolviendo(true);
+          }}
+        />
+      )}
+      {s.pausa !== null && volviendo && (
+        <ConfirmarElCambio
+          titulo={`¿Volver a ${planPorCodigo(s.pausa.vuelveA)?.nombre ?? 'tu plan'}?`}
+          boton="Sí, volver"
+          plan={s.pausa.vuelveA}
+          intervalo={s.pausa.vuelveAIntervalo}
+          tarjeta={s.tarjeta}
+          ocupado={hacer.isPending}
+          alConfirmar={(momento) => {
+            if (s.pausa === null) return;
+            hacer.mutate({
+              nombre: 'cambiar_de_plan',
+              entrada: {
+                plan: s.pausa.vuelveA,
+                intervalo: s.pausa.vuelveAIntervalo,
+                momento,
+              },
+            });
+          }}
+          alDejarlo={() => {
+            setVolviendo(false);
+          }}
+        />
+      )}
+      {s.como === 'solo_lectura' && s.plan !== 'pausa' && (
+        <Aviso tono="atencion" titulo="Tu cuenta está en solo lectura">
+          Paga desde «Tarjeta y facturas» y vuelve todo como estaba. No se ha perdido nada.
+        </Aviso>
+      )}
+    </>
+  );
+  /** Cancelar, preguntado, y seguir si ya estaba cancelada. */
+  const alCancelar = (
+    <>
+      {cancelando && (
+        <Aviso
+          tono="atencion"
+          titulo={s.como === 'prueba' ? '¿Cancelar la prueba?' : '¿Cancelar la suscripción?'}
+          accion={
+            <div className="flex flex-wrap gap-e2">
+              <Boton
+                tono="peligro"
+                cargando={hacer.isPending}
+                textoCargando="Cancelando"
+                onClick={() => {
+                  hacer.mutate({ nombre: 'cancelar_la_suscripcion', entrada: {} });
+                }}
+              >
+                Sí, cancelar
+              </Boton>
+              <Boton
+                tono="texto"
+                onClick={() => {
+                  setCancelando(false);
+                }}
+              >
+                No
+              </Boton>
+            </div>
+          }
+        >
+          {s.como === 'prueba'
+            ? `Sigue hasta el ${s.pruebaHasta === null ? 'final de la prueba' : elDia(s.pruebaHasta)} y no se te cobra nada.`
+            : `Sigues con todo hasta el ${s.periodoHasta === null ? 'final de lo pagado' : elDia(s.periodoHasta)}, y no se te cobra nada más. Lo pagado no se devuelve. Después queda en solo lectura, con tus datos.`}
+          {pide === null ? '' : ' El cambio que tenías pedido se queda sin efecto.'}
+        </Aviso>
+      )}
+
+      {s.conStripe && s.cancelaAlAcabar && (
+        <div>
+          <Boton
+            tono="secundario"
+            cargando={hacer.isPending}
+            textoCargando="Reanudando"
+            onClick={() => {
+              hacer.mutate({ nombre: 'reanudar_la_suscripcion', entrada: {} });
+            }}
+          >
+            Seguir con la suscripción
+          </Boton>
+        </div>
+      )}
+    </>
+  );
+
+  if (s.plan === 'gestion' && s.conStripe && !s.deLaCasa) {
+    return (
+      <EnGestion
+        s={s}
+        pasando={pasando}
+        ocupado={hacer.isPending}
+        abriendo={ir.isPending}
+        error={error}
+        cancelando={cancelando}
+        avisos={
+          <>
+            {avisos}
+            {alCancelar}
+            {cambiando && (
+              <ConfirmarElCambio
+                titulo={
+                  s.intervalo === 'ano' ? '¿Pagar cada mes?' : '¿Pagar cada año? Un mes gratis'
+                }
+                boton="Sí, cambiar"
+                plan="gestion"
+                intervalo={s.intervalo === 'ano' ? 'mes' : 'ano'}
+                tarjeta={s.tarjeta}
+                ocupado={hacer.isPending}
+                alConfirmar={(momento) => {
+                  hacer.mutate({
+                    nombre: 'cambiar_de_plan',
+                    entrada: {
+                      plan: 'gestion',
+                      intervalo: s.intervalo === 'ano' ? 'mes' : 'ano',
+                      momento,
+                    },
+                  });
+                }}
+                alDejarlo={() => {
+                  setCambiando(false);
+                }}
+              />
+            )}
+          </>
+        }
+        cambiandoCada={cambiando}
+        alAbrirRecibos={() => {
+          setError(null);
+          ir.mutate();
+        }}
+        alCancelar={() => {
+          setError(null);
+          setCancelando(true);
+          setCambiando(false);
+        }}
+        alCambiarCada={() => {
+          setError(null);
+          setCambiando(true);
+          setCancelando(false);
+        }}
+        alVerPro={(ver) => {
+          setError(null);
+          setPasando(ver);
+        }}
+        alPasar={(momento, factura) => {
+          setError(null);
+          hacer.mutate({
+            nombre: 'cambiar_de_plan',
+            entrada: {
+              plan: 'pro',
+              intervalo: s.intervalo ?? 'mes',
+              momento,
+              ...(factura === null ? {} : { factura }),
+            },
+          });
+        }}
+      />
+    );
+  }
+
   return (
     <Tarjeta
       titulo="Tu suscripción"
@@ -156,64 +354,7 @@ export function TuSuscripcion() {
               )}
             </div>
 
-            {pide !== null && !cambiando && !cancelando && (
-              <LoQueHaPedido
-                s={s}
-                pide={pide}
-                ocupado={hacer.isPending}
-                alQuitar={() => {
-                  hacer.mutate({ nombre: 'quitar_el_cambio_pedido', entrada: {} });
-                }}
-              />
-            )}
-            {s.como === 'impago' && (
-              <Aviso
-                tono="mal"
-                titulo={`No hemos podido cobrar. Te ${s.diasQuedan === 1 ? 'queda 1 día' : `quedan ${String(s.diasQuedan ?? 0)} días`}.`}
-              >
-                Cambia la tarjeta o paga desde «Tarjeta y facturas». Después la cuenta pasa a solo
-                lectura; no se pierde nada.
-              </Aviso>
-            )}
-            {s.pausa !== null && s.conStripe && !volviendo && (
-              <EnPausa
-                pausa={s.pausa}
-                alVolver={() => {
-                  setError(null);
-                  setCambiando(false);
-                  setVolviendo(true);
-                }}
-              />
-            )}
-            {s.pausa !== null && volviendo && (
-              <ConfirmarElCambio
-                titulo={`¿Volver a ${planPorCodigo(s.pausa.vuelveA)?.nombre ?? 'tu plan'}?`}
-                boton="Sí, volver"
-                plan={s.pausa.vuelveA}
-                intervalo={s.pausa.vuelveAIntervalo}
-                tarjeta={s.tarjeta}
-                ocupado={hacer.isPending}
-                alConfirmar={(momento) => {
-                  if (s.pausa === null) return;
-                  hacer.mutate({
-                    nombre: 'cambiar_de_plan',
-                    entrada: {
-                      plan: s.pausa.vuelveA,
-                      intervalo: s.pausa.vuelveAIntervalo,
-                      momento,
-                    },
-                  });
-                }}
-                alDejarlo={() => {
-                  setVolviendo(false);
-                }}
-              />
-            )}
-            {s.como === 'solo_lectura' && s.plan !== 'pausa' && (
-              <Aviso tono="atencion" titulo="Tu cuenta está en solo lectura">
-                Paga desde «Tarjeta y facturas» y vuelve todo como estaba. No se ha perdido nada.
-              </Aviso>
-            )}
+            {avisos}
 
             {/* ── Lo que se hace ── */}
             {s.conStripe && (
@@ -275,54 +416,7 @@ export function TuSuscripcion() {
               </div>
             )}
 
-            {cancelando && (
-              <Aviso
-                tono="atencion"
-                titulo={s.como === 'prueba' ? '¿Cancelar la prueba?' : '¿Cancelar la suscripción?'}
-                accion={
-                  <div className="flex flex-wrap gap-e2">
-                    <Boton
-                      tono="peligro"
-                      cargando={hacer.isPending}
-                      textoCargando="Cancelando"
-                      onClick={() => {
-                        hacer.mutate({ nombre: 'cancelar_la_suscripcion', entrada: {} });
-                      }}
-                    >
-                      Sí, cancelar
-                    </Boton>
-                    <Boton
-                      tono="texto"
-                      onClick={() => {
-                        setCancelando(false);
-                      }}
-                    >
-                      No
-                    </Boton>
-                  </div>
-                }
-              >
-                {s.como === 'prueba'
-                  ? `Sigue hasta el ${s.pruebaHasta === null ? 'final de la prueba' : elDia(s.pruebaHasta)} y no se te cobra nada.`
-                  : `Sigues con todo hasta el ${s.periodoHasta === null ? 'final de lo pagado' : elDia(s.periodoHasta)}, y no se te cobra nada más. Lo pagado no se devuelve. Después queda en solo lectura, con tus datos.`}
-                {pide === null ? '' : ' El cambio que tenías pedido se queda sin efecto.'}
-              </Aviso>
-            )}
-
-            {s.conStripe && s.cancelaAlAcabar && (
-              <div>
-                <Boton
-                  tono="secundario"
-                  cargando={hacer.isPending}
-                  textoCargando="Reanudando"
-                  onClick={() => {
-                    hacer.mutate({ nombre: 'reanudar_la_suscripcion', entrada: {} });
-                  }}
-                >
-                  Seguir con la suscripción
-                </Boton>
-              </div>
-            )}
+            {alCancelar}
           </>
         )}
 
@@ -497,6 +591,7 @@ function CambiarDePlan({
   const locales = Math.max(1, s.localesActivos, s.locales);
   const opciones = PLANES;
   const pausa = planPorCodigo('pausa');
+  const seContratan = losQueSeContratan(s);
 
   if (elegido !== null) {
     const pausando = elegido.plan === 'pausa' && pausa !== undefined;
@@ -551,6 +646,14 @@ function CambiarDePlan({
             al mes. Hasta {MESES_DE_PAUSA} meses, una vez al año; vuelves cuando quieras.
           </span>
         )}
+        {elegido.plan === 'gestion' && (
+          // Lo que se deja de tener, dicho antes (0232).
+          <span className="mb-e2 block">
+            Gestión no lleva Estook TPV, cocina, caja ni los informes de lo que vende cada plato: el
+            total del día lo pones tú. Tus tickets y facturas ya emitidos se siguen viendo y
+            descargando en Cuentas.
+          </span>
+        )}
       </ConfirmarElCambio>
     );
   }
@@ -590,7 +693,8 @@ function CambiarDePlan({
           const cadaUno = elPrecioPorLocal(normal, locales);
           const esElSuyo =
             s.plan === p.codigo && (s.intervalo ?? 'mes') === (soloMensual ? 'mes' : intervalo);
-          const pronto = p.proximamente && s.plan !== p.codigo;
+          const pronto =
+            p.codigo !== 'pausa' && s.plan !== p.codigo && !seContratan.includes(p.codigo);
           const esLaPausa = p.codigo === 'pausa';
           const loHaPedido =
             s.pide?.plan === p.codigo && s.pide.intervalo === (soloMensual ? 'mes' : intervalo);

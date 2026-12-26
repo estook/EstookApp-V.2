@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DatosDeLaDeclaracion } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { FalloDeLaApi } from '../datos/FalloDeLaApi.ts';
+import type { MiFacturacion } from '../facturacion/contrato.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
@@ -41,4 +42,19 @@ export function usarLaDeclaracion() {
       return respuesta.datos;
     },
   });
+}
+
+/** Si este local ya se dio de alta para facturar: en el plan de gestión, solo entonces sale su sección (0232). */
+export function usarSiTieneFacturacion(activa: boolean): boolean {
+  const { cliente, yo } = usarSesion();
+  const consulta = useQuery({
+    queryKey: ['mi_facturacion', yo?.local?.id ?? null],
+    enabled: activa,
+    queryFn: async () => {
+      const respuesta = await cliente.consultar<MiFacturacion>('mi_facturacion');
+      if (!respuesta.ok) throw new FalloDeLaApi(respuesta.error);
+      return respuesta.datos;
+    },
+  });
+  return activa && consulta.data !== undefined && consulta.data.empresa !== null;
 }

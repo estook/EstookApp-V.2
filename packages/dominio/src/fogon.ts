@@ -1,5 +1,6 @@
 import { desdeEuros } from './dinero.ts';
 import { parecido, sinAcentos } from './parecido.ts';
+import { plural } from './textos.ts';
 
 /**
  * Fogón · lo que gasta y hasta dónde (Fogón 1 · 1, decisión 0097).
@@ -92,6 +93,13 @@ export function queGastaEnGestion(
 ): Pick<LoGastadoEnGestion, 'fotos' | 'preguntas'> {
   const lee = que.startsWith('leer_') && que !== 'leer_merma_voz';
   return lee ? { fotos: Math.max(1, fotos), preguntas: 0 } : { fotos: 0, preguntas: 1 };
+}
+
+/** Lo que gasta, dicho junto al botón: «3 créditos», y en el plan de gestión «cuenta 1 foto» (0232). */
+export function loQueGastaEnPalabras(que: QueSeLePide, enGestion: boolean, hojas = 1): string {
+  if (!enGestion) return plural(CREDITOS_DE_FOGON[que], 'crédito', 'créditos');
+  const { fotos, preguntas } = queGastaEnGestion(que, hojas);
+  return `cuenta ${fotos > 0 ? plural(fotos, 'foto', 'fotos') : plural(preguntas, 'pregunta', 'preguntas')}`;
 }
 
 /** Si cabe en lo que queda del mes, o qué se ha acabado. Se mira antes de llamar al modelo. */

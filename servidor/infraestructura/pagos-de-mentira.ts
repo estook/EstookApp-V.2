@@ -161,8 +161,21 @@ export function pagosDeMentira(
    * menos lo que quedaba del de antes; y si cambia de cada cuánto se paga, el periodo entero.
    */
   function elImporte(s: SuscripcionGuardada, c: CambioDeLoQueSePaga): number {
+    const partes = lasPartes(s, c);
+    if (partes === null) return 0;
+    const base = partes.nuevo - partes.descontado;
+    // Estook nunca pide a Stripe que cobre una bajada: lo que baja espera a que acabe lo pagado (0227).
+    if (base < 0) throw new Error('Esto dejaría un saldo a favor, y no los hay.');
+    return conIva(centimos(base), 0.21);
+  }
+
+  /** Los dos renglones de la factura: el plan nuevo por lo que queda, y lo que quedaba del de antes. */
+  function lasPartes(
+    s: SuscripcionGuardada,
+    c: CambioDeLoQueSePaga,
+  ): { readonly nuevo: number; readonly descontado: number } | null {
     const linea = s.items.data[0];
-    if (linea === undefined || s.status === 'trialing' || c.sinCobrar === true) return 0;
+    if (linea === undefined || s.status === 'trialing' || c.sinCobrar === true) return null;
     const deAntes = (linea.price.unit_amount ?? 0) * linea.quantity;
     const claveNueva = c.precio === undefined ? linea.price.lookup_key : clavePorPrecio(c.precio);
     const deAhora =
@@ -174,10 +187,16 @@ export function pagosDeMentira(
       Math.max(0, (linea.current_period_end - (c.momento ?? ahoraS())) / deAntesDura),
     );
     const lleno = dura(claveNueva) !== deAntesDura ? 1 : queda;
-    const base = porFraccion(centimos(deAhora), lleno) - porFraccion(centimos(deAntes), queda);
-    // Estook nunca pide a Stripe que cobre una bajada: lo que baja espera a que acabe lo pagado (0227).
-    if (base < 0) throw new Error('Esto dejaría un saldo a favor, y no los hay.');
-    return conIva(centimos(base), 0.21);
+    return {
+      nuevo: porFraccion(centimos(deAhora), lleno),
+      descontado: porFraccion(centimos(deAntes), queda),
+    };
+  }
+
+  function elDesglose(s: SuscripcionGuardada, c: CambioDeLoQueSePaga, total: number) {
+    const partes = lasPartes(s, c);
+    if (partes === null || total <= 0) return null;
+    return { ...partes, iva: total - (partes.nuevo - partes.descontado) };
   }
 
   const clavePorPrecio = (precio: string) => precio.replace(/^price_/, '');
@@ -327,7 +346,8 @@ export function pagosDeMentira(
     async loQueSeCobraria(id, cambio) {
       const s = suscripciones.get(id);
       if (s === undefined) throw new Error('Esa suscripción no existe.');
-      return elImporte(s, cambio);
+      const total = elImporte(s, cambio);
+      return { total, desglose: elDesglose(s, cambio, total) };
     },
 
     async programar({ id }, cambio) {

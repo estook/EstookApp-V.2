@@ -1,7 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  CREDITOS_DE_FOGON,
   UNIDADES_DE_USO,
   elProductoQueSeParece,
   laRecetaQueSeParece,
@@ -519,7 +518,7 @@ export function EditorDeLaReceta({
                       ayuda="Propone lo que lleva una ración y cuánto. Luego eliges cuál de tus productos es cada uno."
                       ejemplo="Dímelo rápido, si quieres: con bechamel de leche entera, 8 por ración"
                       boton="Rellenar con Fogón"
-                      gasta={CREDITOS_DE_FOGON.rellenar_escandallo}
+                      gasta="rellenar_escandallo"
                       alPedir={rellenarConFogon}
                     />
                   )}
@@ -542,7 +541,7 @@ export function EditorDeLaReceta({
                   }
                   ejemplo="Sofríes la cebolla, añades el arroz, mojas con el caldo…"
                   boton="Escribir con Fogón"
-                  gasta={CREDITOS_DE_FOGON.escribir_pasos}
+                  gasta="escribir_pasos"
                   alPedir={escribirConFogon}
                 />
               )}

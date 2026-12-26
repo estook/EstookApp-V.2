@@ -12,7 +12,9 @@ import {
   type LoQueHayHoy,
   type MiTurnoDeHoy,
 } from '@estook/dominio';
+import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
+import { laOrganizacionEsDeGestion } from '../pago.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
 import { miFichaje } from './equipo.ts';
 import { laJornada } from './indicador.ts';
@@ -152,7 +154,11 @@ export const loDeHoyConsulta = consulta<Record<string, never>, SalidaLoDeHoy>({
     }
 
     // ── La caja ──
-    if (puede.ver('dato.ventas')) {
+    // En el plan de gestión lo pregunta su Panel, con el total del día (0232).
+    if (
+      puede.ver('dato.ventas') &&
+      !(await laOrganizacionEsDeGestion(contexto, laOrganizacionDeLaSesion(contexto)))
+    ) {
       hay = { ...hay, cajaSinCerrar: await laCajaSinCerrar(contexto, localId, hoy) };
     }
 

@@ -40,6 +40,8 @@ export interface LasCuentas {
   readonly dias: readonly UnDiaDeLasCuentas[];
   readonly faltan: readonly string[];
   readonly puedePoner: boolean;
+  /** Si se ha puesto algún total en el último mes. */
+  readonly empezado: boolean;
   /** Si aquí se emitieron tickets con Estook TPV, y quien mira puede verlos. */
   readonly conTickets: boolean;
 }

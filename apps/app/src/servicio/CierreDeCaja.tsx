@@ -3,7 +3,6 @@ import { nombreEn } from '../datos/nombreEn.ts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  CREDITOS_DE_FOGON,
   NOMBRE_DEL_ORIGEN_DEL_CIERRE,
   claveDePlato,
   importeDeLinea,
@@ -626,7 +625,7 @@ function Formulario({ datos }: { readonly datos: ElCierreDeUnDia }) {
                   titulo="¿Te lo lee Fogón?"
                   ayuda="Hazle una foto al Z de la caja y Fogón rellena el total, el efectivo, la tarjeta y lo vendido por plato si lo trae."
                   boton="Foto del Z"
-                  gasta={CREDITOS_DE_FOGON.leer_cierre}
+                  gasta="leer_cierre"
                   alLeer={leerElZ}
                 />
               )}

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Boton, Hoja, PanelLateral, clases, usarEsEscritorio } from '@estook/ui';
-import { accionesDeAqui } from '../acciones/catalogo.tsx';
+import { accionesDeAqui, loDeSuPlan } from '../acciones/catalogo.tsx';
 import { usarContextoDeFogon } from '../ganchos/usarContextoDeFogon.ts';
 import { usarElEsqueleto } from '../ganchos/usarElEsqueleto.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
@@ -207,7 +207,7 @@ export function VentanaDeFogon({
    * minimo, abren el libro. Lo que hara Fogon cuando hable esta mas abajo, contado
    * y sin botones.
    */
-  const acciones = accionesDeAqui(permisos, primero, yo?.cuenta?.conEstookTpv === true).slice(0, 4);
+  const acciones = accionesDeAqui(permisos, primero, loDeSuPlan(yo?.cuenta)).slice(0, 4);
 
   const Ventana = enEscritorio ? PanelLateral : Hoja;
 

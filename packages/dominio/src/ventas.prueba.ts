@@ -5,6 +5,7 @@ import {
   elCorreoDeLaSemana,
   elLunes,
   elTableroDeVentas,
+  elPrimerPago,
   laCuotaConIva,
   laCuotaSinIva,
   losTramos,
@@ -375,5 +376,25 @@ describe('quién se está yendo, y el correo del lunes (4A)', () => {
     expect(correo.frases).toContain(
       'Stripe está en modo prueba: nada de esto es dinero de verdad.',
     );
+  });
+});
+
+describe('lo que se paga la primera vez (0232)', () => {
+  it('Gestión, un local, un mes: 14,99 + 3,15 = 18,14 €, como en la maqueta', () => {
+    expect(elPrimerPago(1_499, null)).toEqual({
+      cuota: 1_499,
+      descuento: 0,
+      iva: 315,
+      total: 1_814,
+    });
+  });
+
+  it('con un código, el IVA va sobre lo que queda', () => {
+    expect(elPrimerPago(6_900, 50)).toEqual({
+      cuota: 6_900,
+      descuento: 3_450,
+      iva: 725,
+      total: 4_175,
+    });
   });
 });

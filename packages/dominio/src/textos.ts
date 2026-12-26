@@ -234,6 +234,11 @@ export function fechaEnLetra(fecha: FechaOperativa): string {
   return `${dia} de ${MESES[mes - 1] ?? '?'} de ${anio}`;
 }
 
+/** «12 de enero», cuando el año se sabe. */
+export function diaYMes(fecha: FechaOperativa): string {
+  return fechaEnLetra(fecha).replace(/ de \d+$/, '');
+}
+
 /** «01/09/2026», para tablas y documentos donde la letra ocupa demasiado. */
 export function fechaCorta(fecha: FechaOperativa): string {
   const [anio, mes, dia] = fecha.split('-') as [string, string, string];

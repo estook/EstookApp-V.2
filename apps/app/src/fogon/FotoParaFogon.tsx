@@ -4,7 +4,8 @@ import { IconoCamara, IconoDocumento } from '@estook/iconos';
 import { Boton, ErrorEnCristiano, IconoDeFogon, clases } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { reducirParaLeer, type FotoParaLeer } from '../almacen/reducirFoto.ts';
-import { creditos } from './contrato.ts';
+import type { QueSeLePide } from '@estook/dominio';
+import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
 import { hojasParaLeer } from './hojasParaLeer.ts';
 
 /**
@@ -28,7 +29,7 @@ export function FotoParaFogon({
   readonly titulo: string;
   readonly ayuda: string;
   readonly boton: string;
-  readonly gasta: number;
+  readonly gasta: QueSeLePide;
   /** Manda la foto; devuelve el error si no ha salido. */
   readonly alLeer: (foto: FotoParaLeer) => Promise<ErrorDeLaApi | null>;
   /** Solo el botón, sin el recuadro: donde ya hay otro recuadro de Fogón. */
@@ -41,6 +42,7 @@ export function FotoParaFogon({
   };
 }) {
   const fichero = useRef<HTMLInputElement>(null);
+  const loQueGasta = usarLoQueGasta();
   const documento = useRef<HTMLInputElement>(null);
   const [leyendo, setLeyendo] = useState<'foto' | 'hojas' | null>(null);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
@@ -95,7 +97,7 @@ export function FotoParaFogon({
             fichero.current?.click();
           }}
         >
-          {boton} · {creditos(gasta)}
+          {boton} · {loQueGasta(gasta)}
         </Boton>
         {hojas !== undefined && (
           <>
@@ -123,7 +125,7 @@ export function FotoParaFogon({
                 documento.current?.click();
               }}
             >
-              {hojas.boton} · {creditos(gasta)}
+              {hojas.boton} · {loQueGasta(gasta)}
             </Boton>
           </>
         )}

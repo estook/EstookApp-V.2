@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { CREDITOS_DE_FOGON, HOJAS_POR_LECTURA, LADO_DE_LA_FOTO_PARA_FOGON } from '@estook/dominio';
+import { HOJAS_POR_LECTURA, LADO_DE_LA_FOTO_PARA_FOGON } from '@estook/dominio';
 import { Aviso } from '@estook/ui';
 import {
   IconoCamara,
@@ -9,9 +9,9 @@ import {
   IconoHecho,
   IconoInfo,
 } from '@estook/iconos';
+import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
 import { reducirParaLeer, type FotoParaLeer } from '../almacen/reducirFoto.ts';
 import { cuantasPaginas, esPdf, paginasParaFogon } from '../carta/paginasDeLaCarta.ts';
-import { creditos } from '../fogon/contrato.ts';
 import type { Original } from './papelDeFactura.ts';
 import { BotonRedondo, MosaicoDe, Opcion, Pagina, PieDeLaPagina } from './piezas.tsx';
 
@@ -82,6 +82,7 @@ export function LasHojas({
   readonly alSeguirRevisando: () => void;
 }) {
   const foto = useRef<HTMLInputElement>(null);
+  const gasta = usarLoQueGasta();
   const documento = useRef<HTMLInputElement>(null);
   const [preparando, setPreparando] = useState(false);
   const [noSeAbre, setNoSeAbre] = useState<string | null>(null);
@@ -111,7 +112,7 @@ export function LasHojas({
       pie={
         <PieDeLaPagina
           titulo={hojas.length === 1 ? '1 hoja' : `${String(hojas.length)} hojas`}
-          debajo={`${pdfs > 0 ? `${String(pdfs)} PDF · ` : ''}${creditos(CREDITOS_DE_FOGON.leer_albaran)}`}
+          debajo={`${pdfs > 0 ? `${String(pdfs)} PDF · ` : ''}${gasta('leer_albaran', hojas.length)}`}
         >
           <BotonRedondo
             tono="principal"

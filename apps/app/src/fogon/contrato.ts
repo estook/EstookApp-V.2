@@ -14,6 +14,11 @@ export interface LoQueQueda {
   readonly hoy: number;
   readonly mes: number;
   readonly delMes: number;
+  /** En el plan de gestión: lo usado este mes y lo que hay (0231). */
+  readonly gestion?: {
+    readonly fotos: { readonly usadas: number; readonly de: number };
+    readonly preguntas: { readonly usadas: number; readonly de: number };
+  };
 }
 
 export type FogonYYo =
@@ -45,11 +50,6 @@ export interface BorradorDeLosPasos {
   readonly pasos: readonly string[];
   readonly minutos: number | null;
   readonly queda: LoQueQueda;
-}
-
-/** «2 créditos» / «1 crédito». */
-export function creditos(n: number): string {
-  return `${String(n)} ${n === 1 ? 'crédito' : 'créditos'}`;
 }
 
 /** Dónde estás, como lo entiende la API: «almacen/compras». */

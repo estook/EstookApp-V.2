@@ -173,6 +173,7 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
         llevaLaSuscripcion: yo?.cuenta?.laLlevo === true,
         deTodaLaOrganizacion: yo?.organizacion?.alcance === 'organizacion',
         veElCobroConTarjeta,
+        enGestion: yo?.cuenta?.enGestion === true,
       }).map((ajuste) => ({
         id: `ajuste-${ajuste.id}`,
         nombre: ajuste.nombre,

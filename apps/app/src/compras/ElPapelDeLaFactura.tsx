@@ -1,4 +1,3 @@
-import { CREDITOS_DE_FOGON } from '@estook/dominio';
 import {
   IconoAdelante,
   IconoAnadir,
@@ -10,7 +9,7 @@ import {
   IconoHecho,
   IconoInfo,
 } from '@estook/iconos';
-import { creditos } from '../fogon/contrato.ts';
+import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
 import { usarElegirPapel, type ElegirPapel } from '../ganchos/usarElegirPapel.ts';
 import { comoImagen, cuantasHojas, type FicheroDeLaFactura } from './papelDeFactura.ts';
 import { BotonDeIcono, BotonRedondo, MosaicoDe, Opcion, Pagina, PieDeLaPagina } from './piezas.tsx';
@@ -109,6 +108,7 @@ export function ElPapelDeLaFactura({
 }) {
   const papel = usarElegirPapel(ficheros, alCambiar);
   const hojas = cuantasHojas(ficheros);
+  const gasta = usarLoQueGasta();
   const deCamara = ficheros.at(-1)?.camara === true;
 
   return (
@@ -124,9 +124,7 @@ export function ElPapelDeLaFactura({
             pie: (
               <PieDeLaPagina
                 titulo={hojasDe(hojas)}
-                debajo={
-                  fogonLee ? creditos(CREDITOS_DE_FOGON.leer_factura) : 'Escribes tú los datos'
-                }
+                debajo={fogonLee ? gasta('leer_factura', hojas) : 'Escribes tú los datos'}
               >
                 <BotonRedondo
                   tono="principal"

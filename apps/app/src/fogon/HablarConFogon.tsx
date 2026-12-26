@@ -5,7 +5,7 @@ import { IconoEnviar } from '@estook/iconos';
 import { puedeVer } from '@estook/permisos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { LaConversacion } from '../ganchos/usarLaConversacion.ts';
-import { creditos } from './contrato.ts';
+import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
 import { lasSugerencias } from './sugerencias.ts';
 import { Dictar } from './Dictar.tsx';
 
@@ -153,6 +153,7 @@ export function CajaDeFogon({
   const enEscritorio = usarEsEscritorio();
   const caja = useRef<HTMLTextAreaElement>(null);
   const gasta = CREDITOS_DE_FOGON.preguntar;
+  const loQueGasta = usarLoQueGasta()('preguntar');
   const escrita = pregunta.trim();
   const { queda } = charla;
 
@@ -218,7 +219,7 @@ export function CajaDeFogon({
         />
         <button
           type="submit"
-          aria-label={`Preguntar · ${creditos(gasta)}`}
+          aria-label={`Preguntar · ${loQueGasta}`}
           disabled={escrita.length < 2 || charla.preguntando || charla.sinCreditos}
           // Que la caja no pierda el foco: en el móvil el teclado no se cierra.
           onMouseDown={(e) => {
@@ -231,11 +232,15 @@ export function CajaDeFogon({
       </form>
       {queda !== null && (
         <p className="text-etiqueta text-texto-tenue">
-          {charla.sinCreditos
-            ? queda.mes < gasta
-              ? 'Este mes ya no quedan créditos. El día 1 vuelven.'
-              : 'Hoy ya no quedan créditos. Mañana vuelven.'
-            : `Cada pregunta, ${creditos(gasta)} · quedan ${conPuntos(queda.hoy)} hoy y ${conPuntos(queda.mes)} de ${conPuntos(queda.delMes)} este mes`}
+          {queda.gestion !== undefined
+            ? charla.sinCreditos
+              ? `Ya has hecho las ${conPuntos(queda.delMes)} preguntas de este mes. El día 1 vuelven.`
+              : `Este mes te quedan ${conPuntos(queda.mes)} de ${conPuntos(queda.delMes)} preguntas`
+            : charla.sinCreditos
+              ? queda.mes < gasta
+                ? 'Este mes ya no quedan créditos. El día 1 vuelven.'
+                : 'Hoy ya no quedan créditos. Mañana vuelven.'
+              : `Cada pregunta, ${loQueGasta} · quedan ${conPuntos(queda.hoy)} hoy y ${conPuntos(queda.mes)} de ${conPuntos(queda.delMes)} este mes`}
         </p>
       )}
     </div>

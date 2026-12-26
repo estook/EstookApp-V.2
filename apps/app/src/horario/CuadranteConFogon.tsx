@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { CREDITOS_DE_FOGON, LETRAS_PARA_FOGON } from '@estook/dominio';
+import { LETRAS_PARA_FOGON } from '@estook/dominio';
 import { Aviso, Boton, Botones, CAJA, Cargando, ErrorEnCristiano, Hoja, clases } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { Dictar } from '../fogon/Dictar.tsx';
 import { AvisoDelBorrador } from '../fogon/PedirleAFogon.tsx';
-import { creditos, type CuadranteDeFogon, type LoQueSabeDelCuadrante } from '../fogon/contrato.ts';
+import { type CuadranteDeFogon, type LoQueSabeDelCuadrante } from '../fogon/contrato.ts';
 
 /**
  * El horario de la semana, con Fogón (Fogón 1 · 3, decisión 0098).
@@ -88,6 +89,7 @@ export function CuadranteConFogon({
   readonly alPonerlo: (frase: string) => Promise<void>;
 }) {
   const { cliente } = usarSesion();
+  const gasta = usarLoQueGasta();
   const sabe = usarLectura<LoQueSabeDelCuadrante>(
     'lo_que_sabe_fogon_del_cuadrante',
     { lunes },
@@ -176,7 +178,7 @@ export function CuadranteConFogon({
             void pedir();
           }}
         >
-          Hacer el horario · {creditos(CREDITOS_DE_FOGON.hacer_cuadrante)}
+          Hacer el horario · {gasta('hacer_cuadrante')}
         </Boton>
       </Botones>
     ) : (

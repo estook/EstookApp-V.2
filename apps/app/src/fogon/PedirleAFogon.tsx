@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { LETRAS_PARA_FOGON } from '@estook/dominio';
 import { Boton, CAJA, ErrorEnCristiano, IconoDeFogon } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { creditos } from './contrato.ts';
+import type { QueSeLePide } from '@estook/dominio';
+import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
 import { Dictar } from './Dictar.tsx';
 
 /**
@@ -27,7 +28,7 @@ export function PedirleAFogon({
   /** Lo que sale en la caja vacía. */
   readonly ejemplo: string;
   readonly boton: string;
-  readonly gasta: number;
+  readonly gasta: QueSeLePide;
   /** Pide el borrador con la pista; devuelve el error si no ha salido. */
   readonly alPedir: (pista: string) => Promise<ErrorDeLaApi | null>;
   /**
@@ -38,6 +39,7 @@ export function PedirleAFogon({
   readonly plegado?: boolean;
 }) {
   const [abierto, setAbierto] = useState(!plegado);
+  const loQueGasta = usarLoQueGasta();
   const [pista, setPista] = useState('');
   const [pidiendo, setPidiendo] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
@@ -54,7 +56,7 @@ export function PedirleAFogon({
         <span aria-hidden className="text-naranja">
           <IconoDeFogon size={16} />
         </span>
-        {boton} · {creditos(gasta)}
+        {boton} · {loQueGasta(gasta)}
       </button>
     );
   }
@@ -101,7 +103,7 @@ export function PedirleAFogon({
           });
         }}
       >
-        {boton} · {creditos(gasta)}
+        {boton} · {loQueGasta(gasta)}
       </Boton>
     </div>
   );

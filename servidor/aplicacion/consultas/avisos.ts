@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  AVISOS_QUE_NO_SON_DE_GESTION,
   COMO_ES_EL_AVISO,
   TIPOS_DE_AVISO,
   fechaEnElLocal,
@@ -13,6 +14,7 @@ import { elRelojDelLocal } from '../compras.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { suAmplitud } from '../jerarquia.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
+import { laOrganizacionEsDeGestion } from '../pago.ts';
 
 /**
  * La campana, vista por quien la toca (entrega R · decisión 0052).
@@ -219,9 +221,12 @@ export const misAvisosElegidos = consulta<Record<string, never>, SalidaMisAvisos
     `;
     const deCadaTipo = new Map(guardadas.map((g) => [g.tipo, g] as const));
 
+    const enGestion =
+      organizacionId !== null && (await laOrganizacionEsDeGestion(contexto, organizacionId));
     const avisos = TIPOS_DE_AVISO.filter(
       (tipo) =>
         puede !== null &&
+        !(enGestion && AVISOS_QUE_NO_SON_DE_GESTION.includes(tipo)) &&
         puede.verTodos(LO_QUE_PIDE_EL_AVISO[tipo]) &&
         COMO_ES_EL_AVISO[tipo].enEspera !== true,
     ).map((tipo): AvisoElegible => {
@@ -240,8 +245,12 @@ export const misAvisosElegidos = consulta<Record<string, never>, SalidaMisAvisos
       const como = COMO_ES_EL_AVISO[tipo];
       return {
         tipo,
-        nombre: como.nombre,
-        explica: como.explica,
+        // En el plan de gestión, «Tu día» es el total que falta (0232).
+        nombre: enGestion && tipo === 'informe.dia' ? 'Falta el total del día' : como.nombre,
+        explica:
+          enGestion && tipo === 'informe.dia'
+            ? 'Por la mañana, si hay algún día sin poner. Uno al día como mucho.'
+            : como.explica,
         grupo: como.grupo,
         enLaApp: vale.enLaApp,
         porCorreo: vale.porCorreo,

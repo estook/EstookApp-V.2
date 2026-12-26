@@ -161,6 +161,7 @@ export {
   revisarTexto,
   plural,
   enumerar,
+  diaYMes,
   fechaEnLetra,
   fechaCorta,
   conUnidad,
@@ -944,6 +945,7 @@ export {
   elCorreoDeLaSemana,
   elLunes,
   elTableroDeVentas,
+  elPrimerPago,
   laCuotaConIva,
   laCuotaSinIva,
   losTramos,
@@ -965,6 +967,7 @@ export type {
 // ── R · los avisos, la campana (0052) ────────────────────────────────────────
 export {
   AMPLITUD_DE_QUIEN_LLEVA_EL_NEGOCIO,
+  AVISOS_QUE_NO_SON_DE_GESTION,
   COMO_ES_EL_AVISO,
   DIAS_QUE_SE_GUARDA_UN_AVISO,
   GRUPOS_DE_AVISOS,
@@ -1152,6 +1155,7 @@ export {
   AVISO_AL_GASTAR,
   CREDITOS_AL_MES,
   CUPO_DE_GESTION,
+  loQueGastaEnPalabras,
   cabeEnGestion,
   queGastaEnGestion,
   type LoGastadoEnGestion,
@@ -2200,4 +2204,9 @@ export {
   type LoQueSeSabeParaMirar,
 } from './que-mirar-hoy.ts';
 
-export { DIAS_QUE_SE_RECLAMAN, losTotalesQueFaltan, type UnDiaConTotal } from './total-del-dia.ts';
+export {
+  avisoDelTotalQueFalta,
+  DIAS_QUE_SE_RECLAMAN,
+  losTotalesQueFaltan,
+  type UnDiaConTotal,
+} from './total-del-dia.ts';

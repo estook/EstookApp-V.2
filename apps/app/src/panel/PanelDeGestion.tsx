@@ -28,6 +28,7 @@ import {
 import { usarLasCuentas } from '../ganchos/usarLasCuentas.ts';
 import { usarLoDeHoy } from '../ganchos/usarLoDeHoy.ts';
 import { usarLoDelPanel } from '../ganchos/usarLoDelPanel.ts';
+import { usarQueHacer } from '../ganchos/usarQueHacer.ts';
 import { TarjetasDelPanel } from '../pantallas/TarjetasDelPanel.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { EstookEnTuMovil } from '../sinConexion/EstookEnTuMovil.tsx';
@@ -48,6 +49,11 @@ const PERSONAS_A_LA_VISTA = 5;
 export function PanelDeGestion({ alEscribir }: { readonly alEscribir: () => void }) {
   const [abre, setAbre] = useState<QueTotal | null>(null);
   const navegar = useNavigate();
+  /** «Poner el total del día», desde un aviso o un atajo: se abre en cuanto se sabe qué día falta. */
+  const [loPiden, setLoPiden] = useState(false);
+  usarQueHacer('total', () => {
+    setLoPiden(true);
+  });
   const deEstaSemana = usarLasCuentas('semana');
   // El lunes por la mañana esta semana no tiene nada: se enseña la pasada, que es la que se cierra.
   const sinNada = deEstaSemana.data?.diasConTotal === 0;
@@ -117,10 +123,13 @@ export function PanelDeGestion({ alEscribir }: { readonly alEscribir: () => void
       )}
       <LoDeHoyYElEquipo alEscribir={alEscribir} />
       <ElTotal
-        abre={abre}
+        abre={
+          abre ?? (loPiden && cuentas.puedePoner ? { fecha: cuentas.faltan.at(-1) ?? ayer } : null)
+        }
         cuentas={cuentas}
         alCerrar={() => {
           setAbre(null);
+          setLoPiden(false);
         }}
       />
     </div>

@@ -55,6 +55,26 @@ export function laCuotaConIva(cuotaSinIva: number): number {
   return conIva(centimos(cuotaSinIva), IVA_DE_LA_CUOTA);
 }
 
+/**
+ * Lo que se paga la primera vez, renglón a renglón (0232, lámina 2): la cuota de todos los locales, el
+ * descuento del código si lo hay, el IVA y el total. En céntimos.
+ */
+export function elPrimerPago(
+  cuotaSinIva: number,
+  descuentoEnPorcentaje: number | null,
+): {
+  readonly cuota: number;
+  readonly descuento: number;
+  readonly iva: number;
+  readonly total: number;
+} {
+  const descuento =
+    descuentoEnPorcentaje === null ? 0 : Math.round((cuotaSinIva * descuentoEnPorcentaje) / 100);
+  const base = cuotaSinIva - descuento;
+  const total = laCuotaConIva(base);
+  return { cuota: cuotaSinIva, descuento, iva: total - base, total };
+}
+
 /** Con menos de estos pagando al empezar, la pérdida no se da en tanto por ciento. */
 export const PAGANDO_PARA_UN_PORCENTAJE = 10;
 

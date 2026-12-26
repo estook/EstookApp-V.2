@@ -38,6 +38,8 @@ export function BotonDeEstookTpv() {
   const [abierta, setAbierta] = useState(false);
 
   if (yo?.local === null || yo?.local === undefined) return null;
+  // En el plan de gestión, la única puerta a Pro es Suscripción (0232).
+  if (yo.cuenta?.enGestion === true) return null;
   if (!puedeEditar(permisos, 'accion.vincular_aparatos')) return null;
   // Sin el dato todavía (la API sin desplegar), como si lo llevara: no se vende lo que hay.
   const conPro = yo.cuenta?.conEstookTpv !== false;

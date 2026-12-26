@@ -82,6 +82,8 @@ export interface LasCuentas {
   /** Los que faltan por poner, el más antiguo primero. No dependen del periodo. */
   readonly faltan: readonly string[];
   readonly puedePoner: boolean;
+  /** Si se ha puesto algún total en el último mes: a quien no ha empezado no se le reclama ninguno. */
+  readonly empezado: boolean;
   /** Si aquí se emitieron tickets con Estook TPV, y quien mira puede verlos: se ven y se descargan siempre. */
   readonly conTickets: boolean;
 }
@@ -208,6 +210,7 @@ export const lasCuentas = consulta<z.infer<typeof entradaLasCuentas>, LasCuentas
         ],
         ayer,
       ),
+      empezado: cierres.size > 0 || dias.some(sabeSuTotal),
       puedePoner: puede.editar('app.servicio') && puede.editar('dato.ventas'),
       conTickets: puede.ver('accion.factura_de_un_ticket') && (await hayTickets(contexto, localId)),
     };

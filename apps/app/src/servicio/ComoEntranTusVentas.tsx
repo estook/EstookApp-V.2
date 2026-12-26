@@ -65,7 +65,8 @@ export function ComoEntranTusVentas({ modo }: { readonly modo: 'tarjeta' | 'ajus
     await cache.invalidateQueries({ queryKey: ['un_cierre'] });
   }
 
-  if (!puedeElegir) return null;
+  // En el plan de gestión no entran solas: es el total del día (0232).
+  if (!puedeElegir || yo?.cuenta?.enGestion === true) return null;
 
   // Con Pro no se pregunta (la pausa del 8-nov, 0142): sus ventas son de Estook TPV. Sin el dato
   // del plan (la API sin desplegar), se pregunta como siempre: es lo que había.

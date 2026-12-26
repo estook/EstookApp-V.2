@@ -11,7 +11,7 @@ import {
   type LoQuePaga,
 } from '@estook/dominio';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
-import type { SuscripcionDeStripe } from '../infraestructura/stripe.ts';
+import type { LoDeHoyEnStripe, SuscripcionDeStripe } from '../infraestructura/stripe.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { deUnoEnUno } from './los-intentos.ts';
 import {
@@ -366,6 +366,8 @@ export interface LoQueSeCobraAlCambiar {
   readonly cuando: 'hoy' | 'al_acabar';
   /** Lo que se cobra hoy, en céntimos y con el IVA. */
   readonly hoy: number;
+  /** De dónde sale, sin IVA (0232): lo nuevo, lo ya pagado que se descuenta y el IVA. */
+  readonly desglose: LoDeHoyEnStripe['desglose'];
   /** El siguiente cobro, con el IVA, y su día. Nulo si no va a haberlo: ha pedido la baja. */
   readonly siguiente: { readonly importe: number; readonly dia: string | null } | null;
   /** Cada cuánto se paga desde ese cobro. */
@@ -413,6 +415,7 @@ export async function loQueCostaria(
     return {
       cuando,
       hoy: 0,
+      desglose: null,
       siguiente: { importe: laCuotaConIva(actual, a), dia: acaba },
       cada: a.intervalo,
       quita,
@@ -422,8 +425,8 @@ export async function loQueCostaria(
 
   const enPrueba = actual.estadoDeStripe === 'trialing';
   const precio = sigueConSuPrecio(de, a) ? {} : { precio: await elPrecioDe(contexto, a) };
-  const hoy = enPrueba
-    ? 0
+  const deHoy = enPrueba
+    ? { total: 0, desglose: null }
     : await conStripe(contexto, () =>
         pagos.loQueSeCobraria(id, {
           linea: actual.linea,
@@ -444,7 +447,8 @@ export async function loQueCostaria(
   const seAcaba = actual.cancelaAlAcabar && a.mantieneLoPedido === true;
   return {
     cuando,
-    hoy,
+    hoy: deHoy.total,
+    desglose: deHoy.desglose,
     siguiente: seAcaba ? null : { importe: laCuotaConIva(actual, despues), dia },
     cada: despues.intervalo,
     quita,

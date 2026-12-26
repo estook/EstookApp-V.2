@@ -580,7 +580,7 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 
 ### M24 · El Centro de control, para varios locales
 
-**Cómo se llama y qué sustituye** (Richi, 25-dic; [0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md)). El **Centro de control** ocupa el sitio de «¿Dónde estás hoy?». Resuelve también el Chat y Mi ficha cuando no hay local elegido. Con un solo local no se nota nada.
+**Cómo se llama y qué sustituye** (Richi, 25-dic; [0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md)). El **Centro de control** ocupa el sitio de «¿Dónde estás hoy?». Resuelve también el Chat y Mi ficha cuando no hay local elegido. Con un solo local no se nota nada. **Las maquetas, hechas y a la espera del sí de Richi** (25-dic): [la propuesta](../centro-de-control-y-plan-de-gestion.md), apartado 1.
 
 **Cómo entra el area manager** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.3; el detalle, en [Roles](Estook-Roles-y-Administracion.md), 2). Al contratar varios restaurantes, quien los lleva recibe el rol de **area manager**. Al entrar ve **la lista de todos sus restaurantes** que usan Estook; debajo, **un resumen de todos**: un top, los ingresos totales y separados; y puede **entrar en un local y verlo todo como lo vería su gerente**.
 
@@ -603,7 +603,9 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 
 **De dónde sale** (Richi, 25-dic; [0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md)). Un plan de entrada para quien quiere llevar el restaurante sin cambiar de TPV ni conectar sus ventas: **14,99 € + IVA al mes por local**, sin Pausa.
 
-**Falta**, y primero su maqueta.
+**Las maquetas, las cuentas y el repaso pantalla por pantalla, hechos y a la espera del sí de Richi** (25-dic): [la propuesta](../centro-de-control-y-plan-de-gestion.md), apartado 2.
+
+**Falta.**
 
 - **Lleva**: Almacén, Compras con foto, Escandallos, Carta con QR, Calendario, Chat, APPCC cuando esté, y Equipo, Turnos y fichajes.
 - **Ventas**: solo el total del día, a mano o con una foto del cierre, para saber cuánto se va en género y en personal.

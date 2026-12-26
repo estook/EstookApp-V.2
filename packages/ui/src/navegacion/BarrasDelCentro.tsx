@@ -87,7 +87,9 @@ export function BarraArribaDelCentroMovil({
         className="flex min-h-toque min-w-0 items-center gap-e3 rounded-medio text-left"
       >
         <IconoDelCentro />
-        <span className="min-w-0 truncate text-[calc(16px*min(calc(var(--escala)/0.82),1.15))] font-bold sm:text-[calc(16px*var(--escala))]">{nombre}</span>
+        <span className="min-w-0 truncate text-[calc(16px*min(calc(var(--escala)/0.82),1.15))] font-bold sm:text-[calc(16px*var(--escala))]">
+          {nombre}
+        </span>
         <IconoCambiar size={16} className="shrink-0 text-texto-suave" />
       </button>
       <span className="flex-1" />

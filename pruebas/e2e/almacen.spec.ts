@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
-import { escribirLaContrasena } from './en-la-app.ts';
+import { entrarEnElRestaurante, escribirLaContrasena } from './en-la-app.ts';
 
 /**
  * M6 · aceptación, punto por punto.
@@ -77,11 +77,8 @@ async function irAlLocal(page: Page, nombre: string) {
     const opcion = enMovil.locator('option').filter({ hasText: new RegExp(`^${nombre}( · |$)`) });
     await enMovil.selectOption(await opcion.getAttribute('value'));
   } else {
-    await page
-      .getByRole('listitem')
-      .filter({ hasText: nombre })
-      .getByRole('button', { name: 'Entrar' })
-      .click();
+    // Desde el Centro de control (0230).
+    await entrarEnElRestaurante(page, nombre);
   }
 
   // Se espera al nombre en la cabecera del Panel: hasta que no está, la sesión

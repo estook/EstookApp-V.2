@@ -896,6 +896,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'lo_gastado_en_fogon',
       // La Ampliación 4 · 3 (0131): lo que avisa el calendario, para el reloj. Solo al sistema.
       'lo_que_avisa_el_calendario',
+      // El cambio de plan que un cliente ha pedido (0227): solo al admin y al sistema.
+      'lo_que_ha_pedido',
       'lo_que_hacen_los_clientes',
       'lo_que_he_vendido',
       'locales_de_la_caja',

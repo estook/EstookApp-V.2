@@ -25,9 +25,14 @@ export function ComoFunciona({ diasDePrueba }: { readonly diasDePrueba: number |
           cada mes o cada año, según elijas.
         </li>
         <li>
+          <strong className="text-texto">Subir</strong> de plan, sumar un local o pasar a pagar al
+          año entra al momento, y ese día se cobra la diferencia.{' '}
+          <strong className="text-texto">Bajar</strong> entra cuando acaba lo que ya has pagado.
+        </li>
+        <li>
           Si cierras una temporada, la <strong className="text-texto">Pausa</strong> guarda tus
-          datos en solo lectura: hasta {MESES_DE_PAUSA} meses, una vez al año, y vuelves cuando
-          quieras. Antes de volver te decimos cuánto se cobra.
+          datos en solo lectura: empieza al acabar lo pagado, dura hasta {MESES_DE_PAUSA} meses, una
+          vez al año, y vuelves cuando quieras.
         </li>
         <li>
           Al pagar se pide el <strong className="text-texto">NIF</strong> de tu empresa: sale en tus
@@ -43,7 +48,8 @@ export function ComoFunciona({ diasDePrueba }: { readonly diasDePrueba: number |
         <li>
           La cancelas cuando quieras en{' '}
           <strong className="text-texto">Ajustes → Suscripción</strong>. Sigue hasta el final de lo
-          pagado{diasDePrueba !== null ? ', y si cancelas durante la prueba no se cobra nada' : ''}.
+          pagado, que no se devuelve
+          {diasDePrueba !== null ? ', y si cancelas durante la prueba no se cobra nada' : ''}.
         </li>
         <li>
           Si un cobro falla, tienes {DIAS_DE_GRACIA} días para arreglarlo; después la cuenta queda

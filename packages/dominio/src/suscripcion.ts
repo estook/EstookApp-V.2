@@ -216,6 +216,21 @@ export function cuandoEntraElCambio(
   return baja ? 'al_acabar' : 'hoy';
 }
 
+/**
+ * A qué se pasa, con lo que cambia y nada más: «pagar al mes», «pagar por 2 locales», «Esencial, al mes»,
+ * «la Pausa». Lo dicen Suscripción y la ficha del cliente en el admin.
+ */
+export function aQuePasa(de: LoQuePaga, a: LoQuePaga): string {
+  if (a.plan === 'pausa') return 'la Pausa';
+  const cambian = [
+    ...(a.intervalo === de.intervalo ? [] : [a.intervalo === 'ano' ? 'al año' : 'al mes']),
+    ...(a.locales === de.locales ? [] : [`por ${plural(a.locales, 'local', 'locales')}`]),
+  ].join(' y ');
+  if (a.plan === de.plan) return `pagar ${cambian}`;
+  const plan = planPorCodigo(a.plan)?.nombre ?? 'otro plan';
+  return cambian === '' ? plan : `${plan}, ${cambian}`;
+}
+
 /** Los estados de Stripe, traducidos a los de Estook (tabla de la 0048). */
 export function elEstadoDeStripe(status: string): EstadoDeSuscripcion {
   switch (status) {

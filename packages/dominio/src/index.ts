@@ -861,6 +861,7 @@ export {
   DIAS_DE_GRACIA,
   MESES_DE_PAUSA,
   MESES_ENTRE_PAUSAS,
+  aQuePasa,
   claveDelPrecio,
   comoEstaLaCuenta,
   cuandoAcabaLaPausa,

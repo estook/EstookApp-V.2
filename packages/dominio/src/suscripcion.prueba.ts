@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   DIAS_DE_GRACIA,
+  aQuePasa,
   claveDelPrecio,
   cuandoAcabaLaPausa,
+  cuandoEntraElCambio,
   masMeses,
   porQueNoSePausaEnLetra,
   porQueNoSePuedePausar,
@@ -17,6 +19,7 @@ import {
   llevaDescuentoDeGrupo,
   llevaEstookTpv,
   type LaSuscripcion,
+  type LoQuePaga,
 } from './suscripcion.ts';
 import type { FechaOperativa } from './tiempo.ts';
 
@@ -241,6 +244,82 @@ describe('Estook TPV es de Pro (0120)', () => {
   it('la casa y los locales de ejemplo lo tienen todo', () => {
     expect(llevaEstookTpv(una({ plan: 'esencial', deLaCasa: true }))).toBe(true);
     expect(llevaEstookTpv(una({ plan: null, esEjemplo: true }))).toBe(true);
+  });
+});
+
+describe('subir entra hoy, y bajar al acabar lo pagado (0227)', () => {
+  const paga = (plan: LoQuePaga['plan'], intervalo: 'mes' | 'ano', locales = 1): LoQuePaga => ({
+    plan,
+    intervalo,
+    locales,
+  });
+
+  it('sube: un plan mayor, un local más, de mes a año, y volver de la Pausa', () => {
+    const pro = paga('pro', 'mes');
+    for (const [de, a] of [
+      [paga('esencial', 'mes'), pro],
+      [paga('esencial', 'ano'), paga('pro', 'ano')],
+      [pro, paga('pay', 'mes')],
+      [pro, paga('pro', 'mes', 2)],
+      // El tercero estrena el 5 % de grupo, pero son más: sube.
+      [paga('pro', 'mes', 2), paga('pro', 'mes', 3)],
+      [pro, paga('pro', 'ano')],
+      [paga('esencial', 'mes'), paga('pro', 'ano')],
+      [paga('pausa', 'mes'), pro],
+      [paga('pausa', 'mes', 3), paga('pro', 'ano', 2)],
+    ] as const) {
+      expect(cuandoEntraElCambio(de, a), JSON.stringify([de, a])).toBe('hoy');
+    }
+  });
+
+  it('baja: un plan menor, un local menos, de año a mes, y la Pausa', () => {
+    const pro = paga('pro', 'ano', 3);
+    for (const a of [
+      paga('esencial', 'ano', 3),
+      paga('pro', 'ano', 2),
+      paga('pro', 'mes', 3),
+      paga('pausa', 'mes', 3),
+    ]) {
+      expect(cuandoEntraElCambio(pro, a), JSON.stringify(a)).toBe('al_acabar');
+    }
+  });
+
+  it('si sube por un lado y baja por otro, espera: hoy sobraría dinero', () => {
+    expect(cuandoEntraElCambio(paga('esencial', 'ano'), paga('pro', 'mes'))).toBe('al_acabar');
+    expect(cuandoEntraElCambio(paga('pro', 'mes'), paga('esencial', 'ano'))).toBe('al_acabar');
+    expect(cuandoEntraElCambio(paga('esencial', 'mes', 3), paga('pro', 'mes', 1))).toBe(
+      'al_acabar',
+    );
+  });
+
+  it('en los días gratis, todo entra hoy; y quedarse igual no es un cambio', () => {
+    expect(cuandoEntraElCambio(paga('pro', 'ano', 3), paga('esencial', 'mes'), true)).toBe('hoy');
+    expect(cuandoEntraElCambio(paga('pro', 'mes'), paga('pro', 'mes'), true)).toBe('igual');
+  });
+
+  it('se dice con lo que cambia, y nada más', () => {
+    const pro = paga('pro', 'ano', 3);
+    expect(aQuePasa(pro, paga('pro', 'mes', 3))).toBe('pagar al mes');
+    expect(aQuePasa(pro, paga('pro', 'mes', 1))).toBe('pagar al mes y por 1 local');
+    expect(aQuePasa(pro, paga('esencial', 'ano', 3))).toBe('Esencial');
+    expect(aQuePasa(pro, paga('esencial', 'mes', 3))).toBe('Esencial, al mes');
+    expect(aQuePasa(pro, paga('pausa', 'mes', 3))).toBe('la Pausa');
+  });
+
+  it('a quien ha pedido la baja no se le avisa de un cobro que no va a llegar', () => {
+    const alAcabarLaPrueba = (cancelaAlAcabar: boolean) =>
+      elCorreoDeHoy(
+        {
+          nombre: 'Bar',
+          suscripcion: una({ estado: 'prueba', pruebaHasta: '2026-09-28' as FechaOperativa }),
+          cuota: 6_900,
+          cancelaAlAcabar,
+        },
+        AHORA,
+        HOY,
+      );
+    expect(alAcabarLaPrueba(false)?.tipo).toBe('fin_de_prueba');
+    expect(alAcabarLaPrueba(true)).toBeNull();
   });
 });
 

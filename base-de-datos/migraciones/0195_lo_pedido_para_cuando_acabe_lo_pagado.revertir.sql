@@ -1,5 +1,7 @@
 -- Vuelta atrás de la 0195: la función, como la dejó la 0105, y las cuatro columnas fuera.
 
+drop function estook.lo_que_ha_pedido(uuid);
+
 create or replace function estook.cambiar_la_suscripcion(
   p_organizacion uuid,
   p_cambios jsonb,

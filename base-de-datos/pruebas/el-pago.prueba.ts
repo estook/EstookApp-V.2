@@ -614,6 +614,25 @@ describe('subir entra hoy, y bajar cuando acaba lo pagado (0227)', () => {
     expect(await losCobros(org)).toEqual([]);
   });
 
+  it('un pago que esperaba al banco no estorba a una bajada: se quita, y ya no se cobra', async () => {
+    const { token, org } = await laQuePaga();
+    pagos.laTarjetaPasa(org, false);
+    expect(elFallo(await cambiar(token, 'pro', 'ano'))).toBe('pago_no_pasa');
+    losDatos(await cambiar(token, 'pausa', 'mes'));
+    expect(await laMia(token)).toMatchObject({ intervalo: 'mes', pide: { plan: 'pausa' } });
+    await pagos.pagarElCambio(org);
+    expect(await laMia(token)).toMatchObject({ intervalo: 'mes', pide: { plan: 'pausa' } });
+    await queLleguen();
+    expect(await losCobros(org)).toEqual([]);
+  });
+
+  it('dos cambios a la vez van uno detrás de otro: no se cobra dos veces', async () => {
+    const { token, org } = await laQuePaga();
+    await Promise.all([cambiar(token, 'pro', 'ano'), cambiar(token, 'pro', 'ano')]);
+    await queLleguen();
+    expect(await losCobros(org)).toEqual([83_490]);
+  });
+
   it('la bajada y la baja a la vez: vale la última', async () => {
     const { token } = await laQuePaga('ano');
     losDatos(await cambiar(token, 'pro', 'mes'));

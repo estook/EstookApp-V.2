@@ -82,3 +82,29 @@ begin
   end if;
 end;
 $$;
+
+-- Lo pedido de una cuenta, para su ficha en el admin: el admin no lee la suscripción de nadie a pelo.
+create function estook.lo_que_ha_pedido(p_organizacion uuid)
+returns table (plan text, intervalo text, locales smallint, el timestamptz, pagados smallint)
+language plpgsql
+stable
+security definer
+set search_path = estook, pg_catalog, pg_temp
+as $$
+begin
+  if not estook.es_admin_o_el_sistema() then
+    raise exception 'Solo el admin lee la ficha de un cliente.' using errcode = '42501';
+  end if;
+
+  return query
+    select s.pide_plan, s.pide_intervalo, s.pide_locales, s.pide_el, s.locales_pagados
+      from estook.suscripcion s
+     where s.organizacion_id = p_organizacion and s.pide_plan is not null;
+end;
+$$;
+
+comment on function estook.lo_que_ha_pedido(uuid) is
+  'El cambio de plan que entra al acabar lo pagado (0227), para la ficha del cliente en el admin.';
+
+revoke all on function estook.lo_que_ha_pedido(uuid) from public;
+grant execute on function estook.lo_que_ha_pedido(uuid) to estook_api;

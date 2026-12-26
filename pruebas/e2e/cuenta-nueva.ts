@@ -55,7 +55,7 @@ export async function cuentaNueva(
  * así que se paga Pro y Stripe le pasa al precio de Esencial, como a un cliente que ya lo tenía.
  * Lo que se prueba con ella es lo de Esencial (sin Estook TPV), no la pantalla de elegir plan.
  */
-export async function pagarEsencial(page: Page) {
+export async function pagarEsencial(page: Page, intervalo: 'mes' | 'ano' = 'mes') {
   await pagarElPlan(page, 'Pro');
   const token = await page.evaluate(() => window.localStorage.getItem('estook.sesion'));
   const quienSoy = async () => {
@@ -70,7 +70,7 @@ export async function pagarEsencial(page: Page) {
   };
   const correo = (await quienSoy())?.correo ?? '';
   const r = await page.request.get(
-    `${API}/pruebas/stripe/plan?plan=esencial&correo=${encodeURIComponent(correo)}`,
+    `${API}/pruebas/stripe/plan?plan=esencial&intervalo=${intervalo}&correo=${encodeURIComponent(correo)}`,
   );
   expect(r.ok(), await r.text()).toBe(true);
   // El aviso de Stripe llega un instante después, como el de verdad: se espera a que la

@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 26 de diciembre, con subir y bajar de plan** ([0229](../decisiones/0229-subir-hoy-y-bajar-al-acabar-lo-pagado.md), la regla **decidida por Richi** en la 0227), sin cambiar de versión: el **Manifiesto** (32) dice cuándo entra cada cambio, que no hay saldo a favor y que la Pausa empieza al acabar lo pagado.
+
 **El 26 de diciembre, con el PIN de quien lleva un local y la contraseña nueva** ([0228](../decisiones/0228-quien-tiene-pin-entra-con-su-pin.md), **decidido por Richi**), sin cambiar de versión: el **Manifiesto** (31) dice que todo el que tiene PIN entra con él y cuándo se le pide el código; la **Arquitectura** (16), cómo lo decide el servidor y dónde está la regla de la contraseña; y la **Auditoría de flujos**, los diez fallos y qué pasa al cambiarle el puesto a alguien.
 
 **El 26 de diciembre, con el sí a las maquetas** ([0227](../decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md), **decidido por Richi**), sin cambiar de versión: el **Manifiesto** (32) y el **Plan** (M24 y M33) dicen que las maquetas están aprobadas, que Gestión no tiene límite de personas y se paga también al año, y que bajar de plan entrará al acabar lo pagado, sin saldo.

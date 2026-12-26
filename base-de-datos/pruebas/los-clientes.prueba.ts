@@ -415,6 +415,32 @@ describe('los tres gestos de la suscripción', () => {
     expect(await elCliente(org)).toMatchObject({ cancelaAlAcabar: false });
   });
 
+  it('el cambio que un cliente ha pedido sale en su ficha, y cancelar lo quita (0227)', async () => {
+    const token = await cuentaNueva('marta@bar-que-baja.com', 'Bar Que Baja');
+    await pagar(token);
+    const org = await organizacionDe('marta@bar-que-baja.com');
+    losDatos(await api.ejecutar(token, 'cambiar_de_plan', { plan: 'pausa', intervalo: 'mes' }));
+    const lasAlertas = async () =>
+      losDatos<{ alertas: string[] }>(
+        await api.consultar(admin, 'admin_un_cliente', { organizacion_id: org }),
+      ).alertas.join(' · ');
+    expect(await lasAlertas()).toMatch(/El \d+ de .* pasa a la Pausa/);
+    losDatos(
+      await api.ejecutar(admin, 'admin_cancelar_al_acabar', {
+        organizacion_id: org,
+        cancelar: true,
+        motivo: 'Cierra del todo',
+      }),
+    );
+    const despues = await lasAlertas();
+    expect(despues).toContain('Ha pedido cancelar');
+    expect(despues).not.toContain('la Pausa');
+    // Y a pelo, quien no es del admin no la puede leer.
+    await expect(
+      comoDuena(`select * from estook.lo_que_ha_pedido($1::uuid)`, [org]),
+    ).rejects.toThrow('Solo el admin');
+  });
+
   it('alargar la prueba: en Stripe si la prueba es suya, y solo si hay una prueba', async () => {
     await comoDuena(`update plataforma.oferta_de_prueba set activa = true, dias = 7`);
     const token = await cuentaNueva('ana@bar-en-prueba.com', 'Bar En Prueba');

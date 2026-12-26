@@ -19,7 +19,7 @@ del código.** No se empieza una con un fallo de la anterior. Las que esperan a 
 
 La auditoría a fondo está hecha: [el informe final](auditorias/auditoria-2026-12-25-parte-6-el-informe-final.md) dice qué falta para vender. Lo que contestó Richi, en la [0224](decisiones/0224-lo-que-decidio-richi-del-informe-final.md), **va antes del APPCC**.
 
-**Delante va una entrega pequeña** ([0227](decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)): subir y bajar de plan sin saldo a favor. Después, el 1 y el 2.
+Lo pequeño que iba delante ([0227](decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)) está hecho: la contraseña y el PIN, y subir y bajar de plan. **Lo siguiente, el 1 y el 2.**
 
 | N.º   | Qué                      | Qué deja hecho                                                                                                                                                          | Maqueta  | Dónde está escrito                                                  |
 | ----- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------- |

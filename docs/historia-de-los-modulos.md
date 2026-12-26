@@ -3912,6 +3912,10 @@ _25 de diciembre de 2026._ **Para que con miles de restaurantes vaya como con un
 
 _25 de diciembre de 2026._ **Dos cosas que decidió Richi del informe final** ([0226](decisiones/0226-el-datafono-al-cerrar-y-el-movil-perdido.md), con la migración 0194, la API y la caja 1.17.0). Con 500 € cobrados y 20 € devueltos con tarjeta, el datáfono decía 480 y la caja, 500: ahora dice lo mismo, en la pantalla, en el papel, en el historial y con varias cajas. Y si alguien pierde el móvil con Estook abierto, se le cierra desde «Acceso» sin echarlo del equipo.
 
+### Subir y bajar de plan, sin saldo
+
+_26 de diciembre de 2026._ **Subir entra hoy y se cobra hoy; bajar, cuando acaba lo pagado** ([0229](decisiones/0229-subir-hoy-y-bajar-al-acabar-lo-pagado.md), migración 0195 y la API). Se quitó el saldo a favor. Lo que baja lo guarda Stripe en el calendario de la suscripción y lo hace él ese día; en Suscripción se ve y se puede quitar. Comprobado contra el Stripe de prueba, 22 de 22. De paso se arreglaron dos fallos: a quien se daba de baja le llegaba el correo de un cobro que no iba a haber, y la Pausa volvía sola aunque se hubiera pedido la baja.
+
 ### El PIN de quien lleva un local, la contraseña nueva y los textos
 
 _26 de diciembre de 2026._ **Quien tiene un PIN entra con su PIN** ([0228](decisiones/0228-quien-tiene-pin-entra-con-su-pin.md), sin migración, con la API). Una persona gerente en un local y jefa de sala en otro no podía entrar en Estook: la pantalla decía que le llegaba un código y el correo la mandaba a la contraseña. Ahora entra con un código y su PIN cada vez que inicia sesión, y lo decide el servidor mirando todos sus puestos. Las contraseñas nuevas piden más de 10 caracteres, una mayúscula, un número y un símbolo, y la lista se va marcando al escribir ([0227](decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)). Fogón, en el móvil, se abre al primer toque: el fichaje llegaba con el dedo puesto y el botón se movía 105 píxeles. Y [la auditoría de las cuatro entregas](auditorias/auditoria-2026-12-26-las-cuatro-del-cobro-al-pin.md), que cerró dos huecos entre locales de una misma cadena.

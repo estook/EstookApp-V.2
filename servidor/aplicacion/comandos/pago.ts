@@ -61,7 +61,7 @@ function noSiEsProximamente(plan: CodigoDePlan, elQueTiene: CodigoDePlan | null)
  */
 function elAvisoDelPago(diasDePrueba: number | null, descuentoAlAcabar: number | null): string {
   const renovacion =
-    'La suscripción se renueva sola al final de cada periodo, al precio de tu plan más IVA. La cancelas cuando quieras en Estook, en Ajustes → Suscripción, y sigue hasta el final de lo pagado.';
+    'La suscripción se renueva sola al final de cada periodo, al precio de tu plan más IVA. La cancelas cuando quieras en Estook, en Ajustes → Suscripción, y sigue hasta el final de lo pagado, que no se devuelve.';
   const conDescuento =
     descuentoAlAcabar === null
       ? ''

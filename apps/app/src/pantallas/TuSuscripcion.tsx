@@ -1,15 +1,15 @@
 import { useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   MESES_DE_PAUSA,
   PLANES,
+  aQuePasa,
   centimos,
   conSimbolo,
+  cuandoEntraElCambio,
   elPrecioPorLocal,
-  fechaEnLetra,
   planPorCodigo,
   type CodigoDePlan,
-  type FechaOperativa,
   type Intervalo,
 } from '@estook/dominio';
 import { Aviso, Boton, Cargando, ErrorEnCristiano, Etiqueta, Tarjeta, clases } from '@estook/ui';
@@ -19,7 +19,8 @@ import { usarCuantoSeCobra } from '../ganchos/usarCuantoSeCobra.ts';
 import { usarMiSuscripcion } from '../ganchos/usarMiSuscripcion.ts';
 import { ComoFunciona } from '../pago/ComoFunciona.tsx';
 import { LoQueSeCobraHoy } from '../pago/CuantoSeCobra.tsx';
-import type { MiSuscripcion } from '../pago/contrato.ts';
+import type { LoPedido, MiSuscripcion } from '../pago/contrato.ts';
+import { elDia } from '../pago/elDia.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
@@ -30,15 +31,6 @@ import { usarSesion } from '../sesion/Sesion.tsx';
  * renueva—; debajo lo que se hace: la tarjeta y las facturas (en el portal de
  * Stripe), cambiar de plan y cancelar. El porqué, plegado en «Cómo funciona».
  */
-
-/** «25 de octubre de 2026», de una fecha o un instante. */
-function elDia(fecha: string | null): string | null {
-  if (fecha === null) return null;
-  const dia = /^\d{4}-\d{2}-\d{2}$/.test(fecha)
-    ? fecha
-    : new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(fecha));
-  return fechaEnLetra(dia as FechaOperativa);
-}
 
 const COMO_SE_LLAMA: Record<
   MiSuscripcion['como'],
@@ -59,17 +51,6 @@ export function TuSuscripcion() {
   const [cambiando, setCambiando] = useState(false);
   const [cancelando, setCancelando] = useState(false);
   const [volviendo, setVolviendo] = useState(false);
-  // Lo que tiene a favor en Stripe: le queda a quien baja de anual a mensual o quita un local (0223).
-  const saldo = useQuery({
-    queryKey: ['mi_suscripcion', 'saldo_a_favor'],
-    enabled: suya.data?.conStripe === true,
-    retry: false,
-    queryFn: async () => {
-      const respuesta = await cliente.consultar<{ aFavor: number }>('mi_saldo_a_favor', {});
-      return respuesta.ok ? respuesta.datos.aFavor : 0;
-    },
-  });
-  const aFavor = saldo.data ?? 0;
 
   const ir = useMutation({
     mutationFn: async () => {
@@ -128,6 +109,7 @@ export function TuSuscripcion() {
   }
 
   const s = suya.data;
+  const pide = s.pide ?? null;
   const plan = s.plan === null ? null : planPorCodigo(s.plan);
   const cada = s.intervalo === 'ano' ? 'al año' : 'al mes';
   // En Pausa también es solo lectura, pero no se debe nada: es lo que se paga.
@@ -172,14 +154,18 @@ export function TuSuscripcion() {
               {s.tarjeta !== null && (
                 <p className="mt-e1 text-secundario text-texto-suave">Con tu {s.tarjeta}</p>
               )}
-              {aFavor > 0 && (
-                <p className="mt-e1 text-secundario text-texto-suave">
-                  Tienes {conSimbolo(centimos(aFavor))} a favor: se descuentan de tus próximas
-                  cuotas.
-                </p>
-              )}
             </div>
 
+            {pide !== null && !cambiando && !cancelando && (
+              <LoQueHaPedido
+                s={s}
+                pide={pide}
+                ocupado={hacer.isPending}
+                alQuitar={() => {
+                  hacer.mutate({ nombre: 'quitar_el_cambio_pedido', entrada: {} });
+                }}
+              />
+            )}
             {s.como === 'impago' && (
               <Aviso
                 tono="mal"
@@ -317,8 +303,9 @@ export function TuSuscripcion() {
                 }
               >
                 {s.como === 'prueba'
-                  ? `Sigue hasta el ${elDia(s.pruebaHasta) ?? 'final de la prueba'} y no se te cobra nada.`
-                  : `Sigue hasta el ${elDia(s.periodoHasta) ?? 'final de lo pagado'}. Después queda en solo lectura, con tus datos.`}
+                  ? `Sigue hasta el ${s.pruebaHasta === null ? 'final de la prueba' : elDia(s.pruebaHasta)} y no se te cobra nada.`
+                  : `Sigues con todo hasta el ${s.periodoHasta === null ? 'final de lo pagado' : elDia(s.periodoHasta)}, y no se te cobra nada más. Lo pagado no se devuelve. Después queda en solo lectura, con tus datos.`}
+                {pide === null ? '' : ' El cambio que tenías pedido se queda sin efecto.'}
               </Aviso>
             )}
 
@@ -349,8 +336,8 @@ export function TuSuscripcion() {
 
 /** Lo que pasa después: cuándo acaba la prueba, cuándo se renueva o cuándo se cancela. */
 function LoQueViene({ s }: { readonly s: MiSuscripcion }) {
-  const prueba = elDia(s.pruebaHasta);
-  const periodo = elDia(s.periodoHasta);
+  const prueba = s.pruebaHasta === null ? null : elDia(s.pruebaHasta);
+  const periodo = s.periodoHasta === null ? null : elDia(s.periodoHasta);
   const cuanto = s.cuota === null ? null : conSimbolo(centimos(s.cuota));
   let texto: string | null = null;
   if (s.como === 'prueba' && prueba !== null) {
@@ -360,10 +347,48 @@ function LoQueViene({ s }: { readonly s: MiSuscripcion }) {
   } else if (periodo !== null) {
     texto = s.cancelaAlAcabar
       ? `Se cancela el ${periodo}: hasta entonces, todo igual.`
-      : `Se renueva el ${periodo}.`;
+      : (s.pide ?? null) !== null
+        ? `Pagado hasta el ${periodo}.`
+        : `Se renueva el ${periodo}.`;
   }
   if (texto === null) return null;
   return <p className="mt-e2 text-cuerpo">{texto}</p>;
+}
+
+/** Lo pedido para cuando acabe lo pagado (0227): qué día, a qué, cuánto, y quitarlo. */
+function LoQueHaPedido({
+  s,
+  pide,
+  ocupado,
+  alQuitar,
+}: {
+  readonly s: MiSuscripcion;
+  readonly pide: LoPedido;
+  readonly ocupado: boolean;
+  readonly alQuitar: () => void;
+}) {
+  const deHoy = {
+    plan: s.plan ?? pide.plan,
+    intervalo: s.intervalo ?? pide.intervalo,
+    locales: s.locales,
+  };
+  const que = pide.plan === 'pausa' ? 'empieza tu Pausa' : `pasas a ${aQuePasa(deHoy, pide)}`;
+  return (
+    <Aviso
+      tono="info"
+      titulo={`El ${elDia(pide.el)} ${que}`}
+      accion={
+        <Boton tono="secundario" cargando={ocupado} textoCargando="Quitando" onClick={alQuitar}>
+          {pide.plan === 'pausa' ? 'Quitar la Pausa' : 'Quitar el cambio'}
+        </Boton>
+      }
+    >
+      Hasta ese día sigues con todo lo de ahora.
+      {pide.cuota === null
+        ? ''
+        : ` Después, ${conSimbolo(centimos(pide.cuota))} + IVA ${pide.intervalo === 'ano' ? 'al año' : 'al mes'}.`}
+    </Aviso>
+  );
 }
 
 /** En Pausa (0135): desde cuándo, cuándo vuelve sola y el botón para volver ya. */
@@ -378,7 +403,7 @@ function EnPausa({
   return (
     <Aviso
       tono="info"
-      titulo={`En Pausa desde el ${elDia(pausa.desde) ?? ''}`}
+      titulo={`En Pausa desde el ${elDia(pausa.desde)}`}
       accion={
         <Boton tono="principal" onClick={alVolver}>
           Volver a {vuelveA}
@@ -386,12 +411,15 @@ function EnPausa({
       }
     >
       Tus datos, guardados en solo lectura. Vuelves cuando quieras, y antes ves lo que se cobra; si
-      no, el {elDia(pausa.vuelveSola) ?? ''} vuelves solo a {vuelveA}.
+      no, el {elDia(pausa.vuelveSola)} vuelves solo a {vuelveA}.
     </Aviso>
   );
 }
 
-/** Lo último antes de cambiar: a qué se cambia y **cuánto se cobra hoy**, con la cifra de Stripe (0223). */
+/**
+ * Lo último antes de cambiar: a qué se cambia, **cuánto se cobra hoy** con la cifra de Stripe (0223), qué
+ * día entra y cuánto se paga después (0227).
+ */
 function ConfirmarElCambio({
   titulo,
   boton,
@@ -401,6 +429,7 @@ function ConfirmarElCambio({
   ocupado,
   alConfirmar,
   alDejarlo,
+  otra,
   children,
 }: {
   readonly titulo: string;
@@ -411,6 +440,8 @@ function ConfirmarElCambio({
   readonly ocupado: boolean;
   readonly alConfirmar: (momento: number) => void;
   readonly alDejarlo: () => void;
+  /** Otra manera de hacerlo, al lado del botón. */
+  readonly otra?: ReactNode;
   readonly children?: ReactNode;
 }) {
   const costaria = usarCuantoSeCobra({ que: 'plan', plan, intervalo });
@@ -432,6 +463,7 @@ function ConfirmarElCambio({
           >
             {boton}
           </Boton>
+          {otra}
           <Boton tono="texto" disabled={ocupado} onClick={alDejarlo}>
             No
           </Boton>
@@ -461,12 +493,25 @@ function CambiarDePlan({
 }) {
   const [intervalo, setIntervalo] = useState<Intervalo>(s.intervalo ?? 'mes');
   const [elegido, setElegido] = useState<{ plan: CodigoDePlan; intervalo: Intervalo } | null>(null);
-  const locales = Math.max(1, s.localesActivos);
+  // Los que ya paga, y nunca menos de los que hay: los mismos con los que cambia el servidor.
+  const locales = Math.max(1, s.localesActivos, s.locales);
   const opciones = PLANES;
   const pausa = planPorCodigo('pausa');
 
   if (elegido !== null) {
     const pausando = elegido.plan === 'pausa' && pausa !== undefined;
+    // Un plan mayor al mes, pagando al año, espera a que acabe el año. Quien no quiera esperar sube hoy
+    // dentro de su año (0227).
+    const subeEnSuAno =
+      s.plan !== null &&
+      s.plan !== elegido.plan &&
+      s.intervalo === 'ano' &&
+      elegido.intervalo === 'mes' &&
+      cuandoEntraElCambio(
+        { plan: s.plan, intervalo: 'ano', locales },
+        { plan: elegido.plan, intervalo: 'ano', locales },
+        s.como === 'prueba',
+      ) === 'hoy';
     return (
       <ConfirmarElCambio
         titulo={
@@ -485,13 +530,25 @@ function CambiarDePlan({
         alDejarlo={() => {
           setElegido(null);
         }}
+        otra={
+          subeEnSuAno && s.como !== 'prueba' ? (
+            <Boton
+              tono="secundario"
+              disabled={ocupado}
+              onClick={() => {
+                setElegido({ plan: elegido.plan, intervalo: 'ano' });
+              }}
+            >
+              Subir hoy, pagando al año
+            </Boton>
+          ) : null
+        }
       >
         {pausando && (
           <span className="mb-e2 block">
-            Desde hoy, solo lectura por{' '}
+            Tus datos, en solo lectura, por{' '}
             {conSimbolo(centimos(elPrecioPorLocal(pausa.alMesPorLocal, locales) * locales))} + IVA
-            al mes. Hasta {MESES_DE_PAUSA} meses, una vez al año; vuelves cuando quieras, sin
-            penalización.
+            al mes. Hasta {MESES_DE_PAUSA} meses, una vez al año; vuelves cuando quieras.
           </span>
         )}
       </ConfirmarElCambio>
@@ -535,6 +592,8 @@ function CambiarDePlan({
             s.plan === p.codigo && (s.intervalo ?? 'mes') === (soloMensual ? 'mes' : intervalo);
           const pronto = p.proximamente && s.plan !== p.codigo;
           const esLaPausa = p.codigo === 'pausa';
+          const loHaPedido =
+            s.pide?.plan === p.codigo && s.pide.intervalo === (soloMensual ? 'mes' : intervalo);
           const noSePuede = esLaPausa && !esElSuyo ? s.noPuedePausar : null;
           return (
             <li key={p.codigo} className="flex items-center justify-between gap-e3 py-e2">
@@ -551,6 +610,8 @@ function CambiarDePlan({
               </span>
               {esElSuyo ? (
                 <Etiqueta tono="neutro">El tuyo</Etiqueta>
+              ) : loHaPedido ? (
+                <Etiqueta tono="info">Pedido</Etiqueta>
               ) : pronto ? (
                 <Etiqueta tono="info">Próximamente</Etiqueta>
               ) : (
@@ -569,7 +630,7 @@ function CambiarDePlan({
         })}
       </ul>
       <p className="text-etiqueta text-texto-suave">
-        Precios por local, más IVA. Antes de cambiar te decimos cuánto se cobra hoy.
+        Más IVA. Antes de confirmar te decimos cuánto se cobra hoy y qué día entra el cambio.
       </p>
       <div>
         <Boton tono="texto" onClick={alCerrar}>

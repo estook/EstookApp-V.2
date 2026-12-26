@@ -447,7 +447,7 @@ function loQueViene(calendario: unknown): LoProgramado | null {
   const precio = linea.price as { lookup_key?: string | null } | string;
   return {
     clave: typeof precio === 'object' ? (precio.lookup_key ?? null) : null,
-    cantidad: Number(linea.quantity ?? 1),
+    cantidad: linea.quantity ?? 1,
     el: new Date(fase.start_date * 1000).toISOString(),
   };
 }

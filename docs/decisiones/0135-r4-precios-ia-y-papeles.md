@@ -2,6 +2,7 @@
 
 **Fecha:** 6 de noviembre de 2026
 **Estado:** construido en la rama `r4-precios-ia-y-papeles`, **con la migración 0105**.
+**La cambia:** la [0229](0229-subir-hoy-y-bajar-al-acabar-lo-pagado.md) (26-dic): la Pausa empieza al acabar lo ya pagado.
 **Sigue:** la [0133](0133-r3-ajustes-y-secciones.md), punto 6 (lo que Richi añadió para R4), y la
 [0130](0130-la-pausa-del-5-nov-r1-lo-rapido.md) (las reglas de la Pausa). Estook TPV para Android,
 que también estaba en R4, se decidió aparte en la [0134](0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md).

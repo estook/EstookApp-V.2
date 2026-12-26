@@ -9,7 +9,7 @@ import { guardarElCierre, reabrirElCierre } from './cierre.ts';
 /**
  * **El total del día** (0231), del plan de gestión: a mano o con la foto del cierre, uno o varios días a la vez.
  *
- * Es el cierre de caja de siempre (0029), así que no hay dos sitios donde mirar lo vendido. Se corrige sin
+ * Es el cierre de caja de siempre (migración 0029), así que no hay dos sitios donde mirar lo vendido. Se corrige sin
  * pasos de más: escribirlo otra vez lo cambia, y queda quién puso cada cifra, cuál había y cuándo.
  */
 

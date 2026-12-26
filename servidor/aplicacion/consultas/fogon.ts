@@ -30,6 +30,15 @@ export type FogonYYo =
     }
   | { readonly habla: false; readonly porque: string };
 
+/** En Gestión se avisa cuando va por el 80 % de cualquiera de los dos: fotos o preguntas (0231). */
+function casiSinLoSuyo(queda: LoQueQueda): boolean {
+  const cuentas =
+    queda.gestion === undefined
+      ? [{ usadas: queda.delMes - queda.mes, de: queda.delMes }]
+      : [queda.gestion.fotos, queda.gestion.preguntas];
+  return cuentas.some((c) => c.usadas >= c.de * AVISO_AL_GASTAR);
+}
+
 export const fogonYYo = consulta<Record<string, never>, FogonYYo>({
   nombre: 'fogon_y_yo',
   entrada: z.object({}).strict(),
@@ -50,7 +59,7 @@ export const fogonYYo = consulta<Record<string, never>, FogonYYo>({
     return {
       habla: true,
       queda,
-      casiSinCreditos: queda.delMes - queda.mes >= queda.delMes * AVISO_AL_GASTAR,
+      casiSinCreditos: casiSinLoSuyo(queda),
       puedeRellenar: puede.editar('app.escandallos'),
       puedeRevisar: puede.editar('app.almacen'),
     };

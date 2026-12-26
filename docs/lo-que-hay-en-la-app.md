@@ -40,6 +40,7 @@ Para que nadie dé por hecho lo que solo está escrito. **Cuándo llega cada cos
 - **El APPCC** (sale como destino, con su aviso de que falta), así que del cierre del día falta su paso; y **la carta para imprimir**.
 - **Cobrar con tarjeta desde Estook TPV y la app de Android.** Hoy la tarjeta se pasa por el datáfono del banco y se apunta.
 - **Traer las ventas de otro TPV.** Del almacén baja solo lo cobrado en Estook TPV y lo de Uber Eats (lo de Glovo, todavía no: Glovo · 2); con otro TPV, el cierre a mano, con un CSV o con la foto del Z.
+- **El plan de gestión.** Está hecho por debajo y no se ve ni se contrata ([0231](decisiones/0231-gestion-por-dentro.md)).
 - **Cerrar un local** desde Estook. El Centro de control de quien lleva varios (el resumen, la comparación, los avisos y los chats de todos), sí ([0230](decisiones/0230-el-centro-de-control.md)).
 - **Reseñas**: hoy es la nota de Google y pegar una reseña para que Fogón escriba la respuesta. **Se cambia entero** ([0201](decisiones/0201-el-camino-hasta-vender.md), apartado 3).
 - **La gestoría tiene su permiso y no tiene pantalla** (0137): llega con la exportación.

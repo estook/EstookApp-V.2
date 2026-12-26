@@ -3912,6 +3912,10 @@ _25 de diciembre de 2026._ **Para que con miles de restaurantes vaya como con un
 
 _25 de diciembre de 2026._ **Dos cosas que decidió Richi del informe final** ([0226](decisiones/0226-el-datafono-al-cerrar-y-el-movil-perdido.md), con la migración 0194, la API y la caja 1.17.0). Con 500 € cobrados y 20 € devueltos con tarjeta, el datáfono decía 480 y la caja, 500: ahora dice lo mismo, en la pantalla, en el papel, en el historial y con varias cajas. Y si alguien pierde el móvil con Estook abierto, se le cierra desde «Acceso» sin echarlo del equipo.
 
+### M33 · Gestión, por dentro
+
+_26 de diciembre de 2026._ **El plan de 14,99 € existe por debajo, y todavía no se puede contratar** ([0231](decisiones/0231-gestion-por-dentro.md), migración 0197 y la API). Lo que no lleva lo niegan la API y la base. El total del día es el cierre de siempre, a mano o con foto, y el mes en que se pasa a Pro suma los dos sin repetir un día: antes perdía los totales. Fogón cuenta fotos y preguntas, y se midió lo que cuestan. Las pruebas sacaron un fallo que habría dejado a quien lo contratara en su plan de antes. Sus pantallas, en la entrega siguiente.
+
 ### Subir y bajar de plan, sin saldo
 
 _26 de diciembre de 2026._ **Subir entra hoy y se cobra hoy; bajar, cuando acaba lo pagado** ([0229](decisiones/0229-subir-hoy-y-bajar-al-acabar-lo-pagado.md), migración 0195 y la API). Se quitó el saldo a favor. Lo que baja lo guarda Stripe en el calendario de la suscripción y lo hace él ese día; en Suscripción se ve y se puede quitar. Comprobado contra el Stripe de prueba, 22 de 22. De paso se arreglaron dos fallos: a quien se daba de baja le llegaba el correo de un cobro que no iba a haber, y la Pausa volvía sola aunque se hubiera pedido la baja.

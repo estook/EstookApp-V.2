@@ -1,5 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CUPO_DE_GESTION, fechaOperativa, masDias, type FechaOperativa } from '@estook/dominio';
+import {
+  CUPO_DE_GESTION,
+  elLunesDe,
+  fechaOperativa,
+  masDias,
+  type FechaOperativa,
+} from '@estook/dominio';
 import { modeloDeMentira } from '../../servidor/ia/modelo.ts';
 import type { LasCuentas } from '../../servidor/aplicacion/consultas/las-cuentas.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
@@ -288,6 +294,29 @@ describe('Fogón, por fotos y preguntas', () => {
     expect(JSON.stringify(await leerElZ())).toMatch(/tope de este mes/);
   });
 
+  it('al 80 % de las fotos avisa, aunque no haya preguntado nada', async () => {
+    await vaciar();
+    const casi = async () =>
+      losDatos<{ casiSinCreditos: boolean }>(await api.consultar(rosa, 'fogon_y_yo'))
+        .casiSinCreditos;
+    await gastar(95, 0, 1);
+    expect(await casi()).toBe(false);
+    await gastar(1, 0, 1);
+    expect(await casi()).toBe(true);
+  });
+
+  it('y al subir a Pro, lo gastado con Gestión no le quita créditos', async () => {
+    await vaciar();
+    await gastar(100, 20, 300_000);
+    await conElPlan('pro');
+    const { queda: enPro } = losDatos<{
+      queda: { mes: number; delMes: number; gestion?: unknown };
+    }>(await api.consultar(rosa, 'fogon_y_yo'));
+    expect(enPro).toMatchObject({ mes: 500, delMes: 500 });
+    expect(enPro.gestion).toBeUndefined();
+    await conElPlan('gestion');
+  });
+
   it('lo gastado con otro plan no le quita fotos', async () => {
     await vaciar();
     await sql(
@@ -326,10 +355,20 @@ describe('nunca se suma dos veces', () => {
       expect(de(ayer)).toMatchObject({ origen: 'total', totalConIva: 11_000, vendido: 10_000 });
       expect(cuentas.vendido).toBe(cuentas.dias.reduce((s, d) => s + (d.vendido ?? 0), 0));
       // Y Negocio, que suma el mes de otra forma, dice lo mismo.
-      const negocio = losDatos<{ cifras: { ventas: { ahora: number | null } } }>(
-        await bar.api.consultar(token, 'lo_que_se_vende', { periodo: 'mes', del: elHoy }),
-      );
+      const negocio = losDatos<{
+        cifras: { ventas: { ahora: number | null } };
+      }>(await bar.api.consultar(token, 'lo_que_se_vende', { periodo: 'mes', del: elHoy }));
       expect(negocio.cifras.ventas.ahora).toBe((await lee('mes')).vendido);
+      // Y por semanas, también suman los dos: los días de esta semana y la del día de solo total.
+      const deLaSemana = (del: string) =>
+        cuentas.dias
+          .filter((d) => d.fecha >= del && d.fecha < masDias(fechaOperativa(del), 7))
+          .reduce((s, d) => s + (d.vendido ?? 0), 0);
+      const { semanas } = losDatos<{ semanas: { lunes: string; ventas: number | null }[] }>(
+        await bar.api.consultar(token, 'el_servicio_por_dentro', { periodo: 'mes', del: elHoy }),
+      );
+      const esta = semanas.find((s) => s.lunes === elLunesDe(fechaOperativa(elHoy)));
+      expect(esta?.ventas).toBe(deLaSemana(esta?.lunes ?? ''));
     } finally {
       await bar.base.cerrar();
     }

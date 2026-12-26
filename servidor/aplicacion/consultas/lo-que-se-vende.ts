@@ -697,8 +697,11 @@ export const elServicioPorDentro = consulta<Entrada, ElServicioPorDentro>({
         },
       },
       semanas: semanas.map((lunes) => {
-        const conIva = deLasMesas.get(lunes) ?? deLosCierres.get(lunes);
-        return { lunes, ventas: conIva === undefined ? null : sinIva(conIva, iva) };
+        // La semana en que se pasó de Gestión a Pro tiene días de los dos, y se suman (0231).
+        const mesasDeEsa = deLasMesas.get(lunes);
+        const cierresDeEsa = deLosCierres.get(lunes);
+        if (mesasDeEsa === undefined && cierresDeEsa === undefined) return { lunes, ventas: null };
+        return { lunes, ventas: sinIva((mesasDeEsa ?? 0) + (cierresDeEsa ?? 0), iva) };
       }),
       mejorDia: mejor === undefined ? null : { dia: mejor[0], ventas: sinIva(mejor[1], iva) },
       peorDia: peor === undefined ? null : { dia: peor[0], ventas: sinIva(peor[1], iva) },

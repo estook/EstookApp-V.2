@@ -81,6 +81,34 @@ comment on function estook.lo_gastado_en_gestion(uuid) is
 revoke all on function estook.lo_gastado_en_gestion(uuid) from public;
 grant execute on function estook.lo_gastado_en_gestion(uuid) to estook_api;
 
+-- Y al revés: lo gastado con Gestión no le quita créditos a quien sube a Pro. Es la función de la 0074, con
+-- una condición más.
+create or replace function estook.lo_gastado_en_fogon(p_local uuid)
+returns table (creditos_hoy integer, creditos_mes integer, micro_euros_hoy bigint, micro_euros_mes bigint)
+language sql
+stable
+security definer
+set search_path = estook, pg_catalog, pg_temp
+as $$
+  with zona as (
+    select l.zona_horaria as z from estook.local l where l.id = p_local
+  ),
+  desde as (
+    select (date_trunc('day', now() at time zone z.z) at time zone z.z) as dia,
+           (date_trunc('month', now() at time zone z.z) at time zone z.z) as mes
+      from zona z
+  )
+  select
+    coalesce(sum(f.creditos) filter (where f.hecha_en >= d.dia), 0)::integer,
+    coalesce(sum(f.creditos), 0)::integer,
+    coalesce(sum(f.coste_micro_euros) filter (where f.hecha_en >= d.dia), 0)::bigint,
+    coalesce(sum(f.coste_micro_euros), 0)::bigint
+  from desde d
+  left join estook.llamada_a_fogon f on f.local_id = p_local and f.hecha_en >= d.mes and f.fotos is null
+  where estook.puede_ver('app.fogon', p_local)
+  group by d.dia
+$$;
+
 -- ── D · Lo que Gestión no lleva ─────────────────────────────────────────────
 -- La casa y los locales de ejemplo lo tienen todo, como en `llevaEstookTpv` (0120).
 create function estook.gestion_no_lo_lleva()

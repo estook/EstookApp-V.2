@@ -24,7 +24,7 @@ Lo pequeño que iba delante ([0227](decisiones/0227-sin-saldo-la-contrasena-y-el
 | N.º   | Qué                    | Qué deja hecho                                                                                                                                                                   | Maqueta            | Dónde está escrito                                                  |
 | ----- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------- |
 | **1** | **Cerrar un local**    | Dejar de pagar un restaurante que cierra, al acabar lo pagado, sin perder nada suyo. Lo demás del Centro de control está hecho ([0230](decisiones/0230-el-centro-de-control.md)) | Hecha, por aprobar | Plan, M24, y [su maqueta](maquetas/cerrar-un-local.html)            |
-| **2** | **El plan de gestión** | Un plan de 14,99 € + IVA sin TPV, para llevar el restaurante con fotos                                                                                                           | Aprobada           | Plan, M33, y [la propuesta](centro-de-control-y-plan-de-gestion.md) |
+| **2** | **El plan de gestión** | Un plan de 14,99 € + IVA sin TPV, para llevar el restaurante con fotos. Por dentro está hecho ([0231](decisiones/0231-gestion-por-dentro.md)): faltan sus pantallas y encenderlo | Aprobada           | Plan, M33, y [la propuesta](centro-de-control-y-plan-de-gestion.md) |
 
 ### B · APPCC, y acabar la lista del 19-dic
 

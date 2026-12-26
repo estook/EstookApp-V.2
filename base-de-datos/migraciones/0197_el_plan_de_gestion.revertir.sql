@@ -9,6 +9,32 @@ drop trigger cuenta_no_en_gestion on estook.cuenta;
 drop function estook.gestion_no_lo_lleva();
 
 drop function estook.lo_gastado_en_gestion(uuid);
+create or replace function estook.lo_gastado_en_fogon(p_local uuid)
+returns table (creditos_hoy integer, creditos_mes integer, micro_euros_hoy bigint, micro_euros_mes bigint)
+language sql
+stable
+security definer
+set search_path = estook, pg_catalog, pg_temp
+as $$
+  with zona as (
+    select l.zona_horaria as z from estook.local l where l.id = p_local
+  ),
+  desde as (
+    select (date_trunc('day', now() at time zone z.z) at time zone z.z) as dia,
+           (date_trunc('month', now() at time zone z.z) at time zone z.z) as mes
+      from zona z
+  )
+  select
+    coalesce(sum(f.creditos) filter (where f.hecha_en >= d.dia), 0)::integer,
+    coalesce(sum(f.creditos), 0)::integer,
+    coalesce(sum(f.coste_micro_euros) filter (where f.hecha_en >= d.dia), 0)::bigint,
+    coalesce(sum(f.coste_micro_euros), 0)::bigint
+  from desde d
+  left join estook.llamada_a_fogon f on f.local_id = p_local and f.hecha_en >= d.mes
+  where estook.puede_ver('app.fogon', p_local)
+  group by d.dia
+$$;
+
 alter table estook.llamada_a_fogon
   drop constraint llamada_a_fogon_fotos_o_nada,
   drop column fotos,

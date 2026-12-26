@@ -61,8 +61,8 @@ try {
       if (sale.status === 'rejected') console.warn(`  ✗ ${String(sale.reason).slice(0, 200)}`);
     }
     const { rows } = await base.bd.query<{ n: number; media: number; mas: number; modelo: string }>(
-      `select count(*)::int as n, avg(coste_micro_euros)::float8 as media,
-              max(coste_micro_euros)::int as mas,
+      `select sum(greatest(1, fotos))::int as n, sum(coste_micro_euros)::float8 / sum(greatest(1, fotos)) as media,
+              max(coste_micro_euros::float8 / greatest(1, fotos)) as mas,
               string_agg(distinct modelo, ', ') as modelo from estook.llamada_a_fogon`,
     );
     const { n = 0, media = 0, mas = 0, modelo: cual = '' } = rows[0] ?? {};
@@ -75,9 +75,9 @@ try {
   const papeles = PAPELES.filter((p) => p.tipo !== 'otro');
   const fotos = await Promise.all(papeles.map((p) => lasFotos(navegador, p, 2300)));
   const enFoto = (base64: string) => ({ tipo: 'image/jpeg', base64 });
-  // Un albarán cuenta una foto aunque lleve tres hojas: por eso se mide por lectura.
+  // Un albarán de tres hojas cuenta tres fotos: se mide por foto, también lo que cuesta.
   const albaranes = await deUnaVez(
-    'Albaranes, por lectura',
+    'Albaranes, por foto',
     fotos.map(
       (hojas) => async () =>
         losDatos(await api.ejecutar(rosa, 'leer_albaran_con_fogon', { fotos: hojas.map(enFoto) })),

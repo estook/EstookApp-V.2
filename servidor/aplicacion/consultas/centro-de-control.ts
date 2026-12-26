@@ -52,6 +52,7 @@ import {
 } from '../cifras-del-dia.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elTipoDeLasSumas, elTipoDeRestauracion, type RelojYFiscoDelLocal } from '../desviacion.ts';
+import { elMismoADosPrecios, type ElMismoADosPrecios } from '../el-mismo-producto.ts';
 import { elGeneroDeCadaDia, type ElGeneroDeUnDia } from '../genero-del-dia.ts';
 import { comoLista } from '../listas.ts';
 import { loQuePuedeEnVarios, type LoQuePuede } from '../lo-que-puede.ts';
@@ -324,6 +325,8 @@ export interface SalidaMisRestaurantes {
   };
   /** Primero los que necesitan atención; luego, por su nombre. */
   readonly restaurantes: readonly UnRestaurante[];
+  /** Sin ningún restaurante todavía: a quién pedirlo. Con alguno, nulo. */
+  readonly quienLleva: { readonly nombre: string; readonly correo: string } | null;
 }
 
 const entradaMisRestaurantes = z
@@ -342,7 +345,7 @@ export const misRestaurantes = consulta<
     const locales = await misLocalesDelCentro(contexto);
     const ids = locales.map((l) => l.id);
     const primero = locales[0];
-    if (primero === undefined) return sinRestaurantes(contexto, periodo);
+    if (primero === undefined) return await sinRestaurantes(contexto, periodo);
 
     const puede = await loQuePuedeEnVarios(contexto, ids, LO_QUE_MIRA_EL_CENTRO);
     const venVentas = queLoVea(locales, puede, LO_QUE_PIDE_EL_OBJETIVO.ventas_semanales);
@@ -513,6 +516,7 @@ export const misRestaurantes = consulta<
       );
 
     return {
+      quienLleva: null,
       hoy: primero.hoy,
       hora: horaEnElLocal(contexto.ahora, primero.zonaHoraria),
       periodo,
@@ -527,14 +531,42 @@ export const misRestaurantes = consulta<
   },
 });
 
-function sinRestaurantes(contexto: Contexto, periodo: PeriodoDelCentro): SalidaMisRestaurantes {
+async function sinRestaurantes(
+  contexto: Contexto,
+  periodo: PeriodoDelCentro,
+): Promise<SalidaMisRestaurantes> {
   return {
+    quienLleva: await quienLlevaLaCuenta(contexto),
     hoy: fechaEnElLocal(contexto.ahora, 'Europe/Madrid'),
     hora: horaEnElLocal(contexto.ahora, 'Europe/Madrid'),
     periodo,
     grupo: { ventas: null, genero: null, personal: null, de: 'esta_semana' },
     restaurantes: [],
   };
+}
+
+/**
+ * Quien lleva la cuenta de su empresa: el nombre y el correo de quien le ha dado acceso, y nada más. Se lee
+ * como el sistema porque quien no tiene ningún local todavía no ve a nadie, y solo de **su** empresa.
+ */
+async function quienLlevaLaCuenta(
+  contexto: Contexto,
+): Promise<SalidaMisRestaurantes['quienLleva']> {
+  const organizacionId = contexto.sesion?.organizacionId ?? null;
+  if (organizacionId === null) return null;
+  const [quien] = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ nombre: string; correo: string }[]>`
+      select p.nombre, p.correo from estook.membresia m
+        join estook.persona p on p.id = m.persona_id
+       where m.organizacion_id = ${organizacionId}::uuid and m.rol = 'direccion'
+         and m.alcance = 'organizacion' and p.activa and p.correo is not null
+         and p.id <> ${contexto.personaId}::uuid
+         and (m.revocada_en is null or m.revocada_en > now())
+       order by m.creado_en limit 1
+    `,
+  );
+  return quien ?? null;
 }
 
 interface LasVentasDeUno {
@@ -910,6 +942,8 @@ export interface SalidaComparar {
   readonly restaurantes: readonly UnoComparado[];
   /** Quedan días de atrás por sumar: los hace el reloj de noche, y lo que se ve es de los que hay. */
   readonly quedaPorSumar: boolean;
+  /** Mirando el género: lo que uno compra más caro que otro, si es seguro que es lo mismo. */
+  readonly mismoProducto: ElMismoADosPrecios | null;
 }
 
 /** Lo que pide cada comparación. Es lo de los objetivos, y el ticket, lo de las ventas. */
@@ -1076,6 +1110,8 @@ export const compararRestaurantes = consulta<z.infer<typeof entradaComparar>, Sa
                 abajo: conDato.reduce((s, r) => s + r.suma.abajo, 0),
               }),
       restaurantes: restaurantes.map(({ suma: _, ...r }) => r),
+      mismoProducto:
+        que === 'genero' ? await elMismoADosPrecios(contexto, suyos, dias.desde, dias.hasta) : null,
       quedaPorSumar:
         periodo === 'ano' && (await quedanDiasPorSumar(contexto, ids, dias.desde, seSumaDesde)),
     };

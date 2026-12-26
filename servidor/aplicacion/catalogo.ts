@@ -492,7 +492,7 @@ import { loDeHoyConsulta } from './consultas/hoy.ts';
 import { laCarta, losAgotadosDeLaCarta } from './consultas/carta.ts';
 import { cambiarElEnlaceDeLaCarta, elEnlaceEstaLibre } from './comandos/tu-enlace.ts';
 import { elTablon } from './consultas/tablon.ts';
-import { buscarEnElChat, genteDelChat, misCanales, unCanal } from './consultas/chat.ts';
+import { buscarEnElChat, genteDelChat, misCanales, misChats, unCanal } from './consultas/chat.ts';
 import {
   ayudaConElPedido,
   cuantosAvisos,
@@ -928,6 +928,7 @@ export const catalogo = {
     // C1 · el chat del equipo (0073): sin permiso del catálogo, como el Tablón. Quién
     // ve cada canal lo deciden las políticas de la 0056.
     [misCanales.nombre]: misCanales,
+    [misChats.nombre]: misChats,
     [unCanal.nombre]: unCanal,
     [genteDelChat.nombre]: genteDelChat,
     [buscarEnElChat.nombre]: buscarEnElChat,

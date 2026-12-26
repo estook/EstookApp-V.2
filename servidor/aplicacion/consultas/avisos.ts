@@ -87,10 +87,15 @@ export interface SalidaMisAvisos {
   readonly hoy: FechaOperativa;
   readonly sinLeer: number;
   readonly avisos: readonly UnAviso[];
+  /** Sin local elegido, los que tiene sin leer en cada uno de los suyos (0230). */
+  readonly porLocal: readonly AvisosDeOtroLocal[];
 }
 
 /** Cuántos enseña la campana: el último mes cabe de sobra en esto. */
 const AVISOS_EN_LA_CAMPANA = 60;
+
+/** En el Centro de control, los últimos de cada restaurante: uno con muchos no tapa a los demás (0230). */
+const AVISOS_POR_LOCAL = 12;
 
 export const misAvisos = consulta<Record<string, never>, SalidaMisAvisos>({
   nombre: 'mis_avisos',
@@ -115,23 +120,35 @@ export const misAvisos = consulta<Record<string, never>, SalidaMisAvisos>({
       select a.id, a.tipo, a.titulo, a.detalle, a.ir, a.local_id, l.nombre as local,
              to_char(a.actualizado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as cuando,
              a.leido_en is not null as leido
-        from estook.aviso a
+        from (
+          select x.*, row_number() over (partition by x.local_id order by x.leido_en is not null,
+                                                  x.actualizado_en desc) as puesto
+            from estook.aviso x
+           where x.persona_id = ${contexto.personaId}
+             and (${organizacionId}::uuid is null or x.organizacion_id = ${organizacionId}::uuid)
+             and (${localId}::uuid is null or x.local_id is null or x.local_id = ${localId}::uuid)
+        ) a
         left join estook.local l on l.id = a.local_id
-       where a.persona_id = ${contexto.personaId}
-         and (${organizacionId}::uuid is null or a.organizacion_id = ${organizacionId}::uuid)
-         and (${localId}::uuid is null or a.local_id is null or a.local_id = ${localId}::uuid)
+       where ${localId}::uuid is not null or a.puesto <= ${AVISOS_POR_LOCAL}
        order by a.actualizado_en desc
-       limit ${AVISOS_EN_LA_CAMPANA}
+       limit case when ${localId}::uuid is null then null else ${AVISOS_EN_LA_CAMPANA}::int end
     `;
-    const sinLeer = await contexto.sql<{ cuantos: number }[]>`
-      select count(*)::int as cuantos from estook.aviso
+    const sinLeer = await contexto.sql<{ local_id: string | null; cuantos: number }[]>`
+      select local_id::text as local_id, count(*)::int as cuantos from estook.aviso
        where persona_id = ${contexto.personaId} and leido_en is null
          and (${organizacionId}::uuid is null or organizacion_id = ${organizacionId}::uuid)
          and (${localId}::uuid is null or local_id is null or local_id = ${localId}::uuid)
+       group by local_id
     `;
     return {
       hoy: fechaEnElLocal(contexto.ahora, 'Europe/Madrid'),
-      sinLeer: sinLeer[0]?.cuantos ?? 0,
+      sinLeer: sinLeer.reduce((n, f) => n + f.cuantos, 0),
+      porLocal:
+        localId !== null
+          ? []
+          : sinLeer.flatMap((f) =>
+              f.local_id === null ? [] : [{ localId: f.local_id, sinLeer: f.cuantos }],
+            ),
       avisos: filas.map((f) => ({
         id: f.id,
         tipo: f.tipo,

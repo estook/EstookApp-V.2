@@ -11,6 +11,8 @@ import {
   lasHorasDelEquipo,
   lasHorasDeVariosEquipos,
 } from '../../servidor/aplicacion/consultas/equipo.ts';
+import type { SalidaMisAvisos } from '../../servidor/aplicacion/consultas/avisos.ts';
+import type { SalidaMisChats } from '../../servidor/aplicacion/consultas/chat.ts';
 import { losDias } from '../../servidor/aplicacion/consultas/indicador.ts';
 import { elSemaforoDeLaSemana } from '../../servidor/aplicacion/consultas/objetivos.ts';
 import { elRelojYElFisco } from '../../servidor/aplicacion/desviacion.ts';
@@ -291,6 +293,132 @@ describe('lo de cada uno, con las cuentas de siempre', () => {
     expect(comparado.restaurantes.find((x) => x.id === bar.local)?.valor).toBe(suyo?.genero);
     expect(comparado.mediaDelGrupo).toBe(suyo?.genero);
     expect(comparado.laAnterior).toBe(false);
+  });
+});
+
+describe('comparar un producto entre restaurantes', () => {
+  const comparar = async () =>
+    losDatos<SalidaComparar>(
+      await bar.api.consultar(await bar.enEstook(), 'comparar_restaurantes', { que: 'genero' }),
+    ).mismoProducto;
+  const poner = async (local: string, codigo: string | null, unidad: string, milesimas: number) => {
+    const [prov] = await bar.comoDuena<{ id: string }>(
+      `insert into estook.proveedor (local_id, nombre) values ($1, 'Pescados Gálvez')
+         on conflict do nothing returning id::text as id`,
+      [local],
+    );
+    const proveedor =
+      prov?.id ??
+      (
+        await bar.comoDuena<{ id: string }>(
+          `select id::text as id from estook.proveedor where local_id = $1 and nombre = 'Pescados Gálvez'`,
+          [local],
+        )
+      )[0]?.id;
+    const [producto] = await bar.comoDuena<{ id: string }>(
+      `insert into estook.producto (local_id, nombre, unidad_de_uso, codigo_de_barras, proveedor_id)
+       values ($1, 'Pulpo cocido ' || gen_random_uuid(), $2::estook.unidad_de_uso, $3, $4)
+       returning id::text as id`,
+      [local, unidad, codigo, proveedor],
+    );
+    await bar.comoDuena(
+      `insert into estook.precio_de_producto (producto_id, proveedor_id, precio_centimos, factor,
+                                              unidad_de_uso, rendimiento, coste_milesimas, desde)
+       values ($1, $2, 1, 1, $3::estook.unidad_de_uso, 1, $4, current_date - 30)`,
+      [producto?.id, proveedor, unidad, milesimas],
+    );
+    const [albaran] = await bar.comoDuena<{ id: string }>(
+      `insert into estook.albaran (local_id, proveedor_id, fecha, tipo)
+       values ($1, $2, $3::date, 'entrega') returning id::text as id`,
+      [local, proveedor, await laJornada()],
+    );
+    await bar.comoDuena(
+      `insert into estook.linea_de_albaran (albaran_id, producto_id, cantidad) values ($1, $2, 34)`,
+      [albaran?.id, producto?.id],
+    );
+  };
+
+  it('con el nombre igual y sin código de barras no se compara: puede no ser el mismo', async () => {
+    await poner(bar.local, null, 'kg', 1_790_000);
+    await poner(norte, null, 'kg', 1_460_000);
+    expect(await comparar()).toBeNull();
+  });
+
+  it('el mismo código contado en otra unidad, tampoco', async () => {
+    await poner(bar.local, '8412345670001', 'kg', 1_790_000);
+    await poner(norte, '8412345670001', 'ud', 1_460_000);
+    expect(await comparar()).toBeNull();
+  });
+
+  it('con el mismo código y la misma unidad, dice quién lo paga más caro y cuánto es', async () => {
+    await poner(bar.local, '8412345670002', 'kg', 1_790_000);
+    await poner(norte, '8412345670002', 'kg', 1_460_000);
+    expect(await comparar()).toMatchObject({
+      caro: { nombre: 'Bar Centro', precio: '17,90 €/kg' },
+      barato: { nombre: 'Bar Norte', precio: '14,60 €/kg' },
+      mismoProveedor: true,
+      // 34 kg a 3,30 € de diferencia.
+      diferencia: 11_220,
+    });
+  });
+});
+
+describe('los chats y los avisos de todos, de una vez', () => {
+  it('cada chat, en su restaurante; el que no tiene nada dicho no sale', async () => {
+    const rosa = await bar.api.entrar(ROSA);
+    for (const local of [bar.local, norte]) {
+      losDatos(await bar.api.ejecutar(rosa, 'cambiar_de_contexto', { local_id: local }));
+      losDatos(await bar.api.ejecutar(rosa, 'abrir_el_chat', {}));
+    }
+    const [canal] = await bar.comoDuena<{ id: string }>(
+      `select id::text as id from estook.canal where local_id = $1 and tipo = 'equipo'`,
+      [norte],
+    );
+    await bar.comoDuena(
+      `insert into estook.mensaje (canal_id, local_id, autor_id, texto)
+       select $1, $2, id, 'El lunes cerramos' from estook.persona where correo = $3`,
+      [canal?.id, norte, MARCOS],
+    );
+    losDatos(await bar.api.ejecutar(rosa, 'cambiar_de_contexto', { local_id: null }));
+    const chats = losDatos<SalidaMisChats>(await bar.api.consultar(rosa, 'mis_chats'));
+    expect(chats.restaurantes.map((r) => r.restaurante)).toEqual(['Bar Norte']);
+    expect(chats.restaurantes[0]?.canales.map((c) => [c.nombre, c.sinLeer])).toEqual([
+      ['Todo el equipo', 1],
+    ]);
+    expect(chats.sinLeer).toBe(1);
+    // Y se lee y se escribe sin haber elegido ninguno, sabiendo de cuál es.
+    const uno = losDatos<{ canal: { localId: string } }>(
+      await bar.api.consultar(rosa, 'un_canal', { canal_id: canal?.id ?? '' }),
+    );
+    expect(uno.canal.localId).toBe(norte);
+    // Sara no es de Bar Norte: su chat no le sale.
+    const deSara = losDatos<SalidaMisChats>(
+      await bar.api.consultar(await bar.api.entrar(SARA), 'mis_chats'),
+    );
+    expect(deSara.restaurantes.some((r) => r.localId === norte)).toBe(false);
+  });
+
+  it('los avisos de cada uno, y uno con muchos no tapa a los demás', async () => {
+    await bar.comoDuena(
+      `insert into estook.aviso (organizacion_id, local_id, persona_id, tipo, clave, titulo, quienes, actualizado_en)
+       select l.organizacion_id, l.id, p.id, 'tablon.nota', 'cc-' || l.codigo || g, l.nombre || ' ' || g,
+              array['Rosa'], now() - (case when l.id = $2 then interval '9 days' else interval '0' end)
+         from estook.local l, estook.persona p,
+              generate_series(1, case when l.id = $2 then 2 else 30 end) g
+        where l.id in ($1, $2) and p.correo = $3`,
+      [bar.local, norte, ROSA],
+    );
+    const rosa = await bar.api.entrar(ROSA);
+    losDatos(await bar.api.ejecutar(rosa, 'cambiar_de_contexto', { local_id: null }));
+    const todos = losDatos<SalidaMisAvisos>(await bar.api.consultar(rosa, 'mis_avisos'));
+    expect(todos.porLocal.find((p) => p.localId === norte)?.sinLeer).toBe(2);
+    expect(todos.avisos.filter((a) => a.localId === norte)).toHaveLength(2);
+    expect(todos.avisos.filter((a) => a.localId === bar.local)).toHaveLength(12);
+    expect(todos.sinLeer).toBeGreaterThanOrEqual(32);
+    losDatos(await bar.api.ejecutar(rosa, 'leer_avisos', {}));
+    const luego = losDatos<SalidaMisAvisos>(await bar.api.consultar(rosa, 'mis_avisos'));
+    expect(luego.sinLeer).toBe(0);
+    expect(luego.porLocal).toEqual([]);
   });
 });
 

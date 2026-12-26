@@ -128,6 +128,8 @@ export interface LecturaDeOtro {
 export interface UnCanal {
   readonly canal: {
     readonly id: string;
+    /** De qué restaurante es (0230). Una API de antes no lo manda. */
+    readonly localId?: string;
     readonly tipo: TipoDeCanal;
     readonly nombre: string;
     readonly silenciado: boolean;

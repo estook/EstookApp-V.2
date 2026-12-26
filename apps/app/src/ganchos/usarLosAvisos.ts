@@ -29,6 +29,8 @@ export interface MisAvisos {
   readonly hoy: FechaOperativa;
   readonly sinLeer: number;
   readonly avisos: readonly UnAviso[];
+  /** Sin local elegido, los que hay sin leer en cada uno (0230). Una API de antes no lo manda. */
+  readonly porLocal?: readonly { readonly localId: string; readonly sinLeer: number }[];
 }
 
 /**
@@ -99,7 +101,16 @@ export function usarLeerAvisos(): (ids?: readonly string[]) => Promise<void> {
           vistos === null || vistos.has(a.id) ? { ...a, leido: true } : a,
         );
         const sinLeer = avisos.filter((a) => !a.leido).length;
-        cache.setQueryData<MisAvisos>(CLAVE_DE_MIS_AVISOS, { ...antes, avisos, sinLeer });
+        const porLocal = (antes.porLocal ?? []).map((l) => ({
+          ...l,
+          sinLeer:
+            vistos === null
+              ? 0
+              : l.sinLeer -
+                antes.avisos.filter((a) => a.localId === l.localId && !a.leido && vistos.has(a.id))
+                  .length,
+        }));
+        cache.setQueryData<MisAvisos>(CLAVE_DE_MIS_AVISOS, { ...antes, avisos, sinLeer, porLocal });
         cache.setQueryData<LosDeLaCampana>(LA_CAMPANA, (a) => ({ ...a, sinLeer }));
       } else if (ids === undefined) {
         cache.setQueryData<LosDeLaCampana>(LA_CAMPANA, (a) => ({ ...a, sinLeer: 0 }));
@@ -107,6 +118,8 @@ export function usarLeerAvisos(): (ids?: readonly string[]) => Promise<void> {
 
       await cliente.ejecutar('leer_avisos', ids === undefined ? {} : { ids });
       void cache.invalidateQueries({ queryKey: CLAVE_DE_LA_CAMPANA });
+      // Y el número de cada restaurante en el Centro de control (0230).
+      void cache.invalidateQueries({ queryKey: ['mis_restaurantes'] });
     },
     [cliente, cache],
   );

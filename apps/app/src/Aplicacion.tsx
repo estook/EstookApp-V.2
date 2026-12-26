@@ -17,7 +17,7 @@ import { Esqueleto } from './Esqueleto.tsx';
 import { Panel } from './panel/Panel.tsx';
 import { PantallaDeApp } from './pantallas/PantallaDeApp.tsx';
 // Las pantallas, aparte del paquete inicial (0084): se traen al entrar o en segundo plano.
-import { Ajustes, ElHorario, MiFicha, VistaDeCadena } from './pantallas/lasPantallas.ts';
+import { Ajustes, ElCentro, ElChat, ElHorario, MiFicha } from './pantallas/lasPantallas.ts';
 // Mis fichajes, en el paquete inicial: es de lo que se abre sin señal (0084).
 import { MisFichajes } from './equipo/MisFichajes.tsx';
 import { ElegirPlan } from './sesion/ElegirPlan.tsx';
@@ -32,7 +32,6 @@ import { esLaPantallaDelAparato } from './aparato/llaveDelAparato.ts';
 import { PantallaDelAparato } from './aparato/PantallaDelAparato.tsx';
 import {
   CuentaParada,
-  ElegirLocal,
   ElegirOrganizacion,
   PedirDobleFactor,
   PonerMiContrasena,
@@ -56,12 +55,6 @@ import { ElArranque } from './sesion/ElArranque.tsx';
 const ElAlta = lazy(async () => {
   const modulo = await import('./alta/ElAlta.tsx');
   return { default: modulo.ElAlta };
-});
-
-/** El chat (C1 · 0073): se descarga al abrirlo, no al entrar en la app. */
-const ElChat = lazy(async () => {
-  const modulo = await import('./chat/ElChat.tsx');
-  return { default: modulo.ElChat };
 });
 
 function ConElChat() {
@@ -229,13 +222,24 @@ function Puerta() {
   // 2 · La contrasena que puso otra persona.
   if (yo.debeCambiarClave) return <PonerMiContrasena />;
 
+  // Sin ningún restaurante todavía (0230): el Centro de control dice qué falta y a quién pedírselo.
+  const sinRestaurantes =
+    yo.organizacion !== null &&
+    yo.destino === 'cuenta_parada' &&
+    (yo.cuenta?.como === 'al_dia' || yo.cuenta?.como === 'prueba') &&
+    !yo.locales.some((l) => l.organizacionId === yo.organizacion?.id);
+  // Quien lleva más de uno y no ha entrado en ninguno. El servidor lo dice de dos formas, según su
+  // alcance, y una app de antes las distingue: aquí son la misma pantalla.
+  const enElCentro =
+    yo.destino === 'vista_de_cadena' || yo.destino === 'elegir_local' || sinRestaurantes;
+
   // 3 · Y las cuatro paradas de la resolucion de destino.
-  if (yo.destino === 'cuenta_parada') return <CuentaParada porque={yo.porque} />;
+  if (yo.destino === 'cuenta_parada' && !sinRestaurantes)
+    return <CuentaParada porque={yo.porque} />;
   // Sin pago no hay app (0048): toda cuenta nueva, y la que tiene una prueba vieja que
   // ya acabó, elige su plan y paga antes de entrar. Lo cumple el servidor.
   if (yo.destino === 'elegir_plan') return <ElegirPlan />;
   if (yo.destino === 'elegir_organizacion') return <ElegirOrganizacion />;
-  if (yo.destino === 'elegir_local') return <ElegirLocal />;
 
   // La quinta comprobacion, que M4 dejo apuntada y M5 llena: «si no ha terminado
   // el onboarding, sigue por donde ibas». Hasta hoy este destino existia en el
@@ -261,28 +265,28 @@ function Puerta() {
         la nueva, y parece que no ha hecho nada. Aquí se cambia al momento (0205).
       */}
       <HashRouter useTransitions={false}>
-        <Routes>
-          <Route element={<Esqueleto />}>
-            <Route
-              index
-              // «Un area manager no entra en un local: entra en su conjunto»
-              // (Roles, 2.1). Con alcance de cadena, la pantalla de inicio no es el
-              // Panel de un local: es el consolidado.
-              element={yo.destino === 'vista_de_cadena' ? <VistaDeCadena /> : <Panel />}
-            />
-            <Route path="cadena" element={<VistaDeCadena />} />
-            <Route path="ajustes" element={<Ajustes />} />
-            <Route path="ajustes/:seccion" element={<Ajustes />} />
-            {/* Lo suyo, para cualquiera: tenga o no la app Equipo (0068). */}
-            <Route path="mis-fichajes" element={<MisFichajes />} />
-            {/* Mi ficha (la Ampliación 3 · 2, 0153): sus nóminas, sus vacaciones y su contrato. */}
-            <Route path="mi-ficha" element={<MiFicha />} />
-            {/* El horario de la semana (0069): a donde lleva el aviso y «Mi turno». */}
-            <Route path="horario" element={<ElHorario />} />
-            {/* El chat del equipo (C1 · 0073): la lista y cada conversación. */}
-            <Route path="chat" element={<ConElChat />} />
-            <Route path="chat/:canal" element={<ConElChat />} />
-            {/*
+        {enElCentro ? (
+          <Suspense fallback={<ElArranque que="tus restaurantes" />}>
+            <ElCentro />
+          </Suspense>
+        ) : (
+          <Routes>
+            <Route element={<Esqueleto />}>
+              <Route index element={<Panel />} />
+              {/* La lista del conjunto de antes (M4): ahora se vuelve con el botón del Centro de control. */}
+              <Route path="cadena" element={<Navigate replace to="/" />} />
+              <Route path="ajustes" element={<Ajustes />} />
+              <Route path="ajustes/:seccion" element={<Ajustes />} />
+              {/* Lo suyo, para cualquiera: tenga o no la app Equipo (0068). */}
+              <Route path="mis-fichajes" element={<MisFichajes />} />
+              {/* Mi ficha (la Ampliación 3 · 2, 0153): sus nóminas, sus vacaciones y su contrato. */}
+              <Route path="mi-ficha" element={<MiFicha />} />
+              {/* El horario de la semana (0069): a donde lleva el aviso y «Mi turno». */}
+              <Route path="horario" element={<ElHorario />} />
+              {/* El chat del equipo (C1 · 0073): la lista y cada conversación. */}
+              <Route path="chat" element={<ConElChat />} />
+              <Route path="chat/:canal" element={<ConElChat />} />
+              {/*
             App -> destino -> vista.
 
             Siguen siendo **tres niveles** de los de B5 (app -> pantalla ->
@@ -292,33 +296,34 @@ function Puerta() {
             devuelva a la vista de antes. La ficha sigue abriendose encima, en
             panel lateral, sin cambiar de direccion.
           */}
-            {/* Lo de antes del 25-sep: «Inventario» es ahora Almacén (0049). */}
-            <Route path="inventario/*" element={<ALaDireccionDeAhora />} />
-            {/* Las mermas eran una vista de Movimientos: ahora, destino propio (26-sep). */}
-            <Route path="almacen/movimientos/mermas" element={<ALaDireccionDeAhora />} />
-            {/* Las pestañas del libro son una, con su filtro, y «Desviación» es «Consumo» (9-oct). «Ventas» volvió a ser pestaña (0203). */}
-            {['todo', 'entradas', 'salidas', 'ajustes', 'desviacion'].map((viejo) => (
-              <Route
-                key={viejo}
-                path={`almacen/movimientos/${viejo}`}
-                element={<ALaDireccionDeAhora />}
-              />
-            ))}
-            {/* Los albaranes, dentro de Pedidos (0083). */}
-            <Route path="almacen/compras/albaranes" element={<ALaDireccionDeAhora />} />
-            {/* Sin pestaña de elaboraciones desde el 16-oct (0090). */}
-            <Route path="escandallos/elaboraciones" element={<ALaDireccionDeAhora />} />
-            {/* Las incidencias, dentro de Fichajes (0204). */}
-            <Route path="equipo/incidencias/*" element={<ALaDireccionDeAhora />} />
-            {/* Tickets y facturas, de Servicio a Negocio › Ventas (0145). */}
-            <Route path="servicio/ventas" element={<ALaDireccionDeAhora />} />
-            <Route path="servicio/ventas/tickets-y-facturas" element={<ALaDireccionDeAhora />} />
-            <Route path=":app" element={<PantallaDeApp />} />
-            <Route path=":app/:destino" element={<PantallaDeApp />} />
-            <Route path=":app/:destino/:vista" element={<PantallaDeApp />} />
-            <Route path="*" element={<NoEstaAqui />} />
-          </Route>
-        </Routes>
+              {/* Lo de antes del 25-sep: «Inventario» es ahora Almacén (0049). */}
+              <Route path="inventario/*" element={<ALaDireccionDeAhora />} />
+              {/* Las mermas eran una vista de Movimientos: ahora, destino propio (26-sep). */}
+              <Route path="almacen/movimientos/mermas" element={<ALaDireccionDeAhora />} />
+              {/* Las pestañas del libro son una, con su filtro, y «Desviación» es «Consumo» (9-oct). «Ventas» volvió a ser pestaña (0203). */}
+              {['todo', 'entradas', 'salidas', 'ajustes', 'desviacion'].map((viejo) => (
+                <Route
+                  key={viejo}
+                  path={`almacen/movimientos/${viejo}`}
+                  element={<ALaDireccionDeAhora />}
+                />
+              ))}
+              {/* Los albaranes, dentro de Pedidos (0083). */}
+              <Route path="almacen/compras/albaranes" element={<ALaDireccionDeAhora />} />
+              {/* Sin pestaña de elaboraciones desde el 16-oct (0090). */}
+              <Route path="escandallos/elaboraciones" element={<ALaDireccionDeAhora />} />
+              {/* Las incidencias, dentro de Fichajes (0204). */}
+              <Route path="equipo/incidencias/*" element={<ALaDireccionDeAhora />} />
+              {/* Tickets y facturas, de Servicio a Negocio › Ventas (0145). */}
+              <Route path="servicio/ventas" element={<ALaDireccionDeAhora />} />
+              <Route path="servicio/ventas/tickets-y-facturas" element={<ALaDireccionDeAhora />} />
+              <Route path=":app" element={<PantallaDeApp />} />
+              <Route path=":app/:destino" element={<PantallaDeApp />} />
+              <Route path=":app/:destino/:vista" element={<PantallaDeApp />} />
+              <Route path="*" element={<NoEstaAqui />} />
+            </Route>
+          </Routes>
+        )}
       </HashRouter>
     </ProveedorDelChat>
   );

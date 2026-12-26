@@ -2151,6 +2151,8 @@ export {
   PERIODOS_DEL_CENTRO,
   PERIODOS_PARA_COMPARAR,
   comoCambiaEnPorcentaje,
+  PUNTOS_DE_MAS,
+  VENDE_MENOS_DESDE,
   conUnDecimal,
   comoEstaAhoraEnTexto,
   conQueSeCompara,

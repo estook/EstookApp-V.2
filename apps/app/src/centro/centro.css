@@ -1,0 +1,551 @@
+/*
+ * **El Centro de control** (0230; maqueta aprobada el 26-dic, `docs/maquetas/centro-de-control.html`).
+ *
+ * Las medidas son las de la maqueta. Todo cuelga de `.cc`: no toca nada del resto de la app. Los colores
+ * salen del tema de Estook, así que el oscuro y el color del local funcionan solos.
+ */
+.cc {
+  /* En el teléfono la letra de fábrica es la pequeña (0,82): aquí las medidas ya son las del teléfono. */
+  --e: var(--escala);
+  --linea: color-mix(in srgb, var(--color-borde) 82%, transparent);
+  --carril: light-dark(#f0eee9, rgba(255, 255, 255, 0.09));
+  --hueco: light-dark(#e4e0d8, rgba(255, 255, 255, 0.1));
+  --cabecera: light-dark(#faf9f6, rgba(255, 255, 255, 0.03));
+  --numero: light-dark(#e9e5dd, rgba(255, 255, 255, 0.13));
+  --barra: light-dark(#7d9a9c, #6f9194);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+@media (max-width: 639px) {
+  .cc {
+    --e: min(calc(var(--escala) / 0.82), 1.15);
+  }
+}
+@media (min-width: 768px) {
+  .cc {
+    gap: 20px;
+  }
+}
+@media (min-width: 1024px) {
+  .cc {
+    padding-top: 2px;
+  }
+}
+
+/* ── La cabecera de cada pantalla ─────────────────────────────────────────── */
+.cc-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+}
+.cc-cabeza h1 {
+  font-size: calc(21px * var(--e));
+  line-height: 1.25;
+  font-weight: 700;
+}
+.cc-cabeza p {
+  margin-top: 2px;
+  font-size: calc(14px * var(--e));
+  line-height: 1.45;
+  color: var(--color-texto-suave);
+}
+@media (min-width: 768px) {
+  .cc-cabeza h1 {
+    font-size: calc(26px * var(--e));
+  }
+}
+
+/* ── La tarjeta ───────────────────────────────────────────────────────────── */
+.cc-tarjeta {
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: 20px;
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-tarjeta);
+}
+.cc-tarjeta > header {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+}
+.cc-tarjeta > header + * {
+  border-top: 1px solid var(--linea);
+}
+.cc-tarjeta > header h2 {
+  font-size: calc(17px * var(--e));
+  line-height: 1.35;
+  font-weight: 700;
+}
+@media (min-width: 768px) {
+  .cc-tarjeta > header {
+    min-height: 53px;
+    padding: 14px 22px;
+  }
+}
+
+.cc-numero {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 99px;
+  background: var(--numero);
+  padding: 0 6px;
+  font-size: calc(11.5px * var(--e));
+  font-weight: 700;
+}
+
+/* ── Las cifras del grupo ─────────────────────────────────────────────────── */
+.cc-cifras {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+.cc-cifra {
+  min-width: 0;
+  padding: 13px 14px;
+}
+.cc-cifra + .cc-cifra {
+  border-left: 1px solid var(--linea);
+}
+.cc-cifra dt {
+  font-size: calc(13px * var(--e));
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--color-texto-suave);
+}
+.cc-cifra .valor {
+  font-size: calc(23px * var(--e));
+  line-height: 1.4;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cc-cifra .detalle {
+  font-size: calc(13px * var(--e));
+  line-height: 1.4;
+  color: var(--color-texto-suave);
+}
+@media (min-width: 768px) {
+  .cc-cifras.cuatro {
+    grid-template-columns: 1.21fr 1fr 1fr 1fr;
+    grid-auto-flow: row;
+  }
+  .cc-cifra {
+    padding: 18px 22px;
+  }
+  .cc-cifra dt {
+    font-size: calc(13.5px * var(--e));
+  }
+  .cc-cifra .valor {
+    font-size: calc(29px * var(--e));
+  }
+}
+.cc .bien {
+  color: var(--color-bien);
+  font-weight: 600;
+}
+.cc .atencion {
+  color: var(--color-atencion);
+  font-weight: 600;
+}
+.cc .mal {
+  color: var(--color-mal);
+  font-weight: 600;
+}
+
+/* ── Las filas ────────────────────────────────────────────────────────────── */
+.cc-fila {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  text-align: left;
+}
+.cc-fila + .cc-fila,
+li + li > .cc-fila,
+li + li.cc-fila {
+  border-top: 1px solid var(--linea);
+}
+button.cc-fila:hover,
+a.cc-fila:hover {
+  background: var(--cabecera);
+}
+.cc-fila .cuerpo {
+  min-width: 0;
+  flex: 1;
+}
+.cc-fila .de {
+  display: block;
+  font-size: calc(13.5px * var(--e));
+  line-height: 1.4;
+  color: var(--color-texto-suave);
+}
+.cc-fila .que {
+  display: block;
+  font-size: calc(15px * var(--e));
+  line-height: 1.35;
+  font-weight: 700;
+}
+.cc-fila .porque {
+  display: block;
+  margin-top: 1px;
+  font-size: calc(14px * var(--e));
+  line-height: 1.45;
+  color: var(--color-texto-suave);
+}
+.cc-fila .nombre {
+  display: block;
+  font-size: calc(15px * var(--e));
+  line-height: 1.4;
+  font-weight: 600;
+}
+.cc-fila .cifra {
+  flex-shrink: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cc-fila .cifra b {
+  display: block;
+  font-size: calc(15px * var(--e));
+  line-height: 1.4;
+  font-weight: 700;
+}
+.cc-fila .cifra span {
+  display: block;
+  font-size: calc(13px * var(--e));
+  line-height: 1.5;
+}
+.cc-fila > svg:last-child {
+  flex-shrink: 0;
+  color: var(--color-texto-suave);
+}
+@media (min-width: 768px) {
+  .cc-fila {
+    gap: 16px;
+    padding: 14px 22px;
+  }
+}
+
+/* ── Los botones ──────────────────────────────────────────────────────────── */
+.cc-boton {
+  display: inline-flex;
+  min-height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: 14px;
+  background: var(--color-superficie);
+  padding: 0 18px;
+  font-size: calc(14.5px * var(--e));
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cc-boton:hover {
+  background: var(--color-fondo);
+}
+.cc-boton.principal {
+  border-color: var(--color-naranja);
+  background: var(--color-naranja);
+  color: var(--color-sobre-naranja);
+  font-weight: 700;
+}
+.cc-boton.principal:hover {
+  filter: brightness(0.96);
+}
+.cc-boton.suelto {
+  border-color: transparent;
+  background: none;
+  color: var(--color-texto-suave);
+}
+.cc-boton.suelto:hover {
+  background: var(--color-fondo);
+  color: var(--color-texto);
+}
+/* El pequeño mide 38 px a la vista y 44 al tocarlo: lo que falta, en transparente alrededor. */
+.cc-boton.chico {
+  position: relative;
+  min-height: 38px;
+  border-radius: 12px;
+  padding: 0 14px;
+  font-size: calc(14px * var(--e));
+}
+.cc-boton.chico::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+.cc-boton.ancho {
+  width: 100%;
+}
+
+/* ── Los filtros ──────────────────────────────────────────────────────────── */
+.cc-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cc-filtro {
+  position: relative;
+  min-height: 34px;
+  border: 1px solid var(--color-borde);
+  border-radius: 99px;
+  background: var(--color-superficie);
+  padding: 0 14px;
+  font-size: calc(13.5px * var(--e));
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cc-filtro::after {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+.cc-filtro[aria-pressed='true'],
+.cc-filtro[aria-checked='true'] {
+  border-color: var(--color-texto);
+  background: var(--color-texto);
+  color: var(--color-superficie);
+}
+
+/* ── La tabla ─────────────────────────────────────────────────────────────── */
+.cc-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: calc(14px * var(--e));
+}
+.cc-tabla th {
+  height: 39px;
+  background: var(--cabecera);
+  padding: 0 12px;
+  text-align: left;
+  font-size: calc(12.5px * var(--e));
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-texto-suave);
+}
+.cc-tabla td {
+  height: 61px;
+  border-top: 1px solid var(--linea);
+  padding: 4px 12px;
+}
+.cc-tabla.apretada td {
+  height: 43px;
+  font-size: calc(13.5px * var(--e));
+}
+.cc-tabla th:first-child,
+.cc-tabla td:first-child {
+  padding-left: 22px;
+}
+.cc-tabla th:last-child,
+.cc-tabla td:last-child {
+  padding-right: 22px;
+}
+.cc-tabla .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cc-tabla .suave {
+  color: var(--color-texto-suave);
+}
+.cc-tabla .quien {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+}
+.cc-tabla tr.se-toca {
+  cursor: pointer;
+}
+.cc-tabla tr.se-toca:hover td {
+  background: var(--cabecera);
+}
+@media (max-width: 1023px) {
+  .cc-tabla td {
+    height: 57px;
+  }
+}
+
+/* Cuánto más o menos que lo suyo: la raya del medio es lo suyo de siempre. */
+.cc-frente {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.cc-frente .carril {
+  position: relative;
+  width: 132px;
+  height: 10px;
+  border-radius: 99px;
+  background: var(--carril);
+}
+.cc-frente .carril::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: 66px;
+  width: 1px;
+  background: var(--color-texto-suave);
+}
+.cc-frente .trozo {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 99px;
+  background: light-dark(#b8b0a2, #8b9396);
+}
+.cc-frente .trozo.bien {
+  background: light-dark(#1e8e5a, #4ec98a);
+}
+.cc-frente .trozo.mal {
+  background: light-dark(#c4372b, #f0796d);
+}
+
+/* ── Comparar ─────────────────────────────────────────────────────────────── */
+.cc-barra {
+  position: relative;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--carril);
+}
+.cc-barra .llena {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 7px;
+  background: var(--barra);
+}
+.cc-barra .llena.la-peor {
+  background: light-dark(#c4372b, #f0796d);
+}
+.cc-barra .media {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 2px;
+  background: var(--color-texto);
+}
+.cc-barra.fina {
+  height: 12px;
+  border-radius: 99px;
+}
+.cc-barra.fina .llena {
+  border-radius: 99px;
+}
+.cc-barra.fina .media {
+  top: -3px;
+  bottom: -3px;
+}
+
+/* ── Los avisos de arriba ─────────────────────────────────────────────────── */
+.cc-aviso {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid;
+  border-radius: 16px;
+  padding: 14px 18px;
+}
+.cc-aviso > svg {
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.cc-aviso .cuerpo {
+  min-width: 0;
+  flex: 1;
+}
+.cc-aviso strong {
+  display: block;
+  font-size: calc(15px * var(--e));
+  line-height: 1.4;
+  font-weight: 700;
+}
+.cc-aviso .cuerpo > span {
+  font-size: calc(14px * var(--e));
+  line-height: 1.45;
+}
+.cc-aviso.ambar {
+  border-color: light-dark(#f0cf9a, rgba(240, 174, 78, 0.4));
+  background: light-dark(#fdefdb, rgba(240, 174, 78, 0.12));
+}
+.cc-aviso.ambar > svg {
+  color: var(--color-atencion);
+}
+.cc-aviso.rojo {
+  border-color: light-dark(#f2c5c0, rgba(245, 158, 148, 0.4));
+  background: light-dark(#fbe9e7, rgba(245, 158, 148, 0.12));
+}
+.cc-aviso.rojo > svg {
+  color: var(--color-mal);
+}
+@media (max-width: 767px) {
+  .cc-aviso {
+    flex-wrap: wrap;
+  }
+  .cc-aviso > .cc-boton {
+    margin-left: 34px;
+  }
+}
+
+/* Lo último que se supo: se lee, y se ve que no es de ahora. */
+.cc-de-antes {
+  opacity: 0.72;
+}
+.cc-hueco {
+  display: block;
+  border-radius: 6px;
+  background: var(--hueco);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cc-hueco {
+    animation: cc-late 1.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes cc-late {
+  to {
+    opacity: 0.55;
+  }
+}
+
+/* Lo que se elige sin que parezca un campo: el orden y la zona. */
+.cc-elegir {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-texto-suave);
+  font-size: calc(13.5px * var(--e));
+  font-weight: 500;
+}
+.cc-elegir select {
+  max-width: 100%;
+  cursor: pointer;
+  appearance: none;
+  background: none;
+  text-align: right;
+  font-weight: 500;
+}
+.cc-elegir option {
+  background: var(--color-superficie);
+  color: var(--color-texto);
+}
+.cc-elegir input {
+  width: 9.5rem;
+  min-height: 34px;
+  border-radius: 99px;
+  background: none;
+}
+.cc-elegir input::placeholder {
+  color: var(--color-texto-suave);
+}

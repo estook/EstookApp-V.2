@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { CLAVE_DE_LA_CAMPANA, CLAVE_DE_MIS_AVISOS } from '../ganchos/usarLosAvisos.ts';
+import { usarMisChats } from '../ganchos/usarElCentro.ts';
 import { ContextoDelChat } from '../ganchos/usarElChat.ts';
 import { escucharAlSegundo } from './alSegundo.ts';
 import { CLAVE_DE_MIS_CANALES, claveDeUnCanal, type MisCanales } from './contrato.ts';
@@ -64,21 +65,30 @@ export function ProveedorDelChat({ children }: { readonly children: ReactNode })
     },
   });
 
+  // Sin haber elegido restaurante (0230), lo de todos: el número de «Chat» en el Centro de control.
+  const deTodos = usarMisChats(yo !== null && localId === null);
+  const canales =
+    localId === null ? deTodos.data?.restaurantes.flatMap((r) => r.canales) : lista.data?.canales;
+
   // «Entregado»: lo último de cada canal que ya tiene la app, una vez por mensaje.
   const avisado = useRef(new Map<string, string>());
   useEffect(() => {
-    const canales = lista.data?.canales ?? [];
-    const nuevos = canales
+    const nuevos = (canales ?? [])
       .filter((c) => c.ultimo !== null && !c.ultimo.esMio)
       .filter((c) => avisado.current.get(c.id) !== c.ultimo?.id)
       .map((c) => ({ canal_id: c.id, hasta: c.ultimo?.id ?? '0' }));
     if (nuevos.length === 0) return;
     for (const n of nuevos) avisado.current.set(n.canal_id, n.hasta);
     void cliente.ejecutar('ya_me_ha_llegado', { canales: nuevos });
-  }, [lista.data, cliente]);
+  }, [canales, cliente]);
 
   return (
-    <ContextoDelChat.Provider value={{ conectado, sinLeer: lista.data?.sinLeer ?? 0 }}>
+    <ContextoDelChat.Provider
+      value={{
+        conectado: conectado && localId !== null,
+        sinLeer: (localId === null ? deTodos.data?.sinLeer : lista.data?.sinLeer) ?? 0,
+      }}
+    >
       {children}
     </ContextoDelChat.Provider>
   );

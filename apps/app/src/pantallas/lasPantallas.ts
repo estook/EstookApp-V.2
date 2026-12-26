@@ -87,9 +87,10 @@ export const Delivery = perezosa(async () => (await import('../servicio/Delivery
 export const Informes = perezosa(async () => (await import('../negocio/Informes.tsx')).Informes);
 export const Resenas = perezosa(async () => (await import('../negocio/Resenas.tsx')).Resenas);
 export const Ajustes = perezosa(async () => (await import('./Ajustes.tsx')).Ajustes);
-export const VistaDeCadena = perezosa(
-  async () => (await import('./VistaDeCadena.tsx')).VistaDeCadena,
-);
+// El Centro de control (0230), para quien lleva más de un restaurante.
+export const ElCentro = perezosa(async () => (await import('../centro/ElCentro.tsx')).ElCentro);
+/** El chat (C1 · 0073). */
+export const ElChat = perezosa(async () => (await import('../chat/ElChat.tsx')).ElChat);
 
 let precargadas = false;
 

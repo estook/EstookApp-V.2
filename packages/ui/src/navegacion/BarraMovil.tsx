@@ -3,6 +3,7 @@ import type { App } from '../apps.ts';
 import { destinosConstruidos } from '../apps.ts';
 import { clases } from '../clases.ts';
 import { acentoParaTexto } from '../color.ts';
+import { NumeroRojo } from './piezasDelMenu.tsx';
 import { EstrellaDeLasApps } from './EstrellaDeLasApps.tsx';
 
 /**
@@ -45,7 +46,7 @@ export function BarraMovil({
   pendientes = 0,
 }: BarraMovilProps) {
   return (
-    <nav aria-label="Principal" className={CAJA}>
+    <nav aria-label="Principal" className={CAJA_DE_ABAJO}>
       <Posicion
         nombre="Panel"
         activa={enPanel}
@@ -101,7 +102,7 @@ export function BarraDeApp({ app, destinoActivo, alIrADestino, alAbrirLaRueda }:
   const apretada = destinos.length >= 5;
 
   return (
-    <nav aria-label={app.nombre} className={clases(CAJA, apretada && 'gap-0 px-e1')}>
+    <nav aria-label={app.nombre} className={clases(CAJA_DE_ABAJO, apretada && 'gap-0 px-e1')}>
       {/* Volver al conjunto: «la flecha de atras, o el boton de la rueda». */}
       {!apretada && (
         <button
@@ -152,7 +153,8 @@ export function BarraDeApp({ app, destinoActivo, alIrADestino, alAbrirLaRueda }:
   );
 }
 
-const CAJA = [
+/** La caja de la barra de abajo. La usa también la del Centro de control (0230). */
+export const CAJA_DE_ABAJO = [
   // `bottom` con el desfase del visor y fuera con el teclado: en el iPhone lo pegado
   // abajo se quedaba a media pantalla (repaso del 25-sep, `anclaAbajo.ts`).
   'fixed inset-x-0 bottom-[calc(0px-var(--desfase-abajo,0px))] z-40 flex items-stretch justify-around gap-e1 max-[359px]:gap-0',
@@ -163,7 +165,7 @@ const CAJA = [
   'lg:hidden no-imprimir',
 ].join(' ');
 
-function Posicion({
+export function Posicion({
   nombre,
   activa,
   alPulsar,
@@ -171,7 +173,10 @@ function Posicion({
   acento,
   segunSuPalabra = false,
   apretada = false,
+  cuantos = 0,
 }: {
+  /** Lo que espera ahí, en rojo encima del icono. */
+  readonly cuantos?: number;
   readonly segunSuPalabra?: boolean;
   /** Muchas en la barra: letra un punto más pequeña y más juntas. */
   readonly apretada?: boolean;
@@ -207,7 +212,16 @@ function Posicion({
       // 4,5:1 en claro (entrega V).
       {...(activa && acento !== undefined ? { style: { color: acentoParaTexto(acento) } } : {})}
     >
-      {icono}
+      {cuantos > 0 ? (
+        <span className="relative">
+          {icono}
+          <span className="absolute -right-[14px] -top-[8px]">
+            <NumeroRojo cuantos={cuantos} />
+          </span>
+        </span>
+      ) : (
+        icono
+      )}
       {/* Apretada y por debajo de 360 px, solo la activa lleva su palabra: las demás
           se quedaban en «Resum…» y «Merm…». El nombre sigue ahí para el lector. */}
       <span className={clases('max-w-full truncate', apretada && !activa && 'max-[359px]:sr-only')}>

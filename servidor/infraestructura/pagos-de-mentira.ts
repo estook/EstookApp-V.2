@@ -100,6 +100,8 @@ export interface PagosDeMentira extends Pagos {
   acabar(organizacionId: string): Promise<{ readonly otraVez: () => Promise<void> }>;
   /** Lo que Stripe avisa tres días antes de que acabe una prueba (A3). */
   avisarDeQueAcabaLaPrueba(organizacionId: string): Promise<void>;
+  /** Espera a que se lean los avisos que ya han salido, tarde lo que tarde el ordenador. */
+  queLleguenLosAvisos(): Promise<void>;
   /** Los cupones creados, y el que lleva puesto la suscripción de una organización. */
   readonly cupones: ReadonlySet<string>;
   /** Con qué datos sale la factura de un cliente, si se han puesto (0231). */
@@ -207,10 +209,19 @@ export function pagosDeMentira(
     tax_behavior: 'exclusive',
   });
   const dura = (clave: string) => (clave.includes('-ano') ? 365 : 30) * 86_400;
+  /** Los que han salido y todavía no se han leído. */
+  const porLlegar = new Set<Promise<void>>();
+  /** Se mandan un momento después: quien ha pedido el cambio ya tiene su respuesta. */
+  const mandarLuego = (mandar: () => Promise<void>) => {
+    const llega = new Promise<void>((listo) => setTimeout(listo, 0))
+      .then(mandar)
+      .finally(() => porLlegar.delete(llega));
+    porLlegar.add(llega);
+  };
   /** Que ha cambiado algo, un momento después y por su cuenta, como Stripe (ver `cambiarSuscripcion`). */
   const avisarLuego = (s: SuscripcionGuardada) => {
     const copia = { object: 'subscription', ...structuredClone(s) };
-    setTimeout(() => void avisar('customer.subscription.updated', copia), 0);
+    mandarLuego(() => avisar('customer.subscription.updated', copia));
   };
 
   return {
@@ -463,6 +474,10 @@ export function pagosDeMentira(
       return { otraVez };
     },
 
+    async queLleguenLosAvisos() {
+      while (porLlegar.size > 0) await Promise.all(porLlegar);
+    },
+
     async avisarDeQueAcabaLaPrueba(organizacionId) {
       const s = deLaOrganizacion(organizacionId);
       // Como lo manda Stripe: el objeto dice que es una suscripción, que es como la
@@ -562,12 +577,10 @@ export function pagosDeMentira(
       // Con `object: 'subscription'`, como lo manda Stripe: sin él, el aviso no dice de qué
       // suscripción habla y la API lo deja pasar (0160).
       const copia = { object: 'subscription', ...structuredClone(s) };
-      setTimeout(() => {
-        void (async () => {
-          if (cobrada !== null) await avisar('invoice.paid', cobrada);
-          await avisar('customer.subscription.updated', copia);
-        })();
-      }, 0);
+      mandarLuego(async () => {
+        if (cobrada !== null) await avisar('invoice.paid', cobrada);
+        await avisar('customer.subscription.updated', copia);
+      });
       return traducirSuscripcion(s as unknown as Record<string, unknown>);
     },
   };

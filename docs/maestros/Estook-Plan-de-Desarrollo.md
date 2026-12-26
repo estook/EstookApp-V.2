@@ -600,7 +600,9 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 
 **Las maquetas, las cuentas y el repaso pantalla por pantalla, aprobados** (26-dic, [0227](../decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)): [la propuesta](../centro-de-control-y-plan-de-gestion.md), apartado 2.
 
-**Hecho por dentro** ([0231](../decisiones/0231-gestion-por-dentro.md)): el plan, lo que no lleva, el total del día, las cuentas, las fotos y preguntas de Fogón y el NIF. **Falta** todo lo que se ve, y encenderlo.
+**Hecho por dentro** ([0231](../decisiones/0231-gestion-por-dentro.md)): el plan, lo que no lleva, el total del día, las cuentas, las fotos y preguntas de Fogón y el NIF.
+
+**Falta.** Todo lo que se ve, y encenderlo.
 
 **Lo que es.**
 

@@ -1,5 +1,4 @@
-import { ALERGENOS, NOMBRE_DEL_ALERGENO, type Alergeno } from '@estook/dominio';
-import { COLOR_DEL_ALERGENO } from './colores.ts';
+import { ALERGENOS, COLOR_DEL_ALERGENO, NOMBRE_DEL_ALERGENO, type Alergeno } from '@estook/dominio';
 import { clases } from '@estook/ui';
 import {
   ICONO_DEL_ALERGENO,

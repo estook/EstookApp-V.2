@@ -86,6 +86,7 @@ export const TIPOS_DE_AVISO = [
   // ── El APPCC, entrega 1 (decisión 0236) ─────────────────────────────────
   'appcc.problema',
   'appcc.sin_resolver',
+  'appcc.tiempo',
 ] as const;
 
 export type TipoDeAviso = (typeof TIPOS_DE_AVISO)[number];
@@ -555,6 +556,14 @@ export const COMO_ES_EL_AVISO: Readonly<Record<TipoDeAviso, ComoEsElAviso>> = {
     correoDeFabrica: false,
     movilDeFabrica: true,
   },
+  'appcc.tiempo': {
+    nombre: 'Lo que has puesto a enfriar o a recalentar',
+    explica: 'Un cuarto de hora antes de que se le pase el tiempo. A quien lo empezó.',
+    grupo: 'APPCC',
+    deTuEquipo: false,
+    correoDeFabrica: false,
+    movilDeFabrica: true,
+  },
 };
 
 /** El orden de los grupos en Ajustes: lo que más se usa, arriba. */
@@ -767,6 +776,28 @@ export function avisoDeProblemaDelAppcc(titulo: string, quien: string): LoQueDic
 
 export function avisoDeAppccSinResolver(titulo: string, desde: string): LoQueDiceUnAviso {
   return { titulo: `Sin resolver: ${titulo}`, detalle: `Abierto desde ${desde}.` };
+}
+
+/** A quien puso algo a enfriar, a recalentar o a congelar contra el anisakis (0238). */
+export function avisoDelTiempoDelAppcc(
+  que: 'enfriar' | 'recalentar' | 'anisakis',
+  nombre: string,
+  hora: string,
+): LoQueDiceUnAviso {
+  if (que === 'anisakis') {
+    return {
+      titulo: `${nombre}: ya lleva su tiempo en el congelador`,
+      detalle: 'Dilo en el APPCC y ponle su etiqueta.',
+    };
+  }
+  return {
+    titulo:
+      que === 'enfriar' ? `Mide ${nombre}: se está enfriando` : `Mide ${nombre}: se recalienta`,
+    detalle:
+      que === 'enfriar'
+        ? `Tiene que bajar de 10 °C antes de las ${hora}.`
+        : `Tiene que llegar a 74 °C antes de las ${hora}.`,
+  };
 }
 
 export interface OtroProveedorMasBarato {

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import {
   CADA_CUANTO,
+  DE_QUE_SE_ENCARGA,
+  elAceiteEstaBien,
   enGrados,
   enumerar,
   estaBien,
@@ -14,6 +16,7 @@ import {
   MINUTOS_PARA_VOLVER_A_MEDIR,
   NOMBRE_DE_LO_QUE_SE_HACE,
   pideMotivo,
+  QUE_SE_HACE_CON_EL_ACEITE,
   QUE_SE_HACE_CON_LA_COMIDA,
   SITIOS_DEL_EQUIPO,
   type FechaOperativa,
@@ -39,6 +42,7 @@ import {
   type CuandoSeHizo,
   type ElPlan,
 } from '../appcc.ts';
+import { hayCocina } from '../appcc-cocina.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { decodificar, esDeVerdadDeEseTipo } from '../ficheros.ts';
 import { quienesPuedenRecibirConPermiso } from '../avisos.ts';
@@ -98,8 +102,17 @@ export const entradaAprobarElAppcc = z
     equipos: z.array(unEquipo).max(40),
     zonas: z.array(unaZona).max(60),
     encargados: z
-      .array(z.object({ persona_id: uuid, que: z.enum(['abrir', 'cerrar', 'genero']) }).strict())
-      .max(120),
+      .array(z.object({ persona_id: uuid, que: z.enum(DE_QUE_SE_ENCARGA) }).strict())
+      .max(160),
+    /** Sin decirlo (una app de antes), se quedan como están. */
+    freidoras: z
+      .array(
+        z
+          .object({ id: uuid.nullable().optional(), nombre: z.string().trim().min(1).max(60) })
+          .strict(),
+      )
+      .max(12)
+      .optional(),
   })
   .strict();
 
@@ -173,6 +186,8 @@ export const aprobarElAppcc = comando<EntradaAprobarElAppcc, { readonly version:
       }
     }
 
+    const conCocina = await hayCocina(contexto);
+
     // De uno en uno: dos personas aprobando a la vez no mezclan sus planes.
     await contexto.sql`select pg_advisory_xact_lock(hashtext(${`appcc:${localId}`}))`;
 
@@ -210,9 +225,10 @@ export const aprobarElAppcc = comando<EntradaAprobarElAppcc, { readonly version:
     const yaHoy = new Set(
       (
         await contexto.sql<{ id: string }[]>`
-          select coalesce(equipo_id, zona_id)::text as id from estook.appcc_registro
+          select coalesce(equipo_id::text, zona_id::text, to_jsonb(r) ->> 'freidora_id') as id
+            from estook.appcc_registro r
            where local_id = ${localId}::uuid and dia = ${hoy}::date
-             and (equipo_id is not null or zona_id is not null)
+             and que in ('temperatura', 'limpieza', 'aceite')
         `
       ).map((f) => f.id),
     );
@@ -291,8 +307,35 @@ export const aprobarElAppcc = comando<EntradaAprobarElAppcc, { readonly version:
       `;
     }
 
+    if (conCocina && entrada.freidoras !== undefined) {
+      // Una freidora no tiene límite que cambiar: se pone, se le cambia el nombre o se quita.
+      const vivas = (antes?.freidoras ?? []).filter((f) => f.hasta === null);
+      for (const f of vivas.filter((x) => !entrada.freidoras?.some((y) => y.id === x.id))) {
+        await contexto.sql`
+          update estook.appcc_freidora set hasta = ${cambiaEl(f.id)}::date
+           where id = ${f.id}::uuid and local_id = ${localId}::uuid
+        `;
+      }
+      for (const [orden, f] of entrada.freidoras.entries()) {
+        const era = vivas.find((x) => x.id === f.id);
+        if (era === undefined) {
+          await contexto.sql`
+            insert into estook.appcc_freidora (local_id, nombre, orden, desde)
+            values (${localId}::uuid, ${f.nombre}, ${orden}, ${hoy}::date)
+          `;
+        } else {
+          await contexto.sql`
+            update estook.appcc_freidora set nombre = ${f.nombre}, orden = ${orden}
+             where id = ${era.id}::uuid and local_id = ${localId}::uuid
+          `;
+        }
+      }
+    }
+
     await contexto.sql`delete from estook.appcc_encargado where local_id = ${localId}::uuid`;
     for (const e of entrada.encargados) {
+      // «La cocina» es de la 0201.
+      if (e.que === 'cocina' && !conCocina) continue;
       await contexto.sql`
         insert into estook.appcc_encargado (local_id, persona_id, que)
         values (${localId}::uuid, ${e.persona_id}::uuid, ${e.que}) on conflict do nothing
@@ -310,6 +353,7 @@ export const aprobarElAppcc = comando<EntradaAprobarElAppcc, { readonly version:
       equipos: (queda?.equipos ?? []).filter((e) => e.hasta === null),
       zonas: (queda?.zonas ?? []).filter((z) => z.hasta === null),
       encargados: queda?.encargados ?? [],
+      freidoras: (queda?.freidoras ?? []).filter((f) => f.hasta === null),
     };
     await contexto.sql`
       insert into estook.appcc_plan_aprobado (local_id, version, contenido, aprobado_por, aprobado_en)
@@ -359,6 +403,15 @@ const loQueSeApunta = z.discriminatedUnion('que', [
     })
     .strict(),
   z.object({ que: z.literal('no_se_abre') }).strict(),
+  z
+    .object({
+      que: z.literal('aceite'),
+      freidora_id: uuid,
+      aceite: z.enum(QUE_SE_HACE_CON_EL_ACEITE),
+      polares: z.number().min(0).max(100).optional(),
+      problema_id: uuid.optional(),
+    })
+    .strict(),
 ]);
 
 export const entradaApuntarEnElAppcc = z
@@ -518,6 +571,56 @@ export const apuntarEnElAppcc = comando<EntradaApuntarEnElAppcc, SalidaApuntarEn
             zonaId: cosa.zona_id ?? null,
           }),
         );
+      } else if (cosa.que === 'aceite') {
+        const freidora = plan.freidoras.find((f) => f.id === cosa.freidora_id);
+        if (freidora === undefined) {
+          throw new FalloDeAplicacion('no_existe', { porque: 'Esa freidora no es de este local.' });
+        }
+        if ((cosa.aceite === 'medido') !== (cosa.polares !== undefined)) {
+          throw new FalloDeAplicacion('faltan_datos', {
+            campos: ['polares'],
+            porque: 'Falta lo que marca la tira.',
+          });
+        }
+        const polares = cosa.polares === undefined ? null : dosGrados(cosa.polares);
+        const bien = polares === null || elAceiteEstaBien(polares);
+        const filas = await contexto.sql<{ id: string }[]>`
+          insert into estook.appcc_registro (
+            local_id, dia, que, freidora_id, aceite, polares, bien, persona_id, hecho_en
+          ) values (
+            ${localId}::uuid, ${cuando.dia}::date, 'aceite', ${freidora.id}::uuid, ${cosa.aceite},
+            ${polares}::numeric, ${bien}, ${contexto.personaId}::uuid,
+            ${cuando.hechoEn.toISOString()}::timestamptz
+          )
+          returning id::text as id
+        `;
+        if (cosa.aceite === 'cambiado') {
+          // Con aceite nuevo, el problema del viejo queda resuelto solo.
+          const abiertos = await contexto.sql<{ id: string }[]>`
+            select p.id::text as id
+              from estook.appcc_problema p join estook.appcc_registro r on r.id = p.registro_id
+             where p.local_id = ${localId}::uuid and p.de_que = 'aceite'
+               and r.freidora_id = ${freidora.id}::uuid
+               and not exists (select 1 from estook.appcc_paso s
+                                where s.problema_id = p.id and s.que = 'resuelto')
+          `;
+          for (const p of abiertos) {
+            await anadirPaso(contexto, localId, p.id, cuando.hechoEn, {
+              que: 'resuelto',
+              texto: 'Aceite cambiado',
+            });
+          }
+        }
+        if (!bien && polares !== null) {
+          problemas.push(
+            await abrirProblema(contexto, donde, cuando, {
+              id: cosa.problema_id ?? crypto.randomUUID(),
+              deQue: 'aceite',
+              titulo: `${freidora.nombre}: aceite al ${String(polares).replace('.', ',')} %`,
+              registroId: filas[0]?.id ?? null,
+            }),
+          );
+        }
       } else {
         if (!(await loQuePuedeEnElAppcc(contexto, localId)).lleva) {
           throw new FalloDeAplicacion('sin_permiso', {

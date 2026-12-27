@@ -143,7 +143,10 @@ export async function quienEsElPin(
  * Lo que deja hacer la cuenta: en solo lectura o sin pagar no se apunta nada, igual
  * que desde la app. Aquí no hay sesión, así que la quinta puerta se mira a mano.
  */
-async function laCuentaDejaFichar(contexto: Contexto, aparato: ElAparato): Promise<void> {
+export async function laCuentaDejaFichar(
+  contexto: Contexto,
+  aparato: Pick<ElAparato, 'organizacionId'>,
+): Promise<void> {
   const suscripcion = await laSuscripcionDe(contexto, aparato.organizacionId);
   if (suscripcion === null) return;
   const { como } = comoEstaAhora(suscripcion, contexto.ahora);

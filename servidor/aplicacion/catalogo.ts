@@ -104,6 +104,20 @@ import {
   resolverElProblema,
   revisarElGenero,
 } from './comandos/appcc.ts';
+import {
+  acabarElProceso,
+  empezarUnProceso,
+  etiquetar,
+  revisarLosAlergenos,
+  volverAImprimirLaEtiqueta,
+} from './comandos/appcc-cocina.ts';
+import {
+  hacerEnLaTabletDelAppcc,
+  laTabletDelAppcc,
+  ponerElAppccEnEstaTablet,
+  quitarLaTabletDelAppcc,
+  verEnLaTabletDelAppcc,
+} from './comandos/appcc-tablet.ts';
 import { apuntarMerma, ponerFotoDeMerma } from './comandos/merma.ts';
 import { emparejarConcepto } from './comandos/desviacion.ts';
 import { elFoodCostReal, laDesviacion } from './consultas/desviacion.ts';
@@ -598,6 +612,11 @@ import {
   appccLoDeDentro,
   appccParaConfigurar,
 } from './consultas/appcc.ts';
+import {
+  appccAlergenosEnPdf,
+  appccLosAlergenos,
+  appccParaLaCocina,
+} from './consultas/appcc-cocina.ts';
 import { mermaDeHoy, misMermas, productosParaMerma } from './consultas/merma.ts';
 import {
   fichajesDeHoy,
@@ -874,6 +893,9 @@ export const catalogo = {
     [appccDelMes.nombre]: appccDelMes,
     [appccDelDia.nombre]: appccDelDia,
     [appccParaConfigurar.nombre]: appccParaConfigurar,
+    [appccParaLaCocina.nombre]: appccParaLaCocina,
+    [appccLosAlergenos.nombre]: appccLosAlergenos,
+    [appccAlergenosEnPdf.nombre]: appccAlergenosEnPdf,
     [misMermas.nombre]: misMermas,
     [productosParaMerma.nombre]: productosParaMerma,
     // M6½ · los fichajes y la ficha de cada persona. El permiso `accion.fichar`
@@ -1200,6 +1222,16 @@ export const catalogo = {
     [revisarElGenero.nombre]: revisarElGenero,
     [cerrarElAppcc.nombre]: cerrarElAppcc,
     [ponerFotoDelAppcc.nombre]: ponerFotoDelAppcc,
+    [empezarUnProceso.nombre]: empezarUnProceso,
+    [acabarElProceso.nombre]: acabarElProceso,
+    [etiquetar.nombre]: etiquetar,
+    [volverAImprimirLaEtiqueta.nombre]: volverAImprimirLaEtiqueta,
+    [revisarLosAlergenos.nombre]: revisarLosAlergenos,
+    [ponerElAppccEnEstaTablet.nombre]: ponerElAppccEnEstaTablet,
+    [quitarLaTabletDelAppcc.nombre]: quitarLaTabletDelAppcc,
+    [laTabletDelAppcc.nombre]: laTabletDelAppcc,
+    [hacerEnLaTabletDelAppcc.nombre]: hacerEnLaTabletDelAppcc,
+    [verEnLaTabletDelAppcc.nombre]: verEnLaTabletDelAppcc,
     [apuntarMerma.nombre]: apuntarMerma,
     [ficharEntrada.nombre]: ficharEntrada,
     [ficharSalida.nombre]: ficharSalida,

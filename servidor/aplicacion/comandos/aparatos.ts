@@ -159,12 +159,15 @@ export async function elAparatoDeLaLlave(
   laLlave: string,
   /** Firmar lo que falta (0158) se puede con el local ya cerrado: un ticket sin firma no vale. */
   paraFirmar = false,
+  /** La tablet del APPCC solo abre el APPCC (0238): su llave no vale para nada más. */
+  paraElAppcc = false,
 ): Promise<AparatoDelTpv> {
   const filas = await contexto.sql<FilaDelAparato[]>`
     select * from estook.aparato_por_llave(${await huellaDeToken(laLlave)})
   `;
   const fila = filas[0];
   if (fila === undefined) throw new FalloDeAplicacion('aparato_retirado');
+  if (fila.funcion === 'appcc' && !paraElAppcc) throw new FalloDeAplicacion('sin_permiso');
   if (fila.parado) throw new FalloDeAplicacion('aparato_parado');
   if (fila.local_cerrado === true) {
     if (paraFirmar) await subeLoDelCerrado(contexto, fila.local_id);
@@ -2061,7 +2064,7 @@ export const losAparatos = consulta<Record<string, never>, LosAparatos>({
           left join estook.cajon c on c.id = t.cajon_id
          where t.local_id = ${aparato.localId}::uuid and t.retirado_en is null
          order by (t.id = ${aparato.terminalId}::uuid) desc,
-                  array_position(array['caja', 'comandero', 'cocina', 'barra', 'fichar'], t.funcion),
+                  array_position(array['caja', 'comandero', 'cocina', 'barra', 'fichar', 'appcc'], t.funcion),
                   t.nombre
       `,
       contexto.sql<{ id: string; nombre: string }[]>`

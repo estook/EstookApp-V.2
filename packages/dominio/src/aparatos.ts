@@ -14,7 +14,15 @@
  * Lo que es cada aparato, elegido al vincularlo: **nunca se adivina** (Anexo 11.3). Lo
  * que separa la caja del comandero es el cajón: una caja siempre tiene el suyo.
  */
-export const FUNCIONES_DEL_APARATO = ['caja', 'comandero', 'cocina', 'barra', 'fichar'] as const;
+export const FUNCIONES_DEL_APARATO = [
+  'caja',
+  'comandero',
+  'cocina',
+  'barra',
+  'fichar',
+  // La tablet de cocina con el APPCC (0238). Se pone desde Estook, y va en todos los planes.
+  'appcc',
+] as const;
 export type FuncionDelAparato = (typeof FUNCIONES_DEL_APARATO)[number];
 
 export const NOMBRE_DE_LA_FUNCION: Readonly<Record<FuncionDelAparato, string>> = {
@@ -23,6 +31,7 @@ export const NOMBRE_DE_LA_FUNCION: Readonly<Record<FuncionDelAparato, string>> =
   cocina: 'Pantalla de cocina',
   barra: 'Pantalla de barra',
   fichar: 'Fichar',
+  appcc: 'Tablet de cocina',
 };
 
 /**

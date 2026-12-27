@@ -61,3 +61,10 @@ export type {
   TrozoParaDibujar,
 } from './idiomas.ts';
 export type { ComoEstaElCajon, ImpresoraDirecta } from './puente.ts';
+export {
+  cabeEnBrother,
+  lasPegatinasEnBrother,
+  lasPegatinasEnTspl,
+  losPuntosDeLaPegatina,
+} from './pegatinas.ts';
+export type { PegatinaParaDibujar } from './pegatinas.ts';

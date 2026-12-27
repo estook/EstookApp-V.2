@@ -811,7 +811,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     // `hasta_cuando_sirve` y `lo_que_queda_abierto` dan una hora y unos números, y `los_que_toca_cerrar` y
     // `las_plataformas_de_los_cerrados` no contestan nada a quien no sea el reloj.
     // **Y la 0200 añade tres (0236, el APPCC)**: `tengo_appcc` dice sí o no de quien pregunta (la política de
-    // cada tabla la usa, y sin privilegio se llamaría a sí misma); `appcc_llegadas`, los pedidos sin un precio, y
+    // cada tabla la usa, y sin privilegio se llamaría a sí misma); `appcc_llegadas`, los pedidos sin un precio, `appcc_las_caras`, los nombres de quien apunta, y
     // `appcc_dias_sin_abrir`, unas fechas sin sus ventas: las dos, solo a quien apunta en el APPCC de ese local.
     // **Y la 0193 añade dos (0225)**: `locales_donde_ve` y `locales_donde_edita`, los locales donde quien
     // pregunta puede ver o cambiar algo. Son `puede_ver` y `puede_editar`, de una vez para toda la lectura y
@@ -837,6 +837,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'anotar_intento_en_terminal',
       'aparato_por_llave',
       'appcc_dias_sin_abrir',
+      'appcc_las_caras',
       'appcc_llegadas',
       'apuntar_como_esta_la_impresora',
       'apuntar_el_alta_en_verifacti',

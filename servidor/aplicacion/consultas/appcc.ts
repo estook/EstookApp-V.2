@@ -17,6 +17,7 @@ import {
   valorDeLaMerma,
   type ElLimite,
   type EstadoDelDia,
+  type FechaOperativa,
   type FormaDelAppcc,
   type LoQueHaceElLocal,
   type LoQueSeGuarda,
@@ -47,8 +48,17 @@ import {
   type UnRegistro,
   type ZonaConLoSuyo,
 } from '../appcc.ts';
+import {
+  conSusNombres,
+  cuandoSeCambioElAceite,
+  hayCocina,
+  lasEtiquetas,
+  losProcesos,
+  type UnaEtiqueta,
+  type UnProceso,
+} from '../appcc-cocina.ts';
 import { quienesPuedenRecibirConPermiso } from '../avisos.ts';
-import { consulta, FalloDeAplicacion } from '../contrato.ts';
+import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { firmarLasFotos, laFirmada } from '../fotos-firmadas.ts';
 
 /** Lo que enseña el APPCC (0236, entrega 1): hoy, el historial y configurarlo. */
@@ -107,6 +117,22 @@ export interface AppccDeHoy {
   readonly ayer: readonly { readonly clave: string; readonly nombre: string }[];
   readonly noSeAbre: boolean;
   readonly cierre: QuienLoHizo | null;
+  /** Lo de la cocina (0238). Nulo mientras la base no lo tiene, o si no le toca. */
+  readonly cocina: LaCocinaDeHoy | null;
+}
+
+export interface LaCocinaDeHoy {
+  /** Lo que hace el local: el anisakis y las muestras salen solo a quien los hace. */
+  readonly hace: readonly string[];
+  readonly freidoras: readonly {
+    readonly id: string;
+    readonly nombre: string;
+    /** El día que se cambió el aceite, si se ha apuntado alguna vez. */
+    readonly cambiadoEl: string | null;
+  }[];
+  /** Los que siguen en marcha, de cuando sean, y los acabados hoy. */
+  readonly procesos: readonly UnProceso[];
+  readonly etiquetas: readonly UnaEtiqueta[];
 }
 
 const quienHizo = (r: UnRegistro): QuienLoHizo => ({
@@ -121,7 +147,9 @@ function loSuyo(plan: ElPlan, personaId: string | null) {
   const que = new Set(plan.encargados.filter((e) => e.personaId === personaId).map((e) => e.que));
   return {
     genero: que.has('genero'),
+    cocina: que.has('cocina'),
     tarea: (t: TareaDelAppcc) => {
+      if (t.tipo === 'aceite') return que.has('cerrar') || que.has('cocina');
       if (t.tipo !== 'limpieza') return que.has('abrir');
       const dueno = plan.zonas.find((z) => z.id === t.zonaId)?.personaId ?? null;
       return dueno === null ? que.has('cerrar') : dueno === personaId;
@@ -136,129 +164,181 @@ const nombreDeLaTarea = (plan: ElPlan, t: TareaDelAppcc): string =>
       ? t.sitio === 'barra'
         ? 'Temperaturas de la barra'
         : 'Temperaturas de la cocina'
-      : (plan.zonas.find((z) => z.id === t.zonaId)?.nombre ?? 'Limpieza');
+      : t.tipo === 'aceite'
+        ? `Aceite: ${plan.freidoras.find((f) => f.id === t.freidoraId)?.nombre ?? 'freidora'}`
+        : (plan.zonas.find((z) => z.id === t.zonaId)?.nombre ?? 'Limpieza');
 
 export const appccDeHoy = consulta<Record<string, never>, AppccDeHoy>({
   nombre: 'appcc_de_hoy',
   entrada: z.object({}).strict(),
   exige: 'accion.apuntar_appcc',
 
-  async ejecutar(contexto) {
-    const localId = elLocalDeLaSesion(contexto);
-    const listo = await hayAppcc(contexto);
-    const puede = listo
+  ejecutar: (contexto) => elAppccDeHoy(contexto, elLocalDeLaSesion(contexto)),
+});
+
+/** Hoy, para quien lo pide o, en la tablet de cocina, para el local entero (`puede` ya decidido). */
+export async function elAppccDeHoy(
+  contexto: Contexto,
+  localId: string,
+  yaSabido?: LoQuePuedeEnElAppcc,
+): Promise<AppccDeHoy> {
+  const leido = await loDeHoy(contexto, localId, yaSabido);
+  return leido.plan === null ? leido : conSusNombres(contexto, localId, leido);
+}
+
+async function loDeHoy(
+  contexto: Contexto,
+  localId: string,
+  yaSabido?: LoQuePuedeEnElAppcc,
+): Promise<AppccDeHoy> {
+  const listo = await hayAppcc(contexto);
+  const puede =
+    yaSabido ??
+    (listo
       ? await loQuePuedeEnElAppcc(contexto, localId)
-      : { apunta: false, lleva: false, configura: false };
-    const plan = listo ? await elPlanDe(contexto, localId) : null;
-    if (plan === null) {
-      return {
-        listo,
-        puede,
-        plan: null,
-        dia: contexto.ahora.toISOString().slice(0, 10),
-        hora: '',
-        equipos: [],
-        zonas: [],
-        tareas: [],
-        pedidos: [],
-        problemas: [],
-        ayer: [],
-        noSeAbre: false,
-        cierre: null,
-      };
-    }
-
-    const dia = jornadaDe(contexto.ahora, plan.zonaHoraria, horaDeCorte(plan.corte));
-    const ayer = masDias(dia, -1);
-    const todos = await losRegistros(contexto, localId, plan, masDias(dia, -DIAS_DE_ANTES), dia);
-    const cuentan = losQueCuentan(todos).filter((r) => r.dia === dia);
-    const mias = loSuyo(plan, contexto.personaId);
-
-    const tareas = loQueToca(plan, dia, todos)
-      .filter((t) => puede.lleva || mias.tarea(t))
-      .map((t): TareaDeHoy => {
-        const suyos = cuentan.filter((r) =>
-          t.tipo === 'temperaturas'
-            ? r.que === 'temperatura' && r.equipoId !== null && t.equipos.includes(r.equipoId)
-            : t.tipo === 'vistazo'
-              ? r.que === 'vistazo'
-              : r.que === 'limpieza' && r.zonaId === t.zonaId,
-        );
-        const ultimo = suyos.at(-1);
-        return {
-          ...t,
-          hizo: !t.hecha || ultimo === undefined ? null : quienHizo(ultimo),
-          bien: suyos.every((r) => r.bien),
-        };
-      });
-
-    const pedidos =
-      puede.lleva || mias.genero
-        ? (await lasLlegadas(contexto, localId, dia, dia)).map((l): PedidoDeHoy => {
-            const suyos = cuentan.filter(
-              (r) => r.albaranId !== null && r.albaranId === l.albaranId,
-            );
-            const revisado = suyos.find((r) => r.que === 'genero');
-            const dejado = suyos.find((r) => r.que === 'sin_revisar');
-            const estado: EstadoDelPedido =
-              l.albaranId === null
-                ? 'por_llegar'
-                : revisado !== undefined
-                  ? 'revisado'
-                  : dejado !== undefined
-                    ? 'sin_revisar'
-                    : loQueSeRevisa(l.productos).hace
-                      ? 'por_revisar'
-                      : 'no_hace_falta';
-            const hecho = revisado ?? dejado;
-            return {
-              clave: l.albaranId ?? l.pedidoId ?? l.proveedor,
-              albaranId: l.albaranId,
-              proveedor: l.proveedor,
-              estado,
-              hora:
-                l.llegoEn === null
-                  ? l.sueleLlegarA
-                  : horaEnElLocal(new Date(l.llegoEn), plan.zonaHoraria),
-              bien: revisado?.bien ?? true,
-              grados: revisado?.grados ?? null,
-              hizo: hecho === undefined ? null : quienHizo(hecho),
-            };
-          })
-        : [];
-
-    const { dias } = await losDias(contexto, localId, plan, ayer, ayer);
-    const problemas = await losProblemas(contexto, localId, plan, dia, dia);
-    const cierre = cuentan.filter((r) => r.que === 'cierre').at(-1);
+      : { apunta: false, lleva: false, configura: false });
+  const plan = listo ? await elPlanDe(contexto, localId) : null;
+  if (plan === null) {
     return {
       listo,
       puede,
-      plan: {
-        forma: plan.forma,
-        apuntaTemperaturas: plan.apuntaTemperaturas,
-        abreA: plan.abreA,
-        cierraA: plan.cierraA,
-        zonaHoraria: plan.zonaHoraria,
-        corte: plan.corte,
-      },
-      dia,
-      hora: horaEnElLocal(contexto.ahora, plan.zonaHoraria),
-      equipos: losDeEseDia(plan.equipos, dia),
-      zonas: losDeEseDia(plan.zonas, dia),
-      tareas,
-      pedidos,
-      problemas,
-      ayer:
-        puede.lleva && dias[0]?.estado === 'no_registrado'
-          ? loQueToca(plan, ayer, todos, true)
-              .filter((t) => !t.hecha)
-              .map((t) => ({ clave: t.clave, nombre: nombreDeLaTarea(plan, t) }))
-          : [],
-      noSeAbre: cuentan.some((r) => r.que === 'no_se_abre'),
-      cierre: cierre === undefined ? null : quienHizo(cierre),
+      plan: null,
+      dia: contexto.ahora.toISOString().slice(0, 10),
+      hora: '',
+      equipos: [],
+      zonas: [],
+      tareas: [],
+      pedidos: [],
+      problemas: [],
+      ayer: [],
+      noSeAbre: false,
+      cierre: null,
+      cocina: null,
     };
-  },
-});
+  }
+
+  const dia = jornadaDe(contexto.ahora, plan.zonaHoraria, horaDeCorte(plan.corte));
+  const ayer = masDias(dia, -1);
+  const todos = await losRegistros(contexto, localId, plan, masDias(dia, -DIAS_DE_ANTES), dia);
+  const cuentan = losQueCuentan(todos).filter((r) => r.dia === dia);
+  const mias = loSuyo(plan, contexto.personaId);
+
+  const tareas = loQueToca(plan, dia, todos)
+    .filter((t) => puede.lleva || mias.tarea(t))
+    .map((t): TareaDeHoy => {
+      const suyos = cuentan.filter((r) =>
+        t.tipo === 'temperaturas'
+          ? r.que === 'temperatura' && r.equipoId !== null && t.equipos.includes(r.equipoId)
+          : t.tipo === 'vistazo'
+            ? r.que === 'vistazo'
+            : t.tipo === 'aceite'
+              ? r.que === 'aceite' && r.freidoraId === t.freidoraId
+              : r.que === 'limpieza' && r.zonaId === t.zonaId,
+      );
+      const ultimo = suyos.at(-1);
+      return {
+        ...t,
+        hizo: !t.hecha || ultimo === undefined ? null : quienHizo(ultimo),
+        bien: suyos.every((r) => r.bien),
+      };
+    });
+
+  const pedidos =
+    puede.lleva || mias.genero
+      ? (await lasLlegadas(contexto, localId, dia, dia)).map((l): PedidoDeHoy => {
+          const suyos = cuentan.filter((r) => r.albaranId !== null && r.albaranId === l.albaranId);
+          const revisado = suyos.find((r) => r.que === 'genero');
+          const dejado = suyos.find((r) => r.que === 'sin_revisar');
+          const estado: EstadoDelPedido =
+            l.albaranId === null
+              ? 'por_llegar'
+              : revisado !== undefined
+                ? 'revisado'
+                : dejado !== undefined
+                  ? 'sin_revisar'
+                  : loQueSeRevisa(l.productos).hace
+                    ? 'por_revisar'
+                    : 'no_hace_falta';
+          const hecho = revisado ?? dejado;
+          return {
+            clave: l.albaranId ?? l.pedidoId ?? l.proveedor,
+            albaranId: l.albaranId,
+            proveedor: l.proveedor,
+            estado,
+            hora:
+              l.llegoEn === null
+                ? l.sueleLlegarA
+                : horaEnElLocal(new Date(l.llegoEn), plan.zonaHoraria),
+            bien: revisado?.bien ?? true,
+            grados: revisado?.grados ?? null,
+            hizo: hecho === undefined ? null : quienHizo(hecho),
+          };
+        })
+      : [];
+
+  const { dias } = await losDias(contexto, localId, plan, ayer, ayer);
+  const problemas = await losProblemas(contexto, localId, plan, dia, dia);
+  const cierre = cuentan.filter((r) => r.que === 'cierre').at(-1);
+  return {
+    listo,
+    puede,
+    plan: {
+      forma: plan.forma,
+      apuntaTemperaturas: plan.apuntaTemperaturas,
+      abreA: plan.abreA,
+      cierraA: plan.cierraA,
+      zonaHoraria: plan.zonaHoraria,
+      corte: plan.corte,
+    },
+    dia,
+    hora: horaEnElLocal(contexto.ahora, plan.zonaHoraria),
+    equipos: losDeEseDia(plan.equipos, dia),
+    zonas: losDeEseDia(plan.zonas, dia),
+    tareas,
+    pedidos,
+    problemas,
+    ayer:
+      puede.lleva && dias[0]?.estado === 'no_registrado'
+        ? loQueToca(plan, ayer, todos, true)
+            .filter((t) => !t.hecha)
+            .map((t) => ({ clave: t.clave, nombre: nombreDeLaTarea(plan, t) }))
+        : [],
+    noSeAbre: cuentan.some((r) => r.que === 'no_se_abre'),
+    cierre: cierre === undefined ? null : quienHizo(cierre),
+    cocina: await laCocina(contexto, localId, plan, dia, puede.lleva || mias.cocina, puede.lleva),
+  };
+}
+
+/** Lo de la cocina: a quien la lleva, entero; a los demás, lo que hayan empezado ellos. */
+async function laCocina(
+  contexto: Contexto,
+  localId: string,
+  plan: ElPlan,
+  dia: FechaOperativa,
+  entera: boolean,
+  lleva: boolean,
+): Promise<LaCocinaDeHoy | null> {
+  if (!(await hayCocina(contexto))) return null;
+  const procesos = await losProcesos(contexto, localId, plan, dia, dia);
+  const suyos = entera ? procesos : procesos.filter((p) => p.personaId === contexto.personaId);
+  const cierra = plan.encargados.some(
+    (e) => e.personaId === contexto.personaId && e.que === 'cerrar',
+  );
+  if (!entera && suyos.length === 0 && !cierra) return null;
+  const cambiado = await cuandoSeCambioElAceite(contexto, localId);
+  return {
+    hace: entera || lleva ? plan.hace : [],
+    freidoras: losDeEseDia(plan.freidoras, dia).map((f) => ({
+      id: f.id,
+      nombre: f.nombre,
+      cambiadoEl: cambiado.get(f.id) ?? null,
+    })),
+    procesos: suyos,
+    etiquetas: entera
+      ? await lasEtiquetas(contexto, localId, plan, { desde: dia, hasta: dia })
+      : [],
+  };
+}
 
 // ── Lo que hay dentro, para decir qué se tira ────────────────────────────────
 
@@ -439,6 +519,8 @@ export interface UnDiaDelHistorial {
   })[];
   readonly problemas: readonly UnProblema[];
   readonly faltan: readonly string[];
+  readonly procesos: readonly UnProceso[];
+  readonly etiquetas: readonly UnaEtiqueta[];
 }
 
 export const appccDelDia = consulta<{ dia: string }, UnDiaDelHistorial>({
@@ -480,9 +562,11 @@ export const appccDelDia = consulta<{ dia: string }, UnDiaDelHistorial>({
             ? (plan.equipos.find((e) => e.id === r.equipoId)?.nombre ?? 'Un equipo')
             : r.zonaId !== null
               ? (plan.zonas.find((x) => x.id === r.zonaId)?.nombre ?? 'Una zona')
-              : r.que === 'genero' || r.que === 'sin_revisar'
-                ? (r.nota?.split(' · ')[0] ?? 'Un pedido')
-                : '',
+              : r.freidoraId !== null
+                ? (plan.freidoras.find((x) => x.id === r.freidoraId)?.nombre ?? 'Una freidora')
+                : r.que === 'genero' || r.que === 'sin_revisar'
+                  ? (r.nota?.split(' · ')[0] ?? 'Un pedido')
+                  : '',
         corregidoPor: registros.find((c) => c.corrige === r.id)?.id ?? null,
         fotos: lasDe(claves.filter((c) => c.registro_id === r.id).map((c) => c.clave)),
       })),
@@ -493,6 +577,8 @@ export const appccDelDia = consulta<{ dia: string }, UnDiaDelHistorial>({
               .filter((t) => !t.hecha)
               .map((t) => nombreDeLaTarea(plan, t))
           : [],
+      procesos: await losProcesos(contexto, localId, plan, dia, dia, false),
+      etiquetas: await lasEtiquetas(contexto, localId, plan, { desde: dia, hasta: dia }),
     };
   },
 });
@@ -524,7 +610,12 @@ export interface ParaConfigurarElAppcc {
       'nombre' | 'conQue' | 'cada' | 'diaDeLaSemana' | 'diaDelMes' | 'pasos' | 'personaId'
     > & { readonly id: string | null })[];
     readonly encargados: readonly UnEncargado[];
+    readonly freidoras: readonly { readonly id: string | null; readonly nombre: string }[];
   };
+  /** Si la base ya tiene lo de la cocina (la migración 0201). */
+  readonly cocina: boolean;
+  /** Las tablets que ya enseñan el APPCC, para quitarlas. */
+  readonly tablets: readonly { readonly id: string; readonly nombre: string }[];
   /** Quién admite no apuntar las temperaturas en su comunidad, o nulo. */
   readonly admiteSinTemperaturas: string | null;
   readonly personas: readonly {
@@ -592,6 +683,12 @@ export const appccParaConfigurar = consulta<Record<string, never>, ParaConfigura
     );
     const comun = {
       nombreDelLocal: local?.nombre ?? '',
+      cocina: await hayCocina(contexto),
+      tablets: await contexto.sql<{ id: string; nombre: string }[]>`
+        select id::text as id, nombre from estook.terminal
+         where local_id = ${localId}::uuid and funcion = 'appcc' and retirado_en is null
+         order by nombre
+      `,
       admiteSinTemperaturas: admite,
       personas: [...pueden]
         .sort((a, b) => b.amplitud - a.amplitud || a.nombre.localeCompare(b.nombre, 'es'))
@@ -617,6 +714,9 @@ export const appccParaConfigurar = consulta<Record<string, never>, ParaConfigura
           equipos: plan.equipos.filter((e) => e.hasta === null),
           zonas: plan.zonas.filter((x) => x.hasta === null),
           encargados: plan.encargados,
+          freidoras: plan.freidoras
+            .filter((f) => f.hasta === null)
+            .map((f) => ({ id: f.id, nombre: f.nombre })),
         },
       };
     }
@@ -636,16 +736,17 @@ export const appccParaConfigurar = consulta<Record<string, never>, ParaConfigura
       select exists (select 1 from estook.elaboracion
                       where local_id = ${localId}::uuid and activo and not es_ejemplo) as hay
     `;
+    const hace: LoQueHaceElLocal[] = [
+      ...loQueSeVeEnLaCarta(platos.map((p) => p.nombre)),
+      ...(elabora[0]?.hay === true ? (['cocinar_para_otro_dia'] as const) : []),
+    ];
     return {
       ...comun,
       version: null,
       propone: {
         forma: 'sencillo',
         apuntaTemperaturas: admite === null,
-        hace: [
-          ...loQueSeVeEnLaCarta(platos.map((p) => p.nombre)),
-          ...(elabora[0]?.hay === true ? (['cocinar_para_otro_dia'] as const) : []),
-        ],
+        hace,
         ...elHorario(local?.tramos ?? null),
         equipos: [
           {
@@ -676,6 +777,7 @@ export const appccParaConfigurar = consulta<Record<string, never>, ParaConfigura
           personaId: null,
         })),
         encargados: [],
+        freidoras: hace.includes('freir') ? [{ id: null, nombre: 'Freidora' }] : [],
       },
     };
   },

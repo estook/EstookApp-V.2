@@ -15,6 +15,10 @@ import {
   type ElImpuestoDelLocal,
   type LaEmpresaEnElPapel,
   type PapelCompuesto,
+  IDIOMAS_DE_PEGATINAS,
+  laEtiquetaDePrueba,
+  lasPegatinasEnPapel,
+  valeEseTamano,
 } from '@estook/dominio';
 import { elRelojYElFisco, elTipoDeRestauracion } from '../desviacion.ts';
 import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
@@ -60,7 +64,7 @@ import { enNombreDelSistema } from '../pago.ts';
 
 const id = z.string().uuid();
 const llave = z.string().trim().min(20).max(200);
-const IMPRIME = ['cocina', 'barra', 'caja'] as const;
+const IMPRIME = ['cocina', 'barra', 'caja', 'etiquetas'] as const;
 const ESTADOS = ['lista', 'poco_papel', 'sin_papel', 'no_responde'] as const;
 
 type EstadoDeLaImpresora = 'sin_saber' | (typeof ESTADOS)[number];
@@ -111,6 +115,12 @@ const como = z
         bluetooth: z.string().trim().max(20).optional(),
       })
       .strict()
+      .optional(),
+    /** El tamaño de sus pegatinas (0238). Con él, solo saca etiquetas. */
+    pegatina: z
+      .object({ anchoMm: z.number(), altoMm: z.number() })
+      .strict()
+      .refine(valeEseTamano, 'Ese tamaño de pegatina no se puede imprimir.')
       .optional(),
   })
   .strict();
@@ -259,7 +269,7 @@ export const entradaGuardarImpresora = z
     clase: z.enum(CLASES).optional(),
     como: como.optional(),
     ancho_mm: z.union([z.literal(58), z.literal(76), z.literal(80)]).optional(),
-    imprime: z.array(z.enum(IMPRIME)).max(3),
+    imprime: z.array(z.enum(IMPRIME)).max(4),
     tiene_cajon: z.boolean().optional(),
     reserva_id: id.nullable().optional(),
   })
@@ -290,6 +300,28 @@ export const guardarImpresora = comando<z.infer<typeof entradaGuardarImpresora>,
       throw new FalloDeAplicacion('faltan_datos', {
         porque: 'Esa dirección no vale: búscala desde la caja para Windows.',
       });
+    }
+    // Una impresora de pegatinas saca etiquetas y nada más: una comanda en ella no se leería.
+    if (elComo !== null) {
+      const esDePegatinas =
+        elComo.pegatina !== undefined ||
+        (IDIOMAS_DE_PEGATINAS as readonly string[]).includes(elComo.idioma);
+      if (
+        esDePegatinas !== imprime.includes('etiquetas') ||
+        (esDePegatinas && imprime.length > 1)
+      ) {
+        throw new FalloDeAplicacion('faltan_datos', {
+          campos: ['imprime'],
+          porque:
+            'Una impresora de pegatinas solo imprime etiquetas, y las etiquetas necesitan una.',
+        });
+      }
+      if (esDePegatinas && elComo.pegatina === undefined) {
+        throw new FalloDeAplicacion('faltan_datos', {
+          campos: ['como'],
+          porque: 'Falta el tamaño de las pegatinas.',
+        });
+      }
     }
     if (entrada.reserva_id !== undefined && entrada.reserva_id !== null) {
       if (entrada.reserva_id === entrada.impresora_id) {
@@ -408,9 +440,11 @@ async function laImpresoraDelLocal(
   contexto: Contexto,
   localId: string,
   impresoraId: string,
-): Promise<{ nombre: string; imprime: string[]; tiene_cajon: boolean }> {
-  const filas = await contexto.sql<{ nombre: string; imprime: string[]; tiene_cajon: boolean }[]>`
-    select nombre, imprime, tiene_cajon from estook.impresora
+): Promise<{ nombre: string; imprime: string[]; tiene_cajon: boolean; como: unknown }> {
+  const filas = await contexto.sql<
+    { nombre: string; imprime: string[]; tiene_cajon: boolean; como: unknown }[]
+  >`
+    select nombre, imprime, tiene_cajon, como from estook.impresora
      where id = ${impresoraId}::uuid and local_id = ${localId}::uuid and retirada_en is null
   `;
   const fila = filas[0];
@@ -422,6 +456,7 @@ const NOMBRE_DE_LO_QUE_IMPRIME: Record<string, string> = {
   cocina: 'Cocina',
   barra: 'Barra',
   caja: 'Caja (la cuenta y el ticket)',
+  etiquetas: 'Etiquetas de cocina',
 };
 
 export const imprimirPrueba = comando<{ impresora_id: string }, { trabajoId: string }>({
@@ -439,12 +474,20 @@ export const imprimirPrueba = comando<{ impresora_id: string }, { trabajoId: str
       loDelLocalParaImprimir(contexto, localId),
     ]);
     if (local === null) throw new FalloDeAplicacion('local_ajeno');
-    const papel = laPruebaEnPapel({
-      local: local.nombre,
-      impresora: impresora.nombre,
-      cuando: cuandoEnElLocal(contexto.ahora, local.zonaHoraria),
-      imprime: impresora.imprime.map((i) => NOMBRE_DE_LO_QUE_IMPRIME[i] ?? i),
-    });
+    const tamano = leerElComo(impresora.como).pegatina;
+    const papel =
+      tamano === undefined
+        ? laPruebaEnPapel({
+            local: local.nombre,
+            impresora: impresora.nombre,
+            cuando: cuandoEnElLocal(contexto.ahora, local.zonaHoraria),
+            imprime: impresora.imprime.map((i) => NOMBRE_DE_LO_QUE_IMPRIME[i] ?? i),
+          })
+        : lasPegatinasEnPapel({
+            escrita: laEtiquetaDePrueba(local.nombre, contexto.ahora, local.zonaHoraria),
+            ...tamano,
+            cuantas: 1,
+          });
     const trabajoId = await dejarEnLaCola(
       contexto,
       localId,

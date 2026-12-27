@@ -371,6 +371,8 @@ export const LO_QUE_PIDE_EL_AVISO: Readonly<Record<TipoDeAviso, readonly Permiso
   // El APPCC (0236): un problema, a quien lo lleva; si pasa un día sin resolver, a quien lleva el local.
   'appcc.problema': ['accion.llevar_appcc'],
   'appcc.sin_resolver': ['accion.configurar_appcc'],
+  // Lo que empezó cada uno (0238): a él, y a nadie más.
+  'appcc.tiempo': ['accion.apuntar_appcc'],
 };
 
 export function puedeRecibirElAviso(

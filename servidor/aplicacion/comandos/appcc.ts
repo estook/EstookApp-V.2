@@ -56,7 +56,7 @@ import { devolverAlProveedor } from './recibir.ts';
 const uuid = z.string().uuid();
 const grados = z.number().min(-60).max(120);
 const texto = z.string().trim().min(1).max(400);
-const dosGrados = (g: number) => Math.round(g * 10) / 10;
+const dosGrados = (g: number) => Number(g.toFixed(1));
 
 // ── Aprobar el plan ──────────────────────────────────────────────────────────
 
@@ -722,7 +722,7 @@ async function tirar(
       origen: 'a_mano',
     });
     if (!conPrecios) centimos = null;
-    else if (centimos !== null) centimos += valor ?? 0;
+    else if (centimos !== null) centimos += valor;
   }
   return { nombres, centimos };
 }

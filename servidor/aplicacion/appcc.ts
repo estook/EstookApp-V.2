@@ -438,7 +438,7 @@ export async function losProblemas(
       pasos: pasos.map((p) => ({
         que: p.que,
         texto: p.texto,
-        grados: p.grados === null ? null : Number(p.grados),
+        grados: p.grados,
         personaId: p.personaId,
         quien: p.quien,
         hora: hora(p.en),
@@ -452,7 +452,7 @@ export async function losProblemas(
               en: fin.en,
               minutos: Math.max(
                 0,
-                Math.round((Date.parse(fin.en) - Date.parse(f.abierto_en)) / 60_000),
+                Math.trunc((Date.parse(fin.en) - Date.parse(f.abierto_en)) / 60_000),
               ),
             },
       medirEn:

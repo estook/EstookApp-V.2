@@ -29,7 +29,7 @@ import {
   type Icono,
 } from '@estook/iconos';
 import { CaraDe } from '../caras/CaraDe.tsx';
-import { losGrados } from './comoSeDice.ts';
+import { losGrados } from './losGrados.ts';
 import type { QuienLoHizo } from './contrato.ts';
 
 /**

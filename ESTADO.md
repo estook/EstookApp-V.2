@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 27 de diciembre de 2026 · **En producción, todo hasta la #354: 199 migraciones, la API y la caja para Windows 1.17.0** (mirado el 27-dic). El APPCC, aprobado: se construye su primera entrega.
+Última actualización: 27 de diciembre de 2026 · **En producción, todo hasta la #354: 199 migraciones, la API y la caja para Windows 1.17.0** (mirado el 27-dic). El APPCC, el día a día, hecho y en su PR.
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -10,7 +10,7 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **El APPCC** ([0236](docs/decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)): **aprobado por Richi** (27-dic), con [su maqueta](docs/maquetas/appcc.html), en la #355, que él fusiona. **La entrega 1, el día a día, se construye** en la rama `appcc-1-el-dia-a-dia`, que sale de esa.
+- **El APPCC, el día a día** ([0237](docs/decisiones/0237-el-appcc-el-dia-a-dia.md)), la primera de sus tres entregas: **hecho, en su PR**, en la rama `appcc-1-el-dia-a-dia`. Lleva la migración 0200 y la API. [La maqueta](docs/maquetas/appcc.html) y la propuesta ([0236](docs/decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)) están fusionadas (#355).
 - **Cerrar un local** ([0234](docs/decisiones/0234-cerrar-un-local.md)) y **elegir plan** ([0235](docs/decisiones/0235-elegir-plan-rehecha.md)): fusionadas (#353 y #354), con la migración 0199 y la API puestas (mirado el 27-dic). Falta que Richi las pruebe.
 - Las cinco entregas de la 0227 (#347 a #351) están en producción desde el 27-dic, con su [auditoría](docs/auditorias/auditoria-2026-12-27-los-planes-y-el-dinero.md). **Gestión ya se puede contratar**, con Stripe en modo prueba. Falta que Richi las pruebe.
 - Las cuatro entregas del 25-dic (#342 a #345), también en producción y por probar.
@@ -29,7 +29,7 @@
 
 |             |                                                                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **`main`**  | Todo fusionado hasta la **#354** (27-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
+| **`main`**  | Todo fusionado hasta la **#355** (27-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
 | **Base**    | Supabase, **199 de 199** migraciones (27-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
 | **API**     | Con todo lo de `main`: conoce los 479 comandos (27-dic)                                                                                                      |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar        |
@@ -43,7 +43,7 @@
 
 **Ahora:**
 
-1. **Fusionar la #355**, el APPCC aprobado: son solo documentos.
+1. **Fusionar el APPCC**, poner la 0200, desplegar la API y probarlo: [sus pasos](docs/pasos/pasos-del-appcc-el-dia-a-dia.md) (la 121).
 2. **Probar lo del 27-dic**, ya desplegado y por este orden: [el PIN de un gerente](docs/pasos/pasos-del-pin-de-quien-lleva-un-local.md) (la 114), [Stripe con dinero de mentira](docs/pasos/pasos-de-stripe-de-verdad.md) (la 111, desde B2; si la página no pide el NIF, no se enciende el de verdad), [subir y bajar de plan](docs/pasos/pasos-de-subir-y-bajar-de-plan.md) (la 115), [el Centro de control](docs/pasos/pasos-del-centro-de-control.md) (la 116), [que la caja sigue igual](docs/pasos/pasos-de-gestion-por-dentro.md) (la 117) y [contratar Gestión](docs/pasos/pasos-del-plan-de-gestion.md) (la 118).
 3. **Probar lo del 25-dic**, ya desplegado: [la 112](docs/pasos/pasos-de-preparado-para-crecer.md) y [la 113](docs/pasos/pasos-de-la-caja-y-el-movil-perdido.md). También la [109](docs/pasos/pasos-del-ticket-a-partes.md) y la [110](docs/pasos/pasos-de-la-cuenta-de-cada-uno.md).
 4. **Probar lo último**, ya desplegado: [cerrar un local](docs/pasos/pasos-de-cerrar-un-local.md) (la 119) y [elegir plan](docs/pasos/pasos-de-elegir-plan.md) (la 120).
@@ -76,8 +76,8 @@
 
 ## 3 · El siguiente paso
 
-**El APPCC, entrega 1**, el 1 del [camino](docs/MAPA-de-modulos.md). Si cuenta un fallo de sus pruebas (de la 111 a la 120), va antes.
+**El APPCC, entrega 2, la cocina**, el 1 del [camino](docs/MAPA-de-modulos.md), con su maqueta aprobada. Si cuenta un fallo de sus pruebas (de la 111 a la 121), va antes.
 
 La auditoría siguiente, a las cuatro entregas de código desde la del 27-dic (Plan, E5).
 
-**Lo que decidió la IA por su cuenta**: al rehacer elegir plan, en la 0235, apartado 5; al cerrar un local, en la 0234, apartado 6; en Gestión, en la 0232, apartados 6 y 7, y en la 0231, apartado 6; en el Centro de control, en la 0230, apartado 6; en subir y bajar de plan, en la 0229, apartado 6; y en el PIN y la contraseña, en la 0228, apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en el APPCC, en la 0237, apartados 4 y 6; al rehacer elegir plan, en la 0235, apartado 5; al cerrar un local, en la 0234, apartado 6; en Gestión, en la 0232, apartados 6 y 7, y en la 0231, apartado 6; en el Centro de control, en la 0230, apartado 6; en subir y bajar de plan, en la 0229, apartado 6; y en el PIN y la contraseña, en la 0228, apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

@@ -262,6 +262,26 @@ _La historia —lo que pidió Richi el 11-nov y el 24-nov, y cómo se construyó
 
 **M16a · La jornada** (**en producción desde el 22-oct**, [0105](decisiones/0105-m16a-la-jornada.md): lo reabre quien puede cerrar la caja, sin PIN en el propio móvil, y el cierre va en tres pasos hasta que M16b traiga el APPCC). Apertura automática de jornada · **fecha operativa en el servidor**, incluida la noche del cambio de hora · panel en vivo (desde la pausa del 8-nov, [0142](decisiones/0142-la-pausa-del-8-nov.md), «En marcha» es **Información**: lo que se vende, con lo de hoy en una línea arriba) · cierre del día en cuatro pasos y sesenta segundos · reapertura con motivo. **Terminado cuando** un cierre real se completa en menos de sesenta segundos, y la jornada de la noche del cambio de hora dura lo que tiene que durar, probada con `pnpm prueba:semana`.
 
+### M16b · El APPCC, el día a día
+
+**De dónde sale.** La entrega 1 de tres ([0237](decisiones/0237-el-appcc-el-dia-a-dia.md)); la investigación de la ley y la maqueta, en la [0236](decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md).
+
+**Hecho.** Prepararlo, Hoy, las neveras, la limpieza, «Algo va mal», los pedidos unidos a Compras, el historial, sin internet y su paso en el cierre de caja. En todos los planes.
+
+**Falta.** La cocina y Sanidad, las entregas 2 y 3: su ficha, en el [Plan](maestros/Estook-Plan-de-Desarrollo.md), M16.
+
+**Reglas.**
+
+- **Lo apuntado no se cambia ni se borra**, lo impone la base. Corregir es apuntar otro, y se ven los dos.
+- **Nada se marca solo ni se rellena el pasado**: lo que no se hizo es «No registrado».
+- **Un límite no se inventa**: sale de la ley o de una guía oficial, con su cita, y lo nuestro dice que es un consejo. Subirlo pide decir por qué.
+- **Un problema de una nevera se cierra midiendo**, y el día se cierra siempre. **Nunca para la caja.**
+- **Quien no tiene nada asignado no lo ve.**
+- **Un plan cambiado no cambia los días de antes**: se cierra la fila y se abre otra.
+- **Hasta la entrega 3 no se dice que Estook lleva el APPCC completo.**
+
+**Terminado cuando.** Un bar abre la cocina con tres toques, una nevera a 9 °C no se puede dejar por buena sin volver a medirla, y un camarero sin nada asignado no sabe que existe (**hecho**; falta que Richi lo pruebe, la 121).
+
 ### M23 · El chat
 
 _Construido antes de M8, en la entrega C ([0067](decisiones/0067-pro-a-99-el-chat-adelantado-y-el-plan-de-h.md), [0075](decisiones/0075-las-respuestas-de-c2.md)). Las reseñas, que iban en este módulo, pasan a Servicio y Negocio (M21, en el Plan) desde el 22-dic-2026 ([0201](decisiones/0201-el-camino-hasta-vender.md))._
@@ -450,7 +470,7 @@ _Fogón 1 · la base, en producción desde el 19-oct ([0097](decisiones/0097-fog
 
 **Hecho.** Por dentro ([0231](decisiones/0231-gestion-por-dentro.md)) y por fuera ([0232](decisiones/0232-gestion-por-fuera-y-encendido.md)), con [su maqueta](maquetas/el-plan-de-gestion.html), las cuentas y el repaso de cada pantalla en [la propuesta](centro-de-control-y-plan-de-gestion.md), apartado 2.
 
-- **Lleva**: Almacén, Compras con foto, Escandallos, Carta con QR, Calendario, Chat, Equipo, Turnos y fichajes, y el APPCC cuando esté.
+- **Lleva**: Almacén, Compras con foto, Escandallos, Carta con QR, Calendario, Chat, Equipo, Turnos y fichajes, y el APPCC.
 - **Ventas**: solo el total del día, a mano o con una foto del cierre. **Cuentas** dice cuánto se va en género y en personal.
 - **No lleva**: Estook TPV, cocina, caja, facturación, reparto, Jornadas, los informes de Negocio, el análisis de la zona ni la Pausa.
 - **Fogón**: 120 fotos y 30 preguntas al mes, contadas aparte, con un tope de 0,50 € por local.

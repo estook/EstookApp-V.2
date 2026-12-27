@@ -8,10 +8,10 @@ import {
   elSaludo,
   enMinutos,
   losEquiposSeLlaman,
-  losGrados,
   loQueSeManda,
   tocaCerrar,
 } from './comoSeDice.ts';
+import { losGrados } from './losGrados.ts';
 import { hoyConDosNeveras, unProblema } from './hoyDePrueba.ts';
 
 /** Lo que se dice en «Hoy» del APPCC (0236). Una frase mal contada aquí la lee toda la cocina. */

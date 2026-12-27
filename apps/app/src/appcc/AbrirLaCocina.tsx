@@ -3,7 +3,8 @@ import { COMO_SE_GUARDA, elLimiteDe, enGrados, type ElLimite } from '@estook/dom
 import { ErrorEnCristiano } from '@estook/ui';
 import { IconoAdelante, IconoAtencion, IconoHecho } from '@estook/iconos';
 import type { AppccDeHoy, EquipoDeFrio, TareaDeHoy } from './contrato.ts';
-import { losGrados, losEquiposDe, oMenos, tipoDelEquipo } from './comoSeDice.ts';
+import { losEquiposDe, oMenos, tipoDelEquipo } from './comoSeDice.ts';
+import { losGrados } from './losGrados.ts';
 import { QueHaPasado, type ElProblemaDeAhora } from './AlgoVaMal.tsx';
 import {
   BotonDelAppcc,

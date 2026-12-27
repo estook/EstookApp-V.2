@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- El APPCC, el día a día (27-dic), en la [0237](decisiones/0237-el-appcc-el-dia-a-dia.md), apartados 4 y 6: las tres tarjetas del ordenador, cuándo toca cerrar la cocina, que un problema se apunte antes de contarlo y lo que se añade a las condiciones.
 - Elegir plan, rehecha (27-dic), en la [0235](decisiones/0235-elegir-plan-rehecha.md), apartado 5: «Los cobros» en los cuatro planes, «20 % menos el primer mes» y «Pronto» en la tabla.
 - Cerrar un local (27-dic), en la [0234](decisiones/0234-cerrar-un-local.md), apartado 6: los siete días si alguien se olvida de cerrar la caja, que la tarjeta de arriba conserve sus botones, y las cuatro pantallas que la maqueta no tenía.
 - El plan de gestión, por fuera (27-dic), en la [0232](decisiones/0232-gestion-por-fuera-y-encendido.md), apartados 6 y 7: lo que se aparta de la maqueta, a qué hora acaba el día en que se deja Pro, que en el Centro «hoy» pase a ser «ayer», y desde cuánto avisa un plato.

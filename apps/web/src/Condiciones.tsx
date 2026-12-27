@@ -205,12 +205,17 @@ export function Condiciones() {
         </Lista>
       </Apartado>
 
-      <Apartado titulo="Los alérgenos, los costes y Fogón">
+      <Apartado titulo="Los alérgenos, el APPCC, los costes y Fogón">
         <Lista>
           <li>
             Estook te ayuda a informar de los alérgenos con lo que tú pones en cada producto y en
             cada plato. Que sea verdad y esté al día depende de tu local, que es quien informa al
             cliente.
+          </li>
+          <li>
+            El APPCC lo aplica tu local, que es quien responde de él. Estook propone un plan,
+            recuerda los controles y guarda lo que apunta tu equipo: revisa que el plan es el de tu
+            cocina. Si tu actividad necesita uno hecho por un profesional, Estook no lo sustituye.
           </li>
           <li>
             Los costes, los márgenes y las previsiones son cálculos hechos con tus datos: sirven

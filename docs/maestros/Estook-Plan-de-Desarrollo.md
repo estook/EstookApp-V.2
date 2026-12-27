@@ -351,7 +351,7 @@ En **Historial**, lo que entra, sale, se vende o se ajusta es un filtro de la mi
 
 ### Sala y Cocina viven en Estook TPV
 
-**Sala y Cocina no son destinos de Servicio.** Servicio tiene los suyos —Jornada, Empleados, Delivery y APPCC—, que son de consulta. Tomar nota, la cocina y cobrar viven en **Estook TPV**, su propia puerta (A5 y el Anexo, 10.1):
+**Sala y Cocina no son destinos de Servicio.** Servicio tiene los suyos —Jornadas, APPCC, Empleados, Reservas y Delivery—, que son de consulta. Tomar nota, la cocina y cobrar viven en **Estook TPV**, su propia puerta (A5 y el Anexo, 10.1):
 
 - **Un aparato del local enciende en su función** —caja, comandero, cocina, barra o fichar (Anexo, 11.3)— y entra quien teclea su PIN. **Estook TPV no se abre con la sesión personal** ([0107](../decisiones/0107-estook-tpv-el-tpv-entero.md)): el móvil de un camarero es un comandero personal, vinculado con un código como los demás.
 - **Desde Estook se llega con el botón «Estook TPV» de Ajustes**, el único con color propio, para quien vincula los aparatos (gerente y dirección); **con Esencial sale con candado** y explica qué gana con Pro (Richi, 28-oct; [la maqueta](../maquetas/estook-tpv-en-ajustes.html)).
@@ -539,7 +539,7 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 
 ### M16 · Servicio, APPCC y trazabilidad
 
-**Lo que falta es M16b · APPCC y trazabilidad**, lo más grande que queda. **La maqueta y cómo se hace, aprobados** (27-dic, [0236](../decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)): tres entregas, dos formas de llevarlo y cuatro vistas. Donde esta ficha diga otra cosa, manda la 0236. La otra mitad, M16a · La jornada, está [hecha](../modulos-hechos.md).
+**Lo que falta es M16b · APPCC y trazabilidad**, lo más grande que queda. **La maqueta y cómo se hace, aprobados** (27-dic, [0236](../decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)): tres entregas, dos formas de llevarlo y cuatro vistas. Donde esta ficha diga otra cosa, manda la 0236. **La primera, el día a día, está [hecha](../modulos-hechos.md)** ([0237](../decisiones/0237-el-appcc-el-dia-a-dia.md)), como M16a · La jornada. **Faltan la 2, la cocina, y la 3, Sanidad.**
 
 **Lo que pidió Richi** (11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 3.4; **con su maqueta aprobada antes de construir**). **Vive en Servicio, debajo de Jornadas**, con cuatro vistas: **Hoy · Alérgenos · Papeles · Historial**. Completo, fácil e intuitivo, y **no un formulario enorme: un sistema inteligente de tareas**.
 

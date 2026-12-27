@@ -353,3 +353,32 @@ test('al cerrar la caja, el APPCC del día es un paso más y no la para', async 
   expect(deHoy.cierre).toBeNull();
   expect(deHoy.problemas).toHaveLength(1);
 });
+
+test('una temperatura suelta: una nevera a 9 °C sigue abierta hasta que se mide bien', async ({
+  page,
+  request,
+}, info) => {
+  test.slow();
+  await unLocalPropio(page, request, unico(info), 'gestion');
+  await irA(page, 'servicio/appcc/hoy');
+  await configurar(page);
+  await boton(page, 'Apuntar').click();
+  await page.getByRole('button', { name: /^Una temperatura/ }).click();
+  await page.getByRole('button', { name: /^Nevera de cocina/ }).click();
+  await teclear(page, '9');
+  await mirar(page, '02-una-temperatura');
+  await boton(page, '¿Qué ha pasado?').click();
+  await page.getByRole('radio', { name: 'No enfría' }).click();
+  await page.getByRole('radio', { name: 'No había comida' }).click();
+  await boton(page, 'Guardar').click();
+  // Medir otra vez y que siga mal no la da por buena.
+  await boton(page, 'Medir ahora').click();
+  await teclear(page, '8');
+  await mirar(page, '02-sigue-mal');
+  await page.getByRole('button', { name: /^(Guardar|Sigue mal)/ }).click();
+  await expect(page.getByRole('heading', { name: /sin confirmar$/ })).toBeVisible();
+  await boton(page, 'Medir ahora').click();
+  await teclear(page, '4');
+  await boton(page, 'Guardar').click();
+  await expect(page.getByRole('heading', { name: /, a 4 °C$/ })).toBeVisible();
+});

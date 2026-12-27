@@ -13,7 +13,8 @@ import {
 } from '@estook/iconos';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import type { AppccDelDia, AppccDelMes, AppccDeHoy, RegistroDelDia } from './contrato.ts';
-import { losGrados, TIPO_DE_LO_APUNTADO } from './comoSeDice.ts';
+import { TIPO_DE_LO_APUNTADO } from './comoSeDice.ts';
+import { losGrados } from './losGrados.ts';
 import { LosPasosDelProblema } from './Hoy.tsx';
 import {
   BotonDelAppcc,

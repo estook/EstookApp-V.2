@@ -7,7 +7,7 @@ import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { LaRevision } from './contrato.ts';
 import { ElNumeroMalo } from './AlgoVaMal.tsx';
-import { losGrados } from './comoSeDice.ts';
+import { losGrados } from './losGrados.ts';
 import {
   BotonDelAppcc,
   Elegible,

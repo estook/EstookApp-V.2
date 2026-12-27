@@ -24,7 +24,7 @@ import { Dictar } from '../fogon/Dictar.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { ProductoDeDentro } from './contrato.ts';
-import { losGrados } from './comoSeDice.ts';
+import { losGrados } from './losGrados.ts';
 import {
   BotonDelAppcc,
   DeDonde,

@@ -24,7 +24,6 @@ import { CerrarElDia, DarPorResuelto } from './CerrarElDia.tsx';
 import {
   deLaZona,
   type TareaDeLimpieza,
-  losGrados,
   comoVaElDia,
   cuantasTocan,
   deAbrir,
@@ -39,6 +38,7 @@ import {
   tipoDelEquipo,
   tocaCerrar,
 } from './comoSeDice.ts';
+import { losGrados } from './losGrados.ts';
 import type { AppccDeHoy, PedidoDeHoy, Problema, TareaDeHoy } from './contrato.ts';
 import { LaLimpieza } from './LaLimpieza.tsx';
 import {

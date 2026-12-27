@@ -69,6 +69,8 @@ export interface QuienSoy {
      * lo vendido ni lo cocinado. Opcional mientras la API no esté desplegada.
      */
     readonly loVendidoBaja?: boolean;
+    /** Cuándo se cerró en Estook (0234): se mira lo suyo, sin poder cambiarlo. */
+    readonly cerradoEn?: string | null;
   } | null;
   readonly organizaciones: readonly { readonly id: string; readonly nombre: string }[];
   readonly locales: readonly {

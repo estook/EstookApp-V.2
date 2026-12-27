@@ -73,6 +73,12 @@ export const cambiarDeContexto = comando<EntradaCambiarDeContexto, SalidaCambiar
         ? contexto.sesion.localId
         : entrada.local_id;
 
+    // **Ver un local cerrado** (0234): la base solo lo enseña a quien ha entrado en él, y solo si lleva la
+    // empresa entera. A los demás no se lo devuelve, y se quedan donde estaban.
+    if (pedido !== null) {
+      await contexto.sql`select set_config('estook.local_de_la_sesion', ${pedido}, true)`;
+    }
+
     const destino = await decidirDestino(contexto, {
       organizacionId: pedida,
       localId: pedido,

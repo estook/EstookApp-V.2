@@ -804,6 +804,12 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     // la suscripción, que quien toma nota no ve. No devuelve nada a nadie.
     // **Y la 0198 añade una (0232)**: `al_dejar_estook_tpv`, un aviso de tabla que apunta en la suscripción
     // hasta qué hora sigue el TPV al dejar Pro. Lee la hora de corte de sus locales y no devuelve nada.
+    // **Y la 0199 añade siete (0234, cerrar un local)**. `cambiar_el_cierre` es la única forma de cerrarlo y
+    // de volver a abrirlo: lo primero que mira es que lo pida quien lleva la cuenta. `los_locales_de_la_cuenta`
+    // enseña también los cerrados, que la política no deja ver, y solo a quien la lleva. Las demás son del
+    // sistema o cuentan sin decir de quién: `poner_los_cierres_al_dia` copia el día de la suscripción,
+    // `hasta_cuando_sirve` y `lo_que_queda_abierto` dan una hora y unos números, y `los_que_toca_cerrar` y
+    // `las_plataformas_de_los_cerrados` no contestan nada a quien no sea el reloj.
     // **Y la 0193 añade dos (0225)**: `locales_donde_ve` y `locales_donde_edita`, los locales donde quien
     // pregunta puede ver o cambiar algo. Son `puede_ver` y `puede_editar`, de una vez para toda la lectura y
     // no una por fila: solo dicen identificadores de locales de sus empresas.
@@ -833,6 +839,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'apuntar_la_direccion_nueva',
       'apuntar_lo_impreso',
       'apuntar_que_cambia',
+      'cambiar_el_cierre',
       'cambiar_la_suscripcion',
       'cambiar_las_dosis_de_la_casa',
       'cambiar_lo_del_tpv_del_local',
@@ -879,6 +886,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'guardar_la_empresa',
       'guardar_los_enlaces_de_las_fotos',
       'han_fichado_la_salida',
+      'hasta_cuando_sirve',
       'horas_de_contrato',
       'la_carta_publica',
       'la_cocina_del_local',
@@ -894,6 +902,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'las_lineas_vendidas',
       'las_mesas_del_servicio',
       'las_pausas',
+      'las_plataformas_de_los_cerrados',
       // La Ampliación 5 · 3 (0135): las reservas de 12 o más, sin nombre, para el calendario.
       'las_reservas_grandes',
       'lleva_la_facturacion',
@@ -914,6 +923,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'lo_que_ha_pedido',
       'lo_que_hacen_los_clientes',
       'lo_que_he_vendido',
+      'lo_que_queda_abierto',
       'locales_de_la_caja',
       'locales_del_servicio',
       'locales_donde_edita',
@@ -923,10 +933,12 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'los_clientes',
       'los_cobros_pendientes_de_la_caja',
       'los_enlaces_de_las_fotos',
+      'los_locales_de_la_cuenta',
       'los_nombres_de_la_sala',
       'los_pin_del_centro',
       // La Auditoría 3 (0137): la ficha privada, solo hacia abajo.
       'los_platos_del_cierre_cambian_su_dia',
+      'los_que_toca_cerrar',
       'manda_mas_que',
       'nivel_de_permiso',
       'nivel_de_permiso_en_organizacion',
@@ -943,6 +955,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'pines_para_entrar',
       'poner_credencial',
       'poner_de_la_casa',
+      'poner_los_cierres_al_dia',
       'poner_pide_tu_factura',
       // Mira sus puestos en otras empresas, que quien pregunta no ve: contesta sí o no (0190).
       'puede_cambiarle_la_foto',

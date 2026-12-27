@@ -11,12 +11,30 @@ import {
 } from '@estook/dominio';
 import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { consulta, FalloDeAplicacion } from '../contrato.ts';
-import { comoEstaAhora, elDescuentoDe, laSuscripcionDe, losPlanesAbiertos } from '../pago.ts';
 import {
+  comoEstaAhora,
+  conStripe as hablandoConStripe,
+  conSusCierres,
+  elDescuentoDe,
+  laSuscripcionDe,
+  losPagos,
+  losPlanesAbiertos,
+} from '../pago.ts';
+import { losLocalesDeLaCuenta, type UnLocalDeLaCuenta } from '../cerrar-un-local.ts';
+import {
+  laCobraStripe,
+  loQueSePagaAlCerrar,
+  porQueNoSeCierra,
+} from '../comandos/cerrar-un-local.ts';
+import {
+  laCuotaSinIvaDe,
   leFaltaElNif,
   elDiaQueEmpezariaLaPausa,
   loQueCostaria,
   losLocalesDelCambio,
+  losQueQuedan,
+  queNoPagueUnAnoDeMas,
+  soloPideCerrar,
   type LoQueSeCobraAlCambiar,
 } from '../lo-que-se-paga.ts';
 
@@ -79,7 +97,11 @@ export interface MiSuscripcion {
     readonly locales: number;
     readonly el: string;
     readonly cuota: number | null;
+    /** Es solo por los restaurantes que se cierran (0234): se quita en cada uno, y no como un cambio. */
+    readonly soloPorCerrar: boolean;
   } | null;
+  /** Los restaurantes de la cuenta (0234), abiertos y cerrados. Nulo si la base aún no sabe cerrarlos. */
+  readonly restaurantes: readonly UnLocalDeLaCuenta[] | null;
 }
 
 export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
@@ -90,8 +112,9 @@ export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
 
   async ejecutar(contexto) {
     const organizacionId = laOrganizacionDeLaSesion(contexto);
-    const fila = await laSuscripcionDe(contexto, organizacionId);
-    if (fila === null) throw new FalloDeAplicacion('no_existe');
+    const suya = await laSuscripcionDe(contexto, organizacionId);
+    if (suya === null) throw new FalloDeAplicacion('no_existe');
+    const fila = await conSusCierres(contexto, organizacionId, suya);
 
     const ahora = comoEstaAhora(fila, contexto.ahora);
     const conStripe =
@@ -157,7 +180,9 @@ export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
           : {
               ...fila.pide,
               cuota: laCuota(fila.pide.plan, fila.pide.intervalo, fila.pide.locales),
+              soloPorCerrar: soloPideCerrar(fila),
             },
+      restaurantes: await losLocalesDeLaCuenta(contexto, organizacionId),
     };
   },
 });
@@ -196,10 +221,12 @@ export const cuantoSeCobra = consulta<
   exige: 'dato.facturacion',
 
   async ejecutar(contexto, entrada) {
-    const fila = await laSuscripcionDe(contexto, laOrganizacionDeLaSesion(contexto));
-    const id = fila?.stripeSuscripcion ?? null;
-    if (fila === null || id === null || fila.deLaCasa || fila.esEjemplo) return null;
-    if (contexto.pagos === null || fila.stripeModo !== contexto.pagos.modo) return null;
+    const organizacionId = laOrganizacionDeLaSesion(contexto);
+    const suya = await laSuscripcionDe(contexto, organizacionId);
+    const id = suya?.stripeSuscripcion ?? null;
+    if (suya === null || id === null || suya.deLaCasa || suya.esEjemplo) return null;
+    if (contexto.pagos === null || suya.stripeModo !== contexto.pagos.modo) return null;
+    const fila = await conSusCierres(contexto, organizacionId, suya);
 
     if (entrada.que === 'plan') {
       // De la Pausa se vuelve al plan de antes con su intervalo, y a cualquier otro con el que se elija.
@@ -211,9 +238,17 @@ export const cuantoSeCobra = consulta<
             ? (fila.vuelveAIntervalo ?? 'mes')
             : entrada.intervalo;
       const a = { plan: entrada.plan, intervalo };
-      const locales = vuelve ? Math.max(1, fila.localesActivos) : losLocalesDelCambio(fila, a);
-      const cobra = await loQueCostaria(contexto, id, { ...a, locales });
-      return conElNif(cobra, await leFaltaElNif(contexto, fila, entrada.plan));
+      queNoPagueUnAnoDeMas(fila, a);
+      const locales = vuelve ? Math.max(1, fila.localesQueSiguen) : losLocalesDelCambio(fila, a);
+      const cobra = await loQueCostaria(contexto, id, {
+        ...a,
+        locales,
+        ...(vuelve ? {} : { quedan: losQueQuedan(fila) }),
+      });
+      // Cerrar un restaurante no es un cambio de plan: sigue pedido, y no se dice que se quita (0234).
+      const dicho =
+        cobra?.quita === 'lo_pedido' && soloPideCerrar(fila) ? { ...cobra, quita: null } : cobra;
+      return conElNif(dicho, await leFaltaElNif(contexto, fila, entrada.plan));
     }
     if (fila.plan === null || fila.plan === 'pausa') return null;
     const pagados = Math.max(1, fila.localesPagados ?? 1);
@@ -222,12 +257,17 @@ export const cuantoSeCobra = consulta<
       const locales = Math.max(1, fila.localesActivos + 1);
       if (locales <= pagados) return null;
       return conElNif(
-        await loQueCostaria(contexto, id, { ...deHoy, locales, mantieneLoPedido: true }),
+        await loQueCostaria(contexto, id, {
+          ...deHoy,
+          locales,
+          quedan: Math.max(1, fila.localesQueSiguen + 1),
+          mantieneLoPedido: true,
+        }),
         false,
       );
     }
-    const locales = Math.max(1, fila.localesActivos);
-    if (locales >= pagados) return null;
+    if (Math.max(1, fila.localesActivos) >= pagados) return null;
+    const locales = Math.max(1, fila.localesQueSiguen);
     // Con otra bajada ya pedida, los locales van con ella: no la quita.
     const pide = fila.pide;
     const dicho = await loQueCostaria(contexto, id, { ...(pide ?? deHoy), locales });
@@ -235,5 +275,76 @@ export const cuantoSeCobra = consulta<
       dicho === null || dicho.quita !== 'lo_pedido' ? dicho : { ...dicho, quita: null },
       false,
     );
+  },
+});
+
+// ── Lo que pasa al cerrar un local (0234) ────────────────────────────────────
+
+export interface QuePasaAlCerrar {
+  /** Por qué no se puede, en una frase. Nulo: se puede. */
+  readonly noSePuede: string | null;
+  /** Es el único que queda: cerrarlo es darse de baja, y se lleva allí. */
+  readonly esElUnico: boolean;
+  /** El día que se cierra. Nulo: hoy, porque no hay nada pagado que esperar. */
+  readonly dia: string | null;
+  /** En los días gratis no se ha cobrado nada. */
+  readonly enPrueba: boolean;
+  /** Lo que se paga y lo que se pagará, sin IVA. Nulo si la cuenta no se cobra. */
+  readonly ahora: LoQueSeVaAPagar | null;
+  readonly despues: LoQueSeVaAPagar | null;
+  /** Las reservas que ya hay desde ese día: hay que avisar a esa gente. */
+  readonly reservas: number;
+}
+
+export interface LoQueSeVaAPagar {
+  readonly locales: number;
+  readonly cuota: number | null;
+  readonly plan: CodigoDePlan;
+  readonly intervalo: Intervalo;
+}
+
+/**
+ * Lo que enseña «Cerrar La Terraza» antes de confirmar: el día, lo que se paga ahora y lo que se pagará.
+ * Con el precio que tiene de verdad en Stripe, que puede ser uno de antes. No cambia nada.
+ */
+export const quePasaAlCerrar = consulta<{ local_id: string }, QuePasaAlCerrar>({
+  nombre: 'que_pasa_al_cerrar',
+  entrada: z.object({ local_id: z.string().uuid() }).strict(),
+  exige: 'dato.facturacion',
+  sinPagar: true,
+
+  async ejecutar(contexto, entrada) {
+    const organizacionId = laOrganizacionDeLaSesion(contexto);
+    const suya = await laSuscripcionDe(contexto, organizacionId);
+    const locales = await losLocalesDeLaCuenta(contexto, organizacionId);
+    const local = locales?.find((l) => l.id === entrada.local_id);
+    if (suya === null || local === undefined) throw new FalloDeAplicacion('no_existe');
+    const fila = await conSusCierres(contexto, organizacionId, suya);
+    const base = {
+      noSePuede: porQueNoSeCierra(local, fila),
+      esElUnico: local.como === 'abierto' && fila.localesQueSiguen <= 1,
+      reservas: local.reservas,
+    };
+    if (!laCobraStripe(contexto, fila)) {
+      return { ...base, dia: null, enPrueba: fila.estado === 'prueba', ahora: null, despues: null };
+    }
+    const id = fila.stripeSuscripcion;
+    const deStripe = await hablandoConStripe(contexto, () =>
+      losPagos(contexto).leerSuscripcion(id),
+    );
+    const enPrueba = deStripe.estadoDeStripe === 'trialing';
+    const ahora = {
+      plan: fila.plan ?? 'pro',
+      intervalo: fila.intervalo ?? 'mes',
+      locales: Math.max(1, fila.localesPagados ?? fila.localesActivos),
+    };
+    const despues = loQueSePagaAlCerrar(fila);
+    return {
+      ...base,
+      dia: enPrueba ? null : deStripe.periodoHasta,
+      enPrueba,
+      ahora: { ...ahora, cuota: laCuotaSinIvaDe(deStripe, ahora) },
+      despues: { ...despues, cuota: laCuotaSinIvaDe(deStripe, despues) },
+    };
   },
 });

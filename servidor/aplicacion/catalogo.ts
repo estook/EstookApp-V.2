@@ -530,7 +530,7 @@ import {
   yaMeHaLlegado,
 } from './comandos/chat.ts';
 import { publicarLaCarta, quitarLaCarta, subirPaginaDeLaCarta } from './comandos/carta.ts';
-import { cuantoSeCobra, miSuscripcion } from './consultas/suscripcion.ts';
+import { cuantoSeCobra, miSuscripcion, quePasaAlCerrar } from './consultas/suscripcion.ts';
 import { adminLosClientes, adminUnCliente } from './consultas/clientes.ts';
 import { adminLosVendedores, adminUnVendedor } from './consultas/vendedores.ts';
 import { adminLasVentas } from './consultas/ventas.ts';
@@ -729,6 +729,8 @@ import {
   quitarImpresora,
   reimprimirLaComanda,
 } from './comandos/impresion.ts';
+
+import { cerrarUnLocal, noCerrarUnLocal, volverAAbrirUnLocal } from './comandos/cerrar-un-local.ts';
 
 /**
  * Un fichero por comando y por consulta, y este catalogo que los junta.
@@ -948,6 +950,7 @@ export const catalogo = {
     [miNotaEnGoogle.nombre]: miNotaEnGoogle,
     [miSuscripcion.nombre]: miSuscripcion,
     [cuantoSeCobra.nombre]: cuantoSeCobra,
+    [quePasaAlCerrar.nombre]: quePasaAlCerrar,
     // A2 · los clientes, en el admin (migración 0049): la lista y la ficha de cada uno.
     [adminLosClientes.nombre]: adminLosClientes,
     [adminUnCliente.nombre]: adminUnCliente,
@@ -1031,6 +1034,10 @@ export const catalogo = {
     [abrirElPortal.nombre]: abrirElPortal,
     [cambiarDePlan.nombre]: cambiarDePlan,
     [quitarElCambioPedido.nombre]: quitarElCambioPedido,
+    // Cerrar un local, echarse atrás y volver a abrirlo (0234).
+    [cerrarUnLocal.nombre]: cerrarUnLocal,
+    [noCerrarUnLocal.nombre]: noCerrarUnLocal,
+    [volverAAbrirUnLocal.nombre]: volverAAbrirUnLocal,
     [cancelarLaSuscripcion.nombre]: cancelarLaSuscripcion,
     [reanudarLaSuscripcion.nombre]: reanudarLaSuscripcion,
     [cambiarMiIdioma.nombre]: cambiarMiIdioma,

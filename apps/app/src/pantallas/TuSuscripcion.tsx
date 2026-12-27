@@ -9,6 +9,7 @@ import {
   cuandoEntraElCambio,
   elPrecioPorLocal,
   planPorCodigo,
+  plural,
   type CodigoDePlan,
   type Intervalo,
 } from '@estook/dominio';
@@ -19,9 +20,16 @@ import { usarCuantoSeCobra } from '../ganchos/usarCuantoSeCobra.ts';
 import { usarMiSuscripcion } from '../ganchos/usarMiSuscripcion.ts';
 import { ComoFunciona } from '../pago/ComoFunciona.tsx';
 import { LoQueSeCobraHoy } from '../pago/CuantoSeCobra.tsx';
-import { losQueSeContratan, type LoPedido, type MiSuscripcion } from '../pago/contrato.ts';
-import { elDia } from '../pago/elDia.ts';
+import {
+  elPlanEntero,
+  losQueSeContratan,
+  type LoPedido,
+  type MiSuscripcion,
+} from '../pago/contrato.ts';
+import { elDia, elDiaCorto, elDiaTrasLaVispera, laVispera } from '../pago/elDia.ts';
 import { EnGestion } from '../pago/EnGestion.tsx';
+import { TusRestaurantes } from '../pago/TusRestaurantes.tsx';
+import '../centro/centro.css';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
@@ -116,7 +124,6 @@ export function TuSuscripcion() {
 
   const s = suya.data;
   const pide = s.pide ?? null;
-  const plan = s.plan === null ? null : planPorCodigo(s.plan);
   const cada = s.intervalo === 'ano' ? 'al año' : 'al mes';
   // En Pausa también es solo lectura, pero no se debe nada: es lo que se paga.
   const debe = s.como === 'impago' || (s.como === 'solo_lectura' && s.plan !== 'pausa');
@@ -131,7 +138,7 @@ export function TuSuscripcion() {
   /** Lo pedido, un cobro que falla, la Pausa: lo mismo en todos los planes. */
   const avisos = (
     <>
-      {pide !== null && !cambiando && !cancelando && (
+      {pide !== null && pide.soloPorCerrar !== true && !cambiando && !cancelando && (
         <LoQueHaPedido
           s={s}
           pide={pide}
@@ -191,6 +198,27 @@ export function TuSuscripcion() {
       )}
     </>
   );
+  /** Los restaurantes de la cuenta, con cerrar uno y volver a abrirlo (0234). */
+  const restaurantes = (
+    <TusRestaurantes
+      s={s}
+      ocupado={hacer.isPending}
+      error={error}
+      alEmpezar={() => {
+        setError(null);
+        setCancelando(false);
+        setCambiando(false);
+      }}
+      alHacer={(nombre, entrada, alAcabar) => {
+        setError(null);
+        hacer.mutate({ nombre, entrada }, { onSuccess: alAcabar });
+      }}
+      alCancelarTodo={() => {
+        setCancelando(true);
+        setCambiando(false);
+      }}
+    />
+  );
   /** Cancelar, preguntado, y seguir si ya estaba cancelada. */
   const alCancelar = (
     <>
@@ -224,7 +252,11 @@ export function TuSuscripcion() {
           {s.como === 'prueba'
             ? `Sigue hasta el ${s.pruebaHasta === null ? 'final de la prueba' : elDia(s.pruebaHasta)} y no se te cobra nada.`
             : `Sigues con todo hasta el ${s.periodoHasta === null ? 'final de lo pagado' : elDia(s.periodoHasta)}, y no se te cobra nada más. Lo pagado no se devuelve. Después queda en solo lectura, con tus datos.`}
-          {pide === null ? '' : ' El cambio que tenías pedido se queda sin efecto.'}
+          {pide === null
+            ? ''
+            : pide.soloPorCerrar === true
+              ? ' Ese día acaban todos tus restaurantes: ya no se cierra uno por su cuenta.'
+              : ' El cambio que tenías pedido se queda sin efecto.'}
         </Aviso>
       )}
 
@@ -285,6 +317,7 @@ export function TuSuscripcion() {
             )}
           </>
         }
+        restaurantes={restaurantes}
         cambiandoCada={cambiando}
         alAbrirRecibos={() => {
           setError(null);
@@ -321,132 +354,147 @@ export function TuSuscripcion() {
   }
 
   return (
-    <Tarjeta
-      titulo="Tu suscripción"
-      accion={<Etiqueta tono={etiqueta.tono}>{etiqueta.texto}</Etiqueta>}
-    >
-      <div className="flex flex-col gap-e4">
-        {s.deLaCasa ? (
-          <p className="text-secundario text-texto-suave">
-            Esta cuenta es de la casa: no se cobra, y tiene todo abierto.
+    <div className="cc">
+      <section className="cc-tarjeta rs-plan" aria-label="Tu suscripción">
+        {/* ── Lo que se mira ── */}
+        <h2 className="sr-only">Tu suscripción</h2>
+        <div className="arriba">
+          <p className="de">
+            {s.deLaCasa ? 'Estook' : s.plan === null ? 'Sin plan' : elPlanEntero(s.plan)} ·{' '}
+            {plural(s.locales, 'restaurante', 'restaurantes')}
           </p>
-        ) : (
+          <Etiqueta tono={etiqueta.tono}>{etiqueta.texto}</Etiqueta>
+        </div>
+        {!s.deLaCasa && (
           <>
-            {/* ── Lo que se mira ── */}
-            <div>
-              <p className="text-secundario text-texto-suave">
-                {plan?.nombre ?? 'Sin plan'}
-                {s.intervalo === null ? '' : s.intervalo === 'ano' ? ' · anual' : ' · mensual'}
+            {s.cuota !== null && (
+              <p className="cuanto">
+                {conSimbolo(centimos(s.cuota))} + IVA <span>{cada}</span>
               </p>
-              {s.cuota !== null && (
-                <p className="mt-e1">
-                  <span className="text-pantalla font-semibold tabular-nums">
-                    {conSimbolo(centimos(s.cuota))}
-                  </span>{' '}
-                  <span className="text-secundario text-texto-suave">
-                    + IVA {cada} · {s.locales === 1 ? '1 local' : `${String(s.locales)} locales`}
-                  </span>
-                </p>
-              )}
-              <LoQueViene s={s} />
-              {s.tarjeta !== null && (
-                <p className="mt-e1 text-secundario text-texto-suave">Con tu {s.tarjeta}</p>
-              )}
-            </div>
-
-            {avisos}
-
-            {/* ── Lo que se hace ── */}
-            {s.conStripe && (
-              <div className="flex flex-wrap gap-e2">
-                <Boton
-                  tono={debe ? 'principal' : 'secundario'}
-                  cargando={ir.isPending}
-                  textoCargando="Abriendo"
-                  onClick={() => {
-                    setError(null);
-                    ir.mutate();
-                  }}
-                >
-                  {debe ? 'Pagar ahora' : 'Tarjeta y facturas'}
-                </Boton>
-                {!cambiando && (
-                  <Boton
-                    tono="secundario"
-                    onClick={() => {
-                      setError(null);
-                      setCambiando(true);
-                      setCancelando(false);
-                      setVolviendo(false);
-                    }}
-                  >
-                    Cambiar de plan
-                  </Boton>
-                )}
-              </div>
             )}
-
-            {cambiando && (
-              <CambiarDePlan
-                s={s}
-                ocupado={hacer.isPending}
-                alElegir={(nuevo, intervalo, momento) => {
-                  hacer.mutate({
-                    nombre: 'cambiar_de_plan',
-                    entrada: { plan: nuevo, intervalo, momento },
-                  });
-                }}
-                alCerrar={() => {
-                  setCambiando(false);
-                }}
-              />
-            )}
-
-            {s.conStripe && !s.cancelaAlAcabar && !cancelando && (
-              <div>
-                <Boton
-                  tono="texto"
-                  onClick={() => {
-                    setCancelando(true);
-                    setCambiando(false);
-                  }}
-                >
-                  Cancelar la suscripción
-                </Boton>
-              </div>
-            )}
-
-            {alCancelar}
+            <LoQueViene s={s} />
+            {s.tarjeta !== null && <p className="viene">Con tu {s.tarjeta}</p>}
           </>
         )}
 
-        {error !== null && <ErrorEnCristiano error={error} />}
+        <div className="debajo">
+          {s.deLaCasa ? (
+            <p className="text-secundario text-texto-suave">
+              Esta cuenta es de la casa: no se cobra, y tiene todo abierto.
+            </p>
+          ) : (
+            <>
+              {avisos}
 
-        {!s.deLaCasa && <ComoFunciona diasDePrueba={s.como === 'prueba' ? null : s.diasDePrueba} />}
-      </div>
-    </Tarjeta>
+              {/* ── Lo que se hace ── */}
+              {s.conStripe && (
+                <div className="flex flex-wrap gap-e2">
+                  <Boton
+                    tono={debe ? 'principal' : 'secundario'}
+                    cargando={ir.isPending}
+                    textoCargando="Abriendo"
+                    onClick={() => {
+                      setError(null);
+                      ir.mutate();
+                    }}
+                  >
+                    {debe ? 'Pagar ahora' : 'Tarjeta y facturas'}
+                  </Boton>
+                  {!cambiando && (
+                    <Boton
+                      tono="secundario"
+                      onClick={() => {
+                        setError(null);
+                        setCambiando(true);
+                        setCancelando(false);
+                        setVolviendo(false);
+                      }}
+                    >
+                      Cambiar de plan
+                    </Boton>
+                  )}
+                </div>
+              )}
+
+              {cambiando && (
+                <CambiarDePlan
+                  s={s}
+                  ocupado={hacer.isPending}
+                  alElegir={(nuevo, intervalo, momento) => {
+                    hacer.mutate({
+                      nombre: 'cambiar_de_plan',
+                      entrada: { plan: nuevo, intervalo, momento },
+                    });
+                  }}
+                  alCerrar={() => {
+                    setCambiando(false);
+                  }}
+                />
+              )}
+
+              {s.conStripe && !s.cancelaAlAcabar && !cancelando && (
+                <div>
+                  <Boton
+                    tono="texto"
+                    onClick={() => {
+                      setCancelando(true);
+                      setCambiando(false);
+                    }}
+                  >
+                    Cancelar la suscripción
+                  </Boton>
+                </div>
+              )}
+
+              {alCancelar}
+            </>
+          )}
+          {error !== null && <ErrorEnCristiano error={error} />}
+        </div>
+      </section>
+
+      {restaurantes}
+
+      {!s.deLaCasa && <ComoFunciona diasDePrueba={s.como === 'prueba' ? null : s.diasDePrueba} />}
+    </div>
   );
 }
 
 /** Lo que pasa después: cuándo acaba la prueba, cuándo se renueva o cuándo se cancela. */
 function LoQueViene({ s }: { readonly s: MiSuscripcion }) {
-  const prueba = s.pruebaHasta === null ? null : elDia(s.pruebaHasta);
-  const periodo = s.periodoHasta === null ? null : elDia(s.periodoHasta);
+  const prueba = s.pruebaHasta === null ? null : elDiaCorto(s.pruebaHasta);
+  const periodo = s.periodoHasta === null ? null : elDiaCorto(s.periodoHasta);
   const cuanto = s.cuota === null ? null : conSimbolo(centimos(s.cuota));
-  let texto: string | null = null;
+  const pide = s.pide ?? null;
+  let texto: ReactNode = null;
   if (s.como === 'prueba' && prueba !== null) {
     texto = s.cancelaAlAcabar
       ? `Tu prueba acaba el ${prueba} y no se cobrará nada.`
       : `Tu prueba acaba el ${prueba}. Ese día se cobran ${cuanto ?? 'la cuota'}.`;
-  } else if (periodo !== null) {
+  } else if (s.periodoHasta !== null && periodo !== null) {
     texto = s.cancelaAlAcabar
       ? `Se cancela el ${periodo}: hasta entonces, todo igual.`
-      : (s.pide ?? null) !== null
-        ? `Pagado hasta el ${periodo}.`
-        : `Se renueva el ${periodo}.`;
+      : pide === null
+        ? `Se renueva el ${periodo}.`
+        : pide.soloPorCerrar === true && pide.cuota !== null
+          ? loQueSePagaraAlCerrar(pide, pide.cuota)
+          : `Pagado hasta el ${periodo}.`;
   }
   if (texto === null) return null;
-  return <p className="mt-e2 text-cuerpo">{texto}</p>;
+  return <p className="viene">{texto}</p>;
+}
+
+/** «Pagado hasta el 14 de enero. Desde el 15, 262,20 € + IVA al mes por 4 restaurantes.» */
+function loQueSePagaraAlCerrar(pide: LoPedido, cuota: number): ReactNode {
+  return (
+    <>
+      Pagado hasta el {laVispera(pide.el)}. Desde el {elDiaTrasLaVispera(pide.el)},{' '}
+      <strong>
+        {conSimbolo(centimos(cuota))} + IVA {pide.intervalo === 'ano' ? 'al año' : 'al mes'}
+      </strong>{' '}
+      por {plural(pide.locales, 'restaurante', 'restaurantes')}.
+    </>
+  );
 }
 
 /** Lo pedido para cuando acabe lo pagado (0227): qué día, a qué, cuánto, y quitarlo. */

@@ -584,11 +584,9 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 
 **Cómo entra el area manager** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.3; el detalle, en [Roles](Estook-Roles-y-Administracion.md), 2). Al contratar varios restaurantes, quien los lleva recibe el rol de **area manager**. Al entrar ve **la lista de todos sus restaurantes** que usan Estook; debajo, **un resumen de todos**: un top, los ingresos totales y separados; y puede **entrar en un local y verlo todo como lo vería su gerente**.
 
-**Hecho.** Contratar varios locales y pagar por cada uno, los permisos por cadena, y el Centro de control entero ([0230](../decisiones/0230-el-centro-de-control.md)): el resumen, a cuál hay que entrar y por qué, la comparación, el botón de volver, y los avisos, los chats y Mi ficha sin elegir restaurante.
+**Hecho.** Contratar varios locales y pagar por cada uno, los permisos por cadena, y el Centro de control entero ([0230](../decisiones/0230-el-centro-de-control.md)): el resumen, a cuál hay que entrar y por qué, la comparación, el botón de volver, y los avisos, los chats y Mi ficha sin elegir restaurante. Y **cerrar un local** ([0234](../decisiones/0234-cerrar-un-local.md)): se deja de pagar al acabar lo pagado, no se pierde nada suyo y se puede volver a abrir.
 
-**Falta, antes de vender.** **Cerrar un local**, y que baje la cuota (hoy sube sola al abrir uno). Un local cerrado no cuenta en las medias y no pierde nada suyo. [Su maqueta](../maquetas/cerrar-un-local.html), **aprobada** ([0233](../decisiones/0233-cerrar-un-local-y-la-pantalla-de-los-planes.md)).
-
-**Falta, después de vender.** **Un plan distinto en cada local** de la misma empresa (0233, apartado 3).
+**Falta, después de vender.** **Un plan distinto en cada local** de la misma empresa ([0233](../decisiones/0233-cerrar-un-local-y-la-pantalla-de-los-planes.md), apartado 3).
 
 **Falta, cuando una cadena lo pida** (después de vender, [0201](../decisiones/0201-el-camino-hasta-vender.md), apartado 7): las visitas y las auditorías de local (Roles, 3) · el catálogo de la marca, que baja a cada local · la clasificación y los estándares · el precio pactado para toda la cadena · mover personal entre locales.
 
@@ -604,7 +602,7 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 
 **Falta.**
 
-- **La pantalla de elegir plan, rehecha** a la altura de la web, con todos los planes iguales y mejor explicados ([0233](../decisiones/0233-cerrar-un-local-y-la-pantalla-de-los-planes.md)). Primero, su maqueta.
+- **La pantalla de elegir plan, rehecha** a la altura de la web, con todos los planes iguales y mejor explicados ([0233](../decisiones/0233-cerrar-un-local-y-la-pantalla-de-los-planes.md)). [Su maqueta](../maquetas/elegir-plan.html) está hecha y espera el sí de Richi.
 - **Las facturas de la cuota de Estook a sus clientes, conformes a la ley** desde la fecha que toque a su titular (el Anexo, 1.2). Con el mismo adaptador de M20B y el NIF de Estook, o con un programa ya adaptado: lo decide Richi.
 - **Que nadie encadene pruebas gratis**: por la ficha de Google, el CIF y la dirección.
 - **En el admin**: lo que cuesta cada cliente, y entrar en los datos de uno **con su permiso** ([Roles](Estook-Roles-y-Administracion.md), 4.3 y 4.5 a 4.7).

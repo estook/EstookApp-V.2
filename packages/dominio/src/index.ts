@@ -896,6 +896,16 @@ export type {
   PorQueNoSePausa,
 } from './suscripcion.ts';
 
+// ── Cerrar un local (0234) ───────────────────────────────────────────────────
+export {
+  DIAS_PARA_TERMINAR,
+  loQueQuedaEnLetra,
+  losLocalesAlCerrarUno,
+  quedaAlgoAbierto,
+  sePuedeCerrarYa,
+} from './cerrar-un-local.ts';
+export type { ComoEstaElLocal, LoQueQuedaAbierto } from './cerrar-un-local.ts';
+
 // ── A2 · los clientes, vistos desde el admin (0041) ──────────────────────────
 export {
   NOMBRE_DE_LA_ACTIVIDAD,

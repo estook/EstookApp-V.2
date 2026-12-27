@@ -13,6 +13,7 @@ import {
 import { tocarElServicio } from './al-segundo.ts';
 import { apuntarQueHayQueDecir } from './por-decir-a-las-plataformas.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
+import { yaNoTrabaja } from './cerrar-un-local.ts';
 import { enNombreDelSistema } from './pago.ts';
 
 /**
@@ -723,6 +724,12 @@ async function atenderUnoDeUber(
     (await elLocalDeLaTienda(contexto, uber, pedido.tienda));
   // De una tienda que ya no está conectada: no es de nadie en Estook.
   if (localId === null) return;
+  // El local ya se ha cerrado en Estook (0234) y Uber todavía no lo sabe: se le dice que no, y el cliente
+  // no se queda esperando.
+  if (await yaNoTrabaja(contexto, localId)) {
+    await uber.rechazar(token, pedido.id, 'vamos_a_cerrar');
+    return;
+  }
   await guardarElPedido(contexto, localId, pedido);
   await tocarElServicio(contexto, localId);
 }

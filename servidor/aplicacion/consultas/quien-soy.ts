@@ -127,6 +127,8 @@ export interface QuienSoy {
      * «Vendido a un cliente» ni «Gastado en cocina». Opcional: una API sin desplegar no lo trae.
      */
     readonly loVendidoBaja?: boolean;
+    /** Cuándo se cerró en Estook (0234): se está mirando lo suyo, en solo lectura. Nulo si está abierto. */
+    readonly cerradoEn?: string | null;
   } | null;
 
   /** Para el selector: todo lo que alcanza. */
@@ -430,11 +432,14 @@ async function leerLocal(contexto: Contexto, id: string): Promise<QuienSoy['loca
       direccion_de_la_carta: string;
       sirve_menus: boolean | null;
       lo_vendido_baja: boolean;
+      cerrado_en: string | null;
     }[]
   >`
     select l.id, l.nombre, l.codigo, a.nombre as area,
            l.color_de_marca, l.color_en_la_app, l.logo_clave, l.direccion_de_la_carta,
            l.sirve_menus,
+           case when l.activo then null
+                else coalesce(to_jsonb(l) ->> 'cerrado_en', to_jsonb(l) ->> 'actualizado_en') end as cerrado_en,
            -- La misma pregunta que loVendidoBaja (lo-vendido.ts), en la misma lectura.
            exists (
              select 1 from estook.linea_bajada b
@@ -469,6 +474,7 @@ async function leerLocal(contexto: Contexto, id: string): Promise<QuienSoy['loca
     direccionDeLaCarta: fila.direccion_de_la_carta,
     sirveMenus: fila.sirve_menus,
     loVendidoBaja: fila.lo_vendido_baja,
+    cerradoEn: fila.cerrado_en,
   };
 }
 

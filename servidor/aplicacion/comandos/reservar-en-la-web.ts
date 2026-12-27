@@ -82,8 +82,22 @@ function masDias(dia: string, dias: number): string {
   return new Date(Date.parse(`${dia}T12:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** Hasta qué día se ofrece: dos meses, o el día antes de que el local se cierre en Estook (0234). */
+function elUltimoDia(hoy: string, cierraEl: string | null): string {
+  const dosMeses = masDias(hoy, DIAS_QUE_OFRECE_LA_WEB);
+  if (cierraEl === null) return dosMeses;
+  const elDeAntes = masDias(cierraEl, -1);
+  return elDeAntes < hoy ? hoy : elDeAntes < dosMeses ? elDeAntes : dosMeses;
+}
+
 /** Que el día esté entre hoy y los dos meses que ofrece la web. */
-function queElDiaSePueda(dia: string, hoy: string): void {
+function queElDiaSePueda(dia: string, hoy: string, cierraEl: string | null): void {
+  if (cierraEl !== null && dia >= cierraEl) {
+    throw new FalloDeAplicacion('faltan_datos', {
+      campos: ['dia'],
+      porque: 'Para ese día ya no se reserva por aquí. Elige uno antes, o llámales.',
+    });
+  }
   if (
     Number.isNaN(Date.parse(`${dia}T12:00:00Z`)) ||
     dia < hoy ||
@@ -132,7 +146,7 @@ export const laWebDeReservas = consulta<{ direccion: string }, LaWebDeReservas>(
       telefono: local.telefono,
       color: local.color,
       hoy,
-      ultimoDia: masDias(hoy, DIAS_QUE_OFRECE_LA_WEB),
+      ultimoDia: elUltimoDia(hoy, local.cierraEl),
       comensalesMax: COMENSALES_DE_LA_WEB,
       abre: losDiasQueAbre(local.ajustes.servicios),
       antelacion: local.ajustes.antelacionWeb,
@@ -177,8 +191,11 @@ export const horasEnLaWeb = consulta<
         porque: `Por aquí se reserva para ${String(COMENSALES_DE_LA_WEB)} como mucho: para más, llámales.`,
       });
     }
-    queElDiaSePueda(entrada.dia, fechaEnElLocal(contexto.ahora, local.zona));
     const nada = { dia: entrada.dia, servicios: [], lleno: false, noCaben: false };
+    if (local.cierraEl !== null && entrada.dia >= local.cierraEl) {
+      return { ...nada, cerrado: true, tarde: false };
+    }
+    queElDiaSePueda(entrada.dia, fechaEnElLocal(contexto.ahora, local.zona), local.cierraEl);
     const abiertos = local.ajustes.servicios.filter((s) => abreEseDia(s, entrada.dia));
     if (abiertos.length === 0) return { ...nada, cerrado: true, tarde: false };
     const margen = contexto.ahora.getTime() + local.ajustes.antelacionWeb * 60_000;
@@ -284,7 +301,7 @@ export const reservarEnLaWeb = comando<
       });
     }
     const hoy = fechaEnElLocal(contexto.ahora, local.zona);
-    queElDiaSePueda(entrada.dia, hoy);
+    queElDiaSePueda(entrada.dia, hoy, local.cierraEl);
     if (
       !local.ajustes.servicios.some(
         (s) => abreEseDia(s, entrada.dia) && lasHorasDelServicio(s).includes(entrada.hora),
@@ -634,7 +651,7 @@ export const avisameSiSeLibera = comando<
       });
     }
     await gastarUnIntento(contexto, 'avisame');
-    queElDiaSePueda(entrada.dia, fechaEnElLocal(contexto.ahora, local.zona));
+    queElDiaSePueda(entrada.dia, fechaEnElLocal(contexto.ahora, local.zona), local.cierraEl);
     // Pedirlo dos veces (dos toques, la red) no apunta dos veces ni manda dos correos.
     await contexto.sql`
       insert into estook.aviso_si_se_libera

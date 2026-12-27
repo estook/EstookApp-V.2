@@ -114,7 +114,10 @@ export interface FilaDeSuscripcion {
   readonly plan: CodigoDePlan | null;
   readonly intervalo: Intervalo | null;
   readonly localesPagados: number | null;
+  /** Los que se pagan. Uno que se va a cerrar cuenta hasta su día (0234). */
   readonly localesActivos: number;
+  /** Los que se quedan: los de arriba sin los que se van a cerrar. Lo rellena `conSusCierres`. */
+  readonly localesQueSiguen: number;
   readonly pruebaHasta: FechaOperativa | null;
   readonly periodoHasta: string | null;
   readonly cancelaAlAcabar: boolean;
@@ -211,6 +214,7 @@ export async function laSuscripcionDe(
     intervalo: f.intervalo as Intervalo | null,
     localesPagados: f.locales_pagados,
     localesActivos: f.locales_activos,
+    localesQueSiguen: f.locales_activos,
     pruebaHasta: f.prueba_hasta as FechaOperativa | null,
     periodoHasta: f.periodo_hasta === null ? null : new Date(f.periodo_hasta).toISOString(),
     cancelaAlAcabar: f.cancela_al_acabar,
@@ -231,6 +235,38 @@ export async function laSuscripcionDe(
     }),
     pide: loPedido(f.entera),
     tpvHasta: typeof f.entera['tpv_hasta'] === 'string' ? new Date(f.entera['tpv_hasta']) : null,
+  };
+}
+
+/** Si la base sabe cerrar un local (0199). La API puede desplegarse antes que la migración. */
+export async function sabeCerrarLocales(contexto: Pick<Contexto, 'sql'>): Promise<boolean> {
+  const [base] = await contexto.sql<{ lista: boolean }[]>`
+    select to_regprocedure('estook.cambiar_el_cierre(uuid, text, timestamptz)') is not null as lista
+  `;
+  return base?.lista === true;
+}
+
+/**
+ * La suscripción con los locales bien contados cuando hay alguno por cerrar (0234). Va aparte de
+ * `laSuscripcionDe`, que se lee en cada petición y no lo necesita: solo hace falta para cobrar.
+ */
+export async function conSusCierres<F extends Pick<FilaDeSuscripcion, 'localesActivos'>>(
+  contexto: Contexto,
+  organizacionId: string,
+  fila: F,
+): Promise<F & { readonly localesQueSiguen: number }> {
+  if (!(await sabeCerrarLocales(contexto))) {
+    return { ...fila, localesQueSiguen: fila.localesActivos };
+  }
+  const [cuantos] = await contexto.sql<{ se_pagan: number; siguen: number }[]>`
+    select count(*) filter (where cierra_el is null or cierra_el > now())::int as se_pagan,
+           count(*) filter (where cierra_el is null)::int as siguen
+      from estook.local where organizacion_id = ${organizacionId}::uuid and activo
+  `;
+  return {
+    ...fila,
+    localesActivos: cuantos?.se_pagan ?? fila.localesActivos,
+    localesQueSiguen: cuantos?.siguen ?? fila.localesActivos,
   };
 }
 
@@ -301,7 +337,7 @@ const enElTpvDelLocal = (sesion: NonNullable<Contexto['sesion']>): boolean =>
   (sesion.aparato ?? null) !== null && sesion.aparato?.funcion !== 'fichar';
 
 /** Si se hizo antes de esa hora, aunque suba ahora. Por la caja, `ahora` ya es cuando se hizo (0123). */
-function seHizoAntesDe(contexto: Contexto, hasta: Date): boolean {
+export function seHizoAntesDe(contexto: Contexto, hasta: Date): boolean {
   const hace = contexto.porLaCaja === true ? 0 : (contexto.hechoHaceMs ?? 0);
   return contexto.ahora.getTime() - hace <= hasta.getTime();
 }
@@ -769,6 +805,11 @@ export async function aplicarLoDeStripe(
       ${organizacionId}::uuid, ${JSON.stringify(cambios)}::text::jsonb, ${quien}, ${porque}
     )
   `;
+  // Los locales que se van a cerrar, el mismo día que lo pedido (0234). Da igual que el aviso venga
+  // repetido o tarde: se mira lo que ha dicho Stripe ahora.
+  if (await sabeCerrarLocales(contexto)) {
+    await contexto.sql`select estook.poner_los_cierres_al_dia(${organizacionId}::uuid)`;
+  }
   // Y lo que le cobra de verdad, sin IVA (0135), con el precio con el que se apuntó
   // (A4 · 0077): quien entró con un precio de antes sigue con él hasta que cambie de plan.
   if (s.importe !== null) {

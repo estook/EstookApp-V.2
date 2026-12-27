@@ -63,6 +63,8 @@ export interface QuienAcabaDeEntrar {
       'prueba' | 'activa' | 'impago' | 'solo_lectura' | 'archivada' | 'pendiente_de_pago';
     /** El alcance mas amplio que tiene en esta organizacion. */
     readonly alcance: 'organizacion' | 'area' | 'local';
+    /** Trabaja en un local que se ha cerrado (0234). */
+    readonly enUnLocalCerrado?: boolean;
   }[];
   /** Los locales que alcanza, ya filtrados por `locales_visibles`. */
   readonly locales: readonly {
@@ -202,7 +204,10 @@ export function aDondeEntra(quien: QuienAcabaDeEntrar): ResolucionDeDestino {
         destino: 'cuenta_parada',
         organizacionId: laOrganizacion.id,
         localId: null,
-        porque: 'Todavía no tienes ningún local asignado. Pídeselo a quien lleva el negocio.',
+        porque:
+          laOrganizacion.enUnLocalCerrado === true
+            ? 'El local en el que trabajas ya está cerrado en Estook. Si crees que es un error, habla con quien lleva el negocio.'
+            : 'Todavía no tienes ningún local asignado. Pídeselo a quien lleva el negocio.',
       };
     }
     return {

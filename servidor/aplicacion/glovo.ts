@@ -13,6 +13,7 @@ import { tocarElServicio } from './al-segundo.ts';
 import { laBebidaSaleConElPedido } from './la-bebida-sale-con-el-pedido.ts';
 import { apuntarQueHayQueDecir } from './por-decir-a-las-plataformas.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
+import { yaNoTrabaja } from './cerrar-un-local.ts';
 import { enNombreDelSistema } from './pago.ts';
 
 /**
@@ -286,8 +287,16 @@ export async function atenderElAvisoDeGlovo(contexto: Contexto, avisoId: string)
     `,
   );
   if (tienda !== undefined) {
-    if (aviso.tipo === 'pedido')
-      await guardarElPedidoDeGlovo(contexto, tienda.local_id, aviso.cuerpo);
+    if (aviso.tipo === 'pedido') {
+      const suyo = elPedidoDeGlovo(aviso.cuerpo);
+      const glovo = contexto.glovo ?? null;
+      // El local ya se ha cerrado en Estook (0234): se le dice a Glovo, y el cliente no espera.
+      if (suyo !== null && glovo !== null && (await yaNoTrabaja(contexto, tienda.local_id))) {
+        await glovo.cancelar(aviso.tienda, suyo.id, 'vamos_a_cerrar');
+      } else {
+        await guardarElPedidoDeGlovo(contexto, tienda.local_id, aviso.cuerpo);
+      }
+    }
     if (aviso.tipo === 'recogido') await recogidoPorSuRepartidor(contexto, aviso.pedido);
     if (aviso.tipo === 'cancelado') await cancelarElPedidoDeGlovo(contexto, aviso.cuerpo);
   }

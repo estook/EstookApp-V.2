@@ -5,6 +5,11 @@ import { FalloDeAplicacion, type Contexto, type Puertas } from './contrato.ts';
 import { catalogo } from './catalogo.ts';
 import { reaccionar } from './reacciones.ts';
 import { laFirmaEsDeStripe } from '../infraestructura/stripe.ts';
+import {
+  cerrarLosQueTocan,
+  porQueNoPasaElLocalCerrado,
+  siSubeLoDeAntesDelCierre,
+} from './cerrar-un-local.ts';
 import { aplicarElAviso, enNombreDelSistema, porQueNoPasaElPago } from './pago.ts';
 import {
   comoVaElReloj,
@@ -507,6 +512,10 @@ export function crearDespachador(puertos: Puertos): Despachador {
           const delPago = await porQueNoPasaElPago(contexto, laConsulta, 'consultar');
           if (delPago) return { estado: 'fallo', codigo: delPago };
 
+          // Y la sexta, la del local cerrado (0234): se mira y no se toca.
+          const delCierre = porQueNoPasaElLocalCerrado(contexto, laConsulta, 'consultar');
+          if (delCierre) return { estado: 'fallo', codigo: delCierre };
+
           // Leer pide poder **ver**, no poder cambiar (M7). Hasta M7 esto pedía
           // «ver y editar», y a quien la matriz le da algo solo para mirar —el
           // jefe de cocina con Equipo, el jefe de sala con las ventas, el cocinero
@@ -571,6 +580,10 @@ export function crearDespachador(puertos: Puertos): Despachador {
           const avisarDeLoQueCambia = async (): Promise<void> => {
             const localId = laDeEntrada.sesion?.localId ?? null;
             if (localId !== null) await tocarLoQueCambia(laDeEntrada, localId, mirado.tocado());
+            // En un local que está terminando, lo que se acaba de hacer puede ser lo último (0234).
+            if (localId !== null && laDeEntrada.sesion?.cierre?.cerrado === false) {
+              await cerrarLosQueTocan(laDeEntrada, localId);
+            }
           };
           // Lo que llegó a la cocina por la caja lleva la hora a la que llegó, no la de subir.
           const contexto: Contexto =
@@ -596,6 +609,11 @@ export function crearDespachador(puertos: Puertos): Despachador {
           // Y la del pago: en solo lectura, tampoco se escribe.
           const delPago = await porQueNoPasaElPago(contexto, elComando, 'ejecutar');
           if (delPago) return { estado: 'fallo', codigo: delPago };
+
+          // Y la del local cerrado (0234). Lo cobrado antes sin internet sí entra.
+          const delCierre = porQueNoPasaElLocalCerrado(contexto, elComando, 'ejecutar');
+          if (delCierre) return { estado: 'fallo', codigo: delCierre };
+          await siSubeLoDeAntesDelCierre(contexto);
 
           if (!(await tienePermiso(contexto, elComando.exige, 'editar'))) {
             return { estado: 'fallo', codigo: 'sin_permiso' };
@@ -746,27 +764,42 @@ export function crearDespachador(puertos: Puertos): Despachador {
 
     async avisoDeStripe(quien, cuerpo, firma) {
       return conLosToques(quien, async () => {
-        return puertos.enTransaccion(quien, async (contexto): Promise<AvisoRecibido> => {
-          if (contexto.pagos === null) return { firmaValida: false };
-          const pagos = contexto.pagos;
-          // El secreto con el que firma Stripe: solo lo lee el sistema (0047).
-          const secreto = await enNombreDelSistema(contexto, async () => {
-            const filas = await contexto.sql<{ aviso_secreto: string | null }[]>`
+        const recibido = await puertos.enTransaccion(
+          quien,
+          async (contexto): Promise<AvisoRecibido> => {
+            if (contexto.pagos === null) return { firmaValida: false };
+            const pagos = contexto.pagos;
+            // El secreto con el que firma Stripe: solo lo lee el sistema (0047).
+            const secreto = await enNombreDelSistema(contexto, async () => {
+              const filas = await contexto.sql<{ aviso_secreto: string | null }[]>`
               select aviso_secreto from plataforma.stripe where modo = ${pagos.modo}
             `;
-            return filas[0]?.aviso_secreto ?? '';
-          });
-          const deStripe = await laFirmaEsDeStripe(
-            cuerpo,
-            firma,
-            secreto,
-            Math.floor(contexto.ahora.getTime() / 1000),
-          );
-          if (!deStripe) return { firmaValida: false };
+              return filas[0]?.aviso_secreto ?? '';
+            });
+            const deStripe = await laFirmaEsDeStripe(
+              cuerpo,
+              firma,
+              secreto,
+              Math.floor(contexto.ahora.getTime() / 1000),
+            );
+            if (!deStripe) return { firmaValida: false };
 
-          const evento = JSON.parse(cuerpo) as Parameters<typeof aplicarElAviso>[1];
-          return { firmaValida: true, resultado: await aplicarElAviso(contexto, evento) };
-        });
+            const evento = JSON.parse(cuerpo) as Parameters<typeof aplicarElAviso>[1];
+            return { firmaValida: true, resultado: await aplicarElAviso(contexto, evento) };
+          },
+        );
+        if (!recibido.firmaValida) return recibido;
+        // Un local que se dejaba de pagar hoy, y que no tiene nada abierto, se cierra ya (0234). Aparte y
+        // con lo de Stripe guardado: si no sale, lo hace el reloj, y a Stripe se le contesta igual.
+        try {
+          await puertos.enTransaccion(quien, (contexto) => cerrarLosQueTocan(contexto));
+        } catch (fallo) {
+          await apuntarUnFallo(fallo, {
+            mensaje: 'no se han podido cerrar los locales que tocan: lo vuelve a intentar el reloj',
+            correlacionId: quien.correlacionId,
+          });
+        }
+        return recibido;
       });
     },
 

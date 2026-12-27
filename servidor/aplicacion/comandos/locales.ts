@@ -4,6 +4,7 @@ import { comoCodigo, numeroDelPaso } from '@estook/dominio';
 import { publicar } from '../../eventos/bandeja.ts';
 import { laOrganizacionDeLaSesion, respondido } from '../alta.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
+import { enNombreDelSistema } from '../pago.ts';
 
 /**
  * Crear y duplicar locales (M5) · paso 3 del alta.
@@ -55,9 +56,13 @@ async function codigoLibre(
   organizacionId: string,
   base: string,
 ): Promise<string> {
-  const usados = await contexto.sql<{ codigo: string }[]>`
-    select codigo from estook.local where organizacion_id = ${organizacionId}
-  `;
+  // Como el sistema: los cerrados (0234) no se ven, y su código sigue cogido.
+  const usados = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ codigo: string }[]>`
+      select codigo from estook.local where organizacion_id = ${organizacionId}
+    `,
+  );
   const cogidos = new Set(usados.map((f) => f.codigo));
 
   if (!cogidos.has(base)) return base;

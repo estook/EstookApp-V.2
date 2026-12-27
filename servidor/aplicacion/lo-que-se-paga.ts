@@ -43,6 +43,8 @@ export interface LoQueSePagara extends LoQuePaga {
   readonly momento?: number;
   /** Un local más no quita lo que hubiera pedido para el final: lo deja con los locales nuevos. */
   readonly mantieneLoPedido?: boolean;
+  /** Con cuántos locales se queda al acabar lo pagado, si alguno se va a cerrar (0234). */
+  readonly quedan?: number;
 }
 
 /** Lo que paga hoy, dicho por Stripe. Nulo si su precio no es de los nuestros. */
@@ -58,16 +60,74 @@ function loDeHoy(s: SuscripcionDeStripe): LoQuePaga | null {
 export function losLocalesDelCambio(
   fila: Pick<
     FilaDeSuscripcion,
-    'plan' | 'intervalo' | 'localesActivos' | 'localesPagados' | 'pide' | 'estado'
+    | 'plan'
+    | 'intervalo'
+    | 'localesActivos'
+    | 'localesQueSiguen'
+    | 'localesPagados'
+    | 'pide'
+    | 'estado'
   >,
   a: Pick<LoQuePaga, 'plan' | 'intervalo'>,
 ): number {
   const locales = Math.max(1, fila.localesActivos, fila.localesPagados ?? 1);
   if (fila.pide === null || fila.plan === null) return locales;
   const de = { plan: fila.plan, intervalo: fila.intervalo ?? 'mes', locales };
-  return cuandoEntraElCambio(de, { ...a, locales }, fila.estado === 'prueba') === 'al_acabar'
-    ? Math.max(1, fila.localesActivos, fila.pide.locales)
-    : locales;
+  const cuando = cuandoEntraElCambio(de, { ...a, locales }, fila.estado === 'prueba');
+  if (cuando === 'al_acabar') return Math.max(1, fila.localesQueSiguen, fila.pide.locales);
+  // Quedarse como hoy quita lo pedido, menos los locales que se van a cerrar (0234).
+  return cuando === 'igual' ? losQueQuedan(fila) : locales;
+}
+
+/** Los locales que se pagarán cuando se cierren los pedidos, sin contar ningún otro cambio (0234). */
+export function losQueQuedan(
+  fila: Pick<FilaDeSuscripcion, 'localesActivos' | 'localesQueSiguen' | 'localesPagados'>,
+): number {
+  const locales = Math.max(1, fila.localesActivos, fila.localesPagados ?? 1);
+  return Math.max(1, fila.localesQueSiguen, locales - losQueSeCierran(fila));
+}
+
+/** Si lo único que ha pedido para el final es cerrar locales: el plan no cambia, y no se «quita» (0234). */
+export function soloPideCerrar(
+  fila: Pick<
+    FilaDeSuscripcion,
+    'plan' | 'intervalo' | 'localesActivos' | 'localesQueSiguen' | 'localesPagados' | 'pide'
+  >,
+): boolean {
+  const { pide } = fila;
+  return (
+    pide !== null &&
+    losQueSeCierran(fila) > 0 &&
+    pide.plan === fila.plan &&
+    pide.intervalo === fila.intervalo &&
+    pide.locales === losQueQuedan(fila)
+  );
+}
+
+/** Cuántos hay pedidos por cerrar. */
+export const losQueSeCierran = (
+  fila: Pick<FilaDeSuscripcion, 'localesActivos' | 'localesQueSiguen'>,
+): number => Math.max(0, fila.localesActivos - fila.localesQueSiguen);
+
+/**
+ * Pasar de mes a año empieza el año hoy, con todos los locales. Si uno se va a cerrar, se pagaría también
+ * su año entero, y no se devuelve (0227): se dice antes, y no se cobra (0234).
+ */
+export function queNoPagueUnAnoDeMas(
+  fila: Pick<
+    FilaDeSuscripcion,
+    'plan' | 'intervalo' | 'localesActivos' | 'localesQueSiguen' | 'estado'
+  >,
+  a: Pick<LoQuePaga, 'plan' | 'intervalo'>,
+): void {
+  if (losQueSeCierran(fila) === 0 || fila.plan === null || fila.plan === 'pausa') return;
+  const de = { plan: fila.plan, intervalo: fila.intervalo ?? 'mes', locales: 1 };
+  if (a.intervalo !== 'ano' || de.intervalo === 'ano') return;
+  if (cuandoEntraElCambio(de, { ...a, locales: 1 }, fila.estado === 'prueba') !== 'hoy') return;
+  throw new FalloDeAplicacion('faltan_datos', {
+    porque:
+      'Tienes un restaurante a punto de cerrar, y hoy pagarías también su año. Pasa a pagar al año cuando se haya cerrado, o déjalo abierto.',
+  });
 }
 
 /** El día que empezaría la Pausa si se pide hoy: cuando acaba lo pagado. */
@@ -115,9 +175,17 @@ function cuandoEntra(s: SuscripcionDeStripe, a: LoQuePaga) {
   return de === null ? 'hoy' : cuandoEntraElCambio(de, a, s.estadoDeStripe === 'trialing');
 }
 
-/** Lo pedido, con los locales de ahora: si pedía los mismos, los nuevos; si pedía menos, los que caben. */
-function loPedidoConLosLocales(pide: LoQuePaga, de: LoQuePaga, locales: number): LoQuePaga {
-  const pedidos = pide.locales >= de.locales ? locales : Math.max(pide.locales, locales);
+/**
+ * Lo pedido, con los locales de ahora: si pedía los mismos, los nuevos; si pedía menos, los que caben. Los
+ * que se van a cerrar no cuentan (0234): sumar un local no deja sin efecto el cierre de otro.
+ */
+function loPedidoConLosLocales(
+  pide: LoQuePaga,
+  de: LoQuePaga,
+  locales: number,
+  quedan: number,
+): LoQuePaga {
+  const pedidos = pide.locales >= de.locales ? locales : Math.max(pide.locales, quedan);
   return { plan: pide.plan, intervalo: pide.intervalo, locales: pedidos };
 }
 
@@ -204,13 +272,18 @@ async function cambiarloHoy(
     }),
   );
   if (nueva.cambioSinPagar) throw new FalloDeAplicacion('pago_no_pasa');
-  if (nueva.calendario === null) return nueva;
+  const quedan = a.quedan ?? a.locales;
+  if (nueva.calendario === null && quedan >= a.locales) return nueva;
 
   // Ya está cobrado: si ahora fallara lo de detrás, el cambio vale igual. Se enseña lo que diga Stripe y
   // se avisa a Estook, en vez de decirle a quien ha pagado que no ha pasado nada.
   try {
     if (a.mantieneLoPedido === true && pide !== null && de !== null) {
-      const sigue = loPedidoConLosLocales(pide, de, a.locales);
+      const sigue = loPedidoConLosLocales(pide, de, a.locales, quedan);
+      if (cuandoEntra(nueva, sigue) === 'al_acabar') return await programar(contexto, nueva, sigue);
+    } else if (quedan < a.locales) {
+      // Ha subido de plan con un local por cerrar: ese día se queda con el plan nuevo y uno menos.
+      const sigue = { plan: a.plan, intervalo: a.intervalo, locales: quedan };
       if (cuandoEntra(nueva, sigue) === 'al_acabar') return await programar(contexto, nueva, sigue);
     }
     return await sinCalendario(contexto, nueva);
@@ -292,16 +365,18 @@ export async function losLocalesQueSePagan(
   organizacionId: string,
   fila: Pick<
     FilaDeSuscripcion,
-    'plan' | 'intervalo' | 'localesActivos' | 'localesPagados' | 'pide'
+    'plan' | 'intervalo' | 'localesActivos' | 'localesQueSiguen' | 'localesPagados' | 'pide'
   > & {
     readonly stripeSuscripcion: string;
   },
   bajar: boolean,
   quien: string,
   porque: string,
+  momento: { readonly momento?: number } = {},
 ): Promise<void> {
   if (fila.plan === null || fila.plan === 'pausa') return;
   const activos = Math.max(1, fila.localesActivos);
+  const siguen = Math.max(1, fila.localesQueSiguen);
   const pagados = Math.max(1, fila.localesPagados ?? 1);
   const hoy: LoQuePaga = {
     plan: fila.plan,
@@ -312,18 +387,18 @@ export async function losLocalesQueSePagan(
     cambiarLoQueSePaga(contexto, organizacionId, fila.stripeSuscripcion, a, quien, porque);
 
   if (activos > pagados) {
-    await cambiar({ ...hoy, locales: activos, mantieneLoPedido: true });
+    await cambiar({ ...hoy, locales: activos, quedan: siguen, mantieneLoPedido: true, ...momento });
     return;
   }
   const { pide } = fila;
   if (bajar) {
     // Con otra bajada ya pedida, los locales van con ella.
-    if (activos < pagados) await cambiar({ ...(pide ?? hoy), locales: activos });
+    if (activos < pagados) await cambiar({ ...(pide ?? hoy), locales: siguen });
     return;
   }
   // El local nuevo ya estaba pagado, pero lo pedido para el final contaba con uno menos.
-  if (pide !== null && pide.locales < activos) {
-    await cambiar({ plan: pide.plan, intervalo: pide.intervalo, locales: activos });
+  if (pide !== null && pide.locales < siguen) {
+    await cambiar({ plan: pide.plan, intervalo: pide.intervalo, locales: siguen });
   }
 }
 
@@ -378,12 +453,15 @@ export interface LoQueSeCobraAlCambiar {
   readonly momento: number;
 }
 
-/** La cuota de un periodo con el IVA. Con el precio con el que entró, la que le dice Stripe. */
+/** La cuota de un periodo, sin IVA. Con el precio con el que entró, la que le dice Stripe. */
+export function laCuotaSinIvaDe(s: SuscripcionDeStripe, a: LoQuePaga): number | null {
+  return s.importe !== null && sigueConSuPrecio(loDeHoy(s), a)
+    ? (s.importe / Math.max(1, s.cantidad)) * a.locales
+    : laCuota(a.plan, a.intervalo, a.locales);
+}
+
 function laCuotaConIva(s: SuscripcionDeStripe, a: LoQuePaga): number {
-  const suya =
-    s.importe !== null && sigueConSuPrecio(loDeHoy(s), a)
-      ? (s.importe / Math.max(1, s.cantidad)) * a.locales
-      : laCuota(a.plan, a.intervalo, a.locales);
+  const suya = laCuotaSinIvaDe(s, a);
   return suya === null ? 0 : conIva(centimos(suya), 0.21);
 }
 
@@ -442,8 +520,8 @@ export async function loQueCostaria(
     : acaba;
   const despues =
     a.mantieneLoPedido === true && pide !== null && de !== null
-      ? loPedidoConLosLocales(pide, de, a.locales)
-      : a;
+      ? loPedidoConLosLocales(pide, de, a.locales, a.quedan ?? a.locales)
+      : { ...a, locales: a.quedan ?? a.locales };
   const seAcaba = actual.cancelaAlAcabar && a.mantieneLoPedido === true;
   return {
     cuando,
@@ -488,7 +566,8 @@ export function elMomentoQueSeVio(contexto: Contexto, momento: number | undefine
 export async function volverDeLaPausa(
   contexto: Contexto,
   organizacionId: string,
-  fila: Pick<FilaDeSuscripcion, 'vuelveAPlan' | 'vuelveAIntervalo' | 'localesActivos'> & {
+  // Con los que siguen: si había alguno por cerrar, se cierra ese día y no se paga (0234).
+  fila: Pick<FilaDeSuscripcion, 'vuelveAPlan' | 'vuelveAIntervalo' | 'localesQueSiguen'> & {
     readonly stripeSuscripcion: string;
   },
   quien: string,
@@ -503,7 +582,7 @@ export async function volverDeLaPausa(
     {
       plan,
       intervalo: fila.vuelveAIntervalo ?? 'mes',
-      locales: Math.max(1, fila.localesActivos),
+      locales: Math.max(1, fila.localesQueSiguen),
       ...momento,
     },
     quien,

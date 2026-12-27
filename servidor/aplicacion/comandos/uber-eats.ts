@@ -303,6 +303,7 @@ async function yaLoTeniaAceptado(uber: Uber, token: string, pedido: string): Pro
 
 export const aceptarPedidoDeUber = comando<{ pedido_id: string }, PedidoAceptado>({
   nombre: 'aceptar_pedido_de_uber',
+  empiezaServicio: true,
   entrada: z.object({ pedido_id: pedidoId }).strict(),
   exige: 'accion.tomar_nota',
   enElTpv: 'solo',

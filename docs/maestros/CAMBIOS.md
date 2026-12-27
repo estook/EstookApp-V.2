@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 27 de diciembre, con cerrar un local** ([0234](../decisiones/0234-cerrar-un-local.md), **aprobado por Richi**), sin cambiar de versión: el **Manifiesto** (los casos raros) dice que no se corta un servicio y que volver a abrirlo cobra ese día; la **Auditoría de flujos**, qué desencadena; los **Roles**, que solo lo cierra quien lleva la cuenta; y del **Plan** (M24) sale lo hecho.
+
 **El 27 de diciembre, con lo que decidió Richi al cerrar las cinco entregas** ([0233](../decisiones/0233-cerrar-un-local-y-la-pantalla-de-los-planes.md), **decidido por Richi**), sin cambiar de versión: el **Plan**, en M24 la maqueta de cerrar un local está aprobada y un plan por local queda para después de vender; y en M26 entra rehacer la pantalla de elegir plan.
 
 **El 27 de diciembre, con el plan de gestión encendido** ([0232](../decisiones/0232-gestion-por-fuera-y-encendido.md), **aprobado por Richi**), sin cambiar de versión: el **Manifiesto** (32), que Gestión ya es un plan más; y el **Plan**, la ficha M33 pasa a [las hechas](../modulos-hechos.md).

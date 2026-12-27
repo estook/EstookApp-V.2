@@ -16,6 +16,10 @@ function loQueViene(s: MiSuscripcion): string {
   const dia = s.como === 'prueba' ? s.pruebaHasta : s.periodoHasta;
   if (dia === null) return '';
   if (s.cancelaAlAcabar) return ` · se cancela el ${elDiaSinAno(dia)}`;
+  // Con un restaurante que se cierra, el próximo cobro ya es por uno menos (0234).
+  if (s.pide?.soloPorCerrar === true && s.pide.cuota !== null) {
+    return ` · desde el ${elDiaSinAno(s.pide.el)}, ${conSimbolo(centimos(s.pide.cuota))} por ${plural(s.pide.locales, 'local', 'locales')}`;
+  }
   return ` · el próximo cobro, el ${elDiaSinAno(dia)}`;
 }
 
@@ -26,6 +30,7 @@ function loQueViene(s: MiSuscripcion): string {
 export function EnGestion({
   s,
   avisos,
+  restaurantes,
   pasando,
   cancelando,
   cambiandoCada,
@@ -41,6 +46,8 @@ export function EnGestion({
   readonly s: MiSuscripcion;
   /** Lo pedido, el cobro que falla, la pregunta de cancelar: lo de todos los planes. */
   readonly avisos: ReactNode;
+  /** Sus restaurantes, si tiene más de uno: cerrar uno y volver a abrirlo (0234). */
+  readonly restaurantes: ReactNode;
   readonly pasando: boolean;
   readonly cancelando: boolean;
   readonly cambiandoCada: boolean;
@@ -116,6 +123,8 @@ export function EnGestion({
             )}
         </div>
       </section>
+
+      {restaurantes}
 
       <FogonEsteMes />
 

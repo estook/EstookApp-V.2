@@ -53,7 +53,7 @@ async function unVendedorConCodigo(page: Page, nombre: string, codigo: string) {
   await hoja.getByRole('button', { name: 'Crear el código' }).click();
   await expect(hoja).toHaveCount(0);
   await expect(ficha.getByText(codigo, { exact: true })).toBeVisible();
-  await expect(ficha.getByText(/50 % el primer mes/)).toBeVisible();
+  await expect(ficha.getByText(/50 % menos el primer mes/)).toBeVisible();
   return ficha;
 }
 
@@ -94,7 +94,7 @@ test('quien llega por el enlace ve el descuento, crea su cuenta con el código, 
   const app = await page.context().newPage();
   await abrirSinQueSeCaiga(app, `${APP}?ref=${codigo}#/crear-cuenta`);
   await expect(app.getByLabel('Código de vendedor')).toHaveValue(codigo);
-  await expect(app.getByText('Código correcto: 50 % el primer mes.')).toBeVisible();
+  await expect(app.getByText('Código correcto: 50 % menos el primer mes.')).toBeVisible();
 
   const negocio = `Bar de ${vendedor}`;
   const correo = `bar-${unico()}-${info.project.name}@correo-de-prueba.com`;

@@ -48,3 +48,4 @@ Viven en `packages/dominio/src/registro.ts` (`PLANES` y `LO_QUE_CAMBIA`). Los le
 
 - La pantalla, al lado de su maqueta en ordenador, tablet tumbada y de pie, y móvil; cargando, con error, al año, con tres locales y con código. **De 320 a 1.920 de ancho no se sale nada**, y todo lo que se toca mide 44.
 - Quién más leía los textos: Suscripción, «Pasar a Pro», mover género, cómo entran las ventas, el admin y la web entera.
+- **De paso, un fallo de antes en el admin**: en Facturación, mientras se quitaba la empresa de pruebas de un local, el botón de ponerla se podía tocar, y las dos órdenes se cruzaban. Ahora espera, y una prueba con la red lenta lo vigila.

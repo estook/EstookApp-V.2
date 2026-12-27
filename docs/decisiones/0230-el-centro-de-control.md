@@ -53,7 +53,7 @@ Todo, en menos de un segundo. Lo último va justo: con el ordenador cargado se h
 
 ## 5 · Cerrar un local, por construir
 
-No salía en la maqueta, así que se ha dibujado aparte y **espera el sí de Richi**: [cerrar un local](../maquetas/cerrar-un-local.html). La propuesta: se cierra al acabar lo pagado, se puede echar atrás hasta ese día, no se borra nada y la cuota baja sola ([0229](0229-subir-hoy-y-bajar-al-acabar-lo-pagado.md)).
+No salía en la maqueta, así que se ha dibujado aparte y **Richi dijo que sí el 27-dic** ([0233](0233-cerrar-un-local-y-la-pantalla-de-los-planes.md)): [cerrar un local](../maquetas/cerrar-un-local.html). Cómo es: se cierra al acabar lo pagado, se puede echar atrás hasta ese día, no se borra nada y la cuota baja sola ([0229](0229-subir-hoy-y-bajar-al-acabar-lo-pagado.md)).
 
 ## 6 · Lo que decidió la IA por su cuenta
 

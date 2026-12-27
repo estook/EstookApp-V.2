@@ -38,16 +38,33 @@ export interface MiSuscripcion {
     readonly vuelveA: CodigoDePlan;
     readonly vuelveAIntervalo: Intervalo;
   } | null;
-  /** Por qué no puede pausar hoy, en una frase. Nulo: puede. */
+  /** Por qué no puede pausar, en una frase. Nulo: puede. */
   readonly noPuedePausar: string | null;
+  /** Lo pedido para cuando acabe lo pagado (0227). Sin él, la API es de antes de tenerlo. */
+  readonly pide?: LoPedido | null;
+}
+
+/** Un cambio que entra solo al acabar lo pagado, y que hasta ese día se puede quitar. */
+export interface LoPedido {
+  readonly plan: CodigoDePlan;
+  readonly intervalo: Intervalo;
+  readonly locales: number;
+  readonly el: string;
+  /** Lo que se pagará cada vez desde ese día, sin IVA. */
+  readonly cuota: number | null;
 }
 
 /** Lo que devuelve `cuanto_se_cobra` (0223), en céntimos y con el IVA. */
 export interface CuantoSeCobra {
+  /** Si entra al confirmar o al acabar lo pagado (0227). Los tres que faltan, una API de antes. */
+  readonly cuando?: 'hoy' | 'al_acabar';
   readonly hoy: number;
-  /** Si hoy no se cobra: lo que dirá la siguiente factura, y cuándo. */
+  /** El siguiente cobro, y su día. Nulo si no va a haberlo. */
   readonly siguiente: { readonly importe: number; readonly dia: string | null } | null;
-  readonly aFavor: number;
+  /** Cada cuánto se paga desde el siguiente cobro. */
+  readonly cada?: Intervalo;
+  /** Lo que tenía pedido y se queda sin efecto. */
+  readonly quita?: 'lo_pedido' | 'la_baja' | null;
   /** Vuelve en `cambiar_de_plan`, para cobrar lo mismo que se ha enseñado. */
   readonly momento: number;
 }

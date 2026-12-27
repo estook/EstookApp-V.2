@@ -385,8 +385,10 @@ const servidor = createServer((peticion, respuesta) => {
           );
           const fila = rows[0];
           if (fila?.stripe_suscripcion == null) throw new Error('Esa cuenta todavía no paga.');
+          const intervalo = pedido.searchParams.get('intervalo') ?? 'mes';
           await pagos.cambiarSuscripcion(fila.stripe_suscripcion, {
-            precio: `price_${claveDelPrecio(plan, 'mes', Number(fila.locales))}`,
+            precio: `price_${claveDelPrecio(plan, intervalo, Number(fila.locales))}`,
+            sinCobrar: true,
           });
         } else throw new Error(`No sé hacer «${que}».`);
         return { a: null };

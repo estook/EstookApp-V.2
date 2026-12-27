@@ -47,6 +47,8 @@ export interface SuscripcionDeStripe {
   readonly organizacionId: string | null;
   /** La línea de la suscripción: se cambia por su identificador. */
   readonly linea: string;
+  /** El precio puesto (`price_…`). */
+  readonly precio: string | null;
   /** El nombre del precio (`estook-pro-mes-v1`), de donde salen el plan y el intervalo. */
   readonly clave: string | null;
   readonly cantidad: number;
@@ -70,6 +72,21 @@ export interface SuscripcionDeStripe {
    * como estaba, y el cambio espera a que se pague su factura (`pending_update` de Stripe).
    */
   readonly cambioSinPagar: boolean;
+  /**
+   * El calendario puesto (`sub_sched_…`), haya o no algo por llegar. Sigue puesto el primer periodo
+   * después de una bajada, y mientras está, Stripe no deja cancelar sin soltarlo antes.
+   */
+  readonly calendario: string | null;
+  /** Lo programado para cuando acabe lo pagado (0227). Nulo: seguirá como está. */
+  readonly programado: LoProgramado | null;
+}
+
+/** Un cambio que Stripe hará solo al acabar lo pagado: el calendario de la suscripción (0227). */
+export interface LoProgramado {
+  readonly clave: string | null;
+  readonly cantidad: number;
+  /** El instante en que entra. */
+  readonly el: string;
 }
 
 /** Lo que se cambia de lo que se paga: el precio, los locales o los dos. */
@@ -78,20 +95,12 @@ export interface CambioDeLoQueSePaga {
   readonly precio?: string;
   readonly cantidad?: number;
   /**
-   * Si la diferencia **se cobra hoy** (0223), que es lo que toca pagando por años. Si no, va en la
-   * siguiente factura, que pagando por meses llega como mucho en uno. Lo que baja nunca se cobra: queda
-   * a favor y se gasta en las facturas siguientes.
+   * En los días gratis: cambia sin cobrar nada, y la prueba sigue hasta su día. Si no, **la diferencia se
+   * cobra hoy** (0227), pague al mes o al año.
    */
-  readonly cobrarHoy?: boolean;
+  readonly sinCobrar?: boolean;
   /** El instante desde el que se cuenta, en segundos: así se cobra lo mismo que se enseñó. */
   readonly momento?: number;
-}
-
-/** Lo que costaría un cambio, dicho por Stripe y sin hacerlo. En céntimos y con el IVA. */
-export interface LoQueSeCobraria {
-  readonly importe: number;
-  /** El saldo a favor que quedaría después. */
-  readonly aFavor: number;
 }
 
 export interface DatosDelPago {
@@ -157,19 +166,33 @@ export interface Pagos {
    * para traer lo cobrado antes de A4: desde entonces cada cobro llega en su aviso.
    */
   losCobros(): Promise<readonly CobroDeStripe[]>;
-  /** La factura que saldría de un cambio, sin hacerlo (0223). */
-  loQueSeCobraria(id: string, cambio: CambioDeLoQueSePaga): Promise<LoQueSeCobraria>;
-  /** Lo que un cliente tiene a favor, en céntimos: se gasta solo en sus facturas siguientes. */
-  elSaldoAFavor(cliente: string): Promise<number>;
+  /** Lo que se cobraría hoy por un cambio, dicho por Stripe y sin hacerlo. En céntimos, con el IVA. */
+  loQueSeCobraria(id: string, cambio: CambioDeLoQueSePaga): Promise<number>;
+  /**
+   * Deja un cambio **para cuando acabe lo pagado**, sin cobrar ni devolver nada (0227). Si ya había otro
+   * programado, este ocupa su sitio.
+   */
+  programar(
+    suscripcion: SuscripcionDeStripe,
+    cambio: {
+      readonly precio: string;
+      readonly cantidad: number;
+      readonly intervalo: 'month' | 'year';
+      readonly iva: string;
+    },
+  ): Promise<SuscripcionDeStripe>;
+  /** Quita el calendario: la suscripción sigue como está hoy, y lo programado no llega. */
+  soltar(calendario: string): Promise<void>;
   cambiarSuscripcion(
     id: string,
     cambios: CambioDeLoQueSePaga & {
       /**
        * Qué pasa si el banco no aprueba lo que se cobra hoy. De fábrica, **no cambia nada** y su
-       * factura espera en «Tarjeta y facturas». Con `impago`, cambia y queda como un cobro fallido:
-       * es para lo que hace el reloj, sin nadie delante.
+       * factura espera en «Tarjeta y facturas». Con `nada`, ni eso: es para quien ya tiene un cambio
+       * programado, que Stripe no deja tocar con una factura esperando. Con `impago`, cambia y queda
+       * como un cobro fallido: es para lo que hace el reloj, sin nadie delante.
        */
-      readonly siNoPasa?: 'impago';
+      readonly siNoPasa?: 'impago' | 'nada';
       readonly cancelarAlAcabar?: boolean;
       /** Alargar la prueba hasta ese día (A2): sin cobrar nada por el cambio. */
       readonly pruebaHasta?: Date;
@@ -381,12 +404,56 @@ function elIvaPuesto(tipos: unknown): string | null {
 function laParteQueSePaga(c: CambioDeLoQueSePaga) {
   return {
     items: [{ id: c.linea, price: c.precio, quantity: c.cantidad }],
-    // `create_prorations` solo lo apunta para la factura siguiente, también al pasar a anual: un año
-    // después (0223).
-    proration_behavior: c.cobrarHoy === true ? 'always_invoice' : 'create_prorations',
-    proration_date: c.momento,
+    // `create_prorations` solo lo apuntaría para la factura siguiente: al año, un año después (0223).
+    proration_behavior: c.sinCobrar === true ? 'none' : 'always_invoice',
+    proration_date: c.sinCobrar === true ? undefined : c.momento,
   };
 }
+
+/** Un identificador de Stripe, venga suelto o dentro de su objeto (`expand`). */
+function elId(cosa: unknown): string | null {
+  if (typeof cosa === 'string') return cosa;
+  const id = (cosa as { id?: unknown } | null | undefined)?.id;
+  return typeof id === 'string' ? id : null;
+}
+
+interface FaseDeStripe {
+  readonly start_date: number;
+  readonly end_date: number;
+  readonly items: readonly { readonly price: unknown; readonly quantity?: number }[];
+  readonly default_tax_rates?: unknown;
+  readonly discounts?: readonly {
+    readonly coupon?: unknown;
+    readonly discount?: unknown;
+    readonly promotion_code?: unknown;
+  }[];
+}
+
+interface CalendarioDeStripe {
+  readonly id: string;
+  readonly status?: string;
+  readonly current_phase: { readonly start_date: number; readonly end_date: number } | null;
+  readonly phases: readonly FaseDeStripe[];
+}
+
+/** La fase que empieza cuando acaba la de ahora: lo que está programado. */
+function loQueViene(calendario: unknown): LoProgramado | null {
+  if (typeof calendario !== 'object' || calendario === null) return null;
+  const { status, current_phase: ahora, phases } = calendario as CalendarioDeStripe;
+  if (status !== 'active' || ahora === null) return null;
+  const fase = phases.find((f) => f.start_date >= ahora.end_date);
+  const linea = fase?.items[0];
+  if (fase === undefined || linea === undefined) return null;
+  const precio = linea.price as { lookup_key?: string | null } | string;
+  return {
+    clave: typeof precio === 'object' ? (precio.lookup_key ?? null) : null,
+    cantidad: linea.quantity ?? 1,
+    el: new Date(fase.start_date * 1000).toISOString(),
+  };
+}
+
+/** Lo que se pide abierto al leer una suscripción: la tarjeta, y el precio de lo programado. */
+const ABIERTO = ['default_payment_method', 'schedule.phases.items.price'];
 
 /** Lo que devuelve Stripe de una suscripción, a lo que Estook entiende. */
 export function traducirSuscripcion(s: Record<string, unknown>): SuscripcionDeStripe {
@@ -413,6 +480,7 @@ export function traducirSuscripcion(s: Record<string, unknown>): SuscripcionDeSt
     cliente: String(s['customer']),
     organizacionId: metadatos['organizacion_id'] ?? null,
     linea: typeof linea['id'] === 'string' ? linea['id'] : '',
+    precio: elId(precio),
     clave: (precio['lookup_key'] as string | null | undefined) ?? null,
     cantidad: Number(linea['quantity'] ?? 1),
     importe:
@@ -434,6 +502,8 @@ export function traducirSuscripcion(s: Record<string, unknown>): SuscripcionDeSt
         : null,
     iva: elIvaPuesto(s['default_tax_rates']),
     cambioSinPagar: typeof s['pending_update'] === 'object' && s['pending_update'] !== null,
+    calendario: elId(s['schedule']),
+    programado: loQueViene(s['schedule']),
   };
 }
 
@@ -819,7 +889,7 @@ export function pagosDeStripe(
     async leerSuscripcion(id) {
       return traducirSuscripcion(
         await pedir<Record<string, unknown>>('GET', `/subscriptions/${id}`, {
-          expand: ['default_payment_method'],
+          expand: ABIERTO,
         }),
       );
     },
@@ -856,21 +926,73 @@ export function pagosDeStripe(
     },
 
     async loQueSeCobraria(id, cambio) {
-      const factura = await pedir<Record<string, unknown>>('POST', '/invoices/create_preview', {
+      const factura = await pedir<{ amount_due?: number }>('POST', '/invoices/create_preview', {
         subscription: id,
         subscription_details: laParteQueSePaga(cambio),
       });
-      const numero = (campo: string) => (typeof factura[campo] === 'number' ? factura[campo] : 0);
-      return {
-        importe: numero('amount_due'),
-        // El saldo de Stripe es negativo cuando es a favor del cliente.
-        aFavor: Math.max(0, -(numero('starting_balance') + numero('total'))),
-      };
+      return factura.amount_due ?? 0;
     },
 
-    async elSaldoAFavor(cliente) {
-      const { balance } = await pedir<{ balance?: number }>('GET', `/customers/${cliente}`);
-      return Math.max(0, -(balance ?? 0));
+    // El caso «bajar de plan al acabar el periodo» de la guía de Stripe (Subscription schedules): un
+    // calendario sacado de la suscripción, con la fase de ahora tal cual y otra detrás.
+    async programar(s, cambio) {
+      const calendario =
+        s.calendario === null
+          ? await pedir<CalendarioDeStripe>('POST', '/subscription_schedules', {
+              from_subscription: s.id,
+            })
+          : await pedir<CalendarioDeStripe>('GET', `/subscription_schedules/${s.calendario}`);
+      const ahora = calendario.phases.find(
+        (f) => f.start_date === calendario.current_phase?.start_date,
+      );
+      if (ahora === undefined)
+        throw new StripeNoContesta(500, 'el calendario no tiene fase actual');
+      // Lo que no se repite en una fase, Stripe lo quita: el IVA y los descuentos van en las dos.
+      const descuentos = (ahora.discounts ?? []).map((d) => ({
+        discount: elId(d.discount),
+        coupon: elId(d.discount) === null ? elId(d.coupon) : null,
+        promotion_code: elId(d.discount) === null ? elId(d.promotion_code) : null,
+      }));
+      const elDeAhora = elIvaPuesto(ahora.default_tax_rates);
+      try {
+        await pedir('POST', `/subscription_schedules/${calendario.id}`, {
+          // Al acabar la segunda, el calendario se quita solo y la suscripción sigue con lo nuevo.
+          end_behavior: 'release',
+          proration_behavior: 'none',
+          phases: [
+            {
+              items: [{ price: s.precio, quantity: s.cantidad }],
+              start_date: ahora.start_date,
+              end_date: ahora.end_date,
+              default_tax_rates: elDeAhora === null ? null : [elDeAhora],
+              discounts: descuentos,
+              proration_behavior: 'none',
+            },
+            {
+              items: [{ price: cambio.precio, quantity: cambio.cantidad }],
+              duration: { interval: cambio.intervalo, interval_count: 1 },
+              default_tax_rates: [cambio.iva],
+              discounts: descuentos,
+              proration_behavior: 'none',
+            },
+          ],
+        });
+      } catch (fallo) {
+        // Uno recién hecho y sin lo que se quería dentro no se deja puesto.
+        if (s.calendario === null) {
+          await pedir('POST', `/subscription_schedules/${calendario.id}/release`).catch(
+            () => undefined,
+          );
+        }
+        throw fallo;
+      }
+      return traducirSuscripcion(
+        await pedir<Record<string, unknown>>('GET', `/subscriptions/${s.id}`, { expand: ABIERTO }),
+      );
+    },
+
+    async soltar(calendario) {
+      await pedir('POST', `/subscription_schedules/${calendario}/release`);
     },
 
     async cambiarSuscripcion(id, cambios) {
@@ -878,13 +1000,13 @@ export function pagosDeStripe(
       return traducirSuscripcion(
         await pedir<Record<string, unknown>>('POST', `/subscriptions/${id}`, {
           ...(cambiaLoQueSePaga ? laParteQueSePaga(cambios) : {}),
-          ...(cambiaLoQueSePaga && cambios.cobrarHoy === true
+          ...(cambiaLoQueSePaga && cambios.sinCobrar !== true
             ? {
                 payment_behavior:
                   cambios.siNoPasa === 'impago'
                     ? 'allow_incomplete'
                     : // Cambiar el IVA no cabe en un cambio que espera al pago: o pasa, o no se hace.
-                      cambios.iva === undefined
+                      cambios.iva === undefined && cambios.siNoPasa !== 'nada'
                       ? 'pending_if_incomplete'
                       : 'error_if_incomplete',
               }
@@ -898,7 +1020,7 @@ export function pagosDeStripe(
               }),
           ...(cambios.cupon === undefined ? {} : { discounts: [{ coupon: cambios.cupon }] }),
           ...(cambios.iva === undefined ? {} : { default_tax_rates: [cambios.iva] }),
-          expand: ['default_payment_method'],
+          expand: ABIERTO,
         }),
       );
     },

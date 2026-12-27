@@ -3,7 +3,6 @@ import {
   comoEstaLaCuenta,
   elCorreoDeHoy,
   laCuota,
-  claveDelPrecio,
   tocaVolverDeLaPausa,
   type LaPausa,
   type CodigoDePlan,
@@ -34,13 +33,8 @@ import { avisarDeQueElCorreoNoSale } from './correo-que-no-sale.ts';
 import { avisarDeLosIntentosFallidos } from './los-intentos-fallidos.ts';
 import { correoDeLaCuenta } from './correos.ts';
 import { losQueLlevanDemasiado } from './emitir.ts';
-import {
-  cambiarLoQueSePaga,
-  enNombreDelSistema,
-  hoyEnMadrid,
-  pagoConTarjetaDePrueba,
-  volverDeLaPausa,
-} from './pago.ts';
+import { cambiarLoQueSePaga, volverDeLaPausa } from './lo-que-se-paga.ts';
+import { enNombreDelSistema, hoyEnMadrid, pagoConTarjetaDePrueba } from './pago.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import { revisarDeNoche } from './fogon-revisa.ts';
 import { traducirLasCartas } from './la-carta-en-ingles.ts';
@@ -136,7 +130,8 @@ async function lasCuentas(contexto: Contexto): Promise<Cuenta[]> {
   return contexto.sql<Cuenta[]>`
     select organizacion_id, nombre, es_ejemplo, estado, plan, intervalo, locales_pagados,
            locales_activos, to_char(prueba_hasta, 'YYYY-MM-DD') as prueba_hasta,
-           impago_desde::text as impago_desde, de_la_casa, stripe_modo, stripe_suscripcion, correos
+           impago_desde::text as impago_desde, de_la_casa, stripe_modo, stripe_suscripcion,
+           cancela_al_acabar, correos
       from estook.las_cuentas()
   `;
 }
@@ -200,6 +195,7 @@ interface Cuenta {
   de_la_casa: boolean;
   stripe_modo: string | null;
   stripe_suscripcion: string | null;
+  cancela_al_acabar: boolean;
   correos: string[];
 }
 
@@ -461,6 +457,7 @@ async function elDiario(
         suscripcion,
         cuota: plan === null ? null : laCuota(plan, intervalo, cuenta.locales_pagados ?? 1),
         pausa,
+        cancelaAlAcabar: cuenta.cancela_al_acabar,
       },
       contexto.ahora,
       hoy,
@@ -493,7 +490,8 @@ async function elDiario(
       }
     }
 
-    // 1 bis · La Pausa que llega a sus seis meses vuelve sola al plan de antes (0135).
+    // 1 bis · La Pausa que llega a sus seis meses vuelve sola al plan de antes (0135). A quien ha pedido
+    // la baja, no: se le cobraría un plan que ha dicho que no quiere (0227).
     const pagos = contexto.pagos;
     if (
       enPausa !== null &&
@@ -501,7 +499,8 @@ async function elDiario(
       pagos !== null &&
       cuenta.stripe_suscripcion !== null &&
       cuenta.stripe_modo === pagos.modo &&
-      !cuenta.de_la_casa
+      !cuenta.de_la_casa &&
+      !cuenta.cancela_al_acabar
     ) {
       try {
         await volverDeLaPausa(
@@ -542,15 +541,11 @@ async function elDiario(
     if (cobraEsto) {
       const idDeStripe = cuenta.stripe_suscripcion ?? '';
       try {
-        // El precio cambia solo si se cruza el de grupo, desde tres locales (0160).
-        const otroPrecio =
-          claveDelPrecio(plan, intervalo, cuenta.locales_activos) !==
-          claveDelPrecio(plan, intervalo, cuenta.locales_pagados ?? 1);
         await cambiarLoQueSePaga(
           contexto,
           cuenta.organizacion_id,
           idDeStripe,
-          { plan, intervalo, locales: cuenta.locales_activos, conSuPrecio: !otroPrecio },
+          { plan, intervalo, locales: cuenta.locales_activos, mantieneLoPedido: true },
           'reloj',
           'los locales, cuadrados',
         );

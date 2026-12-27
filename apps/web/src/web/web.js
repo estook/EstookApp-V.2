@@ -862,7 +862,7 @@
         <div class="flechas-carrusel"><button type="button" aria-label="Plan anterior">${flecha('m15 18-6-6 6-6')}</button><button type="button" aria-label="Plan siguiente">${flecha('m9 18 6-6-6-6')}</button></div>
       </div>
       <div class="puntos-planes" role="group" aria-label="Elige un plan">${PLANES.map((p) => `<button type="button" style="--c:${p.color}" aria-label="${p.nombre}"></button>`).join('')}</div>
-      <div class="envoltura"><p class="letra-pequena"><span>Precios <b>por local</b>, sin IVA.</span><span>Sin permanencia.</span><span>Aparatos y empleados <b>sin límite</b>.</span><span>Desde 3 locales, <b>un 5 % menos</b>.</span><span>Más de 10 locales: <a href="/contacto/" style="text-decoration:underline">hablamos</a>.</span><span>¿Cierras por temporada? <b>Pausa</b>, 9 € al mes.</span></p></div>`;
+      <div class="envoltura"><p class="letra-pequena"><span>Precios <b>por local</b>, sin IVA.</span><span>Al mes, <b>sin permanencia</b>.</span><span>Aparatos y empleados <b>sin límite</b>.</span><span>Desde 3 locales, <b>un 5 % menos</b>.</span><span>Más de 10 locales: <a href="/contacto/" style="text-decoration:underline">hablamos</a>.</span><span>¿Cierras por temporada? <b>Pausa</b>, 9 € al mes.</span></p></div>`;
     const carrusel = $('.carrusel', seccion);
     const tarjetas = $$('.tarjeta-plan', carrusel);
     const gigante = $('.nombre-gigante', carrusel);
@@ -1061,7 +1061,7 @@
     ],
     [
       '¿Hay permanencia?',
-      'No. Pagas por local, al mes o al año (el año te sale con un mes gratis), y cancelas cuando quieras desde Ajustes.',
+      'No. Pagas por local, al mes o al año (el año te sale con un mes gratis), y te das de baja cuando quieras desde Ajustes. Sigues con todo hasta que acaba lo que has pagado, que no se devuelve: si prefieres decidir mes a mes, elige pagar al mes.',
     ],
     [
       '¿Qué es Fogón?',

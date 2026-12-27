@@ -180,6 +180,57 @@ export function laCuota(plan: CodigoDePlan, intervalo: Intervalo, locales: numbe
   return porLocal === null ? null : elPrecioPorLocal(porLocal, cuantos) * cuantos;
 }
 
+// ── Subir y bajar, sin saldo a favor (0227) ──────────────────────────────────
+
+/** Lo que se paga: qué plan, cada cuánto y por cuántos locales. */
+export interface LoQuePaga {
+  readonly plan: CodigoDePlan;
+  readonly intervalo: Intervalo;
+  readonly locales: number;
+}
+
+/** De menos a más: lo que decide si un cambio de plan es subir o bajar. La Pausa, la primera. */
+const DE_MENOS_A_MAS: readonly CodigoDePlan[] = ['pausa', 'esencial', 'pro', 'pay'];
+
+/**
+ * **Cuándo entra un cambio** (0227). Una sola regla, igual al mes que al año:
+ *
+ *   · **Lo que sube entra hoy** y se cobra hoy la diferencia: un plan mayor, un local más, de mes a año y
+ *     volver de la Pausa.
+ *   · **Lo que baja entra al acabar lo pagado**: un plan menor, un local menos, de año a mes y la Pausa.
+ *     Así no sobra dinero, y no hay saldo que devolver ni que guardar.
+ *   · **Lo que sube por un lado y baja por otro, espera**: de Gestión al año a Pro al mes dejaría un año
+ *     a medias. Quien no quiera esperar sube dentro de su año.
+ *   · **En los días gratis, todo entra hoy**: no se ha pagado nada.
+ */
+export function cuandoEntraElCambio(
+  de: LoQuePaga,
+  a: LoQuePaga,
+  enPrueba = false,
+): 'hoy' | 'al_acabar' | 'igual' {
+  const plan = DE_MENOS_A_MAS.indexOf(a.plan) - DE_MENOS_A_MAS.indexOf(de.plan);
+  if (plan === 0 && a.intervalo === de.intervalo && a.locales === de.locales) return 'igual';
+  if (enPrueba || (de.plan === 'pausa' && plan > 0)) return 'hoy';
+  const baja =
+    plan < 0 || (de.intervalo === 'ano' && a.intervalo === 'mes') || a.locales < de.locales;
+  return baja ? 'al_acabar' : 'hoy';
+}
+
+/**
+ * A qué se pasa, con lo que cambia y nada más: «pagar al mes», «pagar por 2 locales», «Esencial, al mes»,
+ * «la Pausa». Lo dicen Suscripción y la ficha del cliente en el admin.
+ */
+export function aQuePasa(de: LoQuePaga, a: LoQuePaga): string {
+  if (a.plan === 'pausa') return 'la Pausa';
+  const cambian = [
+    ...(a.intervalo === de.intervalo ? [] : [a.intervalo === 'ano' ? 'al año' : 'al mes']),
+    ...(a.locales === de.locales ? [] : [`por ${plural(a.locales, 'local', 'locales')}`]),
+  ].join(' y ');
+  if (a.plan === de.plan) return `pagar ${cambian}`;
+  const plan = planPorCodigo(a.plan)?.nombre ?? 'otro plan';
+  return cambian === '' ? plan : `${plan}, ${cambian}`;
+}
+
 /** Los estados de Stripe, traducidos a los de Estook (tabla de la 0048). */
 export function elEstadoDeStripe(status: string): EstadoDeSuscripcion {
   switch (status) {
@@ -217,6 +268,8 @@ export interface LoQueSabeElReloj {
   readonly cuota: number | null;
   /** Si está en Pausa: cuándo empezó y a qué plan vuelve (0135). */
   readonly pausa?: LaPausa | null;
+  /** Ha pedido la baja: ni se le cobra al acabar la prueba, ni vuelve de la Pausa (0227). */
+  readonly cancelaAlAcabar?: boolean;
 }
 
 const A_SUSCRIPCION = 'Lo tienes todo en Estook, en Ajustes → Suscripción.';
@@ -270,6 +323,9 @@ export function elCorreoDeHoy(
     };
   }
 
+  // Lo que queda avisa de un cobro que viene. A quien ha pedido la baja no le viene ninguno.
+  if (cuenta.cancelaAlAcabar === true) return null;
+
   if (s.estado === 'prueba' && s.conStripe && s.pruebaHasta !== null) {
     const faltan = diasEntre(hoy, s.pruebaHasta);
     if (faltan >= 1 && faltan <= DIAS_DE_AVISO_ANTES_DE_COBRAR) {
@@ -302,7 +358,7 @@ export function elCorreoDeHoy(
         asunto: `${nombre}: tu Pausa acaba el ${fechaEnLetra(acaba)}`,
         parrafos: [
           `Tu Pausa llega a los seis meses el ${fechaEnLetra(acaba)}. Ese día vuelves solo a ${vuelveA}, como tenías antes, y todo se abre otra vez para apuntar.`,
-          'Si reabres antes, vuelve cuando quieras desde Ajustes → Suscripción: se cobra solo la parte del mes que quede.',
+          'Si reabres antes, vuelve cuando quieras desde Ajustes → Suscripción: se cobra solo la diferencia de lo que quede del mes.',
           'Si no vas a seguir, cancela antes de esa fecha y no se te cobrará nada más.',
         ],
       };
@@ -317,8 +373,8 @@ export function elCorreoDeHoy(
 /**
  * La Pausa, con las reglas que dijo Richi (0130 y 6-nov-2026, 0135): para el chiringuito
  * que cierra en invierno o el local en obras. **La cuenta queda en solo lectura por 9 € al
- * mes**, empieza **al instante**, se vuelve **cuando se quiera y sin penalización** —se
- * cobra solo la parte del mes que queda, como hacen todas— y **dura hasta seis meses**: si
+ * mes**, empieza **al acabar lo que ya está pagado** (0227; antes, al instante), se vuelve **cuando se
+ * quiera y sin penalización** —se cobra solo la diferencia de lo que queda— y **dura hasta seis meses**: si
  * llega, vuelve sola al plan de antes, con un correo siete días antes. **Una vez cada doce
  * meses**, contados desde que empezó la anterior. No se elige cuándo se vuelve: «que vuelva
  * cuando pueda volver, más libre y justo» (Richi).
@@ -363,7 +419,8 @@ export function tocaVolverDeLaPausa(empezo: FechaOperativa, hoy: FechaOperativa)
 export type PorQueNoSePausa = 'ya_en_pausa' | 'en_prueba' | 'sin_pagar' | 'una_al_ano';
 
 /**
- * Si se puede pausar hoy, o por qué no. La pantalla lo enseña y la API lo cumple.
+ * Si se puede pausar, o por qué no. `hoy` es **el día que empezaría**: al acabar lo pagado (0227). La
+ * pantalla lo enseña y la API lo cumple.
  *
  *   · **En la prueba no hace falta**: no se paga nada, y quien cierra cancela.
  *   · **Con un cobro pendiente o en solo lectura, no**: primero se paga lo que se debe.

@@ -21,7 +21,7 @@ git pull
 
 **B1 · La comprobación automática.**
 
-**Ya está hecho** (25-dic): 17 de 17 en verde, con la clave que dejaste puesta. Solo se repite si algo de Stripe cambia. Así se preparó:
+**Ya está hecho** (26-dic, con subir y bajar de plan): 22 de 22 en verde, con la clave que dejaste puesta. Solo se repite si algo de Stripe cambia. Así se preparó:
 
 1. En `dashboard.stripe.com`, arriba a la izquierda, pulsa el nombre de tu cuenta → **Nueva cuenta**. Llámala `Comprobacion`. **No la actives**: es un Stripe vacío y aparte, solo para probar. **No se usa la de Estook**: está unida a la API de verdad, y la comprobación se niega a correr si se la das.
 2. Dentro de ella, en modo de prueba, **Desarrolladores** → **Claves de API** → copia la **clave secreta**. Empieza por `sk_test_`.
@@ -32,7 +32,7 @@ git pull
 .\estook.cmd stripe:probar
 ```
 
-- **Qué debe salir:** una lista en verde y, al final, «Todo bien: Estook y Stripe se entienden de punta a punta». Tarda unos cuatro minutos.
+- **Qué debe salir:** una lista en verde y, al final, «Todo bien: Estook y Stripe se entienden de punta a punta». Tarda unos seis minutos.
 - **Si sale algo en rojo:** no sigas. Mándame una foto, sin la clave. También puedes dejar puesta la clave en el fichero y decírmelo: la paso yo.
 
 **B2 · Pagar en la página, con una tarjeta de mentira.** IKATZ no vale, porque es de la casa y no paga.
@@ -43,7 +43,8 @@ git pull
 4. **Qué debe salir:** vuelve a Estook y entra. En **Ajustes → Suscripción**, el plan y «Visa ···· 4242».
 5. Pulsa **Cancelar la suscripción** → **Sí, cancelar**, y después deshazlo con el botón que sale: lo dice cada vez. Abre **Tarjeta y facturas**: sale la factura con el IVA aparte.
 6. **Pásate a anual**: Ajustes → Suscripción → **Cambiar de plan** → Pro al año. Antes de confirmar tiene que decir cuánto se cobra hoy: **unos 834,90 €, IVA incluido**, si lo haces el mismo día. Confirma, y en **Tarjeta y facturas** sale esa factura pagada. Es dinero de mentira.
-7. En Stripe, con tu cuenta en modo de prueba: **Desarrolladores** → **Webhooks** → el de Estook. Los últimos avisos, en verde (200).
+7. **Si ya está puesta la [prueba 115](pasos-de-subir-y-bajar-de-plan.md)**, haz ahora sus pasos del 4 al 6 con esta misma cuenta. Si no, déjalo para entonces: hasta ese día, volver a pagar al mes deja un saldo a favor, que es lo que se ha quitado.
+8. En Stripe, con tu cuenta en modo de prueba: **Desarrolladores** → **Webhooks** → el de Estook. Los últimos avisos, en verde (200).
 
 ## C · Encenderlo de verdad
 

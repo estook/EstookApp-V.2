@@ -2,7 +2,7 @@
 
 **25 de diciembre de 2026.** Lo que faltaba para encender el Stripe de verdad, y el fallo de la sala que dejaba `main` en rojo a veces. **Con la API, sin migración.** Se apoya en la [0048](0048-el-pago-con-stripe.md), la [0142](0142-la-pausa-del-8-nov.md) y la [0222](0222-stripe-listo-para-encender.md).
 
-> **Cambiado por Richi el 26-dic** ([0227](0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)): no habrá saldo a favor. Bajar entrará al acabar lo pagado. Hasta que se construya, funciona como dice aquí.
+> **Cambiado por Richi el 26-dic** ([0227](0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)): no hay saldo a favor, y bajar entra al acabar lo pagado. Cómo funciona ahora, en la [0229](0229-subir-hoy-y-bajar-al-acabar-lo-pagado.md).
 
 ## 1 · Qué fallaba al cobrar
 

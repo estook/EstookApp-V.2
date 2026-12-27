@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { masDias, masMeses, type FechaOperativa } from '@estook/dominio';
 import { correoEnMemoria } from '../../servidor/infraestructura/correo.ts';
 import {
@@ -8,6 +9,10 @@ import {
 import { firmarComoStripe } from '../../servidor/infraestructura/stripe.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
+
+// Varias crean tres locales y esperan a Stripe: con el ordenador ocupado pasan de cinco segundos, y la que se
+// queda a medias estropea la siguiente.
+vi.setConfig({ testTimeout: 30_000 });
 
 /**
  * El pago con Stripe (entrega E2 · decisión 0048), contra Postgres de verdad y con
@@ -22,7 +27,8 @@ import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.
  *   · un local más sube la cuota, y Pro con dos locales pasa a Cadena
  *   · cancelar y reanudar
  *   · el reloj: sin su secreto no late, y el correo del impago sale una vez al día
- *   · la Pausa (0135): al instante, se vuelve cuando se quiere, una al año, y a los seis
+ *   · subir entra hoy y cobra hoy; bajar espera a que acabe lo pagado, y se puede quitar (0227)
+ *   · la Pausa (0135): al acabar lo pagado, se vuelve cuando se quiere, una al año, y a los seis
  *     meses vuelve sola, con su correo siete días antes
  */
 
@@ -409,12 +415,15 @@ describe('los locales se dicen al pagar (0142)', () => {
     losDatos(await api.ejecutar(token, 'crear_local', { nombre: 'Segundo local' }));
     expect(await suscripcionDe(para)).toMatchObject({ plan: 'pro', locales_pagados: 3 });
 
-    // Al final son dos: la cuota baja a los que hay, cuando lo pide quien paga.
+    // Al final son dos: la cuota baja a los que hay, cuando lo pide quien paga y al acabar lo pagado.
     expect(
       losDatos<{ locales: number }>(
         await api.ejecutar(token, 'ajustar_mi_cuota_a_mis_locales', {}),
       ),
     ).toEqual({ locales: 2 });
+    expect(await suscripcionDe(para)).toMatchObject({ plan: 'pro', locales_pagados: 3 });
+    expect(await loDeStripe()).toBe(19_665);
+    await pagos.cobrar(conTres.organizacion_id);
     expect(await suscripcionDe(para)).toMatchObject({ plan: 'pro', locales_pagados: 2 });
     const despues = losDatos<{ cuota: number }>(await api.consultar(token, 'mi_suscripcion'));
     expect(despues.cuota).toBe(13_800);
@@ -457,15 +466,29 @@ describe('Esencial y Pay, próximamente (0160)', () => {
   });
 });
 
-describe('lo que toca a un plan anual se cobra hoy (0223)', () => {
+describe('subir entra hoy, y bajar cuando acaba lo pagado (0227)', () => {
   interface Cuanto {
+    cuando: 'hoy' | 'al_acabar';
     hoy: number;
     siguiente: { importe: number; dia: string | null } | null;
-    aFavor: number;
+    cada: string;
+    quita: string | null;
     momento: number;
+  }
+  interface LoPedido {
+    pide: { plan: string; intervalo: string; locales: number; el: string; cuota: number } | null;
+    periodoHasta: string;
+    cancelaAlAcabar: boolean;
+    plan: string;
+    intervalo: string;
+    locales: number;
   }
   const cuanto = async (token: string, que: Record<string, string>) =>
     losDatos<Cuanto | null>(await api.consultar(token, 'cuanto_se_cobra', que));
+  const laMia = async (token: string) =>
+    losDatos<LoPedido>(await api.consultar(token, 'mi_suscripcion'));
+  const cambiar = (token: string, plan: string, intervalo: string) =>
+    api.ejecutar(token, 'cambiar_de_plan', { plan, intervalo });
   const losCobros = async (org: string) =>
     (
       await comoDuena<{ importe: number }>(
@@ -474,18 +497,26 @@ describe('lo que toca a un plan anual se cobra hoy (0223)', () => {
       )
     ).map((c) => c.importe);
   const aAnual = { que: 'plan', plan: 'pro', intervalo: 'ano' };
+  const aMes = { que: 'plan', plan: 'pro', intervalo: 'mes' };
   /** Los avisos del Stripe de mentira salen un momento después, como los de verdad. */
   const queLleguen = () => new Promise((listo) => setTimeout(listo, 150));
 
-  it('a anual: se enseña lo que se cobra hoy, y se cobra eso', async () => {
-    const para = 'a-anual@correo-de-prueba.com';
-    const token = await cuentaNueva(para, 'Bar Que Pasa A Anual');
-    await pagar(token);
-    const { organizacion_id: org } = await suscripcionDe(para);
+  let numero = 0;
+  /** Una cuenta que ya paga. */
+  async function laQuePaga(intervalo = 'mes', locales = 1) {
+    numero += 1;
+    const para = `sube-y-baja-${String(numero)}@correo-de-prueba.com`;
+    const token = await cuentaNueva(para, `Bar Que Cambia ${String(numero)}`);
+    await pagar(token, 'pro', intervalo, locales);
+    return { token, org: (await suscripcionDe(para)).organizacion_id };
+  }
 
+  it('a anual: se enseña lo que se cobra hoy, se cobra eso, y un local más también', async () => {
+    const { token, org } = await laQuePaga();
     const antes = await cuanto(token, aAnual);
-    // 759 € menos los 69 € recién pagados, con su IVA.
-    expect(antes).toMatchObject({ hoy: 83_490, siguiente: null, aFavor: 0 });
+    // 759 € menos los 69 € recién pagados, con su IVA; y el siguiente, dentro de un año.
+    expect(antes).toMatchObject({ cuando: 'hoy', hoy: 83_490, cada: 'ano', quita: null });
+    expect(antes?.siguiente?.importe).toBe(91_839);
     // Mirarlo no cambia nada.
     expect(await losCobros(org)).toEqual([]);
 
@@ -499,40 +530,250 @@ describe('lo que toca a un plan anual se cobra hoy (0223)', () => {
     await queLleguen();
     expect(await losCobros(org)).toEqual([83_490]);
 
-    // Un local más, pagando por años: también hoy.
     const otro = await cuanto(token, { que: 'un_local_mas' });
-    expect(otro).toMatchObject({ hoy: 91_839 });
+    expect(otro).toMatchObject({ cuando: 'hoy', hoy: 91_839, siguiente: { importe: 183_678 } });
     losDatos(await api.ejecutar(token, 'crear_local', { nombre: 'Segundo' }));
     await queLleguen();
     expect(await losCobros(org)).toEqual([83_490, 91_839]);
+  });
 
-    // Y de vuelta a mensual: hoy nada, y lo que sobra queda a su favor.
-    const aMes = await cuanto(token, { que: 'plan', plan: 'pro', intervalo: 'mes' });
-    expect(aMes?.hoy).toBe(0);
-    expect(aMes?.aFavor).toBeGreaterThan(160_000);
-    losDatos(
-      await api.ejecutar(token, 'cambiar_de_plan', {
-        plan: 'pro',
-        intervalo: 'mes',
-        momento: aMes?.momento,
-      }),
-    );
-    expect(
-      losDatos<{ aFavor: number }>(await api.consultar(token, 'mi_saldo_a_favor')).aFavor,
-    ).toBe(aMes?.aFavor);
+  it('pagando al mes, un local más también se cobra hoy', async () => {
+    const { token, org } = await laQuePaga();
+    const uno = await cuanto(token, { que: 'un_local_mas' });
+    // 69 € y su IVA, de un mes que acaba de empezar.
+    expect(uno).toMatchObject({ cuando: 'hoy', hoy: 8_349, siguiente: { importe: 16_698 } });
+    losDatos(await api.ejecutar(token, 'crear_local', { nombre: 'Segundo' }));
+    await queLleguen();
+    expect(await losCobros(org)).toEqual([8_349]);
+    // Con los locales que ya se pagan, no hay nada que decir.
+    expect(await cuanto(token, { que: 'solo_estos' })).toBeNull();
+  });
+
+  it('de año a mes: sigue igual hasta que acaba, se ve, se puede quitar, y ese día entra', async () => {
+    const { token, org } = await laQuePaga('ano');
+    const visto = await cuanto(token, aMes);
+    const antes = await laMia(token);
+    expect(visto).toMatchObject({
+      cuando: 'al_acabar',
+      hoy: 0,
+      siguiente: { importe: 8_349, dia: antes.periodoHasta },
+      cada: 'mes',
+    });
+    expect(losDatos(await cambiar(token, 'pro', 'mes'))).toMatchObject({ cuando: 'al_acabar' });
+    const pedida = {
+      intervalo: 'ano',
+      pide: { plan: 'pro', intervalo: 'mes', locales: 1, el: antes.periodoHasta, cuota: 6_900 },
+    };
+    expect(await laMia(token)).toMatchObject(pedida);
+    // Los avisos de Stripe, que llegan después, dicen lo mismo.
+    await queLleguen();
+    expect(await laMia(token)).toMatchObject(pedida);
+    // Pedirlo otra vez no hace nada raro.
+    losDatos(await cambiar(token, 'pro', 'mes'));
+    expect(await laMia(token)).toMatchObject(pedida);
+
+    losDatos(await api.ejecutar(token, 'quitar_el_cambio_pedido', {}));
+    expect(await laMia(token)).toMatchObject({ intervalo: 'ano', pide: null });
+    // Dos veces, tampoco: ya no hay nada que quitar.
+    losDatos(await api.ejecutar(token, 'quitar_el_cambio_pedido', {}));
+
+    losDatos(await cambiar(token, 'pro', 'mes'));
+    await queLleguen();
+    expect(await losCobros(org)).toEqual([]);
+    await pagos.cobrar(org);
+    expect(await laMia(token)).toMatchObject({ intervalo: 'mes', pide: null });
+    expect(await losCobros(org)).toEqual([8_349]);
+  });
+
+  it('elegir el plan de hoy quita lo pedido', async () => {
+    const { token } = await laQuePaga('ano');
+    losDatos(await cambiar(token, 'pro', 'mes'));
+    losDatos(await cambiar(token, 'pro', 'ano'));
+    expect(await laMia(token)).toMatchObject({ intervalo: 'ano', pide: null });
     await queLleguen();
   });
 
-  it('de mes a mes hoy no se cobra: va en la siguiente factura, y se dice cuánto', async () => {
-    const para = 'mes-a-mes@correo-de-prueba.com';
-    const token = await cuentaNueva(para, 'Bar Mes A Mes');
-    await pagar(token);
-    const uno = await cuanto(token, { que: 'un_local_mas' });
-    expect(uno?.hoy).toBe(0);
-    expect(uno?.siguiente?.importe).toBeGreaterThan(0);
-    expect(uno?.siguiente?.dia).not.toBeNull();
-    // Con los locales que ya se pagan, no hay nada que decir.
-    expect(await cuanto(token, { que: 'solo_estos' })).toBeNull();
+  it('pedir una bajada y luego subir: la subida entra hoy y quita la bajada, y se dice antes', async () => {
+    const { token, org } = await laQuePaga();
+    losDatos(await cambiar(token, 'pausa', 'mes'));
+    expect((await laMia(token)).pide).toMatchObject({ plan: 'pausa' });
+    expect(await cuanto(token, aAnual)).toMatchObject({ cuando: 'hoy', quita: 'lo_pedido' });
+    losDatos(await cambiar(token, 'pro', 'ano'));
+    await queLleguen();
+    expect(await laMia(token)).toMatchObject({ plan: 'pro', intervalo: 'ano', pide: null });
+    expect(await losCobros(org)).toEqual([83_490]);
+  });
+
+  it('si al subir la tarjeta no pasa, la bajada pedida sigue pedida', async () => {
+    const { token, org } = await laQuePaga();
+    losDatos(await cambiar(token, 'pausa', 'mes'));
+    pagos.laTarjetaPasa(org, false);
+    expect(elFallo(await cambiar(token, 'pro', 'ano'))).toBe('pago_no_pasa');
+    await queLleguen();
+    expect(await laMia(token)).toMatchObject({
+      plan: 'pro',
+      intervalo: 'mes',
+      pide: { plan: 'pausa' },
+    });
+    expect(await losCobros(org)).toEqual([]);
+  });
+
+  it('un pago que esperaba al banco no estorba a una bajada: se quita, y ya no se cobra', async () => {
+    const { token, org } = await laQuePaga();
+    pagos.laTarjetaPasa(org, false);
+    expect(elFallo(await cambiar(token, 'pro', 'ano'))).toBe('pago_no_pasa');
+    losDatos(await cambiar(token, 'pausa', 'mes'));
+    expect(await laMia(token)).toMatchObject({ intervalo: 'mes', pide: { plan: 'pausa' } });
+    await pagos.pagarElCambio(org);
+    expect(await laMia(token)).toMatchObject({ intervalo: 'mes', pide: { plan: 'pausa' } });
+    await queLleguen();
+    expect(await losCobros(org)).toEqual([]);
+  });
+
+  it('dos cambios a la vez van uno detrás de otro: no se cobra dos veces', async () => {
+    const { token, org } = await laQuePaga();
+    await Promise.all([cambiar(token, 'pro', 'ano'), cambiar(token, 'pro', 'ano')]);
+    await queLleguen();
+    expect(await losCobros(org)).toEqual([83_490]);
+  });
+
+  it('la bajada y la baja a la vez: vale la última', async () => {
+    const { token } = await laQuePaga('ano');
+    losDatos(await cambiar(token, 'pro', 'mes'));
+    losDatos(await api.ejecutar(token, 'cancelar_la_suscripcion', {}));
+    expect(await laMia(token)).toMatchObject({ cancelaAlAcabar: true, pide: null });
+
+    expect(await cuanto(token, aMes)).toMatchObject({ cuando: 'al_acabar', quita: 'la_baja' });
+    losDatos(await cambiar(token, 'pro', 'mes'));
+    expect(await laMia(token)).toMatchObject({
+      cancelaAlAcabar: false,
+      pide: { intervalo: 'mes' },
+    });
+    // Reanudar sin baja pedida no se lleva la bajada por delante.
+    losDatos(await api.ejecutar(token, 'reanudar_la_suscripcion', {}));
+    expect((await laMia(token)).pide).toMatchObject({ intervalo: 'mes' });
+    await queLleguen();
+  });
+
+  it('un local más con una bajada pedida: se cobra hoy, y la bajada sigue con los locales nuevos', async () => {
+    const { token, org } = await laQuePaga('ano');
+    losDatos(await cambiar(token, 'pro', 'mes'));
+    // 759 € y su IVA hoy; y el siguiente cobro ya es al mes, por los dos.
+    expect(await cuanto(token, { que: 'un_local_mas' })).toMatchObject({
+      hoy: 91_839,
+      siguiente: { importe: 16_698 },
+      cada: 'mes',
+      quita: null,
+    });
+    losDatos(await api.ejecutar(token, 'crear_local', { nombre: 'Segundo' }));
+    await queLleguen();
+    expect(await laMia(token)).toMatchObject({
+      intervalo: 'ano',
+      locales: 2,
+      pide: { intervalo: 'mes', locales: 2, cuota: 13_800 },
+    });
+    await pagos.cobrar(org);
+    expect(await laMia(token)).toMatchObject({ intervalo: 'mes', locales: 2, pide: null });
+  });
+
+  it('y con la baja pedida, también, sin quitarla', async () => {
+    const { token } = await laQuePaga();
+    losDatos(await api.ejecutar(token, 'cancelar_la_suscripcion', {}));
+    expect(await cuanto(token, { que: 'un_local_mas' })).toMatchObject({
+      hoy: 8_349,
+      siguiente: null,
+    });
+    losDatos(await api.ejecutar(token, 'crear_local', { nombre: 'Segundo' }));
+    expect(await laMia(token)).toMatchObject({ cancelaAlAcabar: true, locales: 2 });
+    await queLleguen();
+  });
+
+  it('de tres locales a uno pierde el 5 %; crear otro de los pagados no cobra y corrige lo pedido', async () => {
+    const { token, org } = await laQuePaga('mes', 3);
+    // Solo hay uno: al acabar el mes, 69 € y su IVA, sin el descuento de grupo.
+    expect(await cuanto(token, { que: 'solo_estos' })).toMatchObject({
+      cuando: 'al_acabar',
+      hoy: 0,
+      siguiente: { importe: 8_349 },
+    });
+    losDatos(await api.ejecutar(token, 'ajustar_mi_cuota_a_mis_locales', {}));
+    expect(await laMia(token)).toMatchObject({ locales: 3, pide: { locales: 1, cuota: 6_900 } });
+
+    // Abre el segundo, que ya estaba pagado: hoy nada, y lo pedido pasa a dos.
+    expect(await cuanto(token, { que: 'un_local_mas' })).toBeNull();
+    losDatos(await api.ejecutar(token, 'crear_local', { nombre: 'Segundo' }));
+    expect(await laMia(token)).toMatchObject({ locales: 3, pide: { locales: 2, cuota: 13_800 } });
+    // Y el tercero: ya no hay nada que bajar.
+    losDatos(await api.ejecutar(token, 'crear_local', { nombre: 'Tercero' }));
+    expect(await laMia(token)).toMatchObject({ locales: 3, pide: null });
+    await queLleguen();
+    expect(await losCobros(org)).toEqual([]);
+  });
+
+  it('menos locales y al mes, las dos cosas: van juntas el mismo día', async () => {
+    const { token, org } = await laQuePaga('ano', 3);
+    losDatos(await api.ejecutar(token, 'ajustar_mi_cuota_a_mis_locales', {}));
+    losDatos(await cambiar(token, 'pro', 'mes'));
+    expect(await laMia(token)).toMatchObject({ pide: { intervalo: 'mes', locales: 1 } });
+    await queLleguen();
+    await pagos.cobrar(org);
+    expect(await laMia(token)).toMatchObject({ intervalo: 'mes', locales: 1, pide: null });
+  });
+
+  it('la tarjeta que falla el día de la bajada: queda el plan nuevo y sus siete días', async () => {
+    const { token, org } = await laQuePaga('ano');
+    losDatos(await cambiar(token, 'pro', 'mes'));
+    await queLleguen();
+    await pagos.cobrar(org);
+    await pagos.fallarElCobro(org);
+    expect(
+      losDatos<{ como: string; intervalo: string }>(await api.consultar(token, 'mi_suscripcion')),
+    ).toMatchObject({ como: 'impago', intervalo: 'mes' });
+  });
+
+  it('en los días gratis todo entra al momento y sin cobrar', async () => {
+    numero += 1;
+    const para = `gratis-${String(numero)}@correo-de-prueba.com`;
+    const token = await cuentaNueva(para, 'Bar En Sus Días Gratis');
+    const { organizacion_id: org } = await suscripcionDe(para);
+    await comoDuena(
+      `update estook.suscripcion set dias_de_prueba = 14 where organizacion_id = $1`,
+      [org],
+    );
+    await pagar(token, 'pro', 'ano');
+    expect(await cuanto(token, aMes)).toMatchObject({
+      cuando: 'hoy',
+      hoy: 0,
+      siguiente: { importe: 8_349, dia: (await suscripcionDe(para)).prueba_hasta },
+    });
+    losDatos(await cambiar(token, 'pro', 'mes'));
+    losDatos(await cambiar(token, 'pro', 'ano'));
+    await queLleguen();
+    expect(await laMia(token)).toMatchObject({ estado: 'prueba', intervalo: 'ano', pide: null });
+    expect(await losCobros(org)).toEqual([]);
+  });
+
+  it('con la base sin migrar no falla nada: cambia igual, y lo pedido no se ve todavía', async () => {
+    const { token, org } = await laQuePaga('ano');
+    const sql = (cual: string) =>
+      readFileSync(
+        new URL(
+          `../migraciones/0195_lo_pedido_para_cuando_acabe_lo_pagado${cual}`,
+          import.meta.url,
+        ),
+        'utf8',
+      );
+    await base.bd.exec(sql('.revertir.sql'));
+    try {
+      losDatos(await cambiar(token, 'pro', 'mes'));
+      expect(await laMia(token)).toMatchObject({ intervalo: 'ano', pide: null });
+      losDatos(await api.ejecutar(token, 'crear_local', { nombre: 'Segundo' }));
+      await queLleguen();
+    } finally {
+      await base.bd.exec(sql('.sql'));
+    }
+    await pagos.cobrar(org);
+    expect(await laMia(token)).toMatchObject({ intervalo: 'mes', locales: 2 });
   });
 
   it('si el banco no lo aprueba, ni cambia el plan ni se crea el local; al pagarlo, sí', async () => {
@@ -580,7 +821,7 @@ describe('lo que toca a un plan anual se cobra hoy (0223)', () => {
   it('la cifra solo la ve quien lleva la facturación', async () => {
     const sara = await api.entrar('sara@ejemplo.estook.com');
     expect(elFallo(await api.consultar(sara, 'cuanto_se_cobra', aAnual))).toBe('sin_permiso');
-    expect(elFallo(await api.consultar(sara, 'mi_saldo_a_favor'))).toBe('sin_permiso');
+    expect(elFallo(await api.ejecutar(sara, 'quitar_el_cambio_pedido', {}))).toBe('sin_permiso');
   });
 });
 
@@ -759,12 +1000,24 @@ describe('la Pausa (0135)', () => {
     return fila;
   }
 
-  it('al instante, en solo lectura; se vuelve cuando se quiere, y una vez al año', async () => {
+  it('al acabar lo pagado, en solo lectura; se vuelve cuando se quiere, y una vez al año', async () => {
     const para = 'pausa@correo-de-prueba.com';
     const token = await cuentaNueva(para, 'Chiringuito Que Pausa');
     await pagar(token, 'pro', 'mes');
+    const { organizacion_id: org } = await suscripcionDe(para);
 
     losDatos(await api.ejecutar(token, 'cambiar_de_plan', { plan: 'pausa', intervalo: 'mes' }));
+    // Hasta que acabe el mes pagado, sigue abierta y trabajando.
+    expect(await laPausaDe(para)).toMatchObject({ plan: 'pro', pausa_empezo: null });
+    losDatos(
+      await api.ejecutar(token, 'crear_producto', {
+        nombre: 'Limones',
+        unidad_de_uso: 'kg',
+        zona: 'cocina',
+      }),
+    );
+    await new Promise((listo) => setTimeout(listo, 150));
+    await pagos.cobrar(org);
     const enPausa = await laPausaDe(para);
     expect(enPausa).toMatchObject({ plan: 'pausa', vuelve_a_plan: 'pro' });
     expect(enPausa?.pausa_empezo).not.toBeNull();
@@ -828,6 +1081,8 @@ describe('la Pausa (0135)', () => {
     await pagar(token, 'pro', 'mes');
     losDatos(await api.ejecutar(token, 'cambiar_de_plan', { plan: 'pausa', intervalo: 'mes' }));
     const { organizacion_id: org } = await suscripcionDe(para);
+    await new Promise((listo) => setTimeout(listo, 150));
+    await pagos.cobrar(org);
     const antes = ahora;
     try {
       // Dentro de dos días, a siete de cumplir los seis meses: el correo.
@@ -842,13 +1097,20 @@ describe('la Pausa (0135)', () => {
         'tu Pausa acaba el',
       );
 
-      // Dentro de tres, el día que se cumplen: vuelve sola a Pro.
+      // Con la baja pedida no vuelve: se le cobraría un plan que ha dicho que no quiere (0227).
       const dia2 = dentroDe(3);
       await comoDuena(
         `update estook.suscripcion set pausa_empezo = $2 where organizacion_id = $1`,
         [org, masMeses(dia2, -6)],
       );
       ahora = new Date(`${dia2}T07:10:00Z`);
+      losDatos(await api.ejecutar(token, 'cancelar_la_suscripcion', {}));
+      expect(await api.despachador.latir(quien(), SECRETO)).toMatchObject({ diario: true });
+      expect(await laPausaDe(para)).toMatchObject({ plan: 'pausa', vuelve_a_plan: 'pro' });
+
+      // Y sin ella, sí: vuelve sola a Pro.
+      losDatos(await api.ejecutar(token, 'reanudar_la_suscripcion', {}));
+      ahora = new Date(`${dentroDe(4)}T07:10:00Z`);
       expect(await api.despachador.latir(quien(), SECRETO)).toMatchObject({ diario: true });
       expect(await laPausaDe(para)).toMatchObject({ plan: 'pro', vuelve_a_plan: null });
       // El Stripe de mentira avisa del cambio por su cuenta, como el de verdad: se le espera
@@ -857,5 +1119,6 @@ describe('la Pausa (0135)', () => {
     } finally {
       ahora = antes;
     }
-  }, 30_000);
+    // Tres pasadas del reloj, y cada una dedica hasta doce segundos a sumar los días de todos los locales.
+  }, 90_000);
 });

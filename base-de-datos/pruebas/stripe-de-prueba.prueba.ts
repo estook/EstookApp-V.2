@@ -7,8 +7,8 @@ import { CLAVE, DIA, HAY_CLAVE, PRO, UNA_HORA, stripe, unaVuelta } from './strip
 
 /**
  * **Estook contra el Stripe de prueba de verdad** (0222): alta con días gratis, cobro, más locales,
- * tarjeta rechazada, Pausa, baja, vuelta, devolución y recibo. Lo anual, en
- * `stripe-de-prueba-anual.prueba.ts`, que va a la vez.
+ * tarjeta rechazada, Pausa, baja, vuelta, devolución y recibo. Subir y bajar, en
+ * `stripe-de-prueba-sube-y-baja.prueba.ts`, que va a la vez.
  *
  * Se lanza a mano, con `.\\estook.cmd stripe:probar`: sin su clave se salta, así que en GitHub no corre.
  * El tiempo lo mueve el reloj de pruebas de Stripe. Lo único que no se hace aquí es teclear la tarjeta
@@ -131,9 +131,11 @@ describe.skipIf(!HAY_CLAVE)('Estook y el Stripe de prueba', () => {
     expect((await v.laFila()).estado).toBe('activa');
   });
 
-  it('la Pausa y volver de ella', async () => {
+  it('la Pausa empieza al acabar lo pagado, y se vuelve de ella cuando se quiere', async () => {
     losDatos(await v.ejecutar('cambiar_de_plan', { plan: 'pausa', intervalo: 'mes' }));
     await v.queLleguenLosAvisos();
+    expect(await v.laFila()).toMatchObject({ estado: 'activa', plan: 'pro' });
+    await v.alSiguienteCobro();
     expect(await v.laFila()).toMatchObject({ estado: 'activa', plan: 'pausa' });
     expect(elFallo(await v.ejecutar('crear_local', { nombre: 'En pausa' }))).toBe(
       'cuenta_en_solo_lectura',

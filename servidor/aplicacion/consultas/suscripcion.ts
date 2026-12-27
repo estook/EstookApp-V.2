@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import {
-  claveDelPrecio,
   cuandoAcabaLaPausa,
   laCuota,
   porQueNoSePausaEnLetra,
@@ -12,15 +11,13 @@ import {
 } from '@estook/dominio';
 import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { consulta, FalloDeAplicacion } from '../contrato.ts';
+import { comoEstaAhora, elDescuentoDe, laSuscripcionDe } from '../pago.ts';
 import {
-  comoEstaAhora,
-  conStripe,
-  elDescuentoDe,
-  hoyEnMadrid,
-  laSuscripcionDe,
+  elDiaQueEmpezariaLaPausa,
   loQueCostaria,
+  losLocalesDelCambio,
   type LoQueSeCobraAlCambiar,
-} from '../pago.ts';
+} from '../lo-que-se-paga.ts';
 
 /**
  * La suscripción de tu organización (entrega E2 · decisión 0048): lo que enseñan
@@ -67,8 +64,19 @@ export interface MiSuscripcion {
     readonly vuelveA: CodigoDePlan;
     readonly vuelveAIntervalo: Intervalo;
   } | null;
-  /** Por qué no puede pausar hoy, en una frase. Nulo: puede. */
+  /** Por qué no puede pausar, en una frase. Nulo: puede. */
   readonly noPuedePausar: string | null;
+  /**
+   * Lo que ha pedido para cuando acabe lo pagado (0227): a qué pasa, cuándo, y lo que pagará desde
+   * entonces, en céntimos y sin IVA. Se puede quitar hasta ese día.
+   */
+  readonly pide: {
+    readonly plan: CodigoDePlan;
+    readonly intervalo: Intervalo;
+    readonly locales: number;
+    readonly el: string;
+    readonly cuota: number | null;
+  } | null;
 }
 
 export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
@@ -100,7 +108,11 @@ export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
       !fila.deLaCasa &&
       (fila.stripeSuscripcion === null || (ahora.como === 'prueba' && fila.intervalo !== 'ano'));
     const descuento = todaviaSinCobrar ? await elDescuentoDe(contexto, organizacionId) : null;
-    const noPausa = porQueNoSePuedePausar(fila, fila.pausaEmpezo, hoyEnMadrid(contexto.ahora));
+    const noPausa = porQueNoSePuedePausar(
+      fila,
+      fila.pausaEmpezo,
+      elDiaQueEmpezariaLaPausa(fila, contexto.ahora),
+    );
 
     return {
       como: ahora.como,
@@ -135,6 +147,13 @@ export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
             }
           : null,
       noPuedePausar: noPausa === null ? null : porQueNoSePausaEnLetra(noPausa),
+      pide:
+        fila.pide === null
+          ? null
+          : {
+              ...fila.pide,
+              cuota: laCuota(fila.pide.plan, fila.pide.intervalo, fila.pide.locales),
+            },
     };
   },
 });
@@ -154,8 +173,9 @@ export const entradaCuantoSeCobra = z.discriminatedUnion('que', [
 ]);
 
 /**
- * Lo que se cobra hoy por un cambio, **con la cifra de Stripe** y sin cambiar nada. Se enseña antes de
- * confirmar, y su `momento` vuelve en el comando para cobrar lo mismo.
+ * Un cambio, dicho antes de confirmarlo (0227): si entra hoy o al acabar lo pagado, lo que se cobra hoy
+ * **con la cifra de Stripe**, el siguiente cobro y lo que deja sin efecto. Su `momento` vuelve en el
+ * comando para cobrar lo mismo.
  *
  * Nulo si no hay nada que calcular: sin suscripción en Stripe, o un local que ya está pagado.
  */
@@ -174,39 +194,31 @@ export const cuantoSeCobra = consulta<
     if (contexto.pagos === null || fila.stripeModo !== contexto.pagos.modo) return null;
 
     if (entrada.que === 'plan') {
-      return loQueCostaria(contexto, id, {
-        plan: entrada.plan,
-        intervalo: entrada.plan === 'pausa' ? 'mes' : entrada.intervalo,
-        locales: Math.max(1, fila.localesActivos),
-      });
+      // De la Pausa se vuelve al plan de antes con su intervalo, y a cualquier otro con el que se elija.
+      const vuelve = fila.plan === 'pausa' && entrada.plan === fila.vuelveAPlan;
+      const intervalo =
+        entrada.plan === 'pausa'
+          ? 'mes'
+          : vuelve
+            ? (fila.vuelveAIntervalo ?? 'mes')
+            : entrada.intervalo;
+      const a = { plan: entrada.plan, intervalo };
+      const locales = vuelve ? Math.max(1, fila.localesActivos) : losLocalesDelCambio(fila, a);
+      return loQueCostaria(contexto, id, { ...a, locales });
     }
     if (fila.plan === null || fila.plan === 'pausa') return null;
     const pagados = Math.max(1, fila.localesPagados ?? 1);
-    const locales = Math.max(1, fila.localesActivos + (entrada.que === 'un_local_mas' ? 1 : 0));
-    if (entrada.que === 'un_local_mas' ? locales <= pagados : locales === pagados) return null;
-    const intervalo = fila.intervalo ?? 'mes';
-    return loQueCostaria(contexto, id, {
-      plan: fila.plan,
-      intervalo,
-      locales,
-      conSuPrecio:
-        claveDelPrecio(fila.plan, intervalo, locales) ===
-        claveDelPrecio(fila.plan, intervalo, pagados),
-    });
-  },
-});
-
-/** Lo que tiene a favor en Stripe, en céntimos: se gasta solo en las cuotas siguientes (0223). */
-export const miSaldoAFavor = consulta<Record<string, never>, { readonly aFavor: number }>({
-  nombre: 'mi_saldo_a_favor',
-  entrada: z.object({}).strict(),
-  exige: 'dato.facturacion',
-
-  async ejecutar(contexto) {
-    const fila = await laSuscripcionDe(contexto, laOrganizacionDeLaSesion(contexto));
-    const pagos = contexto.pagos;
-    const cliente = fila?.stripeCliente ?? null;
-    if (pagos === null || cliente === null || fila?.stripeModo !== pagos.modo) return { aFavor: 0 };
-    return { aFavor: await conStripe(contexto, () => pagos.elSaldoAFavor(cliente)) };
+    const deHoy = { plan: fila.plan, intervalo: fila.intervalo ?? 'mes' };
+    if (entrada.que === 'un_local_mas') {
+      const locales = Math.max(1, fila.localesActivos + 1);
+      if (locales <= pagados) return null;
+      return loQueCostaria(contexto, id, { ...deHoy, locales, mantieneLoPedido: true });
+    }
+    const locales = Math.max(1, fila.localesActivos);
+    if (locales >= pagados) return null;
+    // Con otra bajada ya pedida, los locales van con ella: no la quita.
+    const pide = fila.pide;
+    const dicho = await loQueCostaria(contexto, id, { ...(pide ?? deHoy), locales });
+    return dicho === null || dicho.quita !== 'lo_pedido' ? dicho : { ...dicho, quita: null };
   },
 });

@@ -529,7 +529,7 @@ import {
   yaMeHaLlegado,
 } from './comandos/chat.ts';
 import { publicarLaCarta, quitarLaCarta, subirPaginaDeLaCarta } from './comandos/carta.ts';
-import { cuantoSeCobra, miSaldoAFavor, miSuscripcion } from './consultas/suscripcion.ts';
+import { cuantoSeCobra, miSuscripcion } from './consultas/suscripcion.ts';
 import { adminLosClientes, adminUnCliente } from './consultas/clientes.ts';
 import { adminLosVendedores, adminUnVendedor } from './consultas/vendedores.ts';
 import { adminLasVentas } from './consultas/ventas.ts';
@@ -560,6 +560,7 @@ import {
   abrirElPortal,
   ajustarMiCuotaAMisLocales,
   cambiarDePlan,
+  quitarElCambioPedido,
   cancelarLaSuscripcion,
   empezarAPagar,
   reanudarLaSuscripcion,
@@ -938,7 +939,6 @@ export const catalogo = {
     [miNotaEnGoogle.nombre]: miNotaEnGoogle,
     [miSuscripcion.nombre]: miSuscripcion,
     [cuantoSeCobra.nombre]: cuantoSeCobra,
-    [miSaldoAFavor.nombre]: miSaldoAFavor,
     // A2 · los clientes, en el admin (migración 0049): la lista y la ficha de cada uno.
     [adminLosClientes.nombre]: adminLosClientes,
     [adminUnCliente.nombre]: adminUnCliente,
@@ -1021,6 +1021,7 @@ export const catalogo = {
     [volverDelPago.nombre]: volverDelPago,
     [abrirElPortal.nombre]: abrirElPortal,
     [cambiarDePlan.nombre]: cambiarDePlan,
+    [quitarElCambioPedido.nombre]: quitarElCambioPedido,
     [cancelarLaSuscripcion.nombre]: cancelarLaSuscripcion,
     [reanudarLaSuscripcion.nombre]: reanudarLaSuscripcion,
     [cambiarMiIdioma.nombre]: cambiarMiIdioma,

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/require-await -- hace de Stripe, que contesta por la red: el puerto es asíncrono aunque aquí la respuesta esté en memoria */
 import { centimos, conIva, laCuotaSinIva, porFraccion } from '@estook/dominio';
 import {
+  StripeNoContesta,
   elCuponDelPorcentaje,
   firmarComoStripe,
   traducirCobro,
@@ -37,12 +38,7 @@ interface SuscripcionGuardada {
     data: {
       id: string;
       quantity: number;
-      price: {
-        id: string;
-        lookup_key: string;
-        unit_amount: number | null;
-        tax_behavior?: 'inclusive' | 'exclusive';
-      };
+      price: PrecioDeMentira;
       current_period_end: number;
     }[];
   };
@@ -55,6 +51,24 @@ interface SuscripcionGuardada {
   default_tax_rates: string[];
   /** Un cambio que el banco no ha aprobado: espera a que se pague (0223). */
   pending_update: object | null;
+  /** El calendario, con la fase de ahora y la que viene (0227). */
+  schedule: {
+    id: string;
+    status: 'active';
+    current_phase: { start_date: number; end_date: number };
+    phases: {
+      start_date: number;
+      end_date: number;
+      items: { price: PrecioDeMentira; quantity: number }[];
+    }[];
+  } | null;
+}
+
+interface PrecioDeMentira {
+  id: string;
+  lookup_key: string;
+  unit_amount: number | null;
+  tax_behavior?: 'inclusive' | 'exclusive';
 }
 
 export interface PagosDeMentira extends Pagos {
@@ -68,7 +82,10 @@ export interface PagosDeMentira extends Pagos {
   laTarjetaPasa(organizacionId: string, pasa: boolean): void;
   /** Pagar en «Tarjeta y facturas» el cambio que esperaba: entonces sí cambia. */
   pagarElCambio(organizacionId: string): Promise<void>;
-  /** Y uno que entra. Devuelve el cupón que se gastó en él, si había. */
+  /**
+   * Y uno que entra. Si había un cambio programado, es el de después: entra el cambio y se cobra ya con
+   * él (0227). Devuelve el cupón que se gastó en él, si había.
+   */
   cobrar(organizacionId: string): Promise<string | null>;
   /**
    * Devolver parte o todo de lo último cobrado a una organización (A4): Stripe avisa con
@@ -108,8 +125,7 @@ export function pagosDeMentira(
     cargo: string;
     devuelto: number;
   }[] = [];
-  // Lo que cada cliente tiene a favor, las tarjetas que no pasan y los cambios que esperan (0223).
-  const aFavor = new Map<string, number>();
+  // Las tarjetas que no pasan y los cambios que esperan (0223).
   const noPasan = new Set<string>();
   const esperan = new Map<string, () => void>();
   let entregar: (cuerpo: string, firma: string) => Promise<unknown> = async () => undefined;
@@ -142,24 +158,37 @@ export function pagosDeMentira(
    */
   function elImporte(s: SuscripcionGuardada, c: CambioDeLoQueSePaga): number {
     const linea = s.items.data[0];
-    if (linea === undefined || s.status === 'trialing') return 0;
-    const cadaCuanto = (clave: string) => (clave.includes('-ano') ? 365 : 30) * 86_400;
+    if (linea === undefined || s.status === 'trialing' || c.sinCobrar === true) return 0;
     const deAntes = (linea.price.unit_amount ?? 0) * linea.quantity;
     const claveNueva = c.precio === undefined ? linea.price.lookup_key : clavePorPrecio(c.precio);
     const deAhora =
       (c.precio === undefined ? (linea.price.unit_amount ?? 0) : (importes.get(c.precio) ?? 0)) *
       (c.cantidad ?? linea.quantity);
-    const dura = cadaCuanto(linea.price.lookup_key);
+    const deAntesDura = dura(linea.price.lookup_key);
     const queda = Math.min(
       1,
-      Math.max(0, (linea.current_period_end - (c.momento ?? ahoraS())) / dura),
+      Math.max(0, (linea.current_period_end - (c.momento ?? ahoraS())) / deAntesDura),
     );
-    const lleno = cadaCuanto(claveNueva) !== dura ? 1 : queda;
+    const lleno = dura(claveNueva) !== deAntesDura ? 1 : queda;
     const base = porFraccion(centimos(deAhora), lleno) - porFraccion(centimos(deAntes), queda);
-    return Math.sign(base) * conIva(centimos(Math.abs(base)), 0.21);
+    // Estook nunca pide a Stripe que cobre una bajada: lo que baja espera a que acabe lo pagado (0227).
+    if (base < 0) throw new Error('Esto dejaría un saldo a favor, y no los hay.');
+    return conIva(centimos(base), 0.21);
   }
 
   const clavePorPrecio = (precio: string) => precio.replace(/^price_/, '');
+  const elPrecio = (id: string): PrecioDeMentira => ({
+    id,
+    lookup_key: clavePorPrecio(id),
+    unit_amount: importes.get(id) ?? null,
+    tax_behavior: 'exclusive',
+  });
+  const dura = (clave: string) => (clave.includes('-ano') ? 365 : 30) * 86_400;
+  /** Que ha cambiado algo, un momento después y por su cuenta, como Stripe (ver `cambiarSuscripcion`). */
+  const avisarLuego = (s: SuscripcionGuardada) => {
+    const copia = { object: 'subscription', ...structuredClone(s) };
+    setTimeout(() => void avisar('customer.subscription.updated', copia), 0);
+  };
 
   return {
     modo,
@@ -223,13 +252,10 @@ export function pagosDeMentira(
             {
               id: nuevo('si'),
               quantity: datos.cantidad,
-              price: {
-                id: datos.precio,
-                lookup_key: clavePorPrecio(datos.precio),
-                unit_amount: importes.get(datos.precio) ?? null,
-                tax_behavior: 'exclusive',
-              },
-              current_period_end: ahoraS() + (conPrueba ? datos.diasDePrueba : 30) * 86_400,
+              price: elPrecio(datos.precio),
+              current_period_end:
+                ahoraS() +
+                (conPrueba ? datos.diasDePrueba * 86_400 : dura(clavePorPrecio(datos.precio))),
             },
           ],
         },
@@ -241,6 +267,7 @@ export function pagosDeMentira(
         cupon: conPrueba ? null : datos.cupon,
         default_tax_rates: [datos.iva],
         pending_update: null,
+        schedule: null,
       };
       suscripciones.set(suscripcion.id, suscripcion);
       abiertaPor.set(id, suscripcion.id);
@@ -284,31 +311,59 @@ export function pagosDeMentira(
     async loQueSeCobraria(id, cambio) {
       const s = suscripciones.get(id);
       if (s === undefined) throw new Error('Esa suscripción no existe.');
-      const habia = aFavor.get(s.customer) ?? 0;
-      const linea = s.items.data[0];
-      // Si no se cobra hoy, la factura es la siguiente: lleva también el periodo que empieza.
-      const elPeriodo =
-        cambio.cobrarHoy === true
-          ? 0
-          : conIva(
-              centimos(
-                (importes.get(cambio.precio ?? linea?.price.id ?? '') ?? 0) *
-                  (cambio.cantidad ?? linea?.quantity ?? 1),
-              ),
-              0.21,
-            );
-      const total = elImporte(s, cambio) + elPeriodo;
-      return { importe: Math.max(0, total - habia), aFavor: Math.max(0, habia - total) };
+      return elImporte(s, cambio);
     },
 
-    async elSaldoAFavor(cliente) {
-      return aFavor.get(cliente) ?? 0;
+    async programar({ id }, cambio) {
+      const s = suscripciones.get(id);
+      const linea = s?.items.data[0];
+      if (s === undefined || linea === undefined) throw new Error('Esa suscripción no existe.');
+      if (s.pending_update !== null) {
+        throw new Error('Con un cambio esperando al banco, Stripe no deja programar otro.');
+      }
+      const acaba = linea.current_period_end;
+      const empezo = acaba - dura(linea.price.lookup_key);
+      s.schedule = {
+        id: s.schedule?.id ?? nuevo('sub_sched'),
+        status: 'active',
+        current_phase: { start_date: empezo, end_date: acaba },
+        phases: [
+          {
+            start_date: empezo,
+            end_date: acaba,
+            items: [{ price: linea.price, quantity: linea.quantity }],
+          },
+          {
+            start_date: acaba,
+            end_date: acaba + dura(clavePorPrecio(cambio.precio)),
+            items: [{ price: elPrecio(cambio.precio), quantity: cambio.cantidad }],
+          },
+        ],
+      };
+      avisarLuego(s);
+      return traducirSuscripcion(structuredClone(s) as unknown as Record<string, unknown>);
+    },
+
+    async soltar(calendario) {
+      const s = [...suscripciones.values()].find((x) => x.schedule?.id === calendario);
+      if (s === undefined) throw new Error('Ese calendario ya no está puesto.');
+      s.schedule = null;
+      avisarLuego(s);
     },
 
     async cobrar(organizacionId) {
       const s = deLaOrganizacion(organizacionId);
       s.status = 'active';
       s.trial_end = null;
+      // Lo programado entra al acabar lo pagado: el periodo nuevo ya es suyo.
+      const viene = s.schedule?.phases[1];
+      const suLinea = s.items.data[0];
+      if (viene?.items[0] !== undefined && suLinea !== undefined) {
+        suLinea.price = viene.items[0].price;
+        suLinea.quantity = viene.items[0].quantity;
+        suLinea.current_period_end = viene.end_date;
+        s.schedule = null;
+      }
       // Un cupón `once` se gasta en el primer cobro que lo encuentra puesto.
       const gastado = s.cupon;
       s.cupon = null;
@@ -401,40 +456,43 @@ export function pagosDeMentira(
       const s = suscripciones.get(id);
       if (s === undefined) throw new Error('Esa suscripción no existe.');
       const linea = s.items.data[0];
+      if (cambios.cancelarAlAcabar !== undefined && s.schedule !== null) {
+        throw new Error(
+          'Con un calendario puesto, Stripe no deja cancelar: hay que soltarlo antes.',
+        );
+      }
       const cambiar = () => {
         if (linea === undefined) return;
         if (cambios.precio !== undefined) {
           const nueva = clavePorPrecio(cambios.precio);
-          // Al cambiar de cada cuánto se paga, el periodo empieza hoy, como en Stripe.
-          if (nueva.includes('-ano') !== linea.price.lookup_key.includes('-ano')) {
-            linea.current_period_end = ahoraS() + (nueva.includes('-ano') ? 365 : 30) * 86_400;
+          // Al cambiar de cada cuánto se paga, el periodo empieza hoy, como en Stripe. En la prueba, no.
+          if (s.status !== 'trialing' && dura(nueva) !== dura(linea.price.lookup_key)) {
+            linea.current_period_end = ahoraS() + dura(nueva);
           }
-          linea.price = {
-            id: cambios.precio,
-            lookup_key: clavePorPrecio(cambios.precio),
-            unit_amount: importes.get(cambios.precio) ?? null,
-            tax_behavior: 'exclusive',
-          };
+          linea.price = elPrecio(cambios.precio);
         }
         if (cambios.cantidad !== undefined) linea.quantity = cambios.cantidad;
       };
       // Un cambio nuevo anula el que esperaba al banco, y su factura: solo se paga uno.
-      esperan.delete(s.id);
-      s.pending_update = null;
+      const loCambia = cambios.precio !== undefined || cambios.cantidad !== undefined;
+      if (loCambia) {
+        esperan.delete(s.id);
+        s.pending_update = null;
+      }
       let cobrada: Record<string, unknown> | null = null;
-      if (cambios.cobrarHoy === true) {
-        const total = elImporte(s, cambios);
-        const habia = aFavor.get(s.customer) ?? 0;
-        const importe = Math.max(0, total - habia);
+      if (loCambia) {
+        const importe = elImporte(s, cambios);
         const pasa = importe === 0 || !noPasan.has(s.customer);
+        if (!pasa && cambios.siNoPasa === 'nada') {
+          throw new StripeNoContesta(402, 'Your card was declined.');
+        }
         if (!pasa && cambios.siNoPasa !== 'impago') {
           // Como Stripe con `pending_if_incomplete`: no cambia nada, y su factura espera.
           esperan.set(s.id, cambiar);
           s.pending_update = { expires_at: ahoraS() + 23 * 3600 };
           return traducirSuscripcion(s as unknown as Record<string, unknown>);
         }
-        if (pasa) aFavor.set(s.customer, Math.max(0, habia - total));
-        else s.status = 'past_due';
+        if (!pasa) s.status = 'past_due';
         if (pasa && importe > 0) {
           cobrada = {
             id: nuevo('in'),
@@ -442,8 +500,8 @@ export function pagosDeMentira(
             subscription: s.id,
             customer: s.customer,
             amount_paid: importe,
-            total,
-            total_excluding_tax: laCuotaSinIva(total),
+            total: importe,
+            total_excluding_tax: laCuotaSinIva(importe),
             billing_reason: 'subscription_update',
             status_transitions: { paid_at: ahoraS() },
             created: ahoraS(),

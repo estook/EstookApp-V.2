@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import {
+  aQuePasa,
   comoEstaLaCuenta,
   cuotaAlMes,
   esDeLosQuePagan,
   estaEnLaPestana,
   estaEnPausa,
+  fechaEnLetra,
   laCuota,
   type ActividadDeCliente,
   type CodigoDePlan,
@@ -520,6 +522,27 @@ export interface FichaDeCliente {
   } | null;
 }
 
+/** «El 12 de enero de 2027 pasa a pagar al mes» (0227). Sin la migración 0195, nada. */
+async function loQueHaPedido(contexto: Contexto, c: ClienteEnLista): Promise<string | null> {
+  const [hay] = await contexto.sql<{ si: boolean }[]>`
+    select to_regprocedure('estook.lo_que_ha_pedido(uuid)') is not null as si
+  `;
+  if (hay?.si !== true || c.plan === null) return null;
+  const [pide] = await contexto.sql<
+    { plan: CodigoDePlan; intervalo: Intervalo; locales: number; el: string; pagados: number }[]
+  >`
+    select plan, intervalo, locales, el::text as el, pagados
+      from estook.lo_que_ha_pedido(${c.organizacionId}::uuid)
+  `;
+  if (pide === undefined) return null;
+  const deHoy = {
+    plan: c.plan as CodigoDePlan,
+    intervalo: (c.intervalo ?? 'mes') as Intervalo,
+    locales: pide.pagados,
+  };
+  return `El ${fechaEnLetra(hoyEnMadrid(new Date(pide.el)))} pasa a ${aQuePasa(deHoy, pide)}`;
+}
+
 export const adminUnCliente = consulta<{ organizacion_id: string }, FichaDeCliente>({
   nombre: 'admin_un_cliente',
   entrada: z.object({ organizacion_id: z.string().uuid() }).strict(),
@@ -647,6 +670,8 @@ export const adminUnCliente = consulta<{ organizacion_id: string }, FichaDeClien
     if (cliente.como === 'solo_lectura') alertas.push('Está en solo lectura por no pagar');
     if (cliente.como === 'sin_pagar') alertas.push('No ha pagado nunca');
     if (cliente.cancelaAlAcabar) alertas.push('Ha pedido cancelar al acabar el periodo');
+    const pedido = await loQueHaPedido(contexto, cliente);
+    if (pedido !== null) alertas.push(pedido);
     if (cliente.actividad === 'dormido')
       alertas.push(
         cliente.diasSinEntrar === null

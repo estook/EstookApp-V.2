@@ -15,6 +15,7 @@ import {
   correoParaConfirmarElNuevo,
   enlaceDelCambioDeCorreo,
 } from '../correos.ts';
+import { pedirLaBaja } from '../lo-que-se-paga.ts';
 import { aplicarLoDeStripe, cambiarLaSuscripcion, conStripe, hoyEnMadrid } from '../pago.ts';
 import {
   entradaLosClientes,
@@ -360,15 +361,11 @@ export const adminCancelarAlAcabar = comando<
       select stripe_suscripcion from estook.los_clientes() where organizacion_id = ${e.organizacion_id}
     `;
     const id = filas[0]?.stripe_suscripcion ?? '';
-    const actual = await conStripe(contexto, () => pagos.leerSuscripcion(id));
-    const nueva = await conStripe(contexto, () =>
-      pagos.cambiarSuscripcion(id, { linea: actual.linea, cancelarAlAcabar: e.cancelar }),
-    );
-    await aplicarLoDeStripe(
+    const nueva = await pedirLaBaja(
       contexto,
       e.organizacion_id,
-      nueva,
-      pagos.modo,
+      id,
+      e.cancelar,
       quienSoy(contexto),
       `${e.cancelar ? 'cancela al acabar' : 'sigue'}: ${e.motivo}`,
     );

@@ -14,20 +14,26 @@ import { laOrganizacionDeLaSesion } from '../alta.ts';
 import {
   aplicarLoDeStripe,
   cambiarLaSuscripcion,
-  cambiarLoQueSePaga,
   conStripe,
   elCatalogo,
   elCuponDe,
   elDescuentoDe,
-  elMomentoQueSeVio,
-  hoyEnMadrid,
   laAppPublica,
   laSuscripcionDe,
   olvidarElDescuentoDePrueba,
   losPagos,
-  volverDeLaPausa,
   type FilaDeSuscripcion,
 } from '../pago.ts';
+import {
+  cambiarLoQueSePaga,
+  elDiaQueEmpezariaLaPausa,
+  elMomentoQueSeVio,
+  losLocalesDelCambio,
+  losLocalesQueSePagan,
+  pedirLaBaja,
+  quitarLoPedido,
+  volverDeLaPausa,
+} from '../lo-que-se-paga.ts';
 
 /**
  * Pagar y llevar la suscripción (entrega E2 · decisión 0048).
@@ -55,7 +61,7 @@ function noSiEsProximamente(plan: CodigoDePlan, elQueTiene: CodigoDePlan | null)
  */
 function elAvisoDelPago(diasDePrueba: number | null, descuentoAlAcabar: number | null): string {
   const renovacion =
-    'La suscripción se renueva sola al final de cada periodo, al precio de tu plan más IVA. La cancelas cuando quieras en Estook, en Ajustes → Suscripción, y sigue hasta el final de lo pagado.';
+    'La suscripción se renueva sola al final de cada periodo, al precio de tu plan más IVA. La cancelas cuando quieras en Estook, en Ajustes → Suscripción, y sigue hasta el final de lo pagado, que no se devuelve.';
   const conDescuento =
     descuentoAlAcabar === null
       ? ''
@@ -96,6 +102,10 @@ const SIN_LO_DE_PRUEBA = {
   pausa_empezo: null,
   vuelve_a_plan: null,
   vuelve_a_intervalo: null,
+  pide_plan: null,
+  pide_intervalo: null,
+  pide_locales: null,
+  pide_el: null,
 } as const;
 
 // ── Empezar a pagar ──────────────────────────────────────────────────────────
@@ -307,18 +317,17 @@ export const entradaCambiarDePlan = z
   .strict();
 
 /**
- * Cambia el plan, o de mensual a anual. **Lo que toca a un plan anual se cobra al momento** y, si el
- * banco no lo aprueba, el plan sigue como estaba (0223); de mes a mes se prorratea en la siguiente
- * factura. Pausa solo es mensual.
+ * Cambia el plan, o de mensual a anual (0227). **Subir entra al momento** y se cobra hoy la diferencia; si
+ * el banco no lo aprueba, el plan sigue como estaba. **Bajar entra al acabar lo pagado**, y hasta ese día
+ * se puede quitar. Elegir el plan de hoy quita lo pedido.
  *
- * **La Pausa** (0135): empieza al instante y se prorratea; se puede **una vez cada doce
- * meses** y no en la prueba ni debiendo (`porQueNoSePuedePausar`). Se guarda cuándo
- * empezó y a qué plan vuelve: a él se vuelve cuando se quiera, sin penalización, y solo el
+ * **La Pausa** (0135) es una bajada más: empieza al acabar lo pagado. Se puede **una vez cada doce meses**
+ * y no en la prueba ni debiendo (`porQueNoSePuedePausar`). De ella se vuelve cuando se quiera, y sola el
  * día que llega a los seis meses (el reloj).
  */
 export const cambiarDePlan = comando<
   z.infer<typeof entradaCambiarDePlan>,
-  { plan: CodigoDePlan; intervalo: Intervalo }
+  { plan: CodigoDePlan; intervalo: Intervalo; cuando: 'hoy' | 'al_acabar' | 'igual' }
 >({
   nombre: 'cambiar_de_plan',
   entrada: entradaCambiarDePlan,
@@ -334,19 +343,21 @@ export const cambiarDePlan = comando<
       });
     }
     const quien = `persona:${contexto.personaId ?? ''}`;
-    const pausar = entrada.plan === 'pausa';
-    const antes = fila.plan;
+    const { plan } = entrada;
+    const pausar = plan === 'pausa';
     if (pausar) {
-      const no = porQueNoSePuedePausar(fila, fila.pausaEmpezo, hoyEnMadrid(contexto.ahora));
-      if (no !== null || antes === null || antes === 'pausa') {
-        throw new FalloDeAplicacion('faltan_datos', {
-          porque: porQueNoSePausaEnLetra(no ?? { porque: 'ya_en_pausa', desde: null }),
-        });
+      const no = porQueNoSePuedePausar(
+        fila,
+        fila.pausaEmpezo,
+        elDiaQueEmpezariaLaPausa(fila, contexto.ahora),
+      );
+      if (no !== null) {
+        throw new FalloDeAplicacion('faltan_datos', { porque: porQueNoSePausaEnLetra(no) });
       }
     }
     // Volver de la Pausa al plan de antes, con su intervalo: «Volver» en la pantalla.
-    if (antes === 'pausa' && !pausar && entrada.plan === fila.vuelveAPlan) {
-      const plan = await volverDeLaPausa(
+    if (fila.plan === 'pausa' && !pausar && plan === fila.vuelveAPlan) {
+      await volverDeLaPausa(
         contexto,
         organizacionId,
         fila,
@@ -354,44 +365,48 @@ export const cambiarDePlan = comando<
         'vuelve de la Pausa',
         elMomentoQueSeVio(contexto, entrada.momento),
       );
-      return { plan, intervalo: fila.vuelveAIntervalo ?? 'mes' };
+      return { plan, intervalo: fila.vuelveAIntervalo ?? 'mes', cuando: 'hoy' };
     }
 
-    noSiEsProximamente(entrada.plan, antes);
+    noSiEsProximamente(plan, fila.plan);
     const intervalo: Intervalo = pausar ? 'mes' : entrada.intervalo;
-    const plan = entrada.plan;
-    const locales = Math.max(1, fila.localesActivos);
-    await cambiarLoQueSePaga(
+    const cuando = await cambiarLoQueSePaga(
       contexto,
       organizacionId,
       fila.stripeSuscripcion,
-      { plan, intervalo, locales, ...elMomentoQueSeVio(contexto, entrada.momento) },
+      {
+        plan,
+        intervalo,
+        locales: losLocalesDelCambio(fila, { plan, intervalo }),
+        ...elMomentoQueSeVio(contexto, entrada.momento),
+      },
       quien,
-      pausar ? 'empieza la Pausa' : `cambia a ${plan} (${intervalo})`,
+      pausar ? 'pide la Pausa' : `cambia a ${plan} (${intervalo})`,
     );
-    if (pausar) {
-      await cambiarLaSuscripcion(
-        contexto,
-        organizacionId,
-        {
-          pausa_empezo: hoyEnMadrid(contexto.ahora),
-          vuelve_a_plan: antes,
-          vuelve_a_intervalo: fila.intervalo ?? 'mes',
-        },
-        quien,
-        'empieza la Pausa',
-      );
-    } else if (antes === 'pausa') {
-      // Vuelve de la Pausa a otro plan: ya no hay a qué volver.
-      await cambiarLaSuscripcion(
-        contexto,
-        organizacionId,
-        { vuelve_a_plan: null, vuelve_a_intervalo: null },
-        quien,
-        'vuelve de la Pausa',
-      );
+    return { plan, intervalo, cuando };
+  },
+});
+
+/** Quita la bajada pedida, o la Pausa, si todavía no ha llegado el día (0227). */
+export const quitarElCambioPedido = comando<Record<string, never>, { quitado: true }>({
+  nombre: 'quitar_el_cambio_pedido',
+  entrada: z.object({}).strict(),
+  exige: 'dato.facturacion',
+  sinPagar: true,
+
+  async ejecutar(contexto) {
+    const pagos = losPagos(contexto);
+    const { organizacionId, fila } = await laMia(contexto);
+    if (!tieneStripe(fila, pagos.modo)) {
+      throw new FalloDeAplicacion('no_existe', { porque: 'No hay ningún cambio pedido.' });
     }
-    return { plan, intervalo };
+    await quitarLoPedido(
+      contexto,
+      organizacionId,
+      fila.stripeSuscripcion,
+      `persona:${contexto.personaId ?? ''}`,
+    );
+    return { quitado: true };
   },
 });
 
@@ -412,16 +427,11 @@ function cancelarOReanudar(nombre: string, cancelar: boolean) {
           porque: 'No hay ninguna suscripción que cancelar.',
         });
       }
-      const id = fila.stripeSuscripcion;
-      const actual = await conStripe(contexto, () => pagos.leerSuscripcion(id));
-      const nueva = await conStripe(contexto, () =>
-        pagos.cambiarSuscripcion(id, { linea: actual.linea, cancelarAlAcabar: cancelar }),
-      );
-      await aplicarLoDeStripe(
+      const nueva = await pedirLaBaja(
         contexto,
         organizacionId,
-        nueva,
-        pagos.modo,
+        fila.stripeSuscripcion,
+        cancelar,
         `persona:${contexto.personaId ?? ''}`,
         cancelar ? 'cancela al acabar el periodo' : 'la reanuda',
       );
@@ -433,7 +443,10 @@ function cancelarOReanudar(nombre: string, cancelar: boolean) {
   });
 }
 
-/** Cancela **al acabar lo pagado**: hasta entonces todo sigue igual. En la prueba, no se cobra nada. */
+/**
+ * Cancela **al acabar lo pagado**: hasta entonces todo sigue igual. En la prueba, no se cobra nada. Si
+ * había una bajada pedida, la baja ocupa su sitio (0227).
+ */
 export const cancelarLaSuscripcion = cancelarOReanudar('cancelar_la_suscripcion', true);
 
 /** Deshace la cancelación, si todavía no ha llegado el día. */
@@ -442,42 +455,28 @@ export const reanudarLaSuscripcion = cancelarOReanudar('reanudar_la_suscripcion'
 // ── Al crear un local ────────────────────────────────────────────────────────
 
 /**
- * La cuota sigue a los locales (0048, cinco): al crear uno, se cambia en Stripe. Pagando por meses, la
- * diferencia va en la siguiente factura; por años, se cobra al momento (0223). Si Stripe no contesta o
- * el banco no lo aprueba, falla el comando entero y el local no se crea: mejor eso que un local sin
- * cobrar. Lo llama `crear_local`.
+ * La cuota sigue a los locales (0048, cinco): al crear uno, se cambia en Stripe y se cobra hoy la
+ * diferencia, pague al mes o al año (0227). Si Stripe no contesta o el banco no lo aprueba, falla el
+ * comando entero y el local no se crea: mejor eso que un local sin cobrar. Lo llama `crear_local`.
+ *
+ * Al crear un local la cuota **solo sube** (0142): quien pagó tres al empezar no la ve bajar al crear el
+ * segundo. Baja cuando lo pide quien paga, con «Solo tengo estos», y al acabar lo pagado.
  */
 export async function laCuotaSigueALosLocales(
   contexto: Contexto,
   organizacionId: string,
-  /**
-   * Al crear un local la cuota **solo sube** (0142): quien pagó tres al empezar no ve bajar la
-   * cuota al crear el segundo. Baja cuando lo pide quien paga, con «Solo tengo estos».
-   */
   { bajar = false }: { readonly bajar?: boolean } = {},
 ): Promise<void> {
   const pagos = contexto.pagos;
   if (pagos === null) return;
   const fila = await laSuscripcionDe(contexto, organizacionId);
   if (fila === null || fila.deLaCasa || fila.esEjemplo || !tieneStripe(fila, pagos.modo)) return;
-  if (fila.plan === null || fila.plan === 'pausa') return;
   if (fila.estado !== 'activa' && fila.estado !== 'prueba' && fila.estado !== 'impago') return;
-
-  const locales = bajar
-    ? Math.max(1, fila.localesActivos)
-    : Math.max(1, fila.localesActivos, fila.localesPagados ?? 1);
-  const intervalo = fila.intervalo ?? 'mes';
-  // El precio cambia solo si se cruza el de grupo, desde tres locales (0160).
-  const otroPrecio =
-    claveDelPrecio(fila.plan, intervalo, locales) !==
-    claveDelPrecio(fila.plan, intervalo, fila.localesPagados ?? 1);
-  if (locales === fila.localesPagados && !otroPrecio) return;
-
-  await cambiarLoQueSePaga(
+  await losLocalesQueSePagan(
     contexto,
     organizacionId,
-    fila.stripeSuscripcion,
-    { plan: fila.plan, intervalo, locales, conSuPrecio: !otroPrecio },
+    fila,
+    bajar,
     `persona:${contexto.personaId ?? ''}`,
     bajar ? 'solo tiene estos locales' : 'un local más',
   );
@@ -486,8 +485,8 @@ export async function laCuotaSigueALosLocales(
 // ── Solo tengo estos (la pausa del 8-nov, 0142) ──────────────────────────────
 
 /**
- * Quien pagó más locales de los que al final ha creado: la cuota baja a los que hay, y Stripe
- * descuenta lo pagado de más en la siguiente factura (prorrateo). Lo pide quien paga.
+ * Quien pagó más locales de los que al final ha creado: la cuota baja a los que hay **al acabar lo
+ * pagado** (0227), y en los días gratis, al momento. Lo pide quien paga.
  */
 export const ajustarMiCuotaAMisLocales = comando<Record<string, never>, { locales: number }>({
   nombre: 'ajustar_mi_cuota_a_mis_locales',
@@ -498,6 +497,11 @@ export const ajustarMiCuotaAMisLocales = comando<Record<string, never>, { locale
     const organizacionId = laOrganizacionDeLaSesion(contexto);
     await laCuotaSigueALosLocales(contexto, organizacionId, { bajar: true });
     const fila = await laSuscripcionDe(contexto, organizacionId);
-    return { locales: Math.max(1, fila?.localesPagados ?? fila?.localesActivos ?? 1) };
+    return {
+      locales: Math.max(
+        1,
+        fila?.pide?.locales ?? fila?.localesPagados ?? fila?.localesActivos ?? 1,
+      ),
+    };
   },
 });

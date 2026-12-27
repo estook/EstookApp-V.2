@@ -60,14 +60,14 @@ const entorno = Object.fromEntries(
   Object.entries(process.env).filter(([nombre]) => !LO_DE_VERDAD.includes(nombre)),
 );
 
-console.log('Hablando con el Stripe de prueba. Tarda unos tres minutos.\n');
+console.log('Hablando con el Stripe de prueba. Tarda unos seis minutos.\n');
 const { status } = spawnSync(
   process.execPath,
   [
     'node_modules/vitest/vitest.mjs',
     'run',
     'base-de-datos/pruebas/stripe-de-prueba.prueba.ts',
-    'base-de-datos/pruebas/stripe-de-prueba-anual.prueba.ts',
+    'base-de-datos/pruebas/stripe-de-prueba-sube-y-baja.prueba.ts',
     '--reporter=verbose',
   ],
   { stdio: 'inherit', env: entorno },

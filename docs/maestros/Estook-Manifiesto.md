@@ -1482,13 +1482,13 @@ Todo lo de Pro, y **se cobra con tarjeta sin datáfono**: en el móvil Android d
 
 **Varios locales.** Desde tres, un 5 % menos cada uno: cuatro locales en Pro, 4 × 65,55 € = 262,20 € + IVA al mes. Lo de un grupo —la vista de cadena, el catálogo maestro, las áreas y los informes de grupo— va con tener varios locales, no con un plan (Cadena dejó de serlo el 2-dic-2026). **A partir de 11 locales** no hay precio en la web: formulario corto y presupuesto, porque a ese tamaño entran integración con su ERP, informes propios, formación y responsable asignado.
 
-**PAUSA · 9 € + IVA por local y mes.** Para chiringuitos que cierran en invierno o locales en reforma. Solo lectura, datos conservados y exportables. **Empieza al momento, dura como mucho seis meses y se puede una vez cada doce.** Se vuelve cuando se quiera, sin penalización, pagando solo la parte del mes que queda; a los seis meses vuelve sola al plan de antes, con un correo siete días antes.
+**PAUSA · 9 € + IVA por local y mes.** Para chiringuitos que cierran en invierno o locales en reforma. Solo lectura, datos conservados y exportables. **Empieza al acabar lo ya pagado, dura como mucho seis meses y se puede una vez cada doce.** Se vuelve cuando se quiera, sin penalización, pagando ese día solo la diferencia por lo que queda del mes; a los seis meses vuelve sola al plan de antes, con un correo siete días antes.
 
-**Anual:** un mes gratis pagando por adelantado (once meses). Esencial 429 € · Pro 759 € · Pay 869 € por local, más IVA. Pasar de mes a año, o sumar un local pagando al año, **se cobra ese día**, y la pantalla dice cuánto antes de confirmar ([0223](../decisiones/0223-stripe-cobra-al-momento.md)).
+**Anual:** un mes gratis pagando por adelantado (once meses). Esencial 429 € · Pro 759 € · Pay 869 € por local, más IVA.
 
 **Por construir: un plan solo de gestión**, 14,99 € + IVA por local y mes, sin TPV y sin Pausa ([0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md), y [0227](../decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md), decidido por Richi), sin límite de personas y también al año, 164,89 € + IVA. Hasta que esté construido, no se enseña ni se contrata.
 
-**Por construir: subir y bajar de plan sin saldo a favor.** Subir entra y se cobra al momento; bajar, darse de baja y la Pausa entran al acabar lo ya pagado, que no se devuelve (0227).
+**Subir y bajar, sin saldo a favor ni reembolsos** ([0229](../decisiones/0229-subir-hoy-y-bajar-al-acabar-lo-pagado.md)). **Subir** —un plan mayor, un local más, de mes a año, volver de la Pausa— entra al momento y ese día se cobra la diferencia, también pagando al mes. **Bajar**, darse de baja y la Pausa entran al acabar lo ya pagado, y hasta ese día se pueden quitar. La pantalla dice antes de confirmar cuánto se cobra hoy, qué día entra y cuánto se paga después. Un cobro repetido o equivocado sí se devuelve.
 
 ## Los créditos de Fogón
 

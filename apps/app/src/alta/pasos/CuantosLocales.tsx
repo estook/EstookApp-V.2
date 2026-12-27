@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Aviso, Boton, Campo, Selector, clases } from '@estook/ui';
-import { centimos, conSimbolo, planPorCodigo } from '@estook/dominio';
+import { centimos, conSimbolo } from '@estook/dominio';
 import { usarCuantoSeCobra } from '../../ganchos/usarCuantoSeCobra.ts';
 import { usarMiSuscripcion } from '../../ganchos/usarMiSuscripcion.ts';
 import { LoQueSeCobraHoy } from '../../pago/CuantoSeCobra.tsx';
+import { elDia } from '../../pago/elDia.ts';
 import type { PropsDeUnPaso } from '../contrato.ts';
 
 /**
@@ -32,8 +33,12 @@ export function CuantosLocales({ alta, cliente, alGuardar, alFallar }: PropsDeUn
   // Los que dijo al pagar (0142), si son más de los que tiene: ya están pagados.
   const suya = usarMiSuscripcion(true);
   const pagados = suya.data?.deLaCasa === true ? 0 : (suya.data?.locales ?? 0);
+  // «Solo tengo estos», ya pedido: entra al acabar lo pagado (0227).
+  const pide = suya.data?.pide ?? null;
+  const yaPideMenos = pide !== null && pide.locales < pagados;
   const [elegidos, setCuantos] = useState<number | null>(null);
-  const cuantos = elegidos ?? Math.max(alta.cuantosLocales, pagados, 1);
+  const cuantos =
+    elegidos ?? Math.max(alta.cuantosLocales, yaPideMenos ? pide.locales : pagados, 1);
   const [abierto, setCreando] = useState<boolean | null>(null);
   const creando = abierto ?? cuantos > 1;
   const [bajando, setBajando] = useState(false);
@@ -50,7 +55,7 @@ export function CuantosLocales({ alta, cliente, alGuardar, alFallar }: PropsDeUn
   const activos = alta.cuantosLocales + recienCreados.length;
   const sobranPagados = suya.data?.conStripe === true && pagados > activos ? pagados - activos : 0;
 
-  /** «Solo tengo estos»: la cuota baja a los locales que hay (0142). */
+  /** «Solo tengo estos»: la cuota baja a los locales que hay (0142), al acabar lo pagado (0227). */
   async function soloEstos() {
     setBajando(true);
     const respuesta = await cliente.ejecutar('ajustar_mi_cuota_a_mis_locales', {});
@@ -169,15 +174,16 @@ export function CuantosLocales({ alta, cliente, alGuardar, alFallar }: PropsDeUn
           )}
 
           {conUnoMas !== null && conUnoMas.cuota !== null && (
-            <p className="text-secundario text-texto-suave">
-              Con este local, tu cuota pasa a{' '}
-              <strong className="text-texto">{conSimbolo(centimos(conUnoMas.cuota))}</strong>
-              {suya.data?.intervalo === 'ano' ? ' al año' : ' al mes'}
-              {conUnoMas.plan !== suya.data?.plan
-                ? ` (plan ${planPorCodigo(conUnoMas.plan)?.nombre ?? conUnoMas.plan}, más barato por local)`
-                : ''}
-              . <LoQueSeCobraHoy de={costaria} tarjeta={suya.data?.tarjeta ?? null} />
-            </p>
+            <div className="text-secundario text-texto-suave">
+              <p className="mb-e2">
+                Con este local, tu cuota pasa a{' '}
+                <strong className="text-texto">
+                  {conSimbolo(centimos(conUnoMas.cuota))} + IVA
+                </strong>
+                {suya.data?.intervalo === 'ano' ? ' al año' : ' al mes'}.
+              </p>
+              <LoQueSeCobraHoy de={costaria} tarjeta={suya.data?.tarjeta ?? null} />
+            </div>
           )}
 
           <Boton
@@ -192,7 +198,7 @@ export function CuantosLocales({ alta, cliente, alGuardar, alFallar }: PropsDeUn
             Añadir este local
           </Boton>
 
-          {sobranPagados > 0 && (
+          {sobranPagados > 0 && !yaPideMenos && (
             <p className="text-secundario text-texto-suave">
               ¿Al final son menos?{' '}
               <button
@@ -207,10 +213,22 @@ export function CuantosLocales({ alta, cliente, alGuardar, alFallar }: PropsDeUn
                   ? 'Ajustando la cuota…'
                   : `Solo tengo ${String(activos)}: no me cobres ${sobranPagados === 1 ? 'el otro' : `los otros ${String(sobranPagados)}`}`}
               </button>
-              . Lo pagado de más se descuenta de tu siguiente cuota.
+              .
+              {suya.data?.como === 'prueba' || suya.data?.periodoHasta == null
+                ? ''
+                : ` La cuota baja el ${elDia(suya.data.periodoHasta)}, al acabar lo que ya has pagado.`}
             </p>
           )}
         </div>
+      )}
+
+      {yaPideMenos && (
+        <Aviso
+          tono="info"
+          titulo={`El ${elDia(pide.el)} pasas a pagar por ${pide.locales === 1 ? '1 local' : `${String(pide.locales)} locales`}`}
+        >
+          Hasta ese día los {pagados} están pagados: puedes añadirlos sin que se cobre nada.
+        </Aviso>
       )}
 
       {recienCreados.length > 0 && (

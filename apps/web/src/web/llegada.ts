@@ -75,3 +75,35 @@ export function anunciarLaOferta(): void {
       });
   }
 }
+
+/**
+ * Enciende los planes que ya se pueden contratar (0232). La web se publica sola al fusionar y la API la
+ * despliega Richi: hasta que ella lo diga, Gestión sale como «Próximamente» y su botón no lleva a pagar.
+ */
+export function abrirLosPlanes(): void {
+  if (API === '' || document.querySelector('[data-plan]') === null) return;
+  void crearCliente({ base: API })
+    .consultar<{ seContratan?: readonly string[] }>('como_se_entra')
+    .then((respuesta) => {
+      if (!respuesta.ok) return;
+      for (const codigo of respuesta.datos.seContratan ?? []) {
+        for (const deEse of document.querySelectorAll<HTMLElement>(`[data-plan="${codigo}"]`)) {
+          abrirUno(deEse);
+        }
+      }
+    });
+}
+
+/** Su tarjeta del carrusel, o su columna de la tabla. */
+function abrirUno(plan: HTMLElement): void {
+  const comoEsta = plan.querySelector<HTMLElement>('.chapita, [data-como-esta]');
+  if (comoEsta !== null) comoEsta.textContent = 'Disponible';
+  comoEsta?.classList.toggle('viva', comoEsta.classList.contains('chapita'));
+  const boton = plan.querySelector<HTMLAnchorElement>('a.boton[aria-disabled]');
+  if (boton === null) return;
+  boton.removeAttribute('aria-disabled');
+  boton.className = 'boton principal';
+  boton.href = conLaLlegada('/app/#/crear-cuenta', laLlegadaDeAqui());
+  boton.tabIndex = plan.getAttribute('aria-hidden') === 'true' ? -1 : 0;
+  boton.textContent = `Empezar con ${plan.querySelector('.nombre')?.textContent ?? ''}`;
+}

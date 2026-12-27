@@ -53,6 +53,7 @@ import { usarQueHacer } from '../ganchos/usarQueHacer.ts';
 import { ApuntarMerma } from '../almacen/ApuntarMerma.tsx';
 import { Agotados } from '../carta/Agotados.tsx';
 import { InvitacionAlRecorrido } from '../recorrido/ElRecorrido.tsx';
+import { PanelDeGestion } from './PanelDeGestion.tsx';
 import { PuestaEnMarcha } from './PuestaEnMarcha.tsx';
 import { seEnsena, usarLaPuestaEnMarcha } from '../ganchos/usarLaPuestaEnMarcha.ts';
 
@@ -77,8 +78,11 @@ import { seEnsena, usarLaPuestaEnMarcha } from '../ganchos/usarLaPuestaEnMarcha.
  * a un toque, con su número a la vista.
  */
 export function Panel() {
-  const { permisos } = usarSesion();
+  const { yo, permisos } = usarSesion();
   const tienePermiso = (permiso: Permiso) => puedeVer(permisos, permiso);
+  const enGestion = yo?.cuenta?.enGestion === true;
+  // El plan de gestión tiene su Panel (0232) para quien mira las ventas; la cocina y la sala, el suyo.
+  const conElDeGestion = enGestion && tienePermiso('dato.ventas');
   const puesto = elPuestoDe(tienePermiso);
   const elige = ELIGE_EL_PUESTO[puesto];
   const mio = usarMiPanel();
@@ -113,7 +117,7 @@ export function Panel() {
     setEscribiendo(true);
   });
 
-  const fijos = losFijos(puesto, tienePermiso);
+  const fijos = losFijos(puesto, tienePermiso, enGestion);
   const conElTablonArriba = fijos.some((f) => f.id === 'tablon');
   const puedeApuntarMerma = puedeEditar(permisos, 'accion.registrar_merma');
 
@@ -121,9 +125,11 @@ export function Panel() {
     <div className="flex flex-col gap-e4">
       <CabeceraDelPanel
         puesto={NOMBRE_DEL_PUESTO[puesto]}
+        enGestion={conElDeGestion}
+        saludo={conElDeGestion && conLaPuesta && hechos === 0 ? 'Hola' : undefined}
         acciones={
           <>
-            {(elige || cuantasHoy > 0) && (
+            {!conElDeGestion && (elige || cuantasHoy > 0) && (
               <BotonDeLaCabecera
                 icono={<IconoCalendario size={18} />}
                 cuantos={cuantasHoy}
@@ -139,7 +145,7 @@ export function Panel() {
                 Hoy
               </BotonDeLaCabecera>
             )}
-            {conLaPuesta && (
+            {conLaPuesta && !conElDeGestion && (
               <BotonDeLaCabecera
                 icono={<AroDelPaso parte={pasos.length === 0 ? 0 : hechos / pasos.length} />}
                 etiqueta={`Pon en marcha tu local: ${String(hechos)} de ${String(pasos.length)} pasos`}
@@ -155,7 +161,7 @@ export function Panel() {
             )}
             {elige ? (
               <BotonDeLaCabecera
-                principal
+                principal={!conElDeGestion}
                 icono={<IconoAnadir size={18} />}
                 etiqueta="Añadir un widget"
                 alPulsar={() => {
@@ -199,9 +205,17 @@ export function Panel() {
         <InvitacionAlRecorrido />
       </div>
 
-      <LosFijos puesto={puesto} />
+      {conElDeGestion && (
+        <PanelDeGestion
+          alEscribir={() => {
+            setEscribiendo(true);
+          }}
+        />
+      )}
+      {fijos.length > 0 && <LosFijos puesto={puesto} />}
 
-      {elige && (
+      {/* En gestión, solo si ha añadido alguno: el Panel no acaba en un hueco (lámina 5). */}
+      {elige && (!enGestion || editando || mio.puestos.length > 0) && (
         <section aria-label="Añadidos por ti" className="flex flex-col gap-e3">
           {/*
             Que un guardado que falla se vea en el sitio y en el momento, con la frase del
@@ -283,6 +297,19 @@ export function Panel() {
             </div>
           )}
         </section>
+      )}
+
+      {/* Sin sitio para el botón de arriba, añadir un widget va al final. */}
+      {elige && conElDeGestion && !editando && mio.puestos.length === 0 && (
+        <button
+          type="button"
+          className="min-h-toque self-center px-e3 text-secundario font-semibold text-texto-suave underline underline-offset-4 lg:hidden"
+          onClick={() => {
+            setAnadiendo(true);
+          }}
+        >
+          Añadir un widget
+        </button>
       )}
 
       {/* «Hoy»: lo que necesita atención, lo de arrancar y el tablón, en su hoja (0148). */}
@@ -483,9 +510,9 @@ function elAlto(forma: FormaDelFijo, modo: ModoDelPanel): number {
  * con la pantalla es cuántas ocupa cada uno (`colocarLosFijos`), y nunca queda un hueco.
  */
 function LosFijos({ puesto }: { readonly puesto: Puesto }) {
-  const { permisos } = usarSesion();
+  const { yo, permisos } = usarSesion();
   const [caja, modo] = usarElModoDelPanel();
-  const fijos = losFijos(puesto, (p) => puedeVer(permisos, p));
+  const fijos = losFijos(puesto, (p) => puedeVer(permisos, p), yo?.cuenta?.enGestion === true);
   const colocados = colocarLosFijos(fijos, modo);
   return (
     <div
@@ -568,9 +595,11 @@ function AnadirUnWidget({
   readonly alQuitar: (id: string) => void;
   readonly alVolverAlDeMiPuesto: () => void;
 }) {
+  const { yo } = usarSesion();
   const grupos = elCatalogoParaAnadir(
     puestos.map((p) => ({ id: p.id, tamano: 'chico' as const })),
     tienePermiso,
+    yo?.cuenta?.enGestion === true,
   );
 
   return (

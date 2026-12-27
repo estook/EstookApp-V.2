@@ -9,7 +9,14 @@ import { IconoFlechaAbajo } from '@estook/iconos';
  * falla, las facturas— y cerrado, al alcance de quien lo busca. Lo mismo dicen las
  * condiciones y la página de pago de Stripe, junto a su botón.
  */
-export function ComoFunciona({ diasDePrueba }: { readonly diasDePrueba: number | null }) {
+export function ComoFunciona({
+  diasDePrueba,
+  enGestion = false,
+}: {
+  readonly diasDePrueba: number | null;
+  /** Quien ya está en Gestión: sin la Pausa, que ese plan no lleva (0232). */
+  readonly enGestion?: boolean;
+}) {
   return (
     <details className="group rounded-mayor border border-borde bg-superficie px-e4 py-e3 text-secundario [&_summary::-webkit-details-marker]:hidden">
       <summary className="flex min-h-toque cursor-pointer items-center justify-between gap-e2 font-medium">
@@ -29,14 +36,16 @@ export function ComoFunciona({ diasDePrueba }: { readonly diasDePrueba: number |
           año entra al momento, y ese día se cobra la diferencia.{' '}
           <strong className="text-texto">Bajar</strong> entra cuando acaba lo que ya has pagado.
         </li>
+        {!enGestion && (
+          <li>
+            En Pro, si cierras una temporada, la <strong className="text-texto">Pausa</strong>{' '}
+            guarda tus datos en solo lectura: empieza al acabar lo pagado, dura hasta{' '}
+            {MESES_DE_PAUSA} meses, una vez al año, y vuelves cuando quieras.
+          </li>
+        )}
         <li>
-          Si cierras una temporada, la <strong className="text-texto">Pausa</strong> guarda tus
-          datos en solo lectura: empieza al acabar lo pagado, dura hasta {MESES_DE_PAUSA} meses, una
-          vez al año, y vuelves cuando quieras.
-        </li>
-        <li>
-          Al pagar se pide el <strong className="text-texto">NIF</strong> de tu empresa: sale en tus
-          facturas.
+          Con el <strong className="text-texto">NIF</strong> de tu empresa recibes factura. En
+          Gestión es opcional: sin él, recibes un recibo. En los demás planes se pide al pagar.
         </li>
         {diasDePrueba !== null && (
           <li>
@@ -56,7 +65,8 @@ export function ComoFunciona({ diasDePrueba }: { readonly diasDePrueba: number |
           en solo lectura. No se pierde nada.
         </li>
         <li>
-          Las facturas te llegan por correo y las tienes en Ajustes → Suscripción. Más en las{' '}
+          Los recibos y las facturas te llegan por correo y las tienes en Ajustes → Suscripción. Más
+          en las{' '}
           <a
             className="underline"
             href="https://estook.com/condiciones/"

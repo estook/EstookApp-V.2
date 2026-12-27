@@ -38,6 +38,9 @@ export interface PlatoEnLaLista {
   readonly seMontaSolo?: boolean;
   readonly coste?: {
     readonly costeCentimos: number | null;
+    /** El precio en la carta, y lo que deja sin IVA (0232). Una API de antes no los manda. */
+    readonly precioCentimos?: number | null;
+    readonly dejaCentimos?: number | null;
     readonly faltanPrecios: number;
     readonly foodCost: number | null;
     readonly semaforo: Semaforo;
@@ -331,10 +334,18 @@ export interface QueHaCambiado {
     readonly nombre: string;
     readonly antesCentimos: number;
     readonly ahoraCentimos: number;
+    /** Lo que deja y lo que dejaba (0232). Una API de antes no los manda. */
+    readonly dejaCentimos?: number | null;
+    readonly dejabaCentimos?: number | null;
     readonly diferenciaCentimos: number;
     readonly foodCostAntes: number | null;
     readonly foodCostAhora: number | null;
-    readonly porQue: { readonly nombre: string; readonly centimos: number } | null;
+    readonly porQue: {
+      readonly nombre: string;
+      readonly centimos: number;
+      /** «14,20 → 17,90 €/kg» (0232). Una API de antes no lo manda. */
+      readonly dePrecioAPrecio?: string | null;
+    } | null;
     readonly cambioLaReceta: boolean;
     readonly cruza: readonly { readonly que: 'objetivo' | 'canal'; readonly texto: string }[];
   }[];

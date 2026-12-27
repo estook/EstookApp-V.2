@@ -348,14 +348,19 @@ export const SEMANAS_MINIMAS_PARA_PREVER = 2;
  * Con menos de dos semanas con caja devuelve nulo, que es «todavía no se sabe» y no
  * un cero (h-horarios, punto 6). Un día que no tuvo caja ninguna de esas semanas
  * cuenta cero: es el día que el local cierra.
+ *
+ * **En el plan de gestión** (`soloLosPuestos`, 0232) el total lo escribe una persona: un día sin total no es
+ * que no se abriera, es que falta, y no baja la media. El que no se abrió está marcado, con su cero.
  */
 export function ventasPrevistas(
   ventas: readonly VentaDeUnDia[],
   lunes: FechaOperativa,
+  { soloLosPuestos = false }: { readonly soloLosPuestos?: boolean } = {},
 ): { readonly porDia: readonly number[]; readonly totalCentimos: number } | null {
   const desde = masDias(lunes, -7 * SEMANAS_PARA_PREVER);
   const semanasConCaja = new Set<number>();
   const sumaPorDia = [0, 0, 0, 0, 0, 0, 0];
+  const puestos = [0, 0, 0, 0, 0, 0, 0];
   for (const v of ventas) {
     const fecha = v.fecha as FechaOperativa;
     const desdeElPrincipio = diasEntre(desde, fecha);
@@ -363,11 +368,14 @@ export function ventasPrevistas(
     semanasConCaja.add(Math.floor(desdeElPrincipio / 7));
     const dia = diaDeLaSemana(fecha) - 1;
     sumaPorDia[dia] = (sumaPorDia[dia] ?? 0) + v.centimos;
+    puestos[dia] = (puestos[dia] ?? 0) + 1;
   }
   const semanas = semanasConCaja.size;
   if (semanas < SEMANAS_MINIMAS_PARA_PREVER) return null;
   // Dividir dinero es del motor del dinero (regla 9): un solo redondeo, al céntimo.
-  const porDia: number[] = sumaPorDia.map((suma) => entreFactor(centimos(suma), semanas));
+  const porDia: number[] = sumaPorDia.map((suma, dia) =>
+    entreFactor(centimos(suma), soloLosPuestos ? Math.max(1, puestos[dia] ?? 0) : semanas),
+  );
   return { porDia, totalCentimos: porDia.reduce((a, b) => a + b, 0) };
 }
 

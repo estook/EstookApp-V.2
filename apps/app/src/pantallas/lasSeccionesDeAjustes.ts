@@ -230,6 +230,12 @@ export interface QuienMira {
   readonly deTodaLaOrganizacion?: boolean;
   /** Si `mi_cobro_con_tarjeta` dice que puede empezarlo o ya lo empezó (0161). */
   readonly veElCobroConTarjeta?: boolean;
+  /**
+   * El plan de gestión (0232): sin conexiones de ventas, y la facturación solo si ya se dio de alta con
+   * otro plan, que sus documentos y sus papeles siguen siendo suyos.
+   */
+  readonly enGestion?: boolean;
+  readonly conFacturacion?: boolean;
 }
 
 /**
@@ -247,6 +253,8 @@ export function seccionesQueVe({
   llevaLaSuscripcion = false,
   deTodaLaOrganizacion = false,
   veElCobroConTarjeta = false,
+  enGestion = false,
+  conFacturacion = false,
 }: QuienMira): readonly Seccion[] {
   const llevaElLocal = tieneLocal && puedeEditar(permisos, 'app.ajustes');
   return SECCIONES.filter((seccion) => {
@@ -255,9 +263,11 @@ export function seccionesQueVe({
     if (seccion.id === 'avisos') return tieneLocal;
     // «Tu marca» la ve cualquiera con local, igual que antes.
     if (seccion.id === 'local') return tieneLocal;
-    if (seccion.id === 'conexiones') return llevaElLocal;
+    if (seccion.id === 'conexiones') return llevaElLocal && !enGestion;
     // La facturación, quien puede hacer el alta en este local (Roles 1.12, 0126).
-    if (seccion.id === 'facturacion') return llevaLaFacturacion(permisos, tieneLocal);
+    if (seccion.id === 'facturacion') {
+      return llevaLaFacturacion(permisos, tieneLocal) && (!enGestion || conFacturacion);
+    }
     // El cobro con tarjeta, quien lleva la suscripción en un local, si se le ofrece (0161).
     if (seccion.id === 'cobro-con-tarjeta') {
       return tieneLocal && llevaLaSuscripcion && veElCobroConTarjeta;

@@ -334,6 +334,7 @@ export const LO_QUE_LLEVA_GESTION: readonly string[] = [
   'publicar_el_horario',
   'publicar_la_carta',
   'que_ha_cambiado',
+  'que_mirar_hoy',
   'quien_ficha_aqui',
   'quien_ficha_en_la_caja',
   'quien_hace_que',

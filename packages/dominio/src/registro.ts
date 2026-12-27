@@ -142,8 +142,9 @@ export const PLANES: readonly Plan[] = [
     paraQuien: 'Lleva las compras, los costes y el equipo. Sigues cobrando con tu caja de siempre.',
     alMesPorLocal: 1_499,
     alAnoPorLocal: 16_489,
-    // Se enciende al acabar sus pantallas.
-    proximamente: true,
+    // Encendido desde la 0232. **La última palabra la tiene el servidor** (`seContratan`): la app y la web
+    // se publican solas al fusionar, antes de que la API y la base estén listas para cobrarlo.
+    proximamente: false,
     loQueLleva: [
       'Almacén, compras y precios, con una foto',
       'Lo que cuesta cada plato',
@@ -157,7 +158,7 @@ export const PLANES: readonly Plan[] = [
   {
     codigo: 'esencial',
     nombre: 'Esencial',
-    paraQuien: 'Conecta tu TPV y lleva tu restaurante con la app de Estook.',
+    paraQuien: 'Con el TPV que ya tienes: sus ventas entran solas en Estook. El primero, Ágora.',
     alMesPorLocal: 3_900,
     alAnoPorLocal: 42_900,
     // Richi, 2-dic: «esta versión se va a quedar aún parada hasta que metamos los conectores».
@@ -174,24 +175,26 @@ export const PLANES: readonly Plan[] = [
   {
     codigo: 'pro',
     nombre: 'Pro',
-    paraQuien: 'Estook y Estook TPV, cobrando con tu propio datáfono.',
+    paraQuien: 'Todo lo de Gestión, y además cobras con Estook TPV y tu datáfono.',
     alMesPorLocal: 6_900,
     alAnoPorLocal: 75_900,
     proximamente: false,
     loQueLleva: [
-      'Todo lo de Esencial',
       // Estook TPV es de Pro (0120): la sala, la cocina y la caja, unidas a Estook.
       'Estook TPV: la sala, la cocina y la caja',
-      'Cobra con tu propio datáfono',
-      'Canales de reparto conectados',
-      'Reseñas con respuesta propuesta',
+      'Tickets y facturas como pide Hacienda',
+      'Las ventas entran solas',
+      'El almacén baja solo con cada venta',
+      'Con qué platos ganas más',
+      'Uber Eats y para llevar',
+      '500 créditos de Fogón al mes',
       'Te ayudamos a ponerlo en marcha',
     ],
   },
   {
     codigo: 'pay',
     nombre: 'Pay',
-    paraQuien: 'Todo lo de Pro, y cobras con tarjeta en el móvil o en el TPV, sin datáfono.',
+    paraQuien: 'Todo lo de Pro, y cobras con tarjeta en el móvil, sin datáfono.',
     alMesPorLocal: 7_900,
     alAnoPorLocal: 86_900,
     // Se enciende cuando el cobro con Tapaya esté hecho (Estook Pay · 2, 0160).

@@ -75,7 +75,7 @@ export function Condiciones() {
             pagado, dura como mucho seis meses y se puede una vez cada doce meses. Vuelves cuando
             quieras, sin penalización, y ese día se cobra solo la diferencia por lo que quede del
             mes; a los seis meses vuelves solo al plan que tenías, y te avisamos por correo siete
-            días antes.
+            días antes. El plan Gestión no tiene Pausa.
           </li>
           <li>Las facturas te llegan por correo y las tienes en Ajustes → Suscripción.</li>
           <li>

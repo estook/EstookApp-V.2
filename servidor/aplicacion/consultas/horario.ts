@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { laOrganizacionDeLaSesion } from '../alta.ts';
+import { laOrganizacionEsDeGestion } from '../pago.ts';
 import { lasVentasDeCadaDia } from '../lo-de-las-plataformas.ts';
 import {
   avisosDelHorario,
@@ -304,7 +306,9 @@ export const elHorarioEnBorrador = consulta<z.infer<typeof entradaDeLaSemana>, S
       masDias(lunes, 6),
     );
     const coste = costeDelHorario(borrador, sueldos);
-    const previstas = ventasPrevistas(await lasVentasDeAntes(contexto, localId, lunes), lunes);
+    const previstas = ventasPrevistas(await lasVentasDeAntes(contexto, localId, lunes), lunes, {
+      soloLosPuestos: await laOrganizacionEsDeGestion(contexto, laOrganizacionDeLaSesion(contexto)),
+    });
     const porDia = losDias(lunes).map((d, i) => ({
       costeCentimos: costeDelHorario(
         borrador.filter((t) => t.dia === d.fecha),

@@ -99,6 +99,29 @@ export interface Accion {
    * solo se ven sus cierres. Ofrecer «Cerrar la caja» ahí sería un botón que no hace nada.
    */
   readonly sinEstookTpv?: true;
+  /**
+   * El plan de gestión (0232): las que solo son suyas (el total del día), y las que no lleva. Sin nada,
+   * de todos los planes.
+   */
+  readonly enGestion?: 'solo' | 'no';
+}
+
+/** Lo que cambia las acciones según el plan de la cuenta. */
+export interface LoDeSuPlan {
+  readonly conEstookTpv: boolean;
+  readonly enGestion: boolean;
+}
+
+const COMO_SIEMPRE: LoDeSuPlan = { conEstookTpv: false, enGestion: false };
+
+/** Lo de su plan, de la sesión. Sin el dato (una API sin desplegar), como siempre. */
+export function loDeSuPlan(
+  cuenta: { readonly conEstookTpv?: boolean; readonly enGestion?: boolean } | null | undefined,
+): LoDeSuPlan {
+  return {
+    conEstookTpv: cuenta?.conEstookTpv === true,
+    enGestion: cuenta?.enGestion === true,
+  };
 }
 
 export const ACCIONES: readonly Accion[] = [
@@ -290,6 +313,7 @@ export const ACCIONES: readonly Accion[] = [
     icono: IconoFogon,
     permiso: { cual: 'app.carta', como: 'editar' },
     ir: '/carta/analisis/tu-zona',
+    enGestion: 'no',
   },
   {
     // Entrega O · contar lo que hay. Es lo que cierra el día de un jefe de cocina, y
@@ -372,6 +396,30 @@ export const ACCIONES: readonly Accion[] = [
     permiso: { cual: 'dato.ventas', como: 'editar' },
     ir: '/servicio/jornada/cierre',
     sinEstookTpv: true,
+    enGestion: 'no',
+  },
+  {
+    // El plan de gestión (0232): lo único que se pide cada día.
+    id: 'poner-el-total',
+    app: 'cuentas',
+    nombre: 'Poner el total del día',
+    queHace: 'Lo que marcó la caja, para saber cuánto se fue en género y en personal',
+    icono: IconoDinero,
+    permiso: { cual: 'dato.ventas', como: 'editar' },
+    ademas: { cual: 'app.servicio', como: 'editar' },
+    ir: '/?hacer=total',
+    enGestion: 'solo',
+  },
+  {
+    id: 'cuentas',
+    app: 'cuentas',
+    nombre: 'Ver las cuentas',
+    queHace: 'De lo que se vende, cuánto se va en género y en personal, día a día',
+    icono: IconoDinero,
+    permiso: { cual: 'dato.ventas', como: 'ver' },
+    ademas: { cual: 'app.negocio', como: 'ver' },
+    ir: '/cuentas/resumen',
+    enGestion: 'solo',
   },
   {
     id: 'ventas',
@@ -381,6 +429,7 @@ export const ACCIONES: readonly Accion[] = [
     icono: IconoDinero,
     permiso: { cual: 'dato.ventas', como: 'ver' },
     ir: '/negocio/ventas',
+    enGestion: 'no',
   },
   {
     id: 'mi-acceso',
@@ -416,9 +465,9 @@ export function accionPorId(id: string): Accion | undefined {
  */
 export function accionesQuePuedo(
   permisos: PermisosResueltos,
-  conEstookTpv = false,
+  plan: LoDeSuPlan = COMO_SIEMPRE,
 ): readonly Accion[] {
-  return ACCIONES.filter((accion) => puedoHacer(permisos, accion, conEstookTpv));
+  return ACCIONES.filter((accion) => puedoHacer(permisos, accion, plan));
 }
 
 /**
@@ -429,9 +478,10 @@ export function accionesQuePuedo(
 export function puedoHacer(
   permisos: PermisosResueltos,
   accion: Accion,
-  conEstookTpv = false,
+  plan: LoDeSuPlan = COMO_SIEMPRE,
 ): boolean {
-  if (conEstookTpv && accion.sinEstookTpv === true) return false;
+  if (plan.conEstookTpv && accion.sinEstookTpv === true) return false;
+  if (accion.enGestion === (plan.enGestion ? 'no' : 'solo')) return false;
   const tiene = (p: { readonly cual: Permiso; readonly como: 'ver' | 'editar' }) =>
     p.como === 'editar' ? puedeEditar(permisos, p.cual) : puedeVer(permisos, p.cual);
   if (accion.ademas !== undefined && !tiene(accion.ademas)) return false;
@@ -450,6 +500,7 @@ export function puedoHacer(
 export const ACCIONES_DEL_PUESTO: Readonly<Record<Puesto, readonly string[]>> = {
   gerente: [
     'cerrar-caja',
+    'poner-el-total',
     'apuntar-merma',
     'recibir',
     'nuevo-pedido',
@@ -462,11 +513,13 @@ export const ACCIONES_DEL_PUESTO: Readonly<Record<Puesto, readonly string[]>> = 
     'nuevo-pedido',
     'hacer-recuento',
     'cerrar-caja',
+    'poner-el-total',
     'escribir-en-el-tablon',
   ],
   // El jefe de sala (0148): la caja, lo que se acaba y el tablón; el almacén no es suyo.
   'jefe-sala': [
     'cerrar-caja',
+    'poner-el-total',
     'marcar-agotado',
     'escribir-en-el-tablon',
     'apuntar-merma',
@@ -481,7 +534,14 @@ export const ACCIONES_DEL_PUESTO: Readonly<Record<Puesto, readonly string[]>> = 
     'hacer-recuento',
     'escribir-en-el-tablon',
   ],
-  sala: ['escribir-en-el-tablon', 'marcar-agotado', 'apuntar-merma', 'cerrar-caja', 'buscar'],
+  sala: [
+    'escribir-en-el-tablon',
+    'marcar-agotado',
+    'apuntar-merma',
+    'cerrar-caja',
+    'poner-el-total',
+    'buscar',
+  ],
 };
 
 /**
@@ -494,9 +554,9 @@ export const ACCIONES_DEL_PUESTO: Readonly<Record<Puesto, readonly string[]>> = 
 export function accionesDeAqui(
   permisos: PermisosResueltos,
   idDeLaApp: string,
-  conEstookTpv = false,
+  plan: LoDeSuPlan = COMO_SIEMPRE,
 ): readonly Accion[] {
-  const puedo = accionesQuePuedo(permisos, conEstookTpv);
+  const puedo = accionesQuePuedo(permisos, plan);
 
   // En el Panel no hay app delante, y ahí lo útil es **todo lo que se puede
   // hacer**: es la pantalla desde la que se sale a hacer cosas. Ofrecer solo las

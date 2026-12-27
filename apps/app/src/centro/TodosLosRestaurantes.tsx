@@ -14,10 +14,7 @@ import {
 } from './comoSeDice.ts';
 import type { MisRestaurantes, UnRestaurante } from './contrato.ts';
 import { ORDENES, losQueSeVen, lasZonas, type Orden } from './losQueSeVen.ts';
-import { FilaDeRestaurante, Frente, Marca, TarjetaDelCentro } from './Piezas.tsx';
-
-/** Desde cuántos se compacta la lista, y se busca y se filtra por zona (lámina 5). */
-const MUCHOS = 9;
+import { FilaDeRestaurante, Frente, MUCHOS, Marca, TarjetaDelCentro } from './Piezas.tsx';
 
 /** Todos en una tabla: en el ordenador, entera; en la tablet, con dos columnas menos (láminas 1, 2 y 5). */
 export function TodosLosRestaurantes({ datos }: { readonly datos: MisRestaurantes }) {

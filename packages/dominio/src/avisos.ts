@@ -91,6 +91,18 @@ export function esTipoDeAviso(valor: unknown): valor is TipoDeAviso {
   return typeof valor === 'string' && (TIPOS_DE_AVISO as readonly string[]).includes(valor);
 }
 
+/**
+ * Los que no pueden saltar en el plan de gestión (0232): hablan de la caja, de lo emitido, de los informes
+ * de ventas o de las reseñas, que ese plan no lleva. No salen en sus Ajustes ni los manda el reloj.
+ */
+export const AVISOS_QUE_NO_SON_DE_GESTION: readonly TipoDeAviso[] = [
+  'informe.semana',
+  'informe.mes',
+  'google.nota',
+  'caja.descuadre',
+  'caja.otro_dia',
+];
+
 /** Cómo se agrupan en Ajustes → Avisos. */
 export type GrupoDeAvisos = 'Compras' | 'Almacén' | 'Carta' | 'Equipo' | 'Negocio';
 

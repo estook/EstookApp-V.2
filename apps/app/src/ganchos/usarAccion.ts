@@ -1,4 +1,4 @@
-import { accionPorId, puedoHacer, type Accion } from '../acciones/catalogo.tsx';
+import { accionPorId, loDeSuPlan, puedoHacer, type Accion } from '../acciones/catalogo.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
@@ -12,7 +12,6 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 export function usarAccion(id: string): Accion | null {
   const { permisos, yo } = usarSesion();
   const accion = accionPorId(id);
-  const conEstookTpv = yo?.cuenta?.conEstookTpv === true;
-  if (accion === undefined || !puedoHacer(permisos, accion, conEstookTpv)) return null;
+  if (accion === undefined || !puedoHacer(permisos, accion, loDeSuPlan(yo?.cuenta))) return null;
   return accion;
 }

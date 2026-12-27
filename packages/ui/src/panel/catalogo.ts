@@ -482,6 +482,25 @@ export const FIJOS_DEL_PUESTO: Readonly<Record<Puesto, readonly Fijo[]>> = {
   ],
 };
 
+/**
+ * Lo de arriba en el plan de gestión (0232), para quien ve las ventas: debajo de su Panel, al jefe de
+ * cocina, lo de su cámara. El gerente y el jefe de sala lo tienen todo en el suyo; la cocina y la sala,
+ * como siempre, que no miran ventas.
+ */
+const FIJOS_EN_GESTION: Readonly<Partial<Record<Puesto, readonly Fijo[]>>> = {
+  gerente: [],
+  'jefe-cocina': [
+    { id: 'caducidades', forma: 'tercio' },
+    { id: 'bajo-minimo', forma: 'tercio' },
+    { id: 'agotados', forma: 'tercio' },
+  ],
+  'jefe-sala': [],
+};
+
+function losFijosDe(puesto: Puesto, enGestion: boolean): readonly Fijo[] {
+  return (enGestion ? FIJOS_EN_GESTION[puesto] : undefined) ?? FIJOS_DEL_PUESTO[puesto];
+}
+
 /** Si el puesto añade widgets abajo: el gerente y los jefes sí; la cocina y la sala, no. */
 export const ELIGE_EL_PUESTO: Readonly<Record<Puesto, boolean>> = {
   gerente: true,
@@ -504,8 +523,8 @@ export const ANADIDOS_DE_FABRICA: Readonly<Record<Puesto, readonly string[]>> = 
  * Los ids de lo fijo de un puesto, incluidas las cifras que junta «Las cifras del día»: quien tiene
  * las cifras sueltas arriba no la añade abajo.
  */
-export function losIdsFijos(puesto: Puesto): ReadonlySet<string> {
-  const ids = new Set(FIJOS_DEL_PUESTO[puesto].map((f) => f.id));
+export function losIdsFijos(puesto: Puesto, enGestion = false): ReadonlySet<string> {
+  const ids = new Set(losFijosDe(puesto, enGestion).map((f) => f.id));
   if ([...ids].some((id) => id.startsWith('cifra-'))) ids.add('cifras-del-dia');
   if (ids.has('sala-ahora')) ids.add('equipo-ahora');
   if (ids.has('cifra-mesas')) ids.add('mesas-ahora');
@@ -573,8 +592,19 @@ export function widgetPorId(id: string): Widget | undefined {
   return WIDGETS.find((widget) => widget.id === deAhora);
 }
 
-function sePuedeTener(widget: Widget, tienePermiso: (permiso: Permiso) => boolean): boolean {
+/**
+ * Lo que sale de cada venta: todo lo que pide ver las ventas. **El plan de gestión no lo lleva** (0232):
+ * ahí las ventas son el total del día, y las enseña su propio Panel.
+ */
+const deCadaVenta = (widget: Widget) => widget.permiso === 'dato.ventas';
+
+function sePuedeTener(
+  widget: Widget,
+  tienePermiso: (permiso: Permiso) => boolean,
+  enGestion = false,
+): boolean {
   return (
+    !(enGestion && deCadaVenta(widget)) &&
     (widget.permiso === null || tienePermiso(widget.permiso)) &&
     (widget.yTambien === undefined || tienePermiso(widget.yTambien))
   );
@@ -590,17 +620,21 @@ export interface WidgetPuesto {
 export function losFijos(
   puesto: Puesto,
   tienePermiso: (permiso: Permiso) => boolean,
+  enGestion = false,
 ): readonly Fijo[] {
-  return FIJOS_DEL_PUESTO[puesto].filter((fijo) => {
+  return losFijosDe(puesto, enGestion).filter((fijo) => {
     const widget = WIDGETS.find((w) => w.id === fijo.id);
-    return widget !== undefined && sePuedeTener(widget, tienePermiso);
+    return widget !== undefined && sePuedeTener(widget, tienePermiso, enGestion);
   });
 }
 
 /** Los añadidos que trae su puesto la primera vez. */
 export function elPanelDeFabrica(
   tienePermiso: (permiso: Permiso) => boolean,
+  enGestion = false,
 ): readonly WidgetPuesto[] {
+  // En gestión, ninguno: lo de cada día ya está arriba, y quien quiera otro lo añade (maqueta 5).
+  if (enGestion) return [];
   const puesto = elPuestoDe(tienePermiso);
   return loQueSePuedePintar(
     ANADIDOS_DE_FABRICA[puesto].map((id) => ({ id, tamano: TAMANO_DE_LOS_ANADIDOS })),
@@ -616,17 +650,18 @@ export function elPanelDeFabrica(
 export function loQueSePuedePintar(
   puestos: readonly WidgetPuesto[],
   tienePermiso: (permiso: Permiso) => boolean,
+  enGestion = false,
 ): readonly WidgetPuesto[] {
   const puesto = elPuestoDe(tienePermiso);
   if (!ELIGE_EL_PUESTO[puesto]) return [];
-  const fijos = losIdsFijos(puesto);
+  const fijos = losIdsFijos(puesto, enGestion);
   const vistos = new Set<string>();
 
   return puestos.flatMap((guardado) => {
     const widget = widgetPorId(guardado.id);
     if (widget === undefined || !widget.anadible) return [];
     if (vistos.has(widget.id) || fijos.has(widget.id)) return [];
-    if (!sePuedeTener(widget, tienePermiso)) return [];
+    if (!sePuedeTener(widget, tienePermiso, enGestion)) return [];
 
     vistos.add(widget.id);
     return [{ id: widget.id, tamano: TAMANO_DE_LOS_ANADIDOS }];
@@ -640,14 +675,15 @@ export function loQueSePuedePintar(
 export function loGuardadoDeAhora(
   guardados: readonly WidgetPuesto[],
   tienePermiso: (permiso: Permiso) => boolean,
+  enGestion = false,
 ): readonly WidgetPuesto[] {
   const ids = guardados.map((g) => g.id);
   const eraElDeFabrica = DE_FABRICA_ANTES.some(
     (deFabrica) => deFabrica.length === ids.length && deFabrica.every((id, i) => ids[i] === id),
   );
   return eraElDeFabrica
-    ? elPanelDeFabrica(tienePermiso)
-    : loQueSePuedePintar(guardados, tienePermiso);
+    ? elPanelDeFabrica(tienePermiso, enGestion)
+    : loQueSePuedePintar(guardados, tienePermiso, enGestion);
 }
 
 /** Lo que se puede añadir: lo que su rol ve, se añade y todavía no está, ni arriba ni abajo. */
@@ -683,8 +719,9 @@ export interface GrupoDelCatalogo {
 export function elCatalogoParaAnadir(
   puestos: readonly WidgetPuesto[],
   tienePermiso: (permiso: Permiso) => boolean,
+  enGestion = false,
 ): readonly GrupoDelCatalogo[] {
-  const fijos = losIdsFijos(elPuestoDe(tienePermiso));
+  const fijos = losIdsFijos(elPuestoDe(tienePermiso), enGestion);
   const yaEsta = new Set(puestos.map((p) => idDeAhora(p.id)));
   const estadoDe = (widget: Widget): EstadoEnElCatalogo | null => {
     if (widget.pronto !== undefined) return 'pronto';
@@ -695,12 +732,12 @@ export function elCatalogoParaAnadir(
   return ORDEN_DE_LOS_GRUPOS.map((grupo) => ({
     grupo,
     nombre: NOMBRE_DEL_GRUPO[grupo],
-    widgets: WIDGETS.filter((w) => w.grupo === grupo && sePuedeTener(w, tienePermiso)).flatMap(
-      (widget) => {
-        const estado = estadoDe(widget);
-        return estado === null ? [] : [{ widget, estado }];
-      },
-    ),
+    widgets: WIDGETS.filter(
+      (w) => w.grupo === grupo && sePuedeTener(w, tienePermiso, enGestion),
+    ).flatMap((widget) => {
+      const estado = estadoDe(widget);
+      return estado === null ? [] : [{ widget, estado }];
+    }),
   })).filter((g) => g.widgets.length > 0);
 }
 

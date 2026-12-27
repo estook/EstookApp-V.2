@@ -28,6 +28,7 @@ import {
   loQueCuestanSusDias,
   losDiasQueSeComparan,
   masDias,
+  planPorCodigo,
   porQueNecesitaAtencion,
   porcentajeDe,
   type ComoEstaAhora,
@@ -55,8 +56,9 @@ import { elTipoDeLasSumas, elTipoDeRestauracion, type RelojYFiscoDelLocal } from
 import { elMismoADosPrecios, type ElMismoADosPrecios } from '../el-mismo-producto.ts';
 import { elGeneroDeCadaDia, type ElGeneroDeUnDia } from '../genero-del-dia.ts';
 import { comoLista } from '../listas.ts';
+import { losTotalesQueFaltanEnVarios } from '../los-totales-que-faltan.ts';
 import { loQuePuedeEnVarios, type LoQuePuede } from '../lo-que-puede.ts';
-import { enNombreDelSistema } from '../pago.ts';
+import { enNombreDelSistema, laOrganizacionEsDeGestion, laSuscripcionDe } from '../pago.ts';
 import {
   esUnaFalta,
   lasEntradasDelHorario,
@@ -93,6 +95,12 @@ export interface UnLocalDelCentro extends RelojYFiscoDelLocal {
   /** La jornada de hoy y el minuto que lleva, con su reloj. */
   readonly hoy: FechaOperativa;
   readonly minuto: number;
+  /**
+   * Su plan, y si es el de gestión (0232). Hoy la suscripción es una por empresa y sale igual en todos; va
+   * en cada restaurante para que el Centro no lo dé por supuesto.
+   */
+  readonly plan: string | null;
+  readonly enGestion: boolean;
 }
 
 /** Los suyos en la empresa en la que está. Con uno solo no hay Centro de control. */
@@ -139,6 +147,9 @@ export async function misLocalesDelCentro(
        and l.id in (select v.local_id from estook.locales_visibles() v)
      order by l.nombre
   `;
+  const suscripcion = await laSuscripcionDe(contexto, organizacionId);
+  const plan = planPorCodigo(suscripcion?.plan ?? '')?.nombre ?? null;
+  const enGestion = await laOrganizacionEsDeGestion(contexto, organizacionId);
   return filas.map((f) => {
     const corte = horaDeCorte(f.corte);
     const tramos: unknown = f.tramos === null ? null : JSON.parse(f.tramos);
@@ -157,6 +168,8 @@ export async function misLocalesDelCentro(
       tramos: Array.isArray(tramos) ? (tramos as TramoDelHorario[]) : [],
       hoy: jornadaDe(contexto.ahora, f.zona_horaria, corte),
       minuto: elMinutoDeLaJornada(contexto.ahora, f.zona_horaria, corte),
+      plan,
+      enGestion,
     };
   });
 }
@@ -303,6 +316,10 @@ export interface UnRestaurante {
   /** Su turno de hoy en este restaurante y el siguiente, para quien trabaja en varios. */
   readonly turnoDeHoy: { readonly entra: string; readonly sale: string } | null;
   readonly proximoTurno: { readonly dia: string; readonly entra: string } | null;
+  readonly plan: string | null;
+  readonly enGestion: boolean;
+  /** Cuántos días están sin su total, de los que se reclaman. En los demás planes, cero. */
+  readonly totalesQueFaltan: number;
 }
 
 export interface LaCifraDelGrupo {
@@ -316,6 +333,13 @@ export interface SalidaMisRestaurantes {
   /** La hora de los datos, «14:20». */
   readonly hora: string;
   readonly periodo: PeriodoDelCentro;
+  /**
+   * Con algún restaurante en el plan de gestión, «hoy» es ayer para todos: de él no se sabe nada hasta que
+   * alguien pone su total, y dos columnas con días distintos no se pueden comparar (0232, lámina 13).
+   */
+  readonly deAyer: boolean;
+  /** Y de cuántos se sabe ya lo que vendieron ayer. */
+  readonly conElDeAyer: number;
   readonly grupo: {
     readonly ventas: { readonly valor: number; readonly cambio: number | null } | null;
     readonly genero: LaCifraDelGrupo | null;
@@ -356,9 +380,13 @@ export const misRestaurantes = consulta<
     // ── Qué días ──
     const hoys = locales.map((l) => l.hoy).sort();
     const hastaElMasNuevo = hoys.at(-1) ?? primero.hoy;
+    const deGestion = locales.filter((l) => l.enGestion).map((l) => l.id);
+    const deAyer = deGestion.length > 0;
     const empieza = (hoy: FechaOperativa): FechaOperativa =>
       periodo === 'hoy'
-        ? hoy
+        ? deAyer
+          ? masDias(hoy, -1)
+          : hoy
         : periodo === 'semana'
           ? fechaOperativa(elLunesDe(hoy))
           : fechaOperativa(`${hoy.slice(0, 7)}-01`);
@@ -369,7 +397,9 @@ export const misRestaurantes = consulta<
     const historia = desdeCuandoSeMiraLoNormal(masAntiguo);
 
     // ── Lo que se lee ──
-    const estado = await comoEstanAhora(contexto, locales, venVentas);
+    // Lo de una caja y sus mesas, solo de quien cobra con Estook TPV.
+    const conCaja = venVentas.filter((id) => !deGestion.includes(id));
+    const estado = await comoEstanAhora(contexto, locales, conCaja);
     const ventas = await loDeCadaDia(contexto, venVentas, historia, hastaElMasNuevo);
     const tipos = await losTiposDeRestauracion(
       contexto,
@@ -387,21 +417,29 @@ export const misRestaurantes = consulta<
     const personal = await elPersonalDeVarios(contexto, venPersonal, masAntiguo, hastaElMasNuevo);
     const objetivo = await losObjetivosDeCadaUno(contexto, venVentas);
     const avisos = await losAvisosSinLeer(contexto);
-    const cajas = await lasCajasQueNoCuadran(contexto, locales, venVentas);
+    const cajas = await lasCajasQueNoCuadran(contexto, locales, conCaja);
+    const faltan = await losTotalesQueFaltanEnVarios(
+      contexto,
+      locales.filter((l) => l.enGestion && venVentas.includes(l.id)),
+      ventas,
+    );
     const equipos = await quienFaltaPorFichar(contexto, locales, venEquipo);
     const turnos = await misTurnos(contexto, locales);
 
     const porcentaje = (localId: string, dias: readonly LoDeUnDia[]) => {
-      const conCaja = dias.filter(conSuCaja);
-      const vendido = lasCifrasDeUnosDias(conCaja, tipos.get(localId) ?? null).ventas ?? 0;
+      const cerrados = dias.filter(conSuCaja);
+      // Sin ventas, el almacén no baja solo: el género es lo comprado, como en Cuentas.
+      const suGenero = (d: LoDeUnDia) => {
+        const suyo = genero.get(localId)?.get(d.dia);
+        return (deGestion.includes(localId) ? suyo?.comprado : suyo?.gastado) ?? 0;
+      };
+      const vendido = lasCifrasDeUnosDias(cerrados, tipos.get(localId) ?? null).ventas ?? 0;
       return {
-        dias: conCaja.length,
+        dias: cerrados.length,
         vendido,
-        genero: venGenero.includes(localId)
-          ? conCaja.reduce((s, d) => s + (genero.get(localId)?.get(d.dia)?.gastado ?? 0), 0)
-          : null,
+        genero: venGenero.includes(localId) ? cerrados.reduce((s, d) => s + suGenero(d), 0) : null,
         personal: venPersonal.includes(localId)
-          ? personal(localId, new Set(conCaja.map((d) => d.dia))).coste
+          ? personal(localId, new Set(cerrados.map((d) => d.dia))).coste
           : null,
       };
     };
@@ -431,6 +469,7 @@ export const misRestaurantes = consulta<
             deLaCasa,
             ahora,
             desde: empieza(l.hoy),
+            hasta: periodo === 'hoy' ? empieza(l.hoy) : l.hoy,
             cuartos: cuartos.get(l.id) ?? new Map<string, readonly number[]>(),
           })
         : null;
@@ -464,9 +503,12 @@ export const misRestaurantes = consulta<
     const atencionDe = (c: (typeof calculados)[number]): readonly UnaAtencion[] =>
       porQueNecesitaAtencion({
         hoy: c.l.hoy,
-        // Sin abrir o sin noticias, lo de hoy no dice nada todavía.
+        // Sin abrir o sin noticias, lo de hoy no dice nada todavía. En Gestión, nunca: se sabe al cerrar.
         ventas:
-          c.lasVentas === null || c.lasVentas.sinAbrir || c.ahora.sinNoticiasDesde !== null
+          c.l.enGestion ||
+          c.lasVentas === null ||
+          c.lasVentas.sinAbrir ||
+          c.ahora.sinNoticiasDesde !== null
             ? null
             : { hoy: c.lasVentas.hoy, normal: c.lasVentas.normalDeHoy },
         genero: juzgar(c.l.id, 'materia_prima', c),
@@ -474,6 +516,7 @@ export const misRestaurantes = consulta<
         loQueMasSube: suben.get(c.l.id) ?? null,
         caja: cajas.get(c.l.id) ?? null,
         equipo: equipos.get(c.l.id) ?? null,
+        totalesQueFaltan: faltan.get(c.l.id) ?? [],
       });
     for (const c of calculados) {
       if (puede.get(c.l.id)?.ver('accion.enviar_pedidos') !== true) continue;
@@ -508,6 +551,9 @@ export const misRestaurantes = consulta<
         atencion: atencionDe(c),
         turnoDeHoy: turnos.get(c.l.id)?.hoy ?? null,
         proximoTurno: turnos.get(c.l.id)?.proximo ?? null,
+        plan: c.l.plan,
+        enGestion: c.l.enGestion,
+        totalesQueFaltan: faltan.get(c.l.id)?.length ?? 0,
       }))
       .sort(
         (a, b) =>
@@ -520,6 +566,12 @@ export const misRestaurantes = consulta<
       hoy: primero.hoy,
       hora: horaEnElLocal(contexto.ahora, primero.zonaHoraria),
       periodo,
+      deAyer,
+      conElDeAyer: locales.filter(
+        (l) =>
+          !l.enGestion ||
+          deLocal(l.id).some((d) => d.dia === masDias(l.hoy, -1) && (d.lineas > 0 || conSuCaja(d))),
+      ).length,
       grupo: {
         ventas: lasVentasDelGrupo(calculados.flatMap((c) => c.lasVentas ?? [])),
         genero: lasDelGrupo(calculados, 'genero', (id) => objetivo(id, 'materia_prima')),
@@ -540,6 +592,8 @@ async function sinRestaurantes(
     hoy: fechaEnElLocal(contexto.ahora, 'Europe/Madrid'),
     hora: horaEnElLocal(contexto.ahora, 'Europe/Madrid'),
     periodo,
+    deAyer: false,
+    conElDeAyer: 0,
     grupo: { ventas: null, genero: null, personal: null, de: 'esta_semana' },
     restaurantes: [],
   };
@@ -585,6 +639,8 @@ function lasVentasDe(a: {
   readonly deLaCasa: number | null;
   readonly ahora: ComoEstaAhora;
   readonly desde: FechaOperativa;
+  /** El último día que se suma: ayer, si se mira el de ayer. */
+  readonly hasta: FechaOperativa;
   readonly cuartos: ReadonlyMap<string, readonly number[]>;
 }): LasVentasDeUno {
   const { local, deLaCasa } = a;
@@ -599,7 +655,19 @@ function lasVentasDe(a: {
       porCuartos: a.cuartos.get(d.dia)?.map((c) => c * sinSuIva) ?? null,
     };
   });
-  const delPeriodo = a.dias.filter(entre(a.desde, local.hoy));
+  const delPeriodo = a.dias.filter(entre(a.desde, a.hasta));
+  // Un día que no llega a hoy ya se sabe o no se sabe: sin su caja ni sus mesas, no es que vendiera cero.
+  if (a.hasta < local.hoy || local.enGestion) {
+    const sabidos = delPeriodo.filter((d) => d.lineas > 0 || conSuCaja(d));
+    return {
+      valor: sabidos.length === 0 ? null : (lasCifrasDeUnosDias(sabidos, deLaCasa).ventas ?? 0),
+      normal: null,
+      cambio: null,
+      sinAbrir: false,
+      hoy: null,
+      normalDeHoy: null,
+    };
+  }
   const hoy = lasCifrasDeUnosDias(
     a.dias.filter((d) => d.dia === local.hoy),
     deLaCasa,
@@ -970,8 +1038,15 @@ export const compararRestaurantes = consulta<z.infer<typeof entradaComparar>, Sa
       locales.map((l) => l.id),
       LO_QUE_MIRA_EL_CENTRO,
     );
-    // Solo lo que se puede ver en dos o más: con uno no hay nada que comparar.
-    const deCada = (que: LoQueSeCompara) => queLoVea(locales, puede, LO_QUE_PIDE_COMPARAR[que]);
+    // Solo lo que se puede ver en dos o más: con uno no hay nada que comparar. Lo que deja cada mesa, solo de
+    // quien cobra con Estook TPV: del total de un día no se saca (0232).
+    const deCada = (que: LoQueSeCompara) =>
+      queLoVea(
+        que === 'ticket' ? locales.filter((l) => !l.enGestion) : locales,
+        puede,
+        LO_QUE_PIDE_COMPARAR[que],
+      );
+    const deGestion = new Set(locales.filter((l) => l.enGestion).map((l) => l.id));
     const sePuede = LO_QUE_SE_COMPARA.filter((que) => deCada(que).length > 1);
     const que = entrada.que ?? sePuede[0];
     const primero = locales[0];
@@ -1055,7 +1130,9 @@ export const compararRestaurantes = consulta<z.infer<typeof entradaComparar>, Sa
       return {
         arriba:
           (conGenero
-            ? delAlmacen.filter((d) => esosDias.has(d.dia)).reduce((s, d) => s + d.gastado, 0)
+            ? delAlmacen
+                .filter((d) => esosDias.has(d.dia))
+                .reduce((s, d) => s + (deGestion.has(id) ? d.comprado : d.gastado), 0)
             : 0) + (personal === null ? 0 : personal(id, esosDias).coste),
         abajo: lasCifrasDeUnosDias(conCaja, tipos.get(id) ?? null).ventas ?? 0,
       };

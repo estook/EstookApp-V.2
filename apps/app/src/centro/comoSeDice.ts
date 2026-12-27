@@ -154,6 +154,15 @@ export function comoEstanTodos(datos: MisRestaurantes): string {
   return abiertos === null ? datos.hora : `${datos.hora} · ${abiertos}`;
 }
 
+/** «Viernes, 25 de diciembre · 18 de 20 con el total de ayer» (0232, lámina 13). Con dos, solo el día. */
+export function cuantosConElDeAyer(datos: MisRestaurantes): string {
+  const cuantos = datos.restaurantes.length;
+  const dia = elDiaEnLetra(datos.hoy);
+  return cuantos <= 2 || datos.conElDeAyer === undefined
+    ? dia
+    : `${dia} · ${String(datos.conElDeAyer)} de ${String(cuantos)} con el total de ayer`;
+}
+
 /** Lo que se dice en vez de la comparación: aún no ha abierto, de qué hora es, o que no se sabe. */
 export function porQueNoSeCompara(r: UnRestaurante): string {
   if (r.ahora.sinNoticiasDesde !== null) return `A las ${r.ahora.sinNoticiasDesde}`;

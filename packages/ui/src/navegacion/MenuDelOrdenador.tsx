@@ -10,7 +10,7 @@ import {
   IconoPlegar,
 } from '@estook/iconos';
 import type { App, Destino } from '../apps.ts';
-import { comoSeLlamaElModulo, destinosConstruidos } from '../apps.ts';
+import { comoSeLlamaElModulo, destinosConstruidos, esUnaSolaPantalla } from '../apps.ts';
 import { clases } from '../clases.ts';
 import { Logo } from '../componentes/Marca.tsx';
 import { Avatar } from '../componentes/Tarjeta.tsx';
@@ -478,13 +478,18 @@ function AppDelMenu({
   }
 
   const Icono = app.icono;
+  const sinNadaDentro = esUnaSolaPantalla(app);
   return (
     <div className="flex flex-col">
       <button
         type="button"
-        aria-expanded={desplegada}
-        aria-current={activa && destinoActivo === null ? 'page' : undefined}
+        aria-expanded={sinNadaDentro ? undefined : desplegada}
+        aria-current={activa && (sinNadaDentro || destinoActivo === null) ? 'page' : undefined}
         onClick={() => {
+          if (sinNadaDentro) {
+            alIr(app);
+            return;
+          }
           if (!activa) {
             alIr(app);
             setDesplegada(true);
@@ -504,47 +509,51 @@ function AppDelMenu({
           <Icono size={17} />
         </PastillaDeIcono>
         <span className="min-w-0 flex-1 truncate text-secundario font-medium">{app.nombre}</span>
-        <span
-          aria-hidden
-          className={clases(
-            'shrink-0 text-texto-tenue transition-transform duration-[--normal]',
-            desplegada && 'rotate-90',
-          )}
-        >
-          <IconoFlechaDerecha size={15} />
-        </span>
+        {!sinNadaDentro && (
+          <span
+            aria-hidden
+            className={clases(
+              'shrink-0 text-texto-tenue transition-transform duration-[--normal]',
+              desplegada && 'rotate-90',
+            )}
+          >
+            <IconoFlechaDerecha size={15} />
+          </span>
+        )}
       </button>
 
       {/*
         Los destinos, con una guía a la izquierda como un árbol. Se pliegan con
         `grid-rows` para que la altura se anime sin medir nada.
       */}
-      <div
-        className={clases(
-          'grid transition-[grid-template-rows] duration-[--normal] ease-curva',
-          desplegada ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
-        )}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <nav
-            aria-label={`Dentro de ${app.nombre}`}
-            className="relative ml-[1.35rem] flex flex-col gap-[1px] border-l border-white/[0.08] py-e1 pl-e3"
-          >
-            {destinos.map((destino) => (
-              <DestinoDelMenu
-                key={destino.id}
-                destino={destino}
-                activo={activa && destino.id === destinoActivo}
-                acento={app.acento}
-                alPulsar={() => {
-                  alIr(app, destino.id);
-                }}
-                oculto={!desplegada}
-              />
-            ))}
-          </nav>
+      {!sinNadaDentro && (
+        <div
+          className={clases(
+            'grid transition-[grid-template-rows] duration-[--normal] ease-curva',
+            desplegada ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+          )}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <nav
+              aria-label={`Dentro de ${app.nombre}`}
+              className="relative ml-[1.35rem] flex flex-col gap-[1px] border-l border-white/[0.08] py-e1 pl-e3"
+            >
+              {destinos.map((destino) => (
+                <DestinoDelMenu
+                  key={destino.id}
+                  destino={destino}
+                  activo={activa && destino.id === destinoActivo}
+                  acento={app.acento}
+                  alPulsar={() => {
+                    alIr(app, destino.id);
+                  }}
+                  oculto={!desplegada}
+                />
+              ))}
+            </nav>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

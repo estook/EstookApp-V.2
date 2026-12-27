@@ -589,6 +589,7 @@ import {
 } from './consultas/equipo.ts';
 import { misCierres, unCierre } from './consultas/cierre.ts';
 import { lasCuentas } from './consultas/las-cuentas.ts';
+import { queMirarHoyConsulta } from './consultas/que-mirar-hoy.ts';
 import { laJornada } from './consultas/jornada.ts';
 import { elPlano, laCartaDeLaSala, laCocina, laMesa } from './consultas/sala.ts';
 import { elPlanoDelLocal } from './consultas/plano.ts';
@@ -861,6 +862,7 @@ export const catalogo = {
     //        lo que se factura, que es la mitad del negocio.
     [misCierres.nombre]: misCierres,
     [lasCuentas.nombre]: lasCuentas,
+    [queMirarHoyConsulta.nombre]: queMirarHoyConsulta,
     [unCierre.nombre]: unCierre,
     [laJornada.nombre]: laJornada,
     // M20A · 1 · la sala y la cocina (0106): el plano, una mesa y la cocina sin un euro.

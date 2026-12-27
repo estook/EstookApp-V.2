@@ -442,6 +442,33 @@ _Fogón 1 · la base, en producción desde el 19-oct ([0097](decisiones/0097-fog
 
 **Terminado cuando.** Un cocinero preguntando por márgenes recibe una negativa; una inyección desde un texto de fuera no cambia su comportamiento; y **el coste está medido** (la prueba final, en M27).
 
+## Los planes
+
+### M33 · El plan de gestión
+
+**De dónde sale** (Richi, 25-dic; [0224](decisiones/0224-lo-que-decidio-richi-del-informe-final.md)). Un plan de entrada para quien quiere llevar el restaurante sin cambiar de TPV ni conectar sus ventas: **14,99 € + IVA al mes o 164,89 € + IVA al año, por local**, sin límite de personas.
+
+**Hecho.** Por dentro ([0231](decisiones/0231-gestion-por-dentro.md)) y por fuera ([0232](decisiones/0232-gestion-por-fuera-y-encendido.md)), con [su maqueta](maquetas/el-plan-de-gestion.html), las cuentas y el repaso de cada pantalla en [la propuesta](centro-de-control-y-plan-de-gestion.md), apartado 2.
+
+- **Lleva**: Almacén, Compras con foto, Escandallos, Carta con QR, Calendario, Chat, Equipo, Turnos y fichajes, y el APPCC cuando esté.
+- **Ventas**: solo el total del día, a mano o con una foto del cierre. **Cuentas** dice cuánto se va en género y en personal.
+- **No lleva**: Estook TPV, cocina, caja, facturación, reparto, Jornadas, los informes de Negocio, el análisis de la zona ni la Pausa.
+- **Fogón**: 120 fotos y 30 preguntas al mes, contadas aparte, con un tope de 0,50 € por local.
+- **El NIF, opcional**; al pasar a otro plan se pide.
+
+**Falta.** Nada. Si un día se quiere un plan distinto en cada local de la misma empresa, es cambiar cómo se cobra.
+
+**Reglas.**
+
+- **Lo que no lleva lo niegan el servidor y la base**, no solo la pantalla ([0147](decisiones/0147-s1-cada-plan-lo-suyo.md)). Una operación nueva se decide: está en `lo-que-lleva-gestion.ts` o lleva `noEnGestion`.
+- **Ninguna pantalla se queda vacía por no tener ventas**: enseña otra cosa que sirva, o no está.
+- **Nada se cuenta dos veces**: un día con ventas de Estook TPV cuenta las suyas y no el total puesto a mano.
+- **El género es lo comprado**: sin ventas, el almacén no baja solo.
+- **Qué planes se contratan lo dice la API**, y no la pantalla, que se publica antes.
+- **Al dejar Pro no se corta el servicio**: Estook TPV sigue hasta la hora de corte de ese día, y lo hecho antes sin internet entra aunque suba después.
+
+**Terminado cuando.** Un bar lo contrata solo, sube un albarán con el móvil, sabe lo que le cuesta un plato y qué parte de lo que vende se va en género y en personal; y pidiendo a la API algo que no lleva, se lo niega (**hecho**; falta que Richi lo pruebe, la 118).
+
 ## Lo que se quitó
 
 ### M17 · Cuaderno · quitado

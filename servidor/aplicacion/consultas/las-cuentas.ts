@@ -30,7 +30,8 @@ import {
  * sin su total no entran en los porcentajes, y se dicen.
  */
 
-export const PERIODOS_DE_LAS_CUENTAS = ['semana', 'mes', 'ano'] as const;
+/** La semana pasada, entera: lo que enseña el Panel el lunes, cuando de esta no hay ningún total. */
+export const PERIODOS_DE_LAS_CUENTAS = ['semana', 'semana_pasada', 'mes', 'ano'] as const;
 
 const entradaLasCuentas = z
   .object({ periodo: z.enum(PERIODOS_DE_LAS_CUENTAS).optional() })
@@ -74,9 +75,17 @@ export interface LasCuentas {
   readonly sinSueldo: number;
   /** El más nuevo, primero. */
   readonly dias: readonly UnDiaDeLasCuentas[];
+  /** Hoy, ayer y anteayer, sea cual sea el periodo: la pregunta del Panel, y lo que ya estaba puesto. */
+  readonly ultimos: readonly UnDiaDeLasCuentas[];
+  /** El IVA de la restauración, en fracción: para decir lo que es sin él mientras se escribe el total. */
+  readonly iva: number | null;
   /** Los que faltan por poner, el más antiguo primero. No dependen del periodo. */
   readonly faltan: readonly string[];
   readonly puedePoner: boolean;
+  /** Si se ha puesto algún total en el último mes: a quien no ha empezado no se le reclama ninguno. */
+  readonly empezado: boolean;
+  /** Si aquí se emitieron tickets con Estook TPV, y quien mira puede verlos: se ven y se descargan siempre. */
+  readonly conTickets: boolean;
 }
 
 interface UnCierreCorto {
@@ -97,31 +106,39 @@ export const lasCuentas = consulta<z.infer<typeof entradaLasCuentas>, LasCuentas
     const hoy = jornadaDe(contexto.ahora, local.zonaHoraria, local.corte);
     const ayer = masDias(hoy, -1);
     const desde = elPrimerDia(periodo, hoy);
+    const hasta = periodo === 'semana_pasada' ? masDias(desde, 6) : hoy;
+    // También los tres últimos días, aunque no sean de este periodo: el lunes, ayer es de la semana pasada.
+    const anteayer = masDias(hoy, -2);
+    const leeDesde = desde < anteayer ? desde : anteayer;
 
     const puede = await loQuePuede(contexto, localId, [
       ...LO_QUE_PIDE_EL_OBJETIVO.materia_prima,
       ...LO_QUE_PIDE_EL_OBJETIVO.personal,
       'app.servicio',
+      'accion.factura_de_un_ticket',
     ]);
     const veGenero = puede.verTodos(LO_QUE_PIDE_EL_OBJETIVO.materia_prima);
     const vePersonal = puede.verTodos(LO_QUE_PIDE_EL_OBJETIVO.personal);
 
-    const dias = (await loDeCadaDia(contexto, [localId], desde, hoy)).get(localId) ?? [];
+    const dias = (await loDeCadaDia(contexto, [localId], leeDesde, hoy)).get(localId) ?? [];
+    const delPeriodo = dias.filter((d) => d.dia >= desde && d.dia <= hasta);
     const cierres = await losCierres(
       contexto,
       localId,
-      desde < masDias(hoy, -35) ? desde : masDias(hoy, -35),
+      leeDesde < masDias(hoy, -35) ? leeDesde : masDias(hoy, -35),
     );
     const genero = veGenero
-      ? (await elGeneroDeCadaDia(contexto, [localId], desde, hoy)).get(localId)
+      ? (await elGeneroDeCadaDia(contexto, [localId], leeDesde, hoy)).get(localId)
       : undefined;
-    const personal = vePersonal ? await elPersonalDeVarios(contexto, [localId], desde, hoy) : null;
+    const personal = vePersonal
+      ? await elPersonalDeVarios(contexto, [localId], leeDesde, hoy)
+      : null;
     const iva = await elTipoDeRestauracion(contexto, local, hoy);
     const objetivo = await losObjetivosDeCadaUno(contexto, [localId]);
-    const albaranes = await losAlbaranes(contexto, localId, desde, hoy);
+    const albaranes = await losAlbaranes(contexto, localId, leeDesde, hoy);
 
     const sabeSuTotal = (d: LoDeUnDia) => d.lineas > 0 || d.cierre !== null;
-    const conTotal = dias.filter(sabeSuTotal);
+    const conTotal = delPeriodo.filter(sabeSuTotal);
     const vendidoEn = (esos: readonly LoDeUnDia[]) => lasCifrasDeUnosDias(esos, iva).ventas ?? 0;
     const parte = (importe: number, vendido: number): UnaParte => ({
       importe,
@@ -136,11 +153,33 @@ export const lasCuentas = consulta<z.infer<typeof entradaLasCuentas>, LasCuentas
     const suGenero = parte(compradoEn(conTotal), vendido);
     const suPersonal = cuestaEn(conTotal);
 
+    const unDia = (d: LoDeUnDia): UnDiaDeLasCuentas => {
+      const cierre = cierres.get(d.dia);
+      const sabe = sabeSuTotal(d);
+      const suyo = sabe ? vendidoEn([d]) : null;
+      return {
+        fecha: d.dia,
+        como: !sabe ? 'sin_poner' : cierre?.noSeAbrio === true ? 'no_se_abrio' : 'con_total',
+        origen: !sabe ? null : d.lineas > 0 ? 'tpv' : 'total',
+        totalConIva: !sabe
+          ? null
+          : d.lineas > 0
+            ? Math.max(0, d.cobrado - d.devuelto)
+            : (d.cierre?.total ?? 0),
+        vendido: suyo,
+        genero: veGenero ? parte(compradoEn([d]), suyo ?? 0) : null,
+        personal: vePersonal ? parte(cuestaEn([d]).coste, suyo ?? 0) : null,
+        albaranes: albaranes.get(d.dia) ?? 0,
+        quien: cierre?.quien ?? null,
+        corregido: cierre?.corregido ?? false,
+      };
+    };
+
     return {
       periodo,
       hoy,
       desde,
-      hasta: hoy,
+      hasta,
       vendido,
       diasConTotal: conTotal.filter((d) => cierres.get(d.dia)?.noSeAbrio !== true).length,
       genero: veGenero ? { ...suGenero, objetivo: objetivo(localId, 'materia_prima') } : null,
@@ -152,50 +191,45 @@ export const lasCuentas = consulta<z.infer<typeof entradaLasCuentas>, LasCuentas
           ? parte(vendido - suGenero.importe - suPersonal.coste, vendido)
           : null,
       sinSueldo: suPersonal.sinSueldo,
-      dias: dias
+      ultimos: dias
+        .filter((d) => d.dia >= anteayer)
+        .map(unDia)
+        .reverse(),
+      iva,
+      dias: delPeriodo
         .filter((d) => d.dia < hoy || sabeSuTotal(d))
-        .map((d): UnDiaDeLasCuentas => {
-          const cierre = cierres.get(d.dia);
-          const sabe = sabeSuTotal(d);
-          const suyo = sabe ? vendidoEn([d]) : null;
-          return {
-            fecha: d.dia,
-            como: !sabe ? 'sin_poner' : cierre?.noSeAbrio === true ? 'no_se_abrio' : 'con_total',
-            origen: !sabe ? null : d.lineas > 0 ? 'tpv' : 'total',
-            totalConIva: !sabe
-              ? null
-              : d.lineas > 0
-                ? Math.max(0, d.cobrado - d.devuelto)
-                : (d.cierre?.total ?? 0),
-            vendido: suyo,
-            genero: veGenero ? parte(compradoEn([d]), suyo ?? 0) : null,
-            personal: vePersonal ? parte(cuestaEn([d]).coste, suyo ?? 0) : null,
-            albaranes: albaranes.get(d.dia) ?? 0,
-            quien: cierre?.quien ?? null,
-            corregido: cierre?.corregido ?? false,
-          };
-        })
+        .map(unDia)
         .reverse(),
       faltan: losTotalesQueFaltan(
         [
           ...[...cierres].map(([dia, c]) => ({ dia: fechaOperativa(dia), noSeAbrio: c.noSeAbrio })),
-          ...conTotal.map((d) => ({
+          ...dias.filter(sabeSuTotal).map((d) => ({
             dia: fechaOperativa(d.dia),
             noSeAbrio: cierres.get(d.dia)?.noSeAbrio ?? false,
           })),
         ],
         ayer,
       ),
+      empezado: cierres.size > 0 || dias.some(sabeSuTotal),
       puedePoner: puede.editar('app.servicio') && puede.editar('dato.ventas'),
+      conTickets: puede.ver('accion.factura_de_un_ticket') && (await hayTickets(contexto, localId)),
     };
   },
 });
+
+async function hayTickets(contexto: Contexto, localId: string): Promise<boolean> {
+  const [fila] = await contexto.sql<{ hay: boolean }[]>`
+    select exists (select 1 from facturacion.documento where local_id = ${localId}::uuid) as hay
+  `;
+  return fila?.hay === true;
+}
 
 function elPrimerDia(
   periodo: (typeof PERIODOS_DE_LAS_CUENTAS)[number],
   hoy: FechaOperativa,
 ): FechaOperativa {
   if (periodo === 'semana') return fechaOperativa(elLunesDe(hoy));
+  if (periodo === 'semana_pasada') return masDias(fechaOperativa(elLunesDe(hoy)), -7);
   return fechaOperativa(periodo === 'mes' ? `${hoy.slice(0, 7)}-01` : `${hoy.slice(0, 4)}-01-01`);
 }
 

@@ -1,8 +1,9 @@
-import type {
-  CodigoDePlan,
-  ComoEstaLaCuenta,
-  EstadoDeSuscripcion,
-  Intervalo,
+import {
+  PLANES,
+  type CodigoDePlan,
+  type ComoEstaLaCuenta,
+  type EstadoDeSuscripcion,
+  type Intervalo,
 } from '@estook/dominio';
 
 /**
@@ -28,6 +29,8 @@ export interface MiSuscripcion {
   readonly diasDePrueba: number | null;
   readonly conStripe: boolean;
   readonly pagoAbierto: boolean;
+  /** Los planes que se pueden contratar ahora (0232). Una API de antes no lo dice: los de siempre. */
+  readonly seContratan?: readonly CodigoDePlan[];
   readonly conUnLocalMas: { readonly plan: CodigoDePlan; readonly cuota: number | null } | null;
   /** El descuento del primer mes del código con que llegó (A3), si todavía no se ha cobrado. */
   readonly descuento: { readonly codigo: string; readonly porcentaje: number } | null;
@@ -42,6 +45,19 @@ export interface MiSuscripcion {
   readonly noPuedePausar: string | null;
   /** Lo pedido para cuando acabe lo pagado (0227). Sin él, la API es de antes de tenerlo. */
   readonly pide?: LoPedido | null;
+}
+
+/**
+ * Los que se pueden contratar, según el servidor. **La app se publica sola al fusionar y la API la
+ * despliega Richi**: si no lo dice, los de antes, y Gestión no sale abierto (0232).
+ */
+export function losQueSeContratan(
+  suscripcion: Pick<MiSuscripcion, 'seContratan'> | undefined,
+): readonly CodigoDePlan[] {
+  return (
+    suscripcion?.seContratan ??
+    PLANES.filter((p) => !p.proximamente && p.codigo !== 'gestion').map((p) => p.codigo)
+  );
 }
 
 /** Un cambio que entra solo al acabar lo pagado, y que hasta ese día se puede quitar. */
@@ -59,12 +75,20 @@ export interface CuantoSeCobra {
   /** Si entra al confirmar o al acabar lo pagado (0227). Los tres que faltan, una API de antes. */
   readonly cuando?: 'hoy' | 'al_acabar';
   readonly hoy: number;
+  /** De dónde sale, sin IVA (0232). Nulo o sin él: solo el total. */
+  readonly desglose?: {
+    readonly nuevo: number;
+    readonly descontado: number;
+    readonly iva: number;
+  } | null;
   /** El siguiente cobro, y su día. Nulo si no va a haberlo. */
   readonly siguiente: { readonly importe: number; readonly dia: string | null } | null;
   /** Cada cuánto se paga desde el siguiente cobro. */
   readonly cada?: Intervalo;
   /** Lo que tenía pedido y se queda sin efecto. */
   readonly quita?: 'lo_pedido' | 'la_baja' | null;
+  /** Si antes hay que pedir el NIF, que en Gestión era opcional (0231). */
+  readonly pideElNif?: boolean;
   /** Vuelve en `cambiar_de_plan`, para cobrar lo mismo que se ha enseñado. */
   readonly momento: number;
 }

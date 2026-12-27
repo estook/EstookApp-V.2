@@ -113,7 +113,7 @@ test('quien llega por el enlace ve el descuento, crea su cuenta con el código, 
 
   // Al elegir plan, su descuento.
   await expect(app.getByText(`Con ${codigo}: 50 % el primer mes`)).toBeVisible();
-  await app.getByRole('tab', { name: /Cada año/ }).click();
+  await app.getByRole('radio', { name: /Cada año/ }).click();
   await expect(app.getByText(/El descuento es para el pago mensual/)).toBeVisible();
   await app.close();
 

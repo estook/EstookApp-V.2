@@ -3079,7 +3079,7 @@ h3 {
   display: none;
 }
 .comparar .destacado,
-.comparar td:nth-child(3) {
+.comparar td:nth-child(4) {
   background: rgba(255, 122, 0, 0.06);
 }
 .comparar .grupo th {
@@ -3556,8 +3556,24 @@ h3 {
   .comparar th small {
     font-size: 10.5px;
   }
+  /* Cuatro planes en un móvil: a partes iguales, y su nombre entero desde 320 de ancho. */
+  .comparar table {
+    table-layout: fixed;
+  }
+  .comparar thead th:first-child {
+    width: 34%;
+  }
+  .comparar thead th {
+    padding-inline: 1px;
+    font-size: clamp(9.5px, 3.05vw, 13.5px);
+    letter-spacing: -0.03em;
+  }
+  .comparar tbody td {
+    padding-inline: 2px;
+    font-size: clamp(9px, 2.8vw, 12px);
+  }
   .comparar .precio-fila td b {
-    font-size: 17px;
+    font-size: clamp(12px, 3.6vw, 17px);
   }
   .t-equipo {
     grid-column: span 1;

@@ -41,6 +41,10 @@ export interface RestauranteDePrueba {
   }[];
   readonly turnoDeHoy: { readonly entra: string; readonly sale: string } | null;
   readonly proximoTurno: { readonly dia: string; readonly entra: string } | null;
+  /** Con alguno en Gestión (0232). */
+  readonly plan?: string;
+  readonly enGestion?: boolean;
+  readonly totalesQueFaltan?: number;
 }
 
 const idDe = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -144,6 +148,64 @@ export const LOS_VEINTE: readonly RestauranteDePrueba[] = [
   ),
   ...['Alicante Puerto', 'Elche', 'San Juan'].map((nombre, i) => otro(18 + i, nombre, 'Alicante')),
 ];
+
+// ── Con el plan de gestión (0232, láminas 12 y 13 de su maqueta) ──────────────────
+
+const deAyer = (
+  n: number,
+  nombre: string,
+  euros: number | null,
+  genero: number,
+  personal: number,
+  plan: 'Gestión' | 'Pro' = 'Gestión',
+): RestauranteDePrueba => {
+  const falta = euros === null;
+  const suyo = uno(n, nombre, euros, null, 0, genero, personal);
+  return {
+    ...suyo,
+    ventas: { valor: falta ? null : euros * 100, normal: null, cambio: null, sinAbrir: false },
+    genero: falta ? null : genero,
+    personal: falta ? null : personal,
+    objetivoDePersonal: 32,
+    plan,
+    enGestion: plan === 'Gestión',
+    totalesQueFaltan: falta ? 1 : 0,
+  };
+};
+const leFalta = (r: RestauranteDePrueba, que: string, boton: string): RestauranteDePrueba => ({
+  ...con(r, {
+    motivo: 'total',
+    que,
+    porque: `Sin ${boton === 'Ponerlo' ? 'él' : 'ellos'} no se sabe cuánto se va en género esta semana.`,
+    ir: '/?hacer=total',
+    boton,
+  }),
+  totalesQueFaltan: boton === 'Ponerlo' ? 1 : 2,
+});
+
+export const DOS_DE_GESTION: readonly RestauranteDePrueba[] = [
+  deAyer(1, 'Casa Pura', 2310, 33, 30),
+  leFalta(
+    deAyer(3, 'El Horno', null, 0, 0),
+    'Faltan los totales del miércoles y del jueves',
+    'Ponerlos',
+  ),
+];
+const PRO = new Set(['La Marina', 'Bar Norte', 'Alameda', 'Alicante Puerto']);
+export const VEINTE_MEZCLADOS: readonly RestauranteDePrueba[] = LOS_VEINTE.map(
+  ({ nombre }, i): RestauranteDePrueba => {
+    const falta = nombre === 'El Horno' || nombre === 'Grao';
+    const suyo = deAyer(
+      i + 1,
+      nombre,
+      falta ? null : 1400 + ((i * 431) % 1900),
+      27 + ((i * 2) % 4),
+      26 + ((i * 3) % 7),
+      PRO.has(nombre) ? 'Pro' : 'Gestión',
+    );
+    return falta ? leFalta(suyo, 'Falta el total de ayer', 'Ponerlo') : suyo;
+  },
+);
 
 /** Sin los permisos de los costes: el encargado de la lámina 13. */
 export const sinCostes = (r: RestauranteDePrueba): RestauranteDePrueba => ({
@@ -437,6 +499,8 @@ export async function conLosDeLaMaqueta(page: Page, a: LoQueSeContesta): Promise
         hoy: HOY,
         hora: '14:20',
         periodo,
+        deAyer: a.restaurantes.some((r) => r.enGestion === true),
+        conElDeAyer: a.restaurantes.filter((r) => r.ventas?.valor != null).length,
         grupo: a.grupo ?? elGrupo(a),
         restaurantes: a.restaurantes,
         quienLleva:

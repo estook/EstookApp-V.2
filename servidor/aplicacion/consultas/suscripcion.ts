@@ -11,7 +11,7 @@ import {
 } from '@estook/dominio';
 import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { consulta, FalloDeAplicacion } from '../contrato.ts';
-import { comoEstaAhora, elDescuentoDe, laSuscripcionDe } from '../pago.ts';
+import { comoEstaAhora, elDescuentoDe, laSuscripcionDe, losPlanesAbiertos } from '../pago.ts';
 import {
   leFaltaElNif,
   elDiaQueEmpezariaLaPausa,
@@ -48,6 +48,8 @@ export interface MiSuscripcion {
   readonly conStripe: boolean;
   /** Si el pago con tarjeta está abierto (hay clave de Stripe). */
   readonly pagoAbierto: boolean;
+  /** Los planes que se pueden contratar ahora (0232): los demás salen como «Próximamente». */
+  readonly seContratan: readonly CodigoDePlan[];
   /** Lo que pasará con un local más: el plan y la cuota nuevos. */
   readonly conUnLocalMas: { readonly plan: CodigoDePlan; readonly cuota: number | null } | null;
   /**
@@ -132,6 +134,7 @@ export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
       diasDePrueba: fila.stripeSuscripcion === null ? fila.diasDePrueba : null,
       conStripe,
       pagoAbierto: contexto.pagos !== null,
+      seContratan: await losPlanesAbiertos(contexto),
       conUnLocalMas:
         siguiente === null
           ? null

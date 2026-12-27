@@ -57,10 +57,6 @@ const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
  * motivo que se sostenga, lo que se ha hecho es apagar la comprobación.
  */
 const NO_LAS_LLAMA_NADIE: Readonly<Record<string, string>> = {
-  // El plan de gestión, por dentro (0231): sus pantallas son la entrega siguiente, que quita estas dos.
-  las_cuentas: 'Su pantalla, en la entrega de Gestión por fuera',
-  poner_los_totales: 'Su pantalla, en la entrega de Gestión por fuera',
-
   // El cliente de la API la llama por su cuenta, dentro de `@estook/cliente-api`,
   // y no desde una pantalla: es el latido que dice si hay servidor.
   salud: 'La llama el cliente de la API, no una pantalla',

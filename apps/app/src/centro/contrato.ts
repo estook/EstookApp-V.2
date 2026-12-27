@@ -34,6 +34,10 @@ export interface UnRestaurante {
   readonly atencion: readonly UnaAtencion[];
   readonly turnoDeHoy: { readonly entra: string; readonly sale: string } | null;
   readonly proximoTurno: { readonly dia: string; readonly entra: string } | null;
+  /** Su plan (0232). Una API de antes no lo manda. */
+  readonly plan?: string | null;
+  readonly enGestion?: boolean;
+  readonly totalesQueFaltan?: number;
 }
 
 export interface LaCifraDelGrupo {
@@ -45,6 +49,9 @@ export interface MisRestaurantes {
   readonly hoy: string;
   readonly hora: string;
   readonly periodo: PeriodoDelCentro;
+  /** Con alguno en el plan de gestión, «hoy» es ayer para todos (0232). */
+  readonly deAyer?: boolean;
+  readonly conElDeAyer?: number;
   readonly grupo: {
     readonly ventas: { readonly valor: number; readonly cambio: number | null } | null;
     readonly genero: LaCifraDelGrupo | null;

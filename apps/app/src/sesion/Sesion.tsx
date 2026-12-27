@@ -95,6 +95,8 @@ export interface QuienSoy {
     readonly laLlevo: boolean;
     /** Si su plan lleva Estook TPV (0120). Opcional mientras la API no esté desplegada. */
     readonly conEstookTpv?: boolean;
+    /** Si es del plan de gestión (0232). Con una API sin actualizar no llega: es que no lo es. */
+    readonly enGestion?: boolean;
     /** Si está en Pausa (0135). Opcional mientras la API no esté desplegada. */
     readonly enPausa?: boolean;
   } | null;

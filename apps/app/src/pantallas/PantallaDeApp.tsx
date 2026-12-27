@@ -12,6 +12,9 @@ import {
   clases,
   comoSeLlamaElModulo,
   destinoPorId,
+  laAppEnGestion,
+  laDireccionEnGestion,
+  laDireccionFueraDeGestion,
   dondeEntraEnElDestino,
   rutaDe,
   vistasQueSeEnsenan,
@@ -24,6 +27,7 @@ import {
   Almacen,
   Calendario,
   CierreDeCaja,
+  Cuentas,
   Informacion,
   Empleados,
   Carta,
@@ -80,9 +84,23 @@ export function PantallaDeApp() {
   const { app: idDeLaApp, destino: idDelDestino, vista: idDeLaVista } = useParams();
   const navegar = useNavigate();
   const location = useLocation();
-  const { permisos } = usarSesion();
+  const { yo, permisos } = usarSesion();
+  const enGestion = yo?.cuenta?.enGestion === true;
 
-  const app = idDeLaApp === undefined ? undefined : appPorId(idDeLaApp);
+  const laDeSiempre = idDeLaApp === undefined ? undefined : appPorId(idDeLaApp);
+  // En el plan de gestión unas apps no están y otras van sin lo que sale de cada venta (0232).
+  const app =
+    enGestion && laDeSiempre !== undefined
+      ? (laAppEnGestion(laDeSiempre) ?? undefined)
+      : laDeSiempre;
+
+  // Un enlace guardado de otro plan lleva a donde eso está ahora, si es alguien que lo ve.
+  const enSuPlan = enGestion
+    ? laDireccionEnGestion(location.pathname)
+    : laDireccionFueraDeGestion(location.pathname);
+  if (enSuPlan !== null && puedeVer(permisos, 'app.negocio')) {
+    return <Navigate to={enSuPlan} replace />;
+  }
 
   // Ni existe, ni la tiene: la misma respuesta para las dos cosas, igual que
   // hace `un_local` en el servidor. Decir «existe pero no es tuya» seria contar
@@ -392,6 +410,9 @@ function Contenido({
     return <TicketsYFacturas />;
   }
   if (app.id === 'negocio' && destino.id === 'ventas') return <Ventas />;
+  // El plan de gestión (0232): de lo que se vende, cuánto se va; y lo emitido con un plan de antes.
+  if (app.id === 'cuentas' && destino.id === 'tickets-y-facturas') return <TicketsYFacturas />;
+  if (app.id === 'cuentas') return <Cuentas />;
   // R2 (0053): Tu día, Tu semana y Tu mes, y la nota en Google.
   if (app.id === 'negocio' && destino.id === 'informes') {
     return <Informes vista={vista?.id ?? 'dia'} />;

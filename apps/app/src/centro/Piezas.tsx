@@ -67,6 +67,9 @@ export function TarjetaDelCentro({
   );
 }
 
+/** Desde cuántos se compacta la lista, y se busca y se filtra por zona (lámina 5). */
+export const MUCHOS = 9;
+
 /** Las iniciales de un restaurante, en su color. */
 export function Marca({
   id,
@@ -135,6 +138,7 @@ export function FilaDeRestaurante({
   cifra,
   alPulsar,
   tamano = 38,
+  sinFlecha = false,
 }: {
   readonly id: string;
   readonly nombre: string;
@@ -142,6 +146,7 @@ export function FilaDeRestaurante({
   readonly cifra?: ReactNode;
   readonly alPulsar: () => void;
   readonly tamano?: number;
+  readonly sinFlecha?: boolean;
 }) {
   return (
     <button type="button" className="cc-fila" onClick={alPulsar}>
@@ -151,7 +156,7 @@ export function FilaDeRestaurante({
         {detalle !== undefined && detalle !== null && <span className="de">{detalle}</span>}
       </span>
       {cifra}
-      <IconoFlechaDerecha size={17} />
+      {!sinFlecha && <IconoFlechaDerecha size={17} />}
     </button>
   );
 }

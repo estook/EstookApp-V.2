@@ -33,6 +33,7 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarAccion } from '../ganchos/usarAccion.ts';
 import { BotonDeAccion } from '../acciones/BotonDeAccion.tsx';
 import { CifrasDeLaApp } from '../panel/CifrasDeLaApp.tsx';
+import { ResumenDeGestion } from './ResumenDeGestion.tsx';
 import { RevisarMovimientos } from './RevisarMovimientos.tsx';
 import { ApuntarMerma } from './ApuntarMerma.tsx';
 import { NoCuadran } from './NoCuadran.tsx';
@@ -98,7 +99,9 @@ const AVISOS_A_LA_VISTA = 4;
  * de la Evolución para esta pantalla (0045, apartado «Seis»).
  */
 export function Resumen({ alAbrirProducto }: { readonly alAbrirProducto: (id: string) => void }) {
-  const { cliente, permisos } = usarSesion();
+  const { cliente, permisos, yo } = usarSesion();
+  // Sin ventas de cada plato, el almacén no baja solo: su resumen es otro (0232, lámina 10).
+  const enGestion = yo?.cuenta?.enGestion === true;
   const puedeTocar = puedeEditar(permisos, 'app.almacen');
   const [quitando, setQuitando] = useState<LoteQueSeQuita | null>(null);
   const [hecho, setHecho] = useState<string | null>(null);
@@ -172,7 +175,11 @@ export function Resumen({ alAbrirProducto }: { readonly alAbrirProducto: (id: st
             justo debajo, y en el móvil a un dedo. La primera es el valor de la cámara,
             la misma cuenta que `almacen_hoy` (una prueba contra la base lo vigila).
           */}
-          <CifrasDeLaApp app="almacen" />
+          {enGestion ? (
+            <ResumenDeGestion hoy={hoy} alAbrirProducto={alAbrirProducto} />
+          ) : (
+            <CifrasDeLaApp app="almacen" />
+          )}
 
           {/*
             «Revisar movimientos», un botón largo debajo de las cifras (la experiencia,
@@ -193,7 +200,7 @@ export function Resumen({ alAbrirProducto }: { readonly alAbrirProducto: (id: st
               La zona de atención, justo debajo de las cifras, y no se puede quitar:
               cada aviso con su botón.
             */}
-            <LoQueNecesitaTuAtencion hoy={hoy} alAbrirProducto={alAbrirProducto} />
+            {!enGestion && <LoQueNecesitaTuAtencion hoy={hoy} alAbrirProducto={alAbrirProducto} />}
 
             {hoy.caducan.length > 0 && (
               <Tarjeta

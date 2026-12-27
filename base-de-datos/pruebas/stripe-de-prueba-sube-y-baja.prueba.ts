@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PLANES, centimos, conIva } from '@estook/dominio';
 import { elFallo, losDatos } from './despachador.ts';
-import { HAY_CLAVE, stripe, unaVuelta } from './stripe-de-prueba.ts';
+import { HAY_CLAVE, laPantalla, stripe, unaVuelta } from './stripe-de-prueba.ts';
 
 /**
  * **Subir y bajar, contra el Stripe de prueba de verdad** (0223, 0227). Subir entra hoy y cobra hoy; bajar
@@ -14,63 +14,6 @@ const PRO = PLANES.find((p) => p.codigo === 'pro');
 const AL_ANO = PRO?.alAnoPorLocal ?? 0;
 const AL_MES = PRO?.alMesPorLocal ?? 0;
 const conSuIva = (importe: number) => conIva(centimos(importe), 0.21);
-
-interface Cuanto {
-  cuando: 'hoy' | 'al_acabar';
-  hoy: number;
-  siguiente: { importe: number; dia: string | null } | null;
-  quita: string | null;
-  momento: number;
-}
-interface LoMio {
-  plan: string;
-  intervalo: string;
-  locales: number;
-  cancelaAlAcabar: boolean;
-  periodoHasta: string;
-  pide: { plan: string; intervalo: string; locales: number; el: string } | null;
-}
-
-/** Lo que hace la pantalla: enseñarlo, confirmarlo y ver que se cobra eso mismo. */
-function laPantalla(v: ReturnType<typeof unaVuelta>) {
-  const cuanto = async (que: Record<string, string>) => {
-    const costaria = losDatos<Cuanto | null>(await v.consultar('cuanto_se_cobra', que));
-    if (costaria === null) throw new Error('No ha dicho cuánto se cobra');
-    return costaria;
-  };
-  const losNuevos = async (hacer: () => Promise<unknown>) => {
-    const antes = new Set((await v.losCobros()).map((c) => c.id));
-    await hacer();
-    await v.queLleguenLosAvisos();
-    return (await v.losCobros()).filter((c) => !antes.has(c.id)).map((c) => c.importe);
-  };
-  return {
-    cuanto,
-    losNuevos,
-    laMia: async () => losDatos<LoMio>(await v.consultar('mi_suscripcion')),
-    async cambiarA(plan: string, intervalo: 'mes' | 'ano'): Promise<Cuanto> {
-      const visto = await cuanto({ que: 'plan', plan, intervalo });
-      const nuevos = await losNuevos(async () =>
-        losDatos(await v.ejecutar('cambiar_de_plan', { plan, intervalo, momento: visto.momento })),
-      );
-      expect(nuevos).toEqual(visto.hoy === 0 ? [] : [visto.hoy]);
-      return visto;
-    },
-    async empezar(intervalo: 'mes' | 'ano' = 'mes') {
-      losDatos(await v.ejecutar('empezar_a_pagar', { plan: 'pro', intervalo: 'mes' }));
-      await v.apuntarElCatalogo();
-      await v.abrirElReloj();
-      await v.comoSiPagaraEnSuPagina(null, intervalo);
-      await v.queLleguenLosAvisos();
-      expect(await v.laFila()).toMatchObject({ estado: 'activa', plan: 'pro', intervalo });
-      expect(await v.losCobros()).toHaveLength(1);
-    },
-    async sinSaldo() {
-      const { balance } = await stripe<{ balance: number }>('GET', `/customers/${v.cliente}`);
-      expect(balance).toBe(0);
-    },
-  };
-}
 
 describe.skipIf(!HAY_CLAVE)('subir de plan, con el Stripe de prueba', () => {
   const v = unaVuelta('subir');

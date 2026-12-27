@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { CREDITOS_DE_FOGON, LETRAS_PARA_FOGON, comoSePide } from '@estook/dominio';
+import { LETRAS_PARA_FOGON, comoSePide } from '@estook/dominio';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import { creditos, type CambioDelPedido, type PedidoAjustado } from '../fogon/contrato.ts';
+import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
+import { type CambioDelPedido, type PedidoAjustado } from '../fogon/contrato.ts';
 import { Dictar } from '../fogon/Dictar.tsx';
 import { BotonRedondo } from './piezas.tsx';
 
@@ -30,6 +31,7 @@ export function AjustarConFogon({
   readonly alCerrar: () => void;
 }) {
   const { cliente } = usarSesion();
+  const gasta = usarLoQueGasta();
   const [quePasa, setQuePasa] = useState('');
   const [pidiendo, setPidiendo] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
@@ -144,7 +146,7 @@ export function AjustarConFogon({
         Ajustar
       </BotonRedondo>
       <small className="col-span-2 text-[0.8125rem] text-texto-suave">
-        Cambia las cantidades y tú las revisas · {creditos(CREDITOS_DE_FOGON.ajustar_pedido)}
+        Cambia las cantidades y tú las revisas · {gasta('ajustar_pedido')}
       </small>
     </form>
   );

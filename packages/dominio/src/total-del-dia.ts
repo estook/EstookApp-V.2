@@ -39,3 +39,26 @@ export function losTotalesQueFaltan(
     masDias(ayer, i + 1 - DIAS_QUE_SE_RECLAMAN),
   ).filter((dia) => dia > primero && !de.has(dia) && !cierraSiempre(dia));
 }
+
+/**
+ * El aviso de la mañana del plan de gestión (0232), en el sitio de «Tu día»: sin el total no hay cifras de
+ * ayer que contar. Nulo si no falta ninguno, o si no se ha puesto nunca uno: a quien no lo usa no se le persigue.
+ */
+export function avisoDelTotalQueFalta(
+  local: string,
+  faltan: readonly string[],
+  ayer: string,
+  empezado: boolean,
+): { readonly titulo: string; readonly detalle: string } | null {
+  if (!empezado || faltan.length === 0) return null;
+  const titulo =
+    faltan.length === 1
+      ? faltan[0] === ayer
+        ? `Falta el total de ayer en ${local}`
+        : `Falta el total de un día en ${local}`
+      : `Faltan los totales de ${String(faltan.length)} días en ${local}`;
+  return {
+    titulo,
+    detalle: `Con ${faltan.length === 1 ? 'él' : 'ellos'} sabes cuánto se fue en género y en personal. Una foto del cierre basta.`,
+  };
+}

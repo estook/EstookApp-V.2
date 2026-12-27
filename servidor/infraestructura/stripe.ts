@@ -125,6 +125,40 @@ export interface DatosDelPago {
   readonly pideElNif: boolean;
 }
 
+/** Lo que se cobraría hoy por un cambio, en céntimos. */
+export interface LoDeHoyEnStripe {
+  /** Con el IVA: lo que sale de la tarjeta. */
+  readonly total: number;
+  /** De dónde sale, sin IVA (0232). Nulo si los renglones de Stripe no suman ese total. */
+  readonly desglose: {
+    readonly nuevo: number;
+    readonly descontado: number;
+    readonly iva: number;
+  } | null;
+}
+
+/** Los renglones de la factura previa: los positivos son lo nuevo y los negativos, lo que ya se pagó. */
+function elDesglose(factura: FacturaPrevia, total: number): LoDeHoyEnStripe['desglose'] {
+  const { lines, total_excluding_tax: sinIva } = factura;
+  if (lines === undefined || lines.has_more || typeof sinIva !== 'number') return null;
+  const suma = (de: (importe: number) => boolean) =>
+    lines.data.reduce((a, l) => (de(l.amount) ? a + l.amount : a), 0);
+  const nuevo = suma((i) => i > 0);
+  const descontado = -suma((i) => i < 0);
+  if (nuevo - descontado !== sinIva || total < sinIva || total <= 0) return null;
+  return { nuevo, descontado, iva: total - sinIva };
+}
+
+/** De una factura previa (`/invoices/create_preview`), lo que se lee. */
+interface FacturaPrevia {
+  readonly amount_due?: number;
+  readonly total_excluding_tax?: number | null;
+  readonly lines?: {
+    readonly data: readonly { readonly amount: number }[];
+    readonly has_more: boolean;
+  };
+}
+
 /** Con qué datos sale la factura de un cliente. */
 export interface DatosDeLaFactura {
   readonly nif: string;
@@ -180,7 +214,7 @@ export interface Pagos {
    */
   losCobros(): Promise<readonly CobroDeStripe[]>;
   /** Lo que se cobraría hoy por un cambio, dicho por Stripe y sin hacerlo. En céntimos, con el IVA. */
-  loQueSeCobraria(id: string, cambio: CambioDeLoQueSePaga): Promise<number>;
+  loQueSeCobraria(id: string, cambio: CambioDeLoQueSePaga): Promise<LoDeHoyEnStripe>;
   /**
    * Deja un cambio **para cuando acabe lo pagado**, sin cobrar ni devolver nada (0227). Si ya había otro
    * programado, este ocupa su sitio.
@@ -962,11 +996,12 @@ export function pagosDeStripe(
     },
 
     async loQueSeCobraria(id, cambio) {
-      const factura = await pedir<{ amount_due?: number }>('POST', '/invoices/create_preview', {
+      const factura = await pedir<FacturaPrevia>('POST', '/invoices/create_preview', {
         subscription: id,
         subscription_details: laParteQueSePaga(cambio),
       });
-      return factura.amount_due ?? 0;
+      const total = factura.amount_due ?? 0;
+      return { total, desglose: elDesglose(factura, total) };
     },
 
     // El caso «bajar de plan al acabar el periodo» de la guía de Stripe (Subscription schedules): un

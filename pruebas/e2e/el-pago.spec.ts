@@ -41,9 +41,17 @@ test('sin pago no hay app: se elige plan, se paga y se entra al alta', async ({
   await page.getByText('Cómo funciona el pago').click();
   await expect(page.getByText(/se renueva\s+sola/)).toBeVisible();
 
-  // Gestión, Esencial y Pay se ven, pero llegan pronto (0160, 0231): hoy se contrata Pro.
-  await expect(page.getByRole('button', { name: 'Llega pronto' })).toHaveCount(3);
-  await expect(page.getByText('Próximamente')).toHaveCount(3);
+  // Gestión y Pro se contratan; Esencial y Pay se ven en una línea, sin botón que no lleve a nada (0232).
+  await expect(page.getByRole('button', { name: /^(Elegir|Probar) / })).toHaveCount(2);
+  const masTarde = page.getByRole('region', { name: 'Llegan más adelante' });
+  await expect(masTarde.getByRole('listitem')).toHaveCount(2);
+  await expect(masTarde.getByRole('button')).toHaveCount(0);
+
+  // En Pro, el NIF es obligatorio, y se dice antes de ir a Stripe.
+  await page.getByRole('button', { name: /^(Elegir|Probar) Pro/ }).click();
+  await page.getByRole('button', { name: /^(Pagar \d|Poner la tarjeta)/ }).click();
+  await expect(page.getByText('Escribe el NIF o CIF.')).toBeVisible();
+  await page.getByRole('button', { name: 'Volver a los planes' }).click();
   await pagarPro(page);
 });
 

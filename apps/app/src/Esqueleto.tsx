@@ -7,6 +7,7 @@ import {
   BarraDeApp,
   BarraDeArribaDelOrdenador,
   BarraMovil,
+  esUnaSolaPantalla,
   MenuDelOrdenador,
   Deshacer,
   Cargando,
@@ -14,6 +15,7 @@ import {
   SiAlgoFalla,
   appPorPermiso,
   laAppParaQuien,
+  laAppEnGestion,
   laAppParaElLocal,
   destinoPorId,
   dondeEntra,
@@ -65,6 +67,7 @@ export function Esqueleto() {
   const { pathname } = useLocation();
   const { permisos, yo, cambiarDeSitio } = usarSesion();
   const sirveMenus = yo?.local?.sirveMenus ?? null;
+  const enGestion = yo?.cuenta?.enGestion === true;
   const { sePuedeDeshacer } = usarDeshacer();
   // Mientras se vea la app, cuenta como «en línea» para su equipo (0042).
   usarSigoAqui();
@@ -137,11 +140,13 @@ export function Esqueleto() {
       appsVisibles(permisos)
         .map((permiso) => appPorPermiso(permiso))
         .filter((app): app is App => app !== undefined)
+        // El plan de gestión: Cuentas en vez de Servicio y Negocio (0232).
+        .flatMap((app) => (enGestion ? (laAppEnGestion(app) ?? []) : app))
         // Sin las pestañas que no son suyas: Compras y Mermas, a la cocina (19-oct).
         .map((app) => laAppParaQuien(app, (permiso) => puedeVer(permisos, permiso)))
         // Y sin lo que el local dice que no usa: Menús, si no los sirve (0103).
         .map((app) => laAppParaElLocal(app, sirveMenus === false ? ['carta/menus'] : [])),
-    [permisos, sirveMenus],
+    [permisos, sirveMenus, enGestion],
   );
 
   // De la direccion a donde se esta: `/{app}/{destino}/{vista}`. La vista **no
@@ -166,7 +171,7 @@ export function Esqueleto() {
   ) : appActiva !== null ? (
     <span className="flex items-center gap-e2">
       <span>{appActiva.nombre}</span>
-      {destinoDeAhora !== undefined && (
+      {destinoDeAhora !== undefined && destinoDeAhora.nombre !== appActiva.nombre && (
         <>
           <span aria-hidden className="text-texto-tenue">
             /
@@ -419,7 +424,10 @@ export function Esqueleto() {
             alAbrirMiCuenta={() => {
               setMiCuentaAbierta(true);
             }}
-            enPanel={enPanel}
+            // En el plan de gestión, el Panel del móvil empieza por la pregunta: el local, arriba (0232).
+            enPanel={
+              enPanel && !(yo?.cuenta?.enGestion === true && puedeVer(permisos, 'dato.ventas'))
+            }
             volver={volver}
           />
 
@@ -482,7 +490,7 @@ export function Esqueleto() {
           </main>
         </div>
 
-        {appActiva === null ? (
+        {appActiva === null || esUnaSolaPantalla(appActiva) ? (
           <BarraMovil
             enPanel={enPanel}
             enAjustes={enAjustes}

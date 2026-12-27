@@ -1,5 +1,5 @@
 import { esDeLosQuePagan, estaEnLaPestana, type ActividadDeCliente } from './clientes.ts';
-import { centimos, conSimbolo } from './dinero.ts';
+import { centimos, conSimbolo, entreFactor } from './dinero.ts';
 import { conIva, sinIva } from './iva.ts';
 import type { CifraDelCorreo } from './informes.ts';
 import type { ComoEstaLaCuenta } from './suscripcion.ts';
@@ -53,6 +53,28 @@ export function laCuotaSinIva(importeConIva: number): number {
 /** Lo que paga el cliente por una cuota sin IVA: 99 € son 119,79 €. */
 export function laCuotaConIva(cuotaSinIva: number): number {
   return conIva(centimos(cuotaSinIva), IVA_DE_LA_CUOTA);
+}
+
+/**
+ * Lo que se paga la primera vez, renglón a renglón (0232, lámina 2): la cuota de todos los locales, el
+ * descuento del código si lo hay, el IVA y el total. En céntimos.
+ */
+export function elPrimerPago(
+  cuotaSinIva: number,
+  descuentoEnPorcentaje: number | null,
+): {
+  readonly cuota: number;
+  readonly descuento: number;
+  readonly iva: number;
+  readonly total: number;
+} {
+  const descuento =
+    descuentoEnPorcentaje === null
+      ? 0
+      : entreFactor(centimos(cuotaSinIva * descuentoEnPorcentaje), 100);
+  const base = cuotaSinIva - descuento;
+  const total = laCuotaConIva(base);
+  return { cuota: cuotaSinIva, descuento, iva: total - base, total };
 }
 
 /** Con menos de estos pagando al empezar, la pérdida no se da en tanto por ciento. */

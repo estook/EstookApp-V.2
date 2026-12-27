@@ -115,6 +115,29 @@ describe('cuándo un restaurante necesita atención', () => {
     expect(porQueNecesitaAtencion(BIEN)).toEqual([]);
   });
 
+  it('en Gestión, los totales que faltan van los primeros y dicen de qué días son (0232)', () => {
+    const con = (...faltan: string[]) =>
+      porQueNecesitaAtencion({
+        ...BIEN,
+        ventas: null,
+        genero: { valor: 38, objetivo: 30, suMedia: 31, semana: 'esta' },
+        totalesQueFaltan: faltan.map((d) => fechaOperativa(d)),
+      });
+    expect(con('2026-12-23', '2026-12-24')[0]).toMatchObject({
+      motivo: 'total',
+      que: 'Faltan los totales del miércoles y del jueves',
+      porque: 'Sin ellos no se sabe cuánto se va en género esta semana.',
+      ir: '/?hacer=total',
+      boton: 'Ponerlos',
+    });
+    expect(con('2026-12-24')[0]).toMatchObject({ que: 'Falta el total de ayer', boton: 'Ponerlo' });
+    expect(con('2026-12-22')[0]?.que).toBe('Falta el total del martes');
+    expect(con('2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23')[0]?.que).toBe(
+      'Faltan los totales de 4 días',
+    );
+    expect(con('2026-12-24').map((a) => a.motivo)).toEqual(['total', 'genero']);
+  });
+
   it('el género a más de tres puntos de su objetivo, con su media y lo que ha subido', () => {
     const [una, ...mas] = porQueNecesitaAtencion({
       ...BIEN,

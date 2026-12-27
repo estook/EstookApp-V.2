@@ -1,0 +1,38 @@
+/* Lo que deja cada plato (0232, lámina 14), con las piezas de `centro/centro.css`. */
+.ld-cuantos {
+  margin-top: -6px;
+  font-size: calc(14px * var(--e));
+  color: var(--color-texto-suave);
+}
+.ld-orden {
+  margin-left: auto;
+}
+.ld-tabla {
+  display: none;
+}
+.ld-tabla .deja {
+  font-size: calc(15px * var(--e));
+  font-weight: 700;
+}
+.ld-tabla td:first-child {
+  font-weight: 600;
+}
+.ld-lista .cifra .suave {
+  color: var(--color-texto-suave);
+}
+.ld-lista .cifra .mal {
+  font-weight: 600;
+}
+@media (max-width: 767px) {
+  .ld-orden {
+    display: none;
+  }
+}
+@media (min-width: 768px) {
+  .ld-tabla {
+    display: table;
+  }
+  .ld-lista {
+    display: none;
+  }
+}

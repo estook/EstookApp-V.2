@@ -594,30 +594,6 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 
 **Terminado cuando.** El area manager ve sus tres locales en menos de un segundo, sabe cuál se sale y por qué, y no consigue ver ninguno que no sea suyo llamando a la API a pelo.
 
-### M33 · El plan de gestión
-
-**De dónde sale** (Richi, 25-dic; [0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md)). Un plan de entrada para quien quiere llevar el restaurante sin cambiar de TPV ni conectar sus ventas: **14,99 € + IVA al mes por local**, sin Pausa.
-
-**Las maquetas, las cuentas y el repaso pantalla por pantalla, aprobados** (26-dic, [0227](../decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)): [la propuesta](../centro-de-control-y-plan-de-gestion.md), apartado 2.
-
-**Hecho por dentro** ([0231](../decisiones/0231-gestion-por-dentro.md)): el plan, lo que no lleva, el total del día, las cuentas, las fotos y preguntas de Fogón y el NIF.
-
-**Falta.** Todo lo que se ve, y encenderlo.
-
-**Lo que es.**
-
-- **Lleva**: Almacén, Compras con foto, Escandallos, Carta con QR, Calendario, Chat, APPCC cuando esté, y Equipo, Turnos y fichajes.
-- **Ventas**: solo el total del día, a mano o con una foto del cierre, para saber cuánto se va en género y en personal.
-- **No lleva**: Estook TPV, cocina, caja, facturación, reparto, Jornadas, los informes de Negocio, el análisis de la zona ni la Pausa.
-- **Fogón**: unas 120 fotos y 30 preguntas al mes, contadas aparte, con un tope de 0,50 € por local.
-- **El NIF, opcional**, con «Necesito factura con NIF».
-- **Pasar a Pro sin perder datos.**
-- **Sin límite de personas. También al año**: 164,89 € + IVA. Entra en el carrusel de la web y se queda en «Próximamente» hasta que esté entero.
-
-**Reglas.** Lo que no lleva lo niegan **el servidor y la base**, no solo la pantalla ([0147](../decisiones/0147-s1-cada-plan-lo-suyo.md)). Ninguna pantalla se queda vacía por no tener ventas: enseña otra cosa que sirva o no está. La diferencia con Esencial es clara: allí las ventas entran solas, el almacén baja solo y está Negocio entero.
-
-**Terminado cuando.** Un bar lo contrata solo, sube un albarán con el móvil, sabe lo que le cuesta un plato y qué parte de lo que vende se va en género y en personal; y pidiendo a la API algo que no lleva, se lo niega.
-
 ## Vender
 
 ### M26 · Contratar solo
@@ -715,6 +691,7 @@ _Lo que pidió Richi y cómo se construyó, en la [0180](../decisiones/0180-m29-
 - **Las ofertas de Uber** (2x1, tanto por ciento, precio rebajado) creadas desde Estook ([0190](../decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md)), cuando Uber conteste. Las de Glovo, en su panel: su API no las deja.
 - **Dos cosas que hoy Uber no deja** (0183, apartado 3): «Esperando al repartidor» con «Pedido recogido», y quitar un retraso antes de su hora.
 - **Glovo**: probar los pedidos con su acceso, y **Glovo · 2 · La carta, el cobro y el ticket** (0184, apartado 3), con su pestaña en Carta online.
+- **Al dejar Pro, desconectar la tienda de Uber y la de Glovo**: hoy siguen unidas y un pedido que llegue no lo ve nadie ([la auditoría del 27-dic](../auditorias/auditoria-2026-12-27-los-planes-y-el-dinero.md)). Antes de ofrecer los canales.
 - **La verificación de punta a punta de Uber**, que da el acceso de producción.
 - **Just Eat**, después de vender: su pedido se acepta en su tablet ([lo investigado](../legal/lo-investigado.md), F5).
 

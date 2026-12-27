@@ -11,6 +11,7 @@ import {
 } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { sinAcentos, type PlatoLeido } from '@estook/dominio';
+import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarRefrescarLaCarta } from '../ganchos/usarRefrescarLaCarta.ts';
 import { comoDinero } from '../almacen/contrato.ts';
@@ -57,6 +58,7 @@ export function LeerTuCarta({
   readonly alCerrar: () => void;
 }) {
   const { cliente } = usarSesion();
+  const gasta = usarLoQueGasta();
   const refrescar = usarRefrescarLaCarta();
   const elegir = useRef<HTMLInputElement>(null);
   const [paso, setPaso] = useState<Paso>({ como: 'elegir' });
@@ -289,8 +291,8 @@ export function LeerTuCarta({
               Elegir el PDF o las fotos
             </Boton>
             <p className="text-secundario text-texto-suave">
-              Un PDF con texto se lee gratis. Una foto o un PDF escaneado los lee Fogón: 3 créditos
-              por página, hasta {String(PAGINAS_PARA_FOGON)}.
+              Un PDF con texto se lee gratis. Una foto o un PDF escaneado los lee Fogón:{' '}
+              {gasta('leer_carta')} por página, hasta {String(PAGINAS_PARA_FOGON)}.
             </p>
           </>
         )}

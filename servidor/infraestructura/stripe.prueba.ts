@@ -173,7 +173,28 @@ describe('lo que se le pide a Stripe (0223)', () => {
       'subscription_details[proration_behavior]': 'always_invoice',
       'subscription_details[proration_date]': '1800000000',
     });
-    expect(cuanto).toBe(83_490);
+    expect(cuanto).toEqual({ total: 83_490, desglose: null });
+  });
+
+  it('el desglose de lo de hoy sale de los renglones de Stripe, y solo si suman (0232)', async () => {
+    const leer = async (factura: Record<string, unknown>) => {
+      let dicho: unknown = null;
+      await loQueSeManda(async (p) => {
+        dicho = await p.loQueSeCobraria('sub_1', { linea: 'si_1', precio: 'price_m' });
+      }, factura);
+      return dicho;
+    };
+    // Lo de la lámina 11: 40,06 − 8,70 + 6,59 de IVA = 37,95 €.
+    const lines = { data: [{ amount: -870 }, { amount: 4_006 }], has_more: false };
+    expect(await leer({ amount_due: 3_795, total_excluding_tax: 3_136, lines })).toEqual({
+      total: 3_795,
+      desglose: { nuevo: 4_006, descontado: 870, iva: 659 },
+    });
+    // Con un descuento puesto los renglones no suman: solo se dice el total.
+    expect(await leer({ amount_due: 3_000, total_excluding_tax: 2_479, lines })).toEqual({
+      total: 3_000,
+      desglose: null,
+    });
   });
 
   /** Una suscripción de Stripe con un calendario de dos fases: hoy al año, después al mes. */

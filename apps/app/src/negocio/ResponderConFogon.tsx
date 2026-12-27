@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { CREDITOS_DE_FOGON } from '@estook/dominio';
 import { Boton, CAJA, ErrorEnCristiano, IconoDeFogon, Tarjeta, clases } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { puedeEditar } from '@estook/permisos';
+import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { AvisoDelBorrador } from '../fogon/PedirleAFogon.tsx';
-import { creditos, type FogonYYo, type RespuestaALaResena } from '../fogon/contrato.ts';
+import { type FogonYYo, type RespuestaALaResena } from '../fogon/contrato.ts';
 
 /**
  * Responder una reseña con Fogón (Fogón 1 · 3, decisión 0098).
@@ -18,6 +18,7 @@ import { creditos, type FogonYYo, type RespuestaALaResena } from '../fogon/contr
  */
 export function ResponderConFogon({ acento }: { readonly acento: string }) {
   const { cliente, permisos } = usarSesion();
+  const gasta = usarLoQueGasta();
   const fogon = usarLectura<FogonYYo>('fogon_y_yo', {});
   const [resena, setResena] = useState('');
   const [estrellas, setEstrellas] = useState(5);
@@ -118,7 +119,7 @@ export function ResponderConFogon({ acento }: { readonly acento: string }) {
               void escribir();
             }}
           >
-            Escribir la respuesta · {creditos(CREDITOS_DE_FOGON.responder_resena)}
+            Escribir la respuesta · {gasta('responder_resena')}
           </Boton>
         </div>
 

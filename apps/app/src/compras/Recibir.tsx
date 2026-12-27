@@ -1,23 +1,13 @@
 import { useState } from 'react';
-import {
-  CREDITOS_DE_FOGON,
-  HOJAS_POR_LECTURA,
-  centimos,
-  comoSePide,
-  porCantidad,
-} from '@estook/dominio';
+import { HOJAS_POR_LECTURA, centimos, comoSePide, porCantidad } from '@estook/dominio';
 import { puedeEditar } from '@estook/permisos';
 import { Aviso, Campo, Cargando, ErrorEnCristiano, Interruptor } from '@estook/ui';
 import { IconoBorrar, IconoCamara, IconoEditar, IconoHecho, IconoMas } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
 import { comoDinero, type MisProductos, type ProductoEnLista } from '../almacen/contrato.ts';
 import type { FotoParaLeer } from '../almacen/reducirFoto.ts';
-import {
-  creditos,
-  type AlbaranLeido,
-  type AlbaranYaRegistrado,
-  type FogonYYo,
-} from '../fogon/contrato.ts';
+import { type AlbaranLeido, type AlbaranYaRegistrado, type FogonYYo } from '../fogon/contrato.ts';
 import { FotoParaFogon } from '../fogon/FotoParaFogon.tsx';
 import { AvisoDelBorrador } from '../fogon/PedirleAFogon.tsx';
 import { usarLectorDeMano } from '../ganchos/usarLectorDeMano.ts';
@@ -169,6 +159,7 @@ function Recibir({
   readonly proveedor: { readonly id: string; readonly nombre: string } | null;
 }) {
   const { cliente, permisos } = usarSesion();
+  const gasta = usarLoQueGasta();
   const { parametros, ir, volver, deLaFactura } = usarPorPasos();
   const refrescar = usarRefrescarCompras();
   const editaPrecios = puedeEditar(permisos, 'dato.precio_de_compra');
@@ -595,7 +586,7 @@ function Recibir({
             titulo="Con una foto del albarán"
             debajo={
               leidoPorFogon === null
-                ? `Fogón lo compara con lo que pediste · ${creditos(CREDITOS_DE_FOGON.leer_albaran)}`
+                ? `Fogón lo compara con lo que pediste · ${gasta('leer_albaran')}`
                 : 'Ya está leído: sigue revisándolo.'
             }
             disabled={apuntando}
@@ -653,7 +644,7 @@ function Recibir({
             titulo="¿Te lo lee Fogón?"
             ayuda="Que se vea entero y sin sombras. También vale su PDF."
             boton="Foto del albarán"
-            gasta={CREDITOS_DE_FOGON.leer_albaran}
+            gasta="leer_albaran"
             alLeer={(foto) => leerElAlbaran([foto])}
             hojas={{
               boton: 'PDF o varias fotos',

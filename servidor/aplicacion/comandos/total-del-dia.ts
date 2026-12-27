@@ -1,5 +1,6 @@
+import { loDeCadaDia } from '../cifras-del-dia.ts';
 import { z } from 'zod';
-import { esDeGestion, jornadaDe, masDias } from '@estook/dominio';
+import { fechaOperativa, esDeGestion, jornadaDe, masDias } from '@estook/dominio';
 import { elLocalDeLaSesion, laOrganizacionDeLaSesion } from '../alta.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elRelojYElFisco } from '../desviacion.ts';
@@ -64,6 +65,19 @@ export const ponerLosTotales = comando<
       });
     }
 
+    // Los días que cobró Estook TPV, antes de dejar Pro, se hayan cerrado o no.
+    const primero = dias[0]?.fecha ?? hoy;
+    const ultimo = dias.at(-1)?.fecha ?? hoy;
+    const conVentas = new Set<string>(
+      (
+        (
+          await loDeCadaDia(contexto, [localId], fechaOperativa(primero), fechaOperativa(ultimo))
+        ).get(localId) ?? []
+      )
+        .filter((d) => d.lineas > 0)
+        .map((d) => d.dia),
+    );
+
     const hechos = [];
     for (const { fecha, no_se_abrio: noSeAbrio, ...lo } of dias) {
       const [habia] = await contexto.sql<
@@ -74,7 +88,7 @@ export const ponerLosTotales = comando<
          where local_id = ${localId}::uuid and fecha_operativa = ${fecha}::date
          for update
       `;
-      if (habia?.origen === 'tpv') {
+      if (habia?.origen === 'tpv' || conVentas.has(fecha)) {
         throw new FalloDeAplicacion('ya_hecho', {
           porque: 'Ese día ya tiene las ventas de Estook TPV, y no se suman dos veces.',
         });

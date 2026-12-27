@@ -2,7 +2,6 @@ import { z } from 'zod';
 import {
   LOCALES_SIN_HABLAR_CON_NOSOTROS,
   claveDelPrecio,
-  planPorCodigo,
   porQueNoSePausaEnLetra,
   comoEsElNif,
   porQueNoSePuedePausar,
@@ -23,6 +22,7 @@ import {
   laSuscripcionDe,
   olvidarElDescuentoDePrueba,
   losPagos,
+  losPlanesAbiertos,
   type FilaDeSuscripcion,
 } from '../pago.ts';
 import {
@@ -74,9 +74,15 @@ async function ponerLaFactura(
  * **Próximamente** (0160): Esencial y Pay se enseñan, pero no se contratan todavía. Quien ya
  * tenía el plan sigue con él, y puede cambiar de mensual a anual o volver a él de la Pausa.
  */
-function noSiEsProximamente(plan: CodigoDePlan, elQueTiene: CodigoDePlan | null): void {
-  if (plan === elQueTiene) return;
-  if (planPorCodigo(plan)?.proximamente === true) throw new FalloDeAplicacion('plan_proximamente');
+async function noSiEsProximamente(
+  contexto: Contexto,
+  plan: CodigoDePlan,
+  elQueTiene: CodigoDePlan | null,
+): Promise<void> {
+  if (plan === elQueTiene || plan === 'pausa') return;
+  if (!(await losPlanesAbiertos(contexto)).includes(plan)) {
+    throw new FalloDeAplicacion('plan_proximamente');
+  }
 }
 
 /**
@@ -184,7 +190,7 @@ export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url
       throw new FalloDeAplicacion('pago_no_disponible');
     }
 
-    noSiEsProximamente(entrada.plan, null);
+    await noSiEsProximamente(contexto, entrada.plan, null);
     const catalogo = await elCatalogo(contexto);
     const locales = Math.max(1, fila.localesActivos, entrada.locales ?? 1);
     const plan = entrada.plan;
@@ -400,7 +406,7 @@ export const cambiarDePlan = comando<
       return { plan, intervalo: fila.vuelveAIntervalo ?? 'mes', cuando: 'hoy' };
     }
 
-    noSiEsProximamente(plan, fila.plan);
+    await noSiEsProximamente(contexto, plan, fila.plan);
     if (entrada.factura !== undefined && fila.stripeCliente !== null) {
       await ponerLaFactura(contexto, fila.stripeCliente, entrada.factura);
     } else if (await leFaltaElNif(contexto, fila, plan)) {

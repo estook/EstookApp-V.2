@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { CREDITOS_DE_FOGON } from '@estook/dominio';
 import { Aviso, Cargando, ErrorEnCristiano } from '@estook/ui';
 import { IconoAnadir, IconoCamara, IconoEscanear } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { creditos, type FogonYYo } from '../fogon/contrato.ts';
+import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
+import { type FogonYYo } from '../fogon/contrato.ts';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarRefrescarCompras } from '../ganchos/usarRefrescarCompras.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
@@ -34,6 +34,7 @@ export function QueHaLlegado() {
   const { parametros, ir, volver, deLaFactura } = usarPorPasos();
   const abiertos = usarLectura<MisPedidos>('mis_pedidos', { vista: 'abiertos', limite: '100' });
   const fogon = usarLectura<FogonYYo>('fogon_y_yo', {});
+  const gasta = usarLoQueGasta();
   const clave = usarMiClaveDeAMedias();
   const aMedias = clave === null ? [] : leerAMedias(clave);
 
@@ -94,7 +95,7 @@ export function QueHaLlegado() {
             </MosaicoDe>
           }
           titulo="Con una foto o un PDF"
-          debajo={`Fogón lee el albarán o el tique entero · ${creditos(CREDITOS_DE_FOGON.leer_albaran)}`}
+          debajo={`Fogón lee el albarán o el tique entero · ${gasta('leer_albaran')}`}
           alPulsar={() => {
             ir({ registrar: 'foto' });
           }}

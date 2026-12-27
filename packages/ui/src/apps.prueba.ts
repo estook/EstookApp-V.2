@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ORDEN_DE_LA_RUEDA, appsVisibles, type PermisosResueltos } from '@estook/permisos';
 import {
   APPS,
+  CUENTAS,
   MODULOS,
   PANEL,
   appPorId,
@@ -14,6 +15,10 @@ import {
   destinosQueLlegan,
   dondeEntra,
   dondeEntraEnElDestino,
+  esUnaSolaPantalla,
+  laAppEnGestion,
+  laDireccionEnGestion,
+  laDireccionFueraDeGestion,
   laAppParaElLocal,
   rutaDe,
   vistasConstruidas,
@@ -567,5 +572,55 @@ describe('las vistas que solo salen si tienen algo (repaso del 10-oct)', () => {
   it('salen las que tienen algo, y la que se está mirando aunque esté vacía', () => {
     expect(ids(['congelados'])).toEqual(['todo', 'bajo-minimo', 'congelados', 'valor']);
     expect(ids([], 'desactivados')).toEqual(['todo', 'bajo-minimo', 'desactivados', 'valor']);
+  });
+});
+
+describe('las apps en el plan de gestión (0232)', () => {
+  const vistas = (id: string) => {
+    const app = APPS.find((a) => a.id === id);
+    const suya = app === undefined ? null : laAppEnGestion(app);
+    return suya?.destinos.flatMap((d) => [d.id, ...d.vistas.map((v) => `${d.id}/${v.id}`)]) ?? null;
+  };
+
+  it('sin Servicio, con Cuentas en el sitio de Negocio, y sin lo que sale de cada venta', () => {
+    expect(vistas('servicio')).toBeNull();
+    expect(APPS.map(laAppEnGestion).filter((a) => a?.id === 'cuentas')).toHaveLength(1);
+    expect(vistas('carta')).not.toContain('analisis');
+    expect(vistas('almacen')).not.toContain('movimientos/ventas');
+    expect(vistas('almacen')).toContain('movimientos/historial');
+  });
+
+  it('Cuentas es una sola pantalla: no se despliega ni cambia la barra de abajo', () => {
+    expect(APPS.filter(esUnaSolaPantalla)).toEqual([]);
+    expect(esUnaSolaPantalla(CUENTAS)).toBe(true);
+  });
+
+  it('un enlace de cuando se tenía Pro lleva a su sitio, y al volver a Pro, también', () => {
+    expect(laDireccionEnGestion('/negocio/ventas/tickets-y-facturas')).toBe(
+      '/cuentas/tickets-y-facturas',
+    );
+    expect(laDireccionEnGestion('/servicio/jornada/cierre')).toBe('/cuentas/resumen');
+    expect(laDireccionEnGestion('/carta/analisis')).toBe('/carta/carta/por-secciones');
+    expect(laDireccionEnGestion('/almacen/movimientos/ventas')).toBe(
+      '/almacen/movimientos/historial',
+    );
+    expect(laDireccionEnGestion('/almacen/productos')).toBeNull();
+    expect(laDireccionEnGestion('/cuentas/tickets-y-facturas')).toBeNull();
+    expect(laDireccionFueraDeGestion('/cuentas/resumen')).toBe('/negocio/ventas');
+    expect(laDireccionFueraDeGestion('/cuentas/tickets-y-facturas')).toBe(
+      '/negocio/ventas/tickets-y-facturas',
+    );
+    expect(laDireccionFueraDeGestion('/negocio/ventas')).toBeNull();
+  });
+
+  it('ninguna de esas direcciones se ha inventado: todas existen', () => {
+    for (const ruta of ['/negocio/ventas/tickets-y-facturas', '/almacen/movimientos/historial']) {
+      const [, app = '', destino = '', vista = ''] = ruta.split('/');
+      const suyo = APPS.find((a) => a.id === app)?.destinos.find((d) => d.id === destino);
+      expect(
+        suyo?.vistas.map((v) => v.id),
+        ruta,
+      ).toContain(vista);
+    }
   });
 });

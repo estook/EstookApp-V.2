@@ -5,9 +5,11 @@ import {
   centimos,
   avisoDeTocaContar,
   avisoDeTocaPedir,
+  avisoDelTotalQueFalta,
   cuantoTocaContar,
   diaDeLaSemana,
   fechaEnElLocal,
+  fechaOperativa,
   hayDatos,
   laCajaDeOtroDia,
   lasCifrasDelCorreo,
@@ -22,9 +24,10 @@ import { elProveedor, elRelojDelLocal, suProximoReparto } from './compras.ts';
 import { almacenHoy, productosActivos } from './consultas/almacen.ts';
 import { loQueTocaContar } from './inventario.ts';
 import { elInforme } from './consultas/informes.ts';
+import { lasCuentas } from './consultas/las-cuentas.ts';
 import type { Contexto } from './contrato.ts';
 import { enUnPuntoDeGuardado } from './punto-de-guardado.ts';
-import { enNombreDelSistema } from './pago.ts';
+import { enNombreDelSistema, laOrganizacionEsDeGestion } from './pago.ts';
 import { DIAS_ENTRE_LECTURAS, ponerAlDiaLaNota } from './nota-de-google.ts';
 import { comoLista } from './listas.ts';
 import { elLibroDelLocal, loDeLaCuenta } from './escandallos.ts';
@@ -41,6 +44,7 @@ import { apuntarUnFallo } from '../infraestructura/fallos.ts';
  *       cada día de pedir. El pedido se prepara al tocarlo, no ahora.
  *   2 · **Tu día, Tu semana y Tu mes** (mejora 16): el de ayer cada día, el de la
  *       semana los lunes y el del mes el día 1, con sus cifras para el correo.
+ *       En el plan de gestión, en su lugar, el total que falta por poner (0232).
  *   3 · **Lo que está bajo mínimo**, a quien lo haya encendido: ya sale en «Hoy».
  *   4 · **La nota en Google** (mejora 19), si lleva tres días sin mirarse.
  *   5 · **Un plato cruza la raya** (M9 · 3): pasa de tu objetivo o empieza a perder
@@ -76,6 +80,8 @@ interface LocalDelReloj {
   readonly zonaHoraria: string;
   readonly googleId: string | null;
   readonly googleLeidoEn: string | null;
+  /** El plan de gestión (0232): sin informes de ventas, sin caja y sin reseñas. */
+  readonly enGestion: boolean;
 }
 
 /**
@@ -280,6 +286,46 @@ async function losInformes(contexto: Contexto, local: LocalDelReloj): Promise<nu
         [quien],
       );
     }
+  }
+  return avisos;
+}
+
+/**
+ * En el plan de gestión, «Tu día» es **el total que falta** (0232): sin él no hay cifras de ayer. Uno al día
+ * como mucho, el nuevo quita al viejo, y solo a quien lo puede poner y ya ha empezado a ponerlos.
+ */
+async function elTotalQueFalta(contexto: Contexto, local: LocalDelReloj): Promise<number> {
+  const hoy = fechaEnElLocal(contexto.ahora, local.zonaHoraria);
+  let avisos = 0;
+  for (const quien of await aQuien(contexto, local.id, 'informe.dia')) {
+    const cuentas = await comoSiFuera(
+      contexto,
+      { personaId: quien.personaId, organizacionId: local.organizacionId, localId: local.id },
+      (suyo) => lasCuentas.ejecutar(suyo, { periodo: 'semana' }),
+    );
+    const texto = cuentas.puedePoner
+      ? avisoDelTotalQueFalta(
+          local.nombre,
+          cuentas.faltan,
+          masDias(fechaOperativa(cuentas.hoy), -1),
+          cuentas.empezado,
+        )
+      : null;
+    if (texto === null) continue;
+    avisos += await avisar(
+      contexto,
+      {
+        tipo: 'informe.dia',
+        organizacionId: local.organizacionId,
+        localId: local.id,
+        clave: `${local.id}:${hoy}`,
+        sustituyeA: `${local.id}:`,
+        texto: () => texto,
+        ir: '/?hacer=total',
+        quien: null,
+      },
+      [quien],
+    );
   }
   return avisos;
 }
@@ -545,7 +591,14 @@ export async function loQueAvisaElReloj(
   let fallos = 0;
   const hace = contexto.ahora.getTime() - DIAS_ENTRE_LECTURAS * 24 * 60 * 60 * 1000;
 
+  // El plan es de la empresa: se pregunta una vez por cada una.
+  const deGestion = new Map<string, boolean>();
+  for (const { organizacionId } of cuentas) {
+    deGestion.set(organizacionId, await laOrganizacionEsDeGestion(contexto, organizacionId));
+  }
+
   for (const fila of filas) {
+    const enGestion = deGestion.get(fila.organizacion_id) === true;
     const local: LocalDelReloj = {
       id: fila.id,
       organizacionId: fila.organizacion_id,
@@ -553,17 +606,23 @@ export async function loQueAvisaElReloj(
       zonaHoraria: fila.zona_horaria,
       googleId: fila.google_id,
       googleLeidoEn: fila.google_leido_en,
+      enGestion,
     };
 
-    const pasos: readonly [string, (aparte: Contexto) => Promise<number>][] = [
+    const pasos: [string, (aparte: Contexto) => Promise<number>][] = [
       ['avisar de los pedidos de mañana', (c) => losPedidosDeManana(c, local)],
-      ['hacer los informes', (c) => losInformes(c, local)],
+      enGestion
+        ? ['avisar del total que falta', (c) => elTotalQueFalta(c, local)]
+        : ['hacer los informes', (c) => losInformes(c, local)],
       ['avisar de lo que está bajo mínimo', (c) => loQueEstaBajoMinimo(c, local)],
       ['avisar de lo que toca contar', (c) => loQueTocaContarElLunes(c, local)],
       ['rehacer los mínimos', (c) => rehacerLosMinimos(c, local)],
       ['avisar de los platos que cruzan la raya', (c) => losPlatosQueCruzan(c, local)],
-      ['avisar de la caja de otro día', (c) => lasCajasDeOtroDia(c, local)],
     ];
+    // En gestión no hay caja: se cierra en Estook TPV, que ese plan no lleva.
+    if (!enGestion) {
+      pasos.push(['avisar de la caja de otro día', (c) => lasCajasDeOtroDia(c, local)]);
+    }
     for (const [que, hacer] of pasos) {
       const hecho = await aparte(contexto, `${que} de ${local.nombre}`, hacer);
       if (hecho === null) fallos += 1;
@@ -572,6 +631,7 @@ export async function loQueAvisaElReloj(
 
     // La nota en Google, cada tres días.
     const toca =
+      !enGestion &&
       contexto.google !== null &&
       local.googleId !== null &&
       (local.googleLeidoEn === null || Date.parse(local.googleLeidoEn) <= hace);

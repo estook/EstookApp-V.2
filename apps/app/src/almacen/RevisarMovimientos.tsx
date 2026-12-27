@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { IconoDocumento, IconoFlechaDerecha } from '@estook/iconos';
 import { clases } from '@estook/ui';
+import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
  * «Revisar movimientos» (la experiencia, 0083).
@@ -12,6 +13,7 @@ import { clases } from '@estook/ui';
  */
 export function RevisarMovimientos() {
   const navegar = useNavigate();
+  const { yo } = usarSesion();
   return (
     <button
       type="button"
@@ -37,7 +39,9 @@ export function RevisarMovimientos() {
       <span className="min-w-0 flex-1">
         <span className="block text-cuerpo font-semibold">Revisar movimientos</span>
         <span className="block truncate text-secundario text-texto-suave">
-          Inventario, lo que entra y sale, las ventas y el consumo
+          {yo?.cuenta?.enGestion === true
+            ? 'Inventario, lo que entra y sale, y el consumo'
+            : 'Inventario, lo que entra y sale, las ventas y el consumo'}
         </span>
       </span>
       <span

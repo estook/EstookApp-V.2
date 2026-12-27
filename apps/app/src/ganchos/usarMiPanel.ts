@@ -150,12 +150,16 @@ export function usarMiPanel(): MiPanel {
   const clave = useMemo(() => ['mi_panel', aparato] as const, [aparato]);
 
   const tienePermiso = useCallback((permiso: Permiso) => puedeVer(permisos, permiso), [permisos]);
+  // En el plan de gestión no salen los de cada venta; lo guardado no se toca, y al pasar a Pro vuelven.
+  const enGestion = yo?.cuenta?.enGestion === true;
 
   /** Lo que se pinta de lo guardado: sin tocar, el de su puesto; tocado, el suyo, aunque lo vaciara. */
   const deLoGuardado = useCallback(
     ({ widgets }: ElPanelGuardado) =>
-      widgets === null ? elPanelDeFabrica(tienePermiso) : loGuardadoDeAhora(widgets, tienePermiso),
-    [tienePermiso],
+      widgets === null
+        ? elPanelDeFabrica(tienePermiso, enGestion)
+        : loGuardadoDeAhora(widgets, tienePermiso, enGestion),
+    [tienePermiso, enGestion],
   );
 
   const consulta = useQuery({
@@ -235,9 +239,9 @@ export function usarMiPanel(): MiPanel {
     if (consulta.data !== undefined) return null;
     const recordados = loRecordado(claveRecordada);
     return recordados === null
-      ? elPanelDeFabrica(tienePermiso)
-      : loGuardadoDeAhora(recordados, tienePermiso);
-  }, [consulta.data, claveRecordada, tienePermiso]);
+      ? elPanelDeFabrica(tienePermiso, enGestion)
+      : loGuardadoDeAhora(recordados, tienePermiso, enGestion);
+  }, [consulta.data, claveRecordada, tienePermiso, enGestion]);
 
   useEffect(() => {
     if (puestos === null || claveRecordada === null) return;
@@ -520,7 +524,7 @@ export function usarMiPanel(): MiPanel {
     let antes: readonly WidgetPuesto[] = [];
     aplicar((widgets) => {
       antes = widgets;
-      return elPanelDeFabrica(tienePermiso);
+      return elPanelDeFabrica(tienePermiso, enGestion);
     });
     sePuedeDeshacer({
       que: 'Panel de tu puesto puesto',
@@ -528,7 +532,7 @@ export function usarMiPanel(): MiPanel {
         aplicar(() => antes);
       },
     });
-  }, [aplicar, tienePermiso, sePuedeDeshacer]);
+  }, [aplicar, tienePermiso, enGestion, sePuedeDeshacer]);
 
   const recargar = useCallback(() => {
     setLoCambioOtroAparato(false);

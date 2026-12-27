@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { centimos, enEuros as enEurosDelDominio } from '@estook/dominio';
+import {
+  centimos,
+  diaYMes,
+  enEuros as enEurosDelDominio,
+  fechaOperativa,
+  masMeses,
+} from '@estook/dominio';
 import { Aviso, Cargando, ErrorEnCristiano, clases } from '@estook/ui';
 import { IconoDocumento, IconoEditar, IconoHecho } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
@@ -319,6 +325,27 @@ export function ConUnaFoto() {
         </Pagina>
       );
     }
+    // Con el plan de gestión, las fotos del mes gastadas se dicen antes de hacer ninguna (0232, lámina 8).
+    const fotos = fogon.data.queda.gestion?.fotos;
+    if (fotos !== undefined && fotos.usadas >= fotos.de) {
+      return (
+        <Pagina donde={DONDE} alVolver={atras} titulo="Las hojas del albarán">
+          <Aviso tono="info" titulo={`Ya has hecho las ${String(fotos.de)} fotos de este mes`}>
+            {hoy === '' ? 'Vuelven el día 1.' : `Vuelven el ${elPrimeroDelQueViene(hoy)}.`}{' '}
+            Mientras, los albaranes se apuntan a mano, sin límite.
+          </Aviso>
+          <BotonRedondo
+            tono="principal"
+            ancho
+            onClick={() => {
+              ir({ registrar: 'mano' }, true);
+            }}
+          >
+            Apuntarlo a mano
+          </BotonRedondo>
+        </Pagina>
+      );
+    }
     return (
       <>
         {error !== null && (
@@ -517,6 +544,10 @@ export function ConUnaFoto() {
     </Pagina>
   );
 }
+
+/** «1 de enero»: el día en que vuelven las fotos. */
+const elPrimeroDelQueViene = (hoy: string): string =>
+  diaYMes(masMeses(fechaOperativa(`${hoy.slice(0, 7)}-01`), 1));
 
 const enEuros = (c: number): string => enEurosDelDominio(centimos(c));
 

@@ -4,7 +4,7 @@ import { clases } from '@estook/ui';
 import { usarElAncho } from '../ganchos/usarElAncho.ts';
 import { usarEntrarEn } from '../ganchos/usarElCentro.ts';
 import type { MisRestaurantes } from './contrato.ts';
-import { Marca, TarjetaDelCentro } from './Piezas.tsx';
+import { MUCHOS, Marca, TarjetaDelCentro } from './Piezas.tsx';
 
 const A_LA_VISTA = 3;
 
@@ -28,6 +28,7 @@ export function NecesitanAtencion({ datos }: { readonly datos: MisRestaurantes }
   }
   const seVen = todos ? suyos : suyos.slice(0, A_LA_VISTA);
   const quedan = suyos.length - seVen.length;
+  const muchos = datos.restaurantes.length >= MUCHOS;
 
   return (
     <TarjetaDelCentro
@@ -40,7 +41,7 @@ export function NecesitanAtencion({ datos }: { readonly datos: MisRestaurantes }
             <span className="cuerpo">
               <span className="de">{r.nombre}</span>
               <span className="que">{primero.que}</span>
-              {ancho === 'ordenador' && (
+              {ancho === 'ordenador' && !(muchos && primero.motivo === 'total') && (
                 <span className="porque">
                   {primero.porque}
                   {mas.map((m) => ` Y además: ${m.que.charAt(0).toLowerCase()}${m.que.slice(1)}.`)}
@@ -48,6 +49,29 @@ export function NecesitanAtencion({ datos }: { readonly datos: MisRestaurantes }
               )}
             </span>
           );
+          const elPrincipal = (clase: string) => (
+            <button
+              type="button"
+              className={clases('cc-boton', clase, i === 0 && 'principal')}
+              aria-label={`${primero.boton}: ${primero.que}, ${r.nombre}`}
+              onClick={() => {
+                void entrarEn(r.id, primero.ir);
+              }}
+            >
+              {primero.boton}
+            </button>
+          );
+          // El total que falta se pone: es lo único que hay que hacer, y su botón lo dice (0232, lámina 12).
+          const ponerlo = primero.motivo === 'total';
+          if (ancho === 'movil' && ponerlo) {
+            return (
+              <li key={r.id} className="cc-fila flex-wrap">
+                <Marca id={r.id} nombre={r.nombre} tamano={38} />
+                {texto}
+                {elPrincipal('ancho')}
+              </li>
+            );
+          }
           if (ancho === 'movil') {
             return (
               <li key={r.id}>
@@ -71,7 +95,8 @@ export function NecesitanAtencion({ datos }: { readonly datos: MisRestaurantes }
             <li key={r.id} className="cc-fila">
               <Marca id={r.id} nombre={r.nombre} tamano={42} />
               {texto}
-              {ancho === 'ordenador' && (
+              {ponerlo && elPrincipal('')}
+              {!ponerlo && ancho === 'ordenador' && (
                 <button
                   type="button"
                   className="cc-boton suelto"
@@ -83,16 +108,18 @@ export function NecesitanAtencion({ datos }: { readonly datos: MisRestaurantes }
                   {primero.boton}
                 </button>
               )}
-              <button
-                type="button"
-                className={clases('cc-boton', i === 0 && 'principal')}
-                aria-label={`Entrar en ${r.nombre}`}
-                onClick={() => {
-                  void entrarEn(r.id);
-                }}
-              >
-                Entrar
-              </button>
+              {!ponerlo && (
+                <button
+                  type="button"
+                  className={clases('cc-boton', i === 0 && 'principal')}
+                  aria-label={`Entrar en ${r.nombre}`}
+                  onClick={() => {
+                    void entrarEn(r.id);
+                  }}
+                >
+                  Entrar
+                </button>
+              )}
             </li>
           );
         })}

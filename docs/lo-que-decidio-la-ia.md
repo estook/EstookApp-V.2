@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- El plan de gestión, por fuera (27-dic), en la [0232](decisiones/0232-gestion-por-fuera-y-encendido.md), apartados 6 y 7: lo que se aparta de la maqueta, a qué hora acaba el día en que se deja Pro, que en el Centro «hoy» pase a ser «ayer», y desde cuánto avisa un plato.
 - El plan de gestión, por dentro (26-dic), en la [0231](decisiones/0231-gestion-por-dentro.md), apartado 6: que cada hoja cuente una foto, que no haya tope al día, hasta cuándo se puede poner un total y cuántos días se reclaman.
 - El Centro de control (26-dic), en la [0230](decisiones/0230-el-centro-de-control.md), apartado 6: «Nombre, correo y foto» en Mi ficha, los colores de cada restaurante, los cuatro órdenes de la lista y desde cuánto se compara cada cosa.
 - Subir y bajar de plan (26-dic), en la [0229](decisiones/0229-subir-hoy-y-bajar-al-acabar-lo-pagado.md), apartado 6: que lo que sube por un lado y baja por otro espere, qué pasa con una factura a medias, y que cambiar de plan conserve los locales pagados.

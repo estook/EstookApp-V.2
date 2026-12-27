@@ -10,6 +10,7 @@ import {
   casarConUnProducto,
   centimosDeEuros,
   costeEnMicroEuros,
+  loQueGastaEnPalabras,
 } from './fogon.ts';
 
 /**
@@ -119,5 +120,15 @@ describe('el aviso de la revisión', () => {
     const dice = avisoDeLaRevision(['Una.', 'Dos.', 'Tres.']);
     expect(dice.titulo).toBe('Fogón ha revisado tus datos: 3 cosas que mirar');
     expect(dice.detalle).toBe('Una. Y 2 más.');
+  });
+});
+
+describe('lo que gasta, dicho junto al botón (0232)', () => {
+  it('en créditos con Pro, y en fotos o preguntas con Gestión', () => {
+    expect(loQueGastaEnPalabras('leer_albaran', false)).toMatch(/^\d+ créditos?$/);
+    expect(loQueGastaEnPalabras('leer_albaran', true)).toBe('cuenta 1 foto');
+    expect(loQueGastaEnPalabras('leer_albaran', true, 3)).toBe('cuenta 3 fotos');
+    // Una merma dicha de viva voz no lleva foto.
+    expect(loQueGastaEnPalabras('leer_merma_voz', true)).toBe('cuenta 1 pregunta');
   });
 });

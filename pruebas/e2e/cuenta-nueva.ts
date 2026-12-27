@@ -85,9 +85,20 @@ export async function pagarPro(page: Page) {
   await pagarElPlan(page, 'Pro');
 }
 
-async function pagarElPlan(page: Page, plan: 'Esencial' | 'Pro') {
-  const boton = plan === 'Pro' ? /^(Elegir|Probar) Pro\b/ : /^(Elegir|Probar) Esencial/;
-  await page.getByRole('button', { name: boton }).click();
+/** Gestión, sin factura: el NIF es opcional (0232). */
+export async function pagarGestion(page: Page) {
+  await pagarElPlan(page, 'Gestión');
+}
+
+async function pagarElPlan(page: Page, plan: 'Gestión' | 'Pro') {
+  await page.getByRole('button', { name: new RegExp(`^(Elegir|Probar) ${plan}`) }).click();
+  // Antes de ir a Stripe, lo que se paga y los datos de la factura (0232). En Pro, el NIF es obligatorio.
+  if (plan === 'Pro') {
+    await page.getByLabel('NIF o CIF').fill('12345678Z');
+    await page.getByLabel('Nombre o razón social').fill('Lucía Pérez');
+    await page.getByLabel('Dirección fiscal').fill('Calle Mayor, 1, 28013 Madrid');
+  }
+  await page.getByRole('button', { name: /^(Pagar \d|Poner la tarjeta)/ }).click();
   // De vuelta en la app, con el pago confirmado: al alta, y la dirección limpia.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     /¿Cómo te llamas\?|¿Qué tipo de local tienes\?|¿Dónde está tu local\?/,

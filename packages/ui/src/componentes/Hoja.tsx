@@ -39,6 +39,11 @@ interface DeLaHoja extends Comunes {
    * abre en pleno servicio y no tiene por qué tapar el plano entero.
    */
   readonly ajustada?: boolean;
+  /**
+   * **La pantalla entera en el móvil** (0236): lo que se hace de un tirón, como abrir la cocina, sin nada
+   * detrás que distraiga. En el ordenador, la ventana de siempre.
+   */
+  readonly entera?: boolean;
   /** Unos pocos botones en fila (enviar un pedido, 0199): en el ordenador, 520 px y no 640. */
   readonly estrecha?: boolean;
   /** Lo que va junto al título, antes de la «X»: los iconos de la mesa del TPV (0131). */
@@ -136,6 +141,7 @@ export function Hoja({
   amplia = false,
   ajustada = false,
   estrecha = false,
+  entera = false,
   acciones,
   enMedio = false,
   alVolver,
@@ -162,7 +168,8 @@ export function Hoja({
           empieza debajo de la muesca, no detrás. */}
       <div
         className={clases(
-          'relative flex h-full w-full flex-col pt-[env(safe-area-inset-top)] md:items-center md:justify-center md:p-e6',
+          'relative flex h-full w-full flex-col md:items-center md:justify-center md:p-e6',
+          entera ? 'max-md:pt-0' : 'pt-[env(safe-area-inset-top)]',
           enMedio ? 'items-center justify-center px-e4' : 'justify-end',
         )}
       >
@@ -174,18 +181,27 @@ export function Hoja({
           aria-label="Cerrar"
           className={clases(
             'w-full cursor-default md:absolute md:inset-0 md:h-full',
-            enMedio ? 'absolute inset-0 h-full' : ajustada ? 'min-h-[8%] flex-1' : 'h-[8%]',
+            entera
+              ? 'max-md:hidden'
+              : enMedio
+                ? 'absolute inset-0 h-full'
+                : ajustada
+                  ? 'min-h-[8%] flex-1'
+                  : 'h-[8%]',
           )}
           onClick={alCerrar}
         />
         <div
           className={clases(
-            'relative flex flex-col bg-superficie shadow-s3',
+            'relative flex flex-col shadow-s3',
+            entera ? 'bg-fondo' : 'bg-superficie',
             enMedio
               ? 'max-h-[90%] w-full max-w-[28rem] rounded-mayor'
-              : ajustada
-                ? 'max-h-[92%] rounded-t-mayor'
-                : 'h-[92%] rounded-t-mayor',
+              : entera
+                ? 'h-full'
+                : ajustada
+                  ? 'max-h-[92%] rounded-t-mayor'
+                  : 'h-[92%] rounded-t-mayor',
             'md:h-auto md:max-h-[85vh] md:w-full md:rounded-mayor',
             enMedio
               ? amplia

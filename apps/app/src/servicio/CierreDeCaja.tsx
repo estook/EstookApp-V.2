@@ -36,7 +36,10 @@ import {
   conLaJornada,
   type ElCierreDeUnDia,
 } from './contrato.ts';
-import { ElRepaso, LasMermasDelDia, LosPasos, type Paso } from './LosPasosDelCierre.tsx';
+import { ElRepaso, LasMermasDelDia, LosPasos } from './LosPasosDelCierre.tsx';
+import { losPasosDelCierre, type Paso } from './losPasos.ts';
+import { ElAppccDelCierre } from '../appcc/ElAppccDelCierre.tsx';
+import { usarElAppccDelCierre } from '../ganchos/usarElAppccDelCierre.ts';
 import { comoDinero } from '../almacen/contrato.ts';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { FotoParaFogon } from '../fogon/FotoParaFogon.tsx';
@@ -46,9 +49,9 @@ import type { CierreLeido, FogonYYo } from '../fogon/contrato.ts';
 /**
  * Servicio · Jornada · Cierre (M6½), que desde M16a es **cerrar el día** (0105).
  *
- * «Cierre en cuatro pasos y sesenta segundos» (Manifiesto): de dónde salen las ventas, las
- * mermas, el APPCC que falte y un repaso que queda a nombre de quien cierra. **Son tres
- * mientras no exista el APPCC** (M16b): un paso que no tiene nada que hacer no se enseña.
+ * «Cierre en cuatro pasos y sesenta segundos» (Manifiesto): de dónde salen las ventas, las mermas, el APPCC
+ * del día (0236) y un repaso que queda a nombre de quien cierra. **Son tres si el local no lleva el APPCC**:
+ * un paso que no tiene nada que hacer no se enseña.
  * Y queda a tu nombre por tu sesión, sin PIN en tu móvil (Richi, 22-oct).
  *
  * Un día cerrado ya no se corrige sin más: se **reabre con un motivo**, que queda a la
@@ -401,7 +404,13 @@ function Formulario({ datos }: { readonly datos: ElCierreDeUnDia }) {
   const { cliente } = usarSesion();
   const cache = useQueryClient();
   const antes = datos.cierre;
-  const [paso, setPaso] = useState<Paso>(0);
+  const [elegido, setPaso] = useState<Paso>('ventas');
+  // El APPCC del día (0236): solo hoy, y solo si el local lo lleva y quien cierra también.
+  const appcc = usarElAppccDelCierre(datos.jornada.esHoy);
+  const pasos = losPasosDelCierre(appcc.toca);
+  // Si otra persona cierra el APPCC mientras tanto, su paso deja de estar: se sigue por el repaso.
+  const paso = pasos.includes(elegido) ? elegido : 'repaso';
+  const cual = pasos.indexOf(paso);
   // Cada paso empieza arriba de la tarjeta: en el móvil «Siguiente» queda abajo del
   // todo, y el paso nuevo se quedaba fuera de la vista.
   const arriba = useRef<HTMLDivElement>(null);
@@ -566,6 +575,9 @@ function Formulario({ datos }: { readonly datos: ElCierreDeUnDia }) {
       return;
     }
 
+    // El APPCC del día, después y por su lado: la caja ya está cerrada, salga o no.
+    await appcc.cerrar();
+
     // Cerrado, la pantalla pasa sola al resumen del día: lo dice su título.
     await cache.invalidateQueries({ queryKey: ['un_cierre'] });
     await cache.invalidateQueries({ queryKey: ['mis_cierres'] });
@@ -599,11 +611,13 @@ function Formulario({ datos }: { readonly datos: ElCierreDeUnDia }) {
             </Aviso>
           )}
 
-          <LosPasos paso={paso} />
+          <LosPasos pasos={pasos} paso={paso} />
 
-          {paso === 1 && <LasMermasDelDia fecha={datos.fecha} esHoy={datos.jornada.esHoy} />}
+          {paso === 'mermas' && <LasMermasDelDia fecha={datos.fecha} esHoy={datos.jornada.esHoy} />}
 
-          {paso === 2 && (
+          {paso === 'appcc' && <ElAppccDelCierre como={appcc} />}
+
+          {paso === 'repaso' && (
             <ElRepaso
               total={total}
               efectivo={efectivo}
@@ -615,9 +629,9 @@ function Formulario({ datos }: { readonly datos: ElCierreDeUnDia }) {
               siguenDentro={datos.jornada.siguenDentro}
             />
           )}
-          {paso === 2 && error !== null && <ErrorEnCristiano error={error} />}
+          {paso === 'repaso' && error !== null && <ErrorEnCristiano error={error} />}
 
-          {paso === 0 && (
+          {paso === 'ventas' && (
             <>
               {/* ── Con una foto del Z, lo lee Fogón (0098) ──────────────────── */}
               {fogon.data?.habla === true && !leidoPorFogon && (
@@ -913,22 +927,22 @@ function Formulario({ datos }: { readonly datos: ElCierreDeUnDia }) {
           )}
 
           <Botones>
-            {paso > 0 && (
+            {cual > 0 && (
               <Boton
                 tono="texto"
                 onClick={() => {
-                  irAlPaso((paso - 1) as Paso);
+                  irAlPaso(pasos[cual - 1] ?? 'ventas');
                 }}
               >
                 Atrás
               </Boton>
             )}
-            {paso < 2 ? (
+            {paso !== 'repaso' ? (
               <Boton
                 tono="principal"
                 disabled={total === null}
                 onClick={() => {
-                  irAlPaso((paso + 1) as Paso);
+                  irAlPaso(pasos[cual + 1] ?? 'repaso');
                 }}
               >
                 Siguiente

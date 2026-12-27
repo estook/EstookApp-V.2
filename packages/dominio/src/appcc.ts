@@ -371,7 +371,7 @@ export function loQueToca(
     const tocaba = laUltimaQueTocaba(zona, dia);
     if (tocaba === null) continue;
     const suyos = cuentan.filter(
-      (r) => r.que === 'limpieza' && r.zonaId === zona.id && r.dia >= tocaba && r.dia <= dia,
+      (r) => tocaba <= r.dia && r.dia <= dia && r.zonaId === zona.id && r.que === 'limpieza',
     );
     const hechaHoy = suyos.some((r) => r.dia === dia);
     if (tocaba !== dia && (soloLoDeEseDia || (suyos.length > 0 && !hechaHoy))) continue;
@@ -529,4 +529,21 @@ export function loQueGuardaLaCocina(
     (que) =>
       que === 'comida_hecha' || (que !== 'congelado' && que !== 'se_sirve_hoy' && hay.has(que)),
   );
+}
+
+/** Lo que cuesta tirar una parte de lo que hay, en céntimos. Nulo si de algo no se sabe el precio. */
+export function loQueCuestaTirar(
+  cosas: readonly {
+    readonly cuanto: number;
+    readonly hay: number;
+    readonly centimos: number | null | undefined;
+  }[],
+): number | null {
+  let suma = 0;
+  for (const c of cosas) {
+    if (typeof c.centimos !== 'number' || c.hay <= 0) return null;
+    suma += (c.centimos * Math.min(c.cuanto, c.hay)) / c.hay;
+  }
+  // eslint-disable-next-line no-restricted-syntax -- es el motor: una parte de un importe, al céntimo
+  return Math.round(suma);
 }

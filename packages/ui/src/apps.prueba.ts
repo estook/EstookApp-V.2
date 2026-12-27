@@ -5,6 +5,7 @@ import { ORDEN_DE_LA_RUEDA, appsVisibles, type PermisosResueltos } from '@estook
 import {
   APPS,
   CUENTAS,
+  EL_APPCC,
   MODULOS,
   PANEL,
   appPorId,
@@ -582,8 +583,9 @@ describe('las apps en el plan de gestión (0232)', () => {
     return suya?.destinos.flatMap((d) => [d.id, ...d.vistas.map((v) => `${d.id}/${v.id}`)]) ?? null;
   };
 
-  it('sin Servicio, con Cuentas en el sitio de Negocio, y sin lo que sale de cada venta', () => {
-    expect(vistas('servicio')).toBeNull();
+  it('de Servicio, solo el APPCC (0236); con Cuentas en el sitio de Negocio, y sin lo que sale de cada venta', () => {
+    expect(vistas('servicio')).toEqual(['appcc', 'appcc/hoy', 'appcc/historial']);
+    expect(EL_APPCC.nombre).toBe('APPCC');
     expect(APPS.map(laAppEnGestion).filter((a) => a?.id === 'cuentas')).toHaveLength(1);
     expect(vistas('carta')).not.toContain('analisis');
     expect(vistas('almacen')).not.toContain('movimientos/ventas');
@@ -600,6 +602,9 @@ describe('las apps en el plan de gestión (0232)', () => {
       '/cuentas/tickets-y-facturas',
     );
     expect(laDireccionEnGestion('/servicio/jornada/cierre')).toBe('/cuentas/resumen');
+    // El APPCC va en todos los planes (0236): su dirección es la misma.
+    expect(laDireccionEnGestion('/servicio/appcc/hoy')).toBeNull();
+    expect(laDireccionEnGestion('/servicio/appcc')).toBeNull();
     expect(laDireccionEnGestion('/carta/analisis')).toBe('/carta/carta/por-secciones');
     expect(laDireccionEnGestion('/almacen/movimientos/ventas')).toBe(
       '/almacen/movimientos/historial',

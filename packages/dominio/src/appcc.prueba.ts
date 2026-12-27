@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  loQueCuestaTirar,
   comoQuedaElDia,
   elLimiteDe,
   enGrados,
@@ -182,11 +183,16 @@ describe('cómo queda un día', () => {
   it('todo hecho, con un problema o tarde', () => {
     expect(como()).toBe('hecho');
     expect(como({ problemas: 1 })).toBe('problema');
-    expect(como({}, [{ ...todo[0]!, tarde: true }, todo[1]!])).toBe('tarde');
+    expect(
+      como(
+        {},
+        todo.map((r, i) => ({ ...r, tarde: i === 0 })),
+      ),
+    ).toBe('tarde');
   });
   it('lo que falta manda: no se queda en verde ni en «con un problema»', () => {
-    expect(como({ problemas: 1 }, [todo[0]!])).toBe('no_registrado');
-    expect(como({ hoy: DOMINGO }, [todo[0]!])).toBe('hoy');
+    expect(como({ problemas: 1 }, todo.slice(0, 1))).toBe('no_registrado');
+    expect(como({ hoy: DOMINGO }, todo.slice(0, 1))).toBe('hoy');
   });
   it('cerrado, antes de empezar y por llegar no son faltas', () => {
     expect(como({ noSeAbrio: true }, [])).toBe('cerrado');
@@ -212,5 +218,19 @@ describe('hecho tarde', () => {
   it('un local que abre de noche no va tarde a la una de la mañana', () => {
     expect(esTardeParaAbrir(30, '23:45', '05:00')).toBe(false);
     expect(esTardeParaAbrir(60, '23:45', '05:00')).toBe(true);
+  });
+});
+
+describe('lo que cuesta tirar', () => {
+  it('la parte que se tira, y nada si falta un precio', () => {
+    expect(loQueCuestaTirar([{ cuanto: 2, hay: 8, centimos: 4000 }])).toBe(1000);
+    // Nunca más de lo que hay.
+    expect(loQueCuestaTirar([{ cuanto: 20, hay: 8, centimos: 4000 }])).toBe(4000);
+    expect(
+      loQueCuestaTirar([
+        { cuanto: 1, hay: 1, centimos: 250 },
+        { cuanto: 1, hay: 1, centimos: null },
+      ]),
+    ).toBeNull();
   });
 });

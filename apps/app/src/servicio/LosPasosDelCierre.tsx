@@ -11,39 +11,51 @@ import { IconoAnadir } from '@estook/iconos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { nombreEn } from '../datos/nombreEn.ts';
+import type { Paso } from './losPasos.ts';
 import { ApuntarMerma } from '../almacen/ApuntarMerma.tsx';
 import { comoDinero, conUnidadDeUso, type MisMermas } from '../almacen/contrato.ts';
 
 /**
  * Los pasos del cierre del día (M16a, decisión 0105).
  *
- * «Cierre en cuatro pasos y sesenta segundos» (Manifiesto): de dónde salen las ventas,
- * las mermas, el APPCC que falte y el repaso. **Son tres mientras no exista el APPCC**
- * (M16b): un paso sin nada que hacer no se enseña, y llegará con su módulo.
+ * «Cierre en cuatro pasos y sesenta segundos» (Manifiesto): de dónde salen las ventas, las mermas, el APPCC
+ * del día (0236) y el repaso. **Son tres si el local no lleva el APPCC**, o si quien cierra no lo lleva: un
+ * paso sin nada que hacer no se enseña.
  */
-export const LOS_PASOS = ['Las ventas', 'Las mermas', 'El repaso'] as const;
-export type Paso = 0 | 1 | 2;
+const NOMBRE_DEL_PASO: Readonly<Record<Paso, string>> = {
+  ventas: 'Las ventas',
+  mermas: 'Las mermas',
+  appcc: 'El APPCC',
+  repaso: 'El repaso',
+};
 
-export function LosPasos({ paso }: { readonly paso: Paso }) {
+export function LosPasos({
+  pasos,
+  paso,
+}: {
+  readonly pasos: readonly Paso[];
+  readonly paso: Paso;
+}) {
+  const cual = pasos.indexOf(paso);
   return (
-    <ol aria-label={`Paso ${paso + 1} de ${LOS_PASOS.length}`} className="flex gap-e2">
-      {LOS_PASOS.map((nombre, indice) => (
+    <ol aria-label={`Paso ${String(cual + 1)} de ${String(pasos.length)}`} className="flex gap-e2">
+      {pasos.map((suyo, indice) => (
         <li
-          key={nombre}
-          aria-current={indice === paso ? 'step' : undefined}
+          key={suyo}
+          aria-current={indice === cual ? 'step' : undefined}
           className={clases(
             'flex min-w-0 flex-1 flex-col gap-e1 text-etiqueta',
-            indice === paso ? 'font-semibold text-texto' : 'text-texto-suave',
+            indice === cual ? 'font-semibold text-texto' : 'text-texto-suave',
           )}
         >
           <span
             aria-hidden
             className={clases(
               'h-1 rounded-completo',
-              indice <= paso ? 'bg-[var(--color-app-servicio)]' : 'bg-borde',
+              indice <= cual ? 'bg-[var(--color-app-servicio)]' : 'bg-borde',
             )}
           />
-          <span className="truncate">{nombre}</span>
+          <span className="truncate">{NOMBRE_DEL_PASO[suyo]}</span>
         </li>
       ))}
     </ol>

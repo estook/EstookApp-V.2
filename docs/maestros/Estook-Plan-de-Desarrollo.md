@@ -314,7 +314,7 @@ Así la regla de profundidad sigue intacta: **app → destino → ficha**, tres 
 | Carta       | Comida · Bebidas · Menús · Carta online · Análisis   |
 | Calendario  | Calendario · Turnos                                  |
 | Equipo      | Resumen · Personas · Nóminas · Fichajes              |
-| Servicio    | Jornadas · Empleados · Reservas · Delivery · APPCC   |
+| Servicio    | Jornadas · APPCC · Empleados · Reservas · Delivery   |
 | Negocio     | Ventas · Informes · Reseñas                          |
 
 Y sus vistas, donde las hay:
@@ -331,10 +331,11 @@ Y sus vistas, donde las hay:
 | Calendario · Calendario   | Equipo · Personal · Propuestas                                      |
 | Equipo · Personas         | Con acceso · Sin entrar todavía · Retirados                         |
 | Servicio · Jornadas       | Información · Cierre                                                |
+| Servicio · APPCC          | Hoy · Historial                                                     |
 | Negocio · Ventas          | Resumen · Cobros · Por producto · Tickets y facturas                |
 | Negocio · Informes        | Día · Semana · Mes                                                  |
 
-> **Decidido y sin construir todavía.** Con el APPCC (M16b), Servicio pone **APPCC debajo de Jornadas**, con las vistas **APPCC · Historial**. Y Servicio y Negocio se rehacen enteros (M21). **Las tablas de arriba cambian el día que cambie el código, no antes.**
+> **El APPCC va en todos los planes** ([0236](../decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)). En el de gestión, Servicio es solo él y se llama APPCC. **Alérgenos y Papeles**, sus otras dos vistas, entran con sus entregas. Y Servicio y Negocio se rehacen enteros (M21): **las tablas de arriba cambian el día que cambie el código, no antes.**
 
 **Movimientos no va en la barra** (la experiencia, [0083](../decisiones/0083-la-experiencia.md)): es un destino construido y con su dirección, pero se llega por «Revisar movimientos», debajo de las cifras del Resumen de Almacén, por «Hacer inventario» de Productos y por el buscador. Así Almacén cabe en cuatro en la barra de abajo del móvil. Y **Compras son cuatro**: lo que se pide y lo que llega, en Pedidos; los precios, las facturas y los proveedores.
 

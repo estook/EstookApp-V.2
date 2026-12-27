@@ -92,6 +92,9 @@ export interface AppccDeHoy {
     readonly apuntaTemperaturas: boolean;
     readonly abreA: string | null;
     readonly cierraA: string | null;
+    /** Para saber, sin internet, si lo guardado es de otro día. */
+    readonly zonaHoraria: string;
+    readonly corte: string;
   } | null;
   readonly dia: string;
   readonly hora: string;
@@ -235,6 +238,8 @@ export const appccDeHoy = consulta<Record<string, never>, AppccDeHoy>({
         apuntaTemperaturas: plan.apuntaTemperaturas,
         abreA: plan.abreA,
         cierraA: plan.cierraA,
+        zonaHoraria: plan.zonaHoraria,
+        corte: plan.corte,
       },
       dia,
       hora: horaEnElLocal(contexto.ahora, plan.zonaHoraria),

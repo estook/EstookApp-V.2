@@ -1,20 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { Pendiente } from '../sinConexion/cola.ts';
 import { hoyConDosNeveras, unProblema } from './hoyDePrueba.ts';
-import { conLoPendiente } from './loPendiente.ts';
+import { conLoPendiente, type LoGuardado } from './loPendiente.ts';
 
 /** Sin internet (0236): lo apuntado en el móvil sale hecho y «Por subir», y nunca se inventa nada. */
 const MARCOS = { personaId: 'marcos', nombre: 'Marcos' };
 const alas = (hora: string) => Date.parse(`2026-12-27T${hora}:00+01:00`);
-const pendiente = (comando: string, entrada: unknown, hora = '08:45'): Pendiente => ({
-  id: `${comando}-${hora}`,
-  de: 'marcos',
+const pendiente = (comando: string, entrada: unknown, hora = '08:45'): LoGuardado => ({
   comando,
   entrada,
   hechoEn: alas(hora),
-  que: 'APPCC',
 });
-const con = (pendientes: readonly Pendiente[], hora = '09:00', datos = hoyConDosNeveras) =>
+const con = (pendientes: readonly LoGuardado[], hora = '09:00', datos = hoyConDosNeveras) =>
   conLoPendiente(datos, pendientes, MARCOS, alas(hora));
 
 describe('lo apuntado sin internet', () => {

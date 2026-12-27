@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { LaTabletDelAppcc } from '@estook/appcc';
 import { escucharAlSegundo, haySegundo } from '@estook/cliente-api/al-segundo';
 import { elNombreDelPase } from '@estook/dominio';
-import { Cargando, EstadoVacio, usarElReloj } from '@estook/ui';
-import { IconoAvisos, IconoSilenciado } from '@estook/iconos';
+import { Cargando, EstadoVacio, usarElReloj, usarPantallaEncendida } from '@estook/ui';
+import { IconoAvisos, IconoInspeccion, IconoSilenciado } from '@estook/iconos';
 import { crearClienteDelTpv } from '../datos/cliente.ts';
 import type { ElAparatoPorDentro, LaPantallaDeCocina, TarjetaDeCocina } from '../datos/tipos.ts';
+import { usarHayAppcc } from '../ganchos/usarHayAppcc.ts';
 import { FalloDeLaSala } from '../ganchos/usarLaSala.ts';
 import {
   elColorDelTiempo,
@@ -23,7 +25,6 @@ import {
   type ColorDelTiempo,
 } from './laCocina.ts';
 import { alCambiarSiSuena, despertar, puedeSonar, tocar } from './sonidos.ts';
-import { usarPantallaEncendida } from '../ganchos/usarLaPantallaDeCocina.ts';
 import { losNombres } from '../logica/texto.ts';
 import { guardarLaCopia, leerLaCopia } from '../sinInternet/laCopia.ts';
 import { hayCaja, loQueTieneLaCaja } from '../sinInternet/laCaja.ts';
@@ -93,6 +94,9 @@ export function LaPantallaDeCocina({
   const [pestana, setPestana] = useState<'en_marcha' | 'acabados'>('en_marcha');
   const [conectado, setConectado] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
+  // **El APPCC, sin salir de la cocina** (0238): lo de aquí sigue leyendo y sonando por debajo.
+  const hayAppcc = usarHayAppcc(cliente, llave, aparato.funcion === 'cocina');
+  const [enElAppcc, setEnElAppcc] = useState<ReadonlySet<string> | null>(null);
   const suena = useSyncExternalStore(alCambiarSiSuena, puedeSonar, () => false);
   // En vivo (0171): cada segundo, no cada 30 (Richi, 8-dic: «tiene que ser live, todo el rato»).
   const ahora = usarElReloj();
@@ -234,6 +238,8 @@ export function LaPantallaDeCocina({
   useEffect(() => {
     const alPulsar = (evento: KeyboardEvent) => {
       despertar();
+      // En el APPCC las cifras son temperaturas, no platos que tachar.
+      if (enElAppcc !== null) return;
       const n = Number(evento.key);
       if (!Number.isInteger(n) || n < 1 || n > 9 || enMarcha === undefined) return;
       const tarjeta = enMarcha[n - 1];
@@ -244,7 +250,7 @@ export function LaPantallaDeCocina({
     return () => {
       window.removeEventListener('keydown', alPulsar);
     };
-  }, [enMarcha, alTocarElPlato]);
+  }, [enMarcha, alTocarElPlato, enElAppcc]);
 
   const esBarra = aparato.funcion === 'barra' || lo?.prepara === 'barra';
   // Cuándo dijo Estook lo que se ve: desde ahí se cuenta el minuto que late un cambio (0218).
@@ -265,6 +271,21 @@ export function LaPantallaDeCocina({
           />
         )}
       </main>
+    );
+  }
+
+  if (enElAppcc !== null) {
+    const nueva = lo.enMarcha.find((t) => !enElAppcc.has(t.cuentaId));
+    return (
+      <LaTabletDelAppcc
+        cliente={cliente}
+        llave={llave}
+        tema="tpv"
+        hayAlgoNuevo={nueva?.titulo ?? null}
+        alSalir={() => {
+          setEnElAppcc(null);
+        }}
+      />
     );
   }
 
@@ -309,6 +330,18 @@ export function LaPantallaDeCocina({
           ))}
         </div>
         <div className="flex-1" />
+        {hayAppcc && (
+          <button
+            type="button"
+            onClick={() => {
+              setEnElAppcc(new Set(lo.enMarcha.map((t) => t.cuentaId)));
+            }}
+            className="flex min-h-toque items-center gap-e2 rounded-redondo border-2 border-borde px-e4 text-cuerpo font-bold md:text-seccion"
+          >
+            <IconoInspeccion size={22} aria-hidden />
+            APPCC
+          </button>
+        )}
         {deDonde !== 'estook' && (
           <span className="rounded-redondo border border-borde px-e3 py-e1 text-secundario font-bold">
             {deDonde === 'por_la_caja' ? 'Por la caja' : segunLoQueFalla('Sin conexión', falla)}

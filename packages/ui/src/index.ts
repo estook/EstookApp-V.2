@@ -251,6 +251,7 @@ export {
   laDiferenciaConElServidor,
   latirYa,
 } from './ganchos/usarElReloj.ts';
+export { usarPantallaEncendida } from './ganchos/usarPantallaEncendida.ts';
 export {
   ALTO_DE_UN_TECLADO,
   altoDeLaPagina,

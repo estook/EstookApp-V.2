@@ -27,7 +27,7 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 import { hacerOGuardar } from '../sinConexion/cola.ts';
 import { usarHayRed } from '../ganchos/usarLaRed.ts';
 import { conUnidadDeUso, type ProductoParaMerma, type ProductosParaMerma } from './contrato.ts';
-import { reducirFoto, type FotoReducida } from './reducirFoto.ts';
+import { reducirFoto, type FotoReducida } from '@estook/ui/foto';
 import { MermaConFogon } from './MermaConFogon.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import type { FogonYYo } from '../fogon/contrato.ts';

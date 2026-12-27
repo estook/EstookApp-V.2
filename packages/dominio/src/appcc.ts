@@ -249,6 +249,23 @@ export interface FreidoraDelAppcc {
 }
 
 /** De qué se encarga cada uno. Quien lleva el APPCC lo ve todo sin que haga falta decirlo. */
+/** El puesto, en una palabra, como sale debajo de cada cara. */
+const PUESTOS: Readonly<Record<string, string>> = {
+  direccion: 'Dirección',
+  administrador_de_cuenta: 'Administración',
+  chef_corporativo: 'Chef',
+  compras_central: 'Compras',
+  rrhh: 'Recursos humanos',
+  gestoria: 'Gestoría',
+  area_manager: 'Responsable de zona',
+  gerente: 'Gerente',
+  jefe_de_cocina: 'Jefe de cocina',
+  jefe_de_sala: 'Jefe de sala',
+  cocinero: 'Cocina',
+  camarero: 'Sala',
+};
+export const elPuestoEnCorto = (rol: string) => PUESTOS[rol] ?? 'Equipo';
+
 export const DE_QUE_SE_ENCARGA = ['abrir', 'cerrar', 'genero', 'cocina'] as const;
 export type DeQueSeEncarga = (typeof DE_QUE_SE_ENCARGA)[number];
 

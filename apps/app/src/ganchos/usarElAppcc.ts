@@ -1,9 +1,12 @@
 import { useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { ErrorDeLaApi } from '@estook/cliente-api';
+import {
+  conLoPendiente,
+  SOLO_CON_INTERNET,
+  type AppccDeHoy,
+  type ResultadoDeApuntar,
+} from '@estook/appcc';
 import { puedeVer } from '@estook/permisos';
-import type { AppccDeHoy } from '../appcc/contrato.ts';
-import { conLoPendiente } from '../appcc/loPendiente.ts';
 import {
   guardarParaDespues,
   hacerOGuardar,
@@ -21,16 +24,10 @@ const LO_QUE_CAMBIA = [
   'appcc_del_dia',
   'appcc_del_pedido',
   'appcc_lo_de_dentro',
+  'appcc_para_la_cocina',
+  'appcc_los_alergenos',
 ];
 const DEL_ALMACEN = ['mis_productos', 'almacen_hoy', 'mis_mermas', 'merma_de_hoy', 'mis_albaranes'];
-
-/** Lo que decide quien lleva el APPCC sobre todo el día: se hace viéndolo al día, no a ciegas. */
-const SOLO_CON_INTERNET: ReadonlySet<string> = new Set([
-  'cerrar_el_appcc',
-  'resolver_el_problema',
-  'corregir_en_el_appcc',
-  'aprobar_el_appcc',
-]);
 
 /** Hoy en el APPCC, con lo apuntado en este móvil que aún no ha subido (0236). */
 export function usarElAppccDeHoy(activa = true) {
@@ -55,11 +52,6 @@ export function usarElAppccDeHoy(activa = true) {
   );
   return { ...lectura, datos };
 }
-
-export type ResultadoDeApuntar<T> =
-  | { readonly tipo: 'hecho'; readonly datos: T }
-  | { readonly tipo: 'guardado' }
-  | { readonly tipo: 'error'; readonly error: ErrorDeLaApi };
 
 /**
  * Apuntar en el APPCC, con señal o sin ella.

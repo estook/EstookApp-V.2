@@ -1,5 +1,5 @@
 import type { ComoSeLeHabla, EtiquetaEscrita, TamanoDePegatina } from '@estook/dominio';
-import type { Dibujo } from './idiomas.ts';
+import type { Dibujo } from './dibujo.ts';
 
 /**
  * **Las impresoras de pegatinas** (0238): Brother QL y las que hablan TSPL (TSC y muchas otras).
@@ -64,7 +64,8 @@ function paraBrother(t: TamanoDePegatina) {
     // De ocho en ocho puntos, que es como se manda cada fila.
     ancho: Math.floor(rollo.puntos / 8) * 8,
     alto:
-      cortada?.filas ?? Math.round(t.altoMm * PUNTOS_POR_MM_DE_BROTHER) - 2 * MARGEN_DEL_CONTINUO,
+      cortada?.filas ??
+      Math.trunc(t.altoMm * PUNTOS_POR_MM_DE_BROTHER + 0.5) - 2 * MARGEN_DEL_CONTINUO,
     margen: cortada === undefined ? MARGEN_DEL_CONTINUO : 0,
   };
 }

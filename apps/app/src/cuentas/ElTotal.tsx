@@ -10,7 +10,7 @@ import {
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { IconoAtencion, IconoCamara, IconoInfo, IconoSinConexion } from '@estook/iconos';
 import { ErrorEnCristiano, Hoja, aCentimos, clases } from '@estook/ui';
-import { reducirParaLeer } from '../almacen/reducirFoto.ts';
+import { reducirParaLeer } from '@estook/ui/foto';
 import { usarComando } from '../ganchos/usarComando.ts';
 import { usarRefrescarLasCuentas } from '../ganchos/usarLasCuentas.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';

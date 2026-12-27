@@ -10,7 +10,7 @@ import {
   IconoInfo,
 } from '@estook/iconos';
 import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
-import { reducirParaLeer, type FotoParaLeer } from '../almacen/reducirFoto.ts';
+import { reducirParaLeer, type FotoParaLeer } from '@estook/ui/foto';
 import { cuantasPaginas, esPdf, paginasParaFogon } from '../carta/paginasDeLaCarta.ts';
 import type { Original } from './papelDeFactura.ts';
 import { BotonRedondo, MosaicoDe, Opcion, Pagina, PieDeLaPagina } from './piezas.tsx';

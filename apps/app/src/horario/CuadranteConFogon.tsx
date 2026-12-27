@@ -5,7 +5,7 @@ import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
-import { Dictar } from '../fogon/Dictar.tsx';
+import { Dictar } from '@estook/ui/dictar';
 import { AvisoDelBorrador } from '../fogon/PedirleAFogon.tsx';
 import { type CuadranteDeFogon, type LoQueSabeDelCuadrante } from '../fogon/contrato.ts';
 

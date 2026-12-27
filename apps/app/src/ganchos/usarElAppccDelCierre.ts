@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { conSusMotivos, loQueSeManda, type Motivos } from '../appcc/comoSeDice.ts';
+import { conSusMotivos, loQueSeManda, type Motivos } from '@estook/appcc';
 import { usarApuntarEnElAppcc, usarElAppccDeHoy } from './usarElAppcc.ts';
 
 /** El APPCC de hoy para el paso del cierre de caja: si toca, los motivos y cerrarlo (0236). */

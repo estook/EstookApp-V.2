@@ -12,6 +12,8 @@
     "./estilos": "./estilos/estook.css",
     "./marca/*": "./marca/*",
     "./qr": "./qr/elQr.ts",
+    "./foto": "./src/foto/reducirFoto.ts",
+    "./dictar": "./src/componentes/Dictar.tsx",
     "./carta-online": "./src/carta-online/LaCartaOnline.tsx",
     "./estilos/carta-online": "./estilos/carta-online.css"
   },

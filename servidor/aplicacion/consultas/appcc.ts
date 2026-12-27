@@ -23,6 +23,7 @@ import {
   type LoQueSeGuarda,
   type SitioDelEquipo,
   type TareaDelAppcc,
+  elPuestoEnCorto,
 } from '@estook/dominio';
 import { elLocalDeLaSesion } from '../alta.ts';
 import {
@@ -614,6 +615,8 @@ export interface ParaConfigurarElAppcc {
   };
   /** Si la base ya tiene lo de la cocina (la migración 0201). */
   readonly cocina: boolean;
+  /** Cuántos platos hay en la carta, con sus alérgenos. */
+  readonly platos: number;
   /** Las tablets que ya enseñan el APPCC, para quitarlas. */
   readonly tablets: readonly { readonly id: string; readonly nombre: string }[];
   /** Quién admite no apuntar las temperaturas en su comunidad, o nulo. */
@@ -681,8 +684,13 @@ export const appccParaConfigurar = consulta<Record<string, never>, ParaConfigura
         (q) => q.personaId,
       ),
     );
+    const platos = await contexto.sql<{ nombre: string }[]>`
+      select nombre from estook.plato
+       where local_id = ${localId}::uuid and activo and not es_ejemplo limit 1000
+    `;
     const comun = {
       nombreDelLocal: local?.nombre ?? '',
+      platos: platos.length,
       cocina: await hayCocina(contexto),
       tablets: await contexto.sql<{ id: string; nombre: string }[]>`
         select id::text as id, nombre from estook.terminal
@@ -695,7 +703,7 @@ export const appccParaConfigurar = consulta<Record<string, never>, ParaConfigura
         .map((q) => ({
           personaId: q.personaId,
           nombre: q.nombre,
-          rol: q.rol,
+          rol: elPuestoEnCorto(q.rol),
           lleva: llevan.has(q.personaId),
         })),
     };
@@ -721,10 +729,6 @@ export const appccParaConfigurar = consulta<Record<string, never>, ParaConfigura
       };
     }
 
-    const platos = await contexto.sql<{ nombre: string }[]>`
-      select nombre from estook.plato
-       where local_id = ${localId}::uuid and activo and not es_ejemplo limit 1000
-    `;
     const productos = (
       await contexto.sql<{ nombre: string; categoria: string | null; grupo: string | null }[]>`
         select p.nombre, c.nombre as categoria, c.grupo
@@ -776,7 +780,12 @@ export const appccParaConfigurar = consulta<Record<string, never>, ParaConfigura
           pasos: [],
           personaId: null,
         })),
-        encargados: [],
+        // Quien cocina enfría, etiqueta y mira el aceite: se propone, y se quita con un toque.
+        encargados: comun.cocina
+          ? pueden
+              .filter((q) => q.rol === 'cocinero' && !llevan.has(q.personaId))
+              .map((q) => ({ personaId: q.personaId, que: 'cocina' as const }))
+          : [],
         freidoras: hace.includes('freir') ? [{ id: null, nombre: 'Freidora' }] : [],
       },
     };

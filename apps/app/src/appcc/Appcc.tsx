@@ -5,14 +5,23 @@ import { IconoAnadir } from '@estook/iconos';
 import { usarElHuecoDeLosBotones } from '../ganchos/laCabecera.ts';
 import { usarElAppccDeHoy } from '../ganchos/usarElAppcc.ts';
 import { usarLectura } from '../ganchos/usarLectura.ts';
-import type { ParaConfigurar } from './contrato.ts';
+import { PantallaDeUnTiron, type ParaConfigurar } from '@estook/appcc';
+import { Alergenos } from './Alergenos.tsx';
 import { Configurar } from './Configurar.tsx';
 import { Historial } from './Historial.tsx';
 import { CargandoHoy, EnGrande, Hoy } from './Hoy.tsx';
-import { PantallaDeUnTiron } from './piezas.tsx';
+import { LaPuerta } from './LaPuerta.tsx';
 
-/** El APPCC · el día a día (0236, entrega 1): Hoy, el historial y configurarlo. */
+/** El APPCC (0236): Hoy, los alérgenos, el historial y configurarlo. */
 export function Appcc({ vista }: { readonly vista: string }) {
+  return (
+    <LaPuerta>
+      <ElAppcc vista={vista} />
+    </LaPuerta>
+  );
+}
+
+function ElAppcc({ vista }: { readonly vista: string }) {
   const hoy = usarElAppccDeHoy();
   const [apuntando, setApuntando] = useState(false);
   const [configurando, setConfigurando] = useState(false);
@@ -39,7 +48,7 @@ export function Appcc({ vista }: { readonly vista: string }) {
 
   return (
     <>
-      {conPlan && vista !== 'historial' && (
+      {conPlan && vista !== 'historial' && vista !== 'alergenos' && (
         <BotonDeApuntar
           alPulsar={() => {
             setApuntando(true);
@@ -73,6 +82,8 @@ export function Appcc({ vista }: { readonly vista: string }) {
             frase="Lo prepara quien dirige el local. Cuando esté, aquí sale lo de cada día."
           />
         )
+      ) : vista === 'alergenos' ? (
+        <Alergenos lleva={datos.puede.lleva} />
       ) : vista === 'historial' ? (
         <Historial datos={datos} />
       ) : (

@@ -7,7 +7,7 @@ import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarRefrescarLasFichas } from '../ganchos/usarRefrescarLasFichas.ts';
-import { reducirFoto } from '../almacen/reducirFoto.ts';
+import { reducirFoto } from '@estook/ui/foto';
 import { BotonDelDocumento } from '../documentos/BotonDelDocumento.tsx';
 import { EditorDeLaReceta } from './EditorDeLaReceta.tsx';
 import { Cabecera, LoQueLleva } from './ElEscandalloDelPlato.tsx';

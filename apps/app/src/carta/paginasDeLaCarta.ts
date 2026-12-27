@@ -1,4 +1,4 @@
-import { loQueCabe } from '../almacen/reducirFoto.ts';
+import { loQueCabe } from '@estook/ui/foto';
 
 /**
  * La carta del local, pasada a páginas en imagen antes de subirla (repaso del

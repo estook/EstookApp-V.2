@@ -1953,6 +1953,7 @@ export {
   TABLAS_DE_LETRAS,
   elAncho,
   elIdiomaPorElNombre,
+  pareceDePegatinas,
   elIdiomaSiguiente,
   laMacLimpia,
   lasColumnas,

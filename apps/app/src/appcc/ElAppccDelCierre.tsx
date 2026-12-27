@@ -1,21 +1,35 @@
 import { useState } from 'react';
+import {
+  comoVaElDia,
+  conSusMotivos,
+  DarPorResuelto,
+  deQuienEs,
+  LoDelCierre,
+  MedirDeNuevo,
+  Nota,
+  type Problema,
+} from '@estook/appcc';
 import type { usarElAppccDelCierre } from '../ganchos/usarElAppccDelCierre.ts';
-import { MedirDeNuevo } from './AlgoVaMal.tsx';
-import { DarPorResuelto, LoDelCierre } from './CerrarElDia.tsx';
-import { comoVaElDia, conSusMotivos, deQuienEs } from './comoSeDice.ts';
-import type { Problema } from './contrato.ts';
-import { Nota } from './piezas.tsx';
+import { LaPuerta } from './LaPuerta.tsx';
 
 /**
  * El APPCC dentro de «Cerrar el día» (0236, lámina 15): lo hecho, lo que queda y qué pasa con lo que no está
  * bien. **No para la caja**: si a un problema no se le pone motivo, la caja se cierra igual y el APPCC del día
  * se queda sin cerrar.
  */
-export function ElAppccDelCierre({
-  como: { datos, motivos, setMotivos },
-}: {
+interface ComoVa {
   readonly como: ReturnType<typeof usarElAppccDelCierre>;
-}) {
+}
+
+export function ElAppccDelCierre(suyo: ComoVa) {
+  return (
+    <LaPuerta>
+      <LoDelAppcc {...suyo} />
+    </LaPuerta>
+  );
+}
+
+function LoDelAppcc({ como: { datos, motivos, setMotivos } }: ComoVa) {
   const [resolviendo, setResolviendo] = useState<Problema | null>(null);
   if (datos === undefined) return null;
   const { hechos, de } = comoVaElDia(datos);

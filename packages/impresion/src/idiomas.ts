@@ -28,7 +28,10 @@ import {
 } from './escpos.ts';
 import { aStarLinea, elCajonEnStarGrafico, elCajonEnStarLinea, laImagenEnStar } from './star.ts';
 import { enLaTabla } from './letras.ts';
+import type { Dibujo } from './dibujo.ts';
 import { losPuntosDeLaPegatina, type PegatinaParaDibujar } from './pegatinas.ts';
+
+export type { Dibujo } from './dibujo.ts';
 
 /**
  * **Cada impresora en su idioma** (la caja 1.10.0, decisión 0179; `docs/impresoras-y-cajones.md`).
@@ -212,15 +215,6 @@ export function paraDibujar(papel: PapelCompuesto, ancho: AnchoDelPapel): PapelP
 }
 
 // ── La imagen, en cada idioma ─────────────────────────────────────────────────
-
-/**
- * **Lo dibujado**: filas de puntos, `anchoEnBytes` bytes cada una (el bit más alto es el de la
- * izquierda; 1 es negro). Un dibujo por trozo, en su orden.
- */
-export interface Dibujo {
-  readonly filas: Uint8Array;
-  readonly anchoEnBytes: number;
-}
 
 /** Filas por cada `GS v 0`: las chinas con poca memoria no aguantan una imagen entera de golpe. */
 const FILAS_POR_TANDA = 128;

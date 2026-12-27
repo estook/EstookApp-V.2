@@ -12,9 +12,11 @@ import {
   type AnchoDelPapel,
   type CaminoDeLaImpresora,
   type ComoSeLeHabla,
+  type TamanoDePegatina,
   type ElImpuestoDelLocal,
   type LaEmpresaEnElPapel,
   type PapelCompuesto,
+  COMO_DE_SIEMPRE,
   IDIOMAS_DE_PEGATINAS,
   laEtiquetaDePrueba,
   lasPegatinasEnPapel,
@@ -167,6 +169,8 @@ export interface ImpresoraDelLocal {
   readonly direccionCambiadaEn: string | null;
   readonly imprime: readonly (typeof IMPRIME)[number][];
   readonly tieneCajon: boolean;
+  /** El tamaño de sus pegatinas, si las saca (0238). */
+  readonly pegatina: TamanoDePegatina | null;
   readonly reservaId: string | null;
   readonly estado: EstadoDeLaImpresora;
   readonly vistoEn: string | null;
@@ -197,6 +201,7 @@ interface FilaDeImpresora {
   camino: CaminoDeLaImpresora;
   clase: ClaseDeLaImpresora;
   sensor: string | null;
+  como: unknown;
   cambiada_en: string | null;
 }
 
@@ -208,7 +213,7 @@ async function lasDelLocal(contexto: Contexto, localId: string): Promise<LasImpr
              i.reserva_id::text as reserva_id, i.estado,
              to_char(i.visto_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as visto_en,
              i.terminal_id::text as terminal_id, t.nombre as la_imprime,
-             i.camino, i.clase, i.como -> 'cajon' ->> 'sensor' as sensor,
+             i.camino, i.clase, i.como -> 'cajon' ->> 'sensor' as sensor, i.como,
              to_char(i.direccion_cambiada_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
                as cambiada_en
         from estook.impresora i
@@ -234,6 +239,7 @@ async function lasDelLocal(contexto: Contexto, localId: string): Promise<LasImpr
         (IMPRIME as readonly string[]).includes(i),
       ),
       tieneCajon: f.tiene_cajon,
+      pegatina: leerElComo(f.como).pegatina ?? null,
       reservaId: f.reserva_id,
       estado: f.estado,
       vistoEn: f.visto_en,
@@ -270,6 +276,12 @@ export const entradaGuardarImpresora = z
     como: como.optional(),
     ancho_mm: z.union([z.literal(58), z.literal(76), z.literal(80)]).optional(),
     imprime: z.array(z.enum(IMPRIME)).max(4),
+    /** Otro rollo en la misma impresora (0238): solo cambia el tamaño. */
+    pegatina: z
+      .object({ anchoMm: z.number(), altoMm: z.number() })
+      .strict()
+      .refine(valeEseTamano, 'Ese tamaño de pegatina no se puede imprimir.')
+      .optional(),
     tiene_cajon: z.boolean().optional(),
     reserva_id: id.nullable().optional(),
   })
@@ -302,10 +314,15 @@ export const guardarImpresora = comando<z.infer<typeof entradaGuardarImpresora>,
       });
     }
     // Una impresora de pegatinas saca etiquetas y nada más: una comanda en ella no se leería.
-    if (elComo !== null) {
+    const comoQueda =
+      elComo ??
+      (entrada.impresora_id === undefined
+        ? COMO_DE_SIEMPRE
+        : leerElComo((await laImpresoraDelLocal(contexto, localId, entrada.impresora_id)).como));
+    if (clase === 'impresora') {
       const esDePegatinas =
-        elComo.pegatina !== undefined ||
-        (IDIOMAS_DE_PEGATINAS as readonly string[]).includes(elComo.idioma);
+        comoQueda.pegatina !== undefined ||
+        (IDIOMAS_DE_PEGATINAS as readonly string[]).includes(comoQueda.idioma);
       if (
         esDePegatinas !== imprime.includes('etiquetas') ||
         (esDePegatinas && imprime.length > 1)
@@ -316,7 +333,7 @@ export const guardarImpresora = comando<z.infer<typeof entradaGuardarImpresora>,
             'Una impresora de pegatinas solo imprime etiquetas, y las etiquetas necesitan una.',
         });
       }
-      if (esDePegatinas && elComo.pegatina === undefined) {
+      if (esDePegatinas && comoQueda.pegatina === undefined) {
         throw new FalloDeAplicacion('faltan_datos', {
           campos: ['como'],
           porque: 'Falta el tamaño de las pegatinas.',
@@ -391,7 +408,8 @@ export const guardarImpresora = comando<z.infer<typeof entradaGuardarImpresora>,
                reserva_id = ${entrada.reserva_id ?? null}::uuid,
                camino = coalesce(${entrada.camino ?? null}, camino),
                clase = ${clase},
-               como = coalesce(${elComo === null ? null : JSON.stringify(elComo)}::text::jsonb, como),
+               como = coalesce(${elComo === null ? null : JSON.stringify(elComo)}::text::jsonb, como)
+                      || ${JSON.stringify(entrada.pegatina === undefined ? {} : { pegatina: entrada.pegatina })}::text::jsonb,
                direccion_cambiada_en = case when ${entrada.direccion ?? null}::text is null
                                             then direccion_cambiada_en end
          where id = ${impresoraId}::uuid and local_id = ${localId}::uuid and retirada_en is null

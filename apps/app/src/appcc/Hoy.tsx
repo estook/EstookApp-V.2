@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { enGrados } from '@estook/dominio';
-import { clases, ErrorEnCristiano, Hoja } from '@estook/ui';
+import { COMO_ES_EL_PROCESO, enGrados, type ProcesoDelAppcc } from '@estook/dominio';
+import { clases, ErrorEnCristiano, Hoja, usarElReloj } from '@estook/ui';
 import {
   IconoAdelante,
   IconoAtencion,
+  IconoCubiertos,
   IconoHecho,
   IconoLuna,
   IconoReintentar,
@@ -15,51 +16,69 @@ import {
   IconoTermometro,
   IconoAlmacen,
 } from '@estook/iconos';
-import { CaraDe } from '../caras/CaraDe.tsx';
-import { usarHayRed } from '../ganchos/usarLaRed.ts';
-import { usarSesion } from '../sesion/Sesion.tsx';
-import { AbrirLaCocina } from './AbrirLaCocina.tsx';
-import { MedirDeNuevo, QueHaPasado, type ElProblemaDeAhora } from './AlgoVaMal.tsx';
-import { CerrarElDia, DarPorResuelto } from './CerrarElDia.tsx';
 import {
-  deLaZona,
-  type TareaDeLimpieza,
-  comoVaElDia,
-  cuantasTocan,
-  deAbrir,
-  deQuienEs,
-  elPedidoEsta,
-  elSaludo,
-  enMinutos,
-  losAbiertos,
-  losEquiposDe,
-  losEquiposSeLlaman,
-  oMenos,
-  tipoDelEquipo,
-  tocaCerrar,
-} from './comoSeDice.ts';
-import { losGrados } from './losGrados.ts';
-import type { AppccDeHoy, PedidoDeHoy, Problema, TareaDeHoy } from './contrato.ts';
-import { LaLimpieza } from './LaLimpieza.tsx';
-import {
+  AbrirLaCocina,
+  AcabarElProceso,
   BotonDelAppcc,
   Camino,
+  CaraDe,
+  CerrarElDia,
+  comoVaElDia,
+  cuantasTocan,
+  DarPorResuelto,
+  deAbrir,
+  deLaZona,
+  deQuienEs,
+  elDeAhora,
+  ElAceite,
+  elPedidoEsta,
+  elProcesoSeLlama,
+  elSaludo,
+  EmpezarUnProceso,
+  enMinutos,
+  Etiquetar,
   FilaDelControl,
   FlechaDeSeguir,
   Heroe,
+  laPastillaDelProceso,
+  LaLimpieza,
+  lasEtiquetasDeHoy,
+  loDelAceite,
+  LoEnMarcha,
+  loQueLeFaltaAlProceso,
+  loQueQueda,
+  loQueSeEmpieza,
+  losAbiertos,
+  losEnMarcha,
+  losEquiposDe,
+  losEquiposSeLlaman,
+  MedirDeNuevo,
+  MedirUno,
   Momento,
   MosaicoDelControl,
   Nota,
-  PantallaDeUnTiron,
   PastillaDelAppcc,
   Porque,
+  QueHaPasado,
   QuienYCuando,
+  RevisarElGenero,
   TarjetaDeFilas,
+  TIPO_DEL_PROCESO,
+  tocaCerrar,
+  usarHacerEnElAppcc,
+  vaPorHoras,
+  type AppccDeHoy,
   type ComoVaElPaso,
-  VisorYTeclado,
-} from './piezas.tsx';
-import { RevisarElGenero } from './RevisarElGenero.tsx';
-import { usarHacerEnElAppcc } from '../ganchos/usarHacerEnElAppcc.ts';
+  type PedidoDeHoy,
+  type Problema,
+  type TareaDeHoy,
+  type TareaDeLimpieza,
+  type UnaFreidora,
+  type UnProceso,
+} from '@estook/appcc';
+import { usarHayRed } from '../ganchos/usarLaRed.ts';
+import { usarSesion } from '../sesion/Sesion.tsx';
+import { TabletDeCocina } from './TabletDeCocina.tsx';
 
 /** Hoy (0236, láminas 1, 3, 6, 15 y 17): lo que toca, en su orden, con lo primero arriba y en grande. */
 
@@ -72,17 +91,12 @@ type LoAbierto =
   | { readonly que: 'resolver'; readonly problema: Problema }
   | { readonly que: 'cerrar' }
   | { readonly que: 'medir_uno' }
+  | { readonly que: 'empezar'; readonly proceso: ProcesoDelAppcc }
+  | { readonly que: 'acabar'; readonly proceso: UnProceso }
+  | { readonly que: 'etiquetar'; readonly proceso: UnProceso | null }
+  | { readonly que: 'aceite'; readonly freidora: UnaFreidora }
+  | { readonly que: 'tablet' }
   | { readonly que: 'algo_va_mal'; readonly id: string };
-
-const elDeAhora = (p: Problema, datos: AppccDeHoy): ElProblemaDeAhora => ({
-  id: p.id,
-  deQue: p.deQue,
-  nombre: deQuienEs(p, datos),
-  hora: p.hora,
-  grados: p.grados,
-  limite: p.limite,
-  equipoId: p.equipoId,
-});
 
 export function Hoy({
   datos,
@@ -129,7 +143,12 @@ export function Hoy({
   const { lleva, configura } = datos.puede;
   const deLaManana = datos.tareas.filter(deAbrir);
   const zonas = datos.tareas.filter((t): t is TareaDeLimpieza => t.tipo === 'limpieza');
+  const aceites = datos.tareas.filter((t) => t.tipo === 'aceite');
   const abiertos = losAbiertos(datos);
+  const cocina = datos.cocina ?? null;
+  const enMarcha = losEnMarcha(datos);
+  const etiquetas = lasEtiquetasDeHoy(datos);
+  const ahora = usarElReloj(10_000);
 
   const resolver = (problema: Problema) => {
     setAbierto(
@@ -150,6 +169,7 @@ export function Hoy({
     ...datos.pedidos
       .filter((p) => p.estado !== 'por_llegar')
       .map((p) => ({ clave: p.clave, hecho: elPedidoEsta(p) })),
+    ...aceites.map((t) => ({ clave: t.clave, hecho: t.hecha })),
     ...(lleva
       ? zonas.length > 0
         ? [{ clave: 'limpieza', hecho: zonas.every((z) => z.hecha) }]
@@ -192,6 +212,46 @@ export function Hoy({
   });
 
   const delCierre = [
+    ...aceites.flatMap((t) => {
+      const freidora = cocina?.freidoras.find((f) => f.id === t.freidoraId);
+      return freidora === undefined
+        ? []
+        : [
+            {
+              clave: t.clave,
+              como: como(t.clave, t.hecha),
+              dentro: (
+                <FilaDelControl
+                  tipo="aceite"
+                  titulo={freidora.nombre}
+                  debajo={loDelAceite(freidora, datos.dia)}
+                  aLaDerecha={t.hizo !== null ? <QuienYCuando hizo={t.hizo} /> : <FlechaDeSeguir />}
+                  alPulsar={() => {
+                    setAbierto({ que: 'aceite', freidora });
+                  }}
+                />
+              ),
+            },
+          ];
+    }),
+    // Se fríe y no se sabe con cuántas: se le dice a quien puede ponerlas, y a nadie más.
+    ...(configura && cocina?.hace.includes('freir') === true && cocina.freidoras.length === 0
+      ? [
+          {
+            clave: 'freidoras',
+            como: 'luego' as const,
+            dentro: (
+              <FilaDelControl
+                tipo="aceite"
+                titulo="Freidoras"
+                debajo="Falta decir cuántas hay"
+                aLaDerecha={<FlechaDeSeguir />}
+                alPulsar={alConfigurar}
+              />
+            ),
+          },
+        ]
+      : []),
     ...(lleva && zonas.length > 0
       ? [
           {
@@ -321,6 +381,17 @@ export function Hoy({
         {lleva && <EnUnVistazo datos={datos} />}
       </div>
 
+      {enMarcha.length > 0 && (
+        <div className="lg:hidden">
+          <LoEnMarcha
+            datos={datos}
+            alAcabar={(proceso) => {
+              setAbierto({ que: 'acabar', proceso });
+            }}
+          />
+        </div>
+      )}
+
       <LosProblemas
         datos={datos}
         problemas={
@@ -337,13 +408,72 @@ export function Hoy({
             <Camino pasos={deLaManana.map(pasoDeAbrir)} />
           </Columna>
         )}
-        {(datos.pedidos.length > 0 || lleva) && (
+        {(datos.pedidos.length > 0 || lleva || enMarcha.length > 0 || etiquetas.cuantas > 0) && (
           <div
             className={clases(
               'flex flex-col gap-[14px]',
-              datos.pedidos.length === 0 && 'max-lg:hidden',
+              datos.pedidos.length === 0 && etiquetas.cuantas === 0 && 'max-lg:hidden',
             )}
           >
+            {(enMarcha.length > 0 || etiquetas.cuantas > 0) && (
+              <div className={clases(etiquetas.cuantas === 0 && 'max-lg:hidden')}>
+                <Columna icono={<IconoCubiertos size={20} />} titulo="Servicio">
+                  <Camino
+                    pasos={[
+                      ...(etiquetas.ultima === null
+                        ? []
+                        : [
+                            {
+                              clave: 'etiquetas',
+                              como: 'hecho' as const,
+                              dentro: (
+                                <FilaDelControl
+                                  tipo="etiqueta"
+                                  titulo={`${String(etiquetas.cuantas)} ${etiquetas.cuantas === 1 ? 'etiqueta' : 'etiquetas'}`}
+                                  debajo={etiquetas.nombres.join(', ')}
+                                  aLaDerecha={
+                                    <QuienYCuando hizo={{ ...etiquetas.ultima, tarde: false }} />
+                                  }
+                                />
+                              ),
+                            },
+                          ]),
+                      ...enMarcha.map((p) => ({
+                        clave: p.id,
+                        como: 'ahora' as const,
+                        soloEnElOrdenador: true,
+                        dentro: (
+                          <FilaDelControl
+                            tipo={TIPO_DEL_PROCESO[p.que]}
+                            titulo={vaPorHoras(p.que) ? p.nombre : elProcesoSeLlama(p)}
+                            debajo={
+                              vaPorHoras(p.que)
+                                ? COMO_ES_EL_PROCESO[p.que].enMarcha
+                                : loQueLeFaltaAlProceso(p, ahora)
+                            }
+                            aLaDerecha={
+                              <PastillaDelAppcc
+                                tono={
+                                  vaPorHoras(p.que) && loQueQueda(p, ahora) < 0
+                                    ? 'malSuave'
+                                    : 'teal'
+                                }
+                                icono={<IconoReloj size={15} />}
+                              >
+                                {laPastillaDelProceso(p, datos.dia, ahora)}
+                              </PastillaDelAppcc>
+                            }
+                            alPulsar={() => {
+                              setAbierto({ que: 'acabar', proceso: p });
+                            }}
+                          />
+                        ),
+                      })),
+                    ]}
+                  />
+                </Columna>
+              </div>
+            )}
             {(llegados.length > 0 || porLlegar.length === 0) && (
               <Columna
                 icono={<IconoAlmacen size={20} />}
@@ -391,7 +521,13 @@ export function Hoy({
               como: 'falta' as const,
               dentro: (
                 <FilaDelControl
-                  tipo={a.clave.startsWith('temperaturas') ? 'frio' : 'limpio'}
+                  tipo={
+                    a.clave.startsWith('temperaturas')
+                      ? 'frio'
+                      : a.clave.startsWith('aceite')
+                        ? 'aceite'
+                        : 'limpio'
+                  }
                   titulo={a.nombre}
                   debajo="No registrado"
                 />
@@ -439,6 +575,45 @@ export function Hoy({
                 }}
               />
             )}
+            {cocina !== null &&
+              loQueSeEmpieza(cocina.hace).map((q) => (
+                <FilaDelControl
+                  key={q.que}
+                  tipo={TIPO_DEL_PROCESO[q.que]}
+                  titulo={q.titulo}
+                  debajo={q.debajo}
+                  aLaDerecha={<FlechaDeSeguir />}
+                  alPulsar={() => {
+                    alCerrarApuntar();
+                    setAbierto({ que: 'empezar', proceso: q.que });
+                  }}
+                />
+              ))}
+            {cocina !== null && (
+              <FilaDelControl
+                tipo="etiqueta"
+                titulo="Etiqueta"
+                debajo="De lo que se hace, se abre o se congela"
+                aLaDerecha={<FlechaDeSeguir />}
+                alPulsar={() => {
+                  alCerrarApuntar();
+                  setAbierto({ que: 'etiquetar', proceso: null });
+                }}
+              />
+            )}
+            {cocina?.freidoras.map((f) => (
+              <FilaDelControl
+                key={f.id}
+                tipo="aceite"
+                titulo={cocina.freidoras.length === 1 ? 'Aceite' : `Aceite: ${f.nombre}`}
+                debajo={loDelAceite(f, datos.dia)}
+                aLaDerecha={<FlechaDeSeguir />}
+                alPulsar={() => {
+                  alCerrarApuntar();
+                  setAbierto({ que: 'aceite', freidora: f });
+                }}
+              />
+            ))}
             <FilaDelControl
               tipo="mal"
               titulo="Algo va mal"
@@ -475,6 +650,18 @@ export function Hoy({
                 alPulsar={() => {
                   alCerrarApuntar();
                   alConfigurar();
+                }}
+              />
+            )}
+            {configura && cocina !== null && (
+              <FilaDelControl
+                tipo="tablet"
+                titulo="Tablet de cocina"
+                debajo="El APPCC en la pared, sin que nadie inicie sesión"
+                aLaDerecha={<FlechaDeSeguir />}
+                alPulsar={() => {
+                  alCerrarApuntar();
+                  setAbierto({ que: 'tablet' });
                 }}
               />
             )}
@@ -515,6 +702,25 @@ export function Hoy({
         <CerrarElDia datos={datos} alResolver={resolver} alCerrar={cerrar} />
       )}
       {abierto?.que === 'medir_uno' && <MedirUno datos={datos} alCerrar={cerrar} />}
+      {abierto?.que === 'empezar' && (
+        <EmpezarUnProceso datos={datos} que={abierto.proceso} alCerrar={cerrar} />
+      )}
+      {abierto?.que === 'acabar' && (
+        <AcabarElProceso
+          proceso={abierto.proceso}
+          alCerrar={cerrar}
+          alEtiquetar={(proceso) => {
+            setAbierto({ que: 'etiquetar', proceso });
+          }}
+        />
+      )}
+      {abierto?.que === 'etiquetar' && (
+        <Etiquetar datos={datos} proceso={abierto.proceso} alCerrar={cerrar} />
+      )}
+      {abierto?.que === 'aceite' && (
+        <ElAceite freidora={abierto.freidora} hoy={datos.dia} alCerrar={cerrar} />
+      )}
+      {abierto?.que === 'tablet' && <TabletDeCocina alCerrar={cerrar} />}
       {abierto?.que === 'algo_va_mal' && (
         <QueHaPasado
           problema={{
@@ -784,18 +990,20 @@ function LoPrimero({
   const ultima = deLaManana.at(-1)?.hizo;
   return (
     <>
-      <Heroe
-        tono="hecho"
-        centrado
-        className="lg:hidden"
-        sello={
-          <span className="block pb-[16px] pt-[8px]">
-            <SelloDeHecho />
-          </span>
-        }
-        titulo="Cocina abierta"
-        debajo={ultima == null ? undefined : `${ultima.quien ?? ''} · hoy, a las ${ultima.hora}`}
-      />
+      {!losEnMarcha(datos).some((p) => vaPorHoras(p.que)) && (
+        <Heroe
+          tono="hecho"
+          centrado
+          className="lg:hidden"
+          sello={
+            <span className="block pb-[16px] pt-[8px]">
+              <SelloDeHecho />
+            </span>
+          }
+          titulo="Cocina abierta"
+          debajo={ultima == null ? undefined : `${ultima.quien ?? ''} · hoy, a las ${ultima.hora}`}
+        />
+      )}
       <Heroe
         arriba={`Hoy, ${datos.hora}`}
         titulo={`${String(hechos)} de ${String(de)} hechos`}
@@ -819,6 +1027,7 @@ function EnUnVistazo({ datos }: { readonly datos: AppccDeHoy }) {
   const porRevisar = datos.pedidos.filter((p) => p.estado === 'por_revisar').length;
   const recibidos = datos.pedidos.filter((p) => p.estado !== 'por_llegar').length;
   const zonas = datos.tareas.filter((t) => t.tipo === 'limpieza');
+  const enMarcha = losEnMarcha(datos);
   const tarjetas = [
     {
       tipo: abiertos > 0 ? ('mal' as const) : ('bien' as const),
@@ -830,6 +1039,15 @@ function EnUnVistazo({ datos }: { readonly datos: AppccDeHoy }) {
             ? `${String(resueltos)} ${resueltos === 1 ? 'resuelto' : 'resueltos'}`
             : 'Ninguno',
     },
+    ...(enMarcha.length > 0
+      ? [
+          {
+            tipo: 'calor' as const,
+            que: 'En marcha',
+            dice: enMarcha.length === 1 ? '1 cosa' : `${String(enMarcha.length)} cosas`,
+          },
+        ]
+      : []),
     {
       tipo: 'genero' as const,
       que: 'Pedidos',
@@ -849,7 +1067,8 @@ function EnUnVistazo({ datos }: { readonly datos: AppccDeHoy }) {
           : `${String(zonas.filter((z) => z.hecha).length)} de ${String(zonas.length)}`,
     },
   ];
-  return tarjetas.map((t) => (
+  // Siempre tres: con algo en marcha, la limpieza se ve en su columna.
+  return tarjetas.slice(0, 3).map((t) => (
     <div
       key={t.que}
       className="hidden items-center gap-[12px] rounded-[20px] border border-borde bg-superficie px-[16px] py-[14px] [box-shadow:var(--sombra-tarjeta)] lg:flex"
@@ -1095,122 +1314,6 @@ export function LosPasosDelProblema({
           />
         ))}
     </>
-  );
-}
-
-/** Una temperatura suelta: se elige la nevera y se pone el número. */
-function MedirUno({
-  datos,
-  alCerrar,
-}: {
-  readonly datos: AppccDeHoy;
-  readonly alCerrar: () => void;
-}) {
-  const { hacer, haciendo, error } = usarHacerEnElAppcc();
-  const [cual, setCual] = useState<string | null>(
-    datos.equipos.length === 1 ? (datos.equipos[0]?.id ?? null) : null,
-  );
-  const [escrito, setEscrito] = useState('');
-  const [problema, setProblema] = useState<ElProblemaDeAhora | null>(null);
-  const equipo = datos.equipos.find((e) => e.id === cual);
-  if (problema !== null) return <QueHaPasado problema={problema} alAcabar={alCerrar} />;
-  if (equipo === undefined) {
-    return (
-      <PantallaDeUnTiron
-        nombre="Una temperatura"
-        paso={[1, 2]}
-        titulo="¿Cuál se ha medido?"
-        alCerrar={alCerrar}
-        pie={null}
-      >
-        <TarjetaDeFilas>
-          {datos.equipos.map((e) => (
-            <FilaDelControl
-              key={e.id}
-              tipo={tipoDelEquipo(e)}
-              titulo={e.nombre}
-              debajo={oMenos(e.limite)}
-              aLaDerecha={<FlechaDeSeguir />}
-              alPulsar={() => {
-                setCual(e.id);
-              }}
-            />
-          ))}
-        </TarjetaDeFilas>
-      </PantallaDeUnTiron>
-    );
-  }
-  const grados = losGrados(escrito);
-  const alta = grados !== null && grados > equipo.limite;
-  return (
-    <PantallaDeUnTiron
-      nombre="Una temperatura"
-      paso={datos.equipos.length === 1 ? [1, 1] : [2, 2]}
-      titulo={equipo.nombre}
-      guia="Mira el visor y pon lo que marca."
-      alCerrar={alCerrar}
-      alVolver={
-        datos.equipos.length === 1
-          ? undefined
-          : () => {
-              setCual(null);
-              setEscrito('');
-            }
-      }
-      pie={
-        <BotonDelAppcc
-          alto
-          tono={alta ? 'naranja' : 'verde'}
-          icono={alta ? <IconoAtencion size={26} /> : <IconoHecho size={26} />}
-          cargando={haciendo}
-          disabled={grados === null}
-          onClick={() => {
-            void (async () => {
-              const id = crypto.randomUUID();
-              const hecho = await hacer(
-                'apuntar_en_el_appcc',
-                {
-                  cosas: [
-                    {
-                      que: 'temperatura',
-                      equipo_id: equipo.id,
-                      grados,
-                      ...(alta ? { problema_id: id } : {}),
-                    },
-                  ],
-                },
-                `APPCC · ${equipo.nombre}`,
-              );
-              if (hecho === null) return;
-              if (!alta) {
-                alCerrar();
-                return;
-              }
-              setProblema({
-                id,
-                deQue: 'equipo',
-                nombre: equipo.nombre,
-                hora: null,
-                grados,
-                limite: equipo.limite,
-                equipoId: equipo.id,
-              });
-            })();
-          }}
-        >
-          {alta ? '¿Qué ha pasado?' : 'Guardar'}
-        </BotonDelAppcc>
-      }
-    >
-      {error !== null && <ErrorEnCristiano error={error} />}
-      <VisorYTeclado
-        titulo={equipo.nombre}
-        limite={equipo.limite}
-        escrito={escrito}
-        bajoCero={equipo.limite < 0}
-        alEscribir={setEscrito}
-      />
-    </PantallaDeUnTiron>
   );
 }
 

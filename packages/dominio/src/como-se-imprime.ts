@@ -252,6 +252,17 @@ export function elIdiomaPorElNombre(nombre: string | null): {
   return { idioma: 'escpos', conocida: false, impacto };
 }
 
+/** Si por su nombre es de las que solo sacan pegatinas, hable el idioma que hable. */
+export function pareceDePegatinas(nombre: string | null): boolean {
+  const n = (nombre ?? '').toLowerCase();
+  return (
+    (IDIOMAS_DE_PEGATINAS as readonly string[]).includes(elIdiomaPorElNombre(nombre).idioma) ||
+    /\bdymo\b|labelwriter|\blabel\b|etiqueta|\bzebra\b|\bz[dt]\d{3}\b|\bgk\d{3}|munbyn|\bgodex\b/.test(
+      n,
+    )
+  );
+}
+
 /** Los idiomas que se prueban, en orden, cuando en la prueba «no ha salido nada». */
 export function elIdiomaSiguiente(
   probados: readonly IdiomaDeLaImpresora[],

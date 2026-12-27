@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { CONSULTAS_DE_LA_TABLET, nombrePropuesto, OPERACIONES_DE_LA_TABLET } from '@estook/dominio';
+import {
+  CONSULTAS_DE_LA_TABLET,
+  elPuestoEnCorto,
+  nombrePropuesto,
+  OPERACIONES_DE_LA_TABLET,
+} from '@estook/dominio';
 import { elLocalDeLaSesion, laOrganizacionDeLaSesion } from '../alta.ts';
 import { elPlanDe } from '../appcc.ts';
 import { elDiaDeHoy, hayCocina } from '../appcc-cocina.ts';
@@ -183,7 +188,7 @@ async function quienesApuntan(
     .map((q) => ({
       personaId: q.personaId,
       nombre: q.nombre,
-      rol: q.rol,
+      rol: elPuestoEnCorto(q.rol),
       foto: laFirmada(fotos, de.get(q.personaId)?.foto_clave),
       fichado: de.get(q.personaId)?.fichado === true,
       lleva: llevan.has(q.personaId),
@@ -231,8 +236,8 @@ export const laTabletDelAppcc = comando<{ llave: string }, LaTabletDelAppcc>({
 // ── Lo que se hace, a nombre de quien toca su cara ───────────────────────────
 
 /** Las dos formas del contrato, por igual: cada una mira su entrada antes de hacer nada. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- cada una tiene la suya, y la mira su esquema
 type UnaOperacion = Pick<
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- cada una tiene la suya, y la mira su esquema
   Comando<any, unknown> | Consulta<any, unknown>,
   'exige' | 'entrada' | 'ejecutar'
 >;

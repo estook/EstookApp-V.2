@@ -7,7 +7,7 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 import type { LaConversacion } from '../ganchos/usarLaConversacion.ts';
 import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
 import { lasSugerencias } from './sugerencias.ts';
-import { Dictar } from './Dictar.tsx';
+import { Dictar } from '@estook/ui/dictar';
 
 /**
  * Hablar con Fogón, como un chat de verdad (Fogón 1 · 1, 0097; rehecho el 19-oct).

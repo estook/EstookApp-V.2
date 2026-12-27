@@ -4,7 +4,7 @@ import { Boton, CAJA, ErrorEnCristiano, IconoDeFogon } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import type { QueSeLePide } from '@estook/dominio';
 import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
-import { Dictar } from './Dictar.tsx';
+import { Dictar } from '@estook/ui/dictar';
 
 /**
  * «Con Fogón», donde ya se trabaja (Fogón 1 · 1, decisión 0097).

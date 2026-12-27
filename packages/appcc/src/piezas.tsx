@@ -11,6 +11,7 @@ import {
   IconoCerrar,
   IconoCongelado,
   IconoDocumento,
+  IconoEtiqueta,
   IconoFlechaAbajo,
   IconoFlechaDerecha,
   IconoFogon,
@@ -25,10 +26,12 @@ import {
   IconoReparto,
   IconoSinConexion,
   IconoSubir,
+  IconoTableta,
   IconoTermometro,
+  ICONO_DEL_ALERGENO,
   type Icono,
 } from '@estook/iconos';
-import { CaraDe } from '../caras/CaraDe.tsx';
+import { CaraDe } from './puerta.tsx';
 import { losGrados } from './losGrados.ts';
 import type { QuienLoHizo } from './contrato.ts';
 
@@ -58,6 +61,9 @@ const TIPOS = {
   reparto: [IconoReparto, '#14a0a2', '#0a6163'],
   animales: [IconoAnimales, '#a5744a', '#684323'],
   nube: [IconoSinConexion, '#d98a00', '#9a5c00'],
+  etiqueta: [IconoEtiqueta, '#4a6d78', '#22363c'],
+  tablet: [IconoTableta, '#14a0a2', '#0a6163'],
+  alergeno: [ICONO_DEL_ALERGENO['gluten'] ?? IconoAtencion, '#cc4a86', '#8d2457'],
   foto: [IconoCamara, '#ff8a1e', '#c2410c'],
 } as const satisfies Record<string, readonly [Icono, string, string]>;
 export type TipoDeControl = keyof typeof TIPOS;
@@ -353,12 +359,17 @@ export function Camino({
     readonly clave: string;
     readonly como: ComoVaElPaso;
     readonly dentro: ReactNode;
+    /** En el móvil sale en otro sitio (lo que está en marcha, en grande). */
+    readonly soloEnElOrdenador?: boolean;
   }[];
 }) {
   return (
     <ol className="relative flex flex-col gap-[9px] pl-[28px]">
       {pasos.map((p, i) => (
-        <li key={p.clave} className="relative">
+        <li
+          key={p.clave}
+          className={clases('relative', p.soloEnElOrdenador === true && 'max-lg:hidden')}
+        >
           {/* El trozo de línea de este paso; el primero y el último, por la mitad. */}
           <span
             aria-hidden
@@ -653,9 +664,31 @@ const VISOR = {
   mal: 'linear-gradient(150deg, #c4372b, #7c1a12)',
 } as const;
 
+/** Lo escrito, con una tecla más: sin números imposibles, y con el menos puesto si es un congelador. */
+export function teclearGrados(
+  escrito: string,
+  tecla: string,
+  { enteros, bajoCero }: { readonly enteros: number; readonly bajoCero: boolean },
+): string {
+  if (tecla === 'borrar') {
+    const queda = escrito.slice(0, -1);
+    return queda === '–' ? '' : queda;
+  }
+  const cifras = escrito.replace('–', '');
+  if (tecla === ',') {
+    if (cifras === '' || cifras.includes(',')) return escrito;
+  } else {
+    const [delante = '', decimales] = cifras.split(',');
+    if (decimales === undefined ? delante.length >= enteros : decimales.length >= 1) return escrito;
+  }
+  return `${(cifras === '' ? bajoCero : escrito.startsWith('–')) ? '–' : ''}${cifras}${tecla}`;
+}
+
 export function VisorYTeclado({
   titulo,
   limite,
+  tieneQue = 'bajar',
+  debajo,
   escrito,
   bajoCero,
   alEscribir,
@@ -663,29 +696,24 @@ export function VisorYTeclado({
   readonly titulo: string;
   /** Nulo: el que diga el envase. */
   readonly limite: number | null;
+  /** Recalentar tiene que llegar a ese número; lo demás, bajar de él. */
+  readonly tieneQue?: 'bajar' | 'subir';
+  /** En vez del límite. */
+  readonly debajo?: string;
   readonly escrito: string;
   /** Un congelador: el menos sale puesto. */
   readonly bajoCero: boolean;
   readonly alEscribir: (texto: string) => void;
 }) {
   const grados = losGrados(escrito);
-  const alta = grados !== null && limite !== null && grados > limite;
+  const alta =
+    grados !== null &&
+    limite !== null &&
+    (tieneQue === 'bajar' ? grados > limite : grados < limite);
+  const enteros = tieneQue === 'bajar' ? 2 : 3;
   const negativo = escrito.startsWith('–');
   const pulsar = (tecla: string) => {
-    if (tecla === 'borrar') {
-      const queda = escrito.slice(0, -1);
-      alEscribir(queda === '–' ? '' : queda);
-      return;
-    }
-    const cifras = escrito.replace('–', '');
-    if (tecla === ',') {
-      if (cifras === '' || cifras.includes(',')) return;
-    } else {
-      const [enteros = '', decimales] = cifras.split(',');
-      if (decimales === undefined ? enteros.length >= 2 : decimales.length >= 1) return;
-    }
-    const menos = cifras === '' ? bajoCero : negativo;
-    alEscribir(`${menos ? '–' : ''}${cifras}${tecla}`);
+    alEscribir(teclearGrados(escrito, tecla, { enteros, bajoCero }));
   };
   return (
     <>
@@ -697,11 +725,12 @@ export function VisorYTeclado({
         <span className="min-w-0 flex-1">
           <b className="block text-[1rem]">{titulo}</b>
           <small className="text-[0.84375rem] text-white/90">
-            {limite === null
-              ? 'La que diga el envase'
-              : alta
-                ? `${(grados - limite).toLocaleString('es-ES', { maximumFractionDigits: 1 })} °C por encima`
-                : `${String(limite).replace('-', '–').replace('.', ',')} °C o menos`}
+            {debajo ??
+              (limite === null
+                ? 'La que diga el envase'
+                : alta
+                  ? `${Math.abs(grados - limite).toLocaleString('es-ES', { maximumFractionDigits: 1 })} °C por ${tieneQue === 'bajar' ? 'encima' : 'debajo'}`
+                  : `${String(limite).replace('-', '–').replace('.', ',')} °C o ${tieneQue === 'bajar' ? 'menos' : 'más'}`)}
           </small>
         </span>
         <span
@@ -732,17 +761,19 @@ export function VisorYTeclado({
           </button>
         ))}
       </div>
-      <button
-        type="button"
-        onClick={() => {
-          const cifras = escrito.replace('–', '');
-          alEscribir(negativo ? cifras : `–${cifras}`);
-        }}
-        disabled={grados === null}
-        className="min-h-toque self-center px-e3 text-[0.875rem] font-semibold text-texto-suave underline-offset-4 hover:underline disabled:opacity-40"
-      >
-        {negativo ? 'Es sobre cero' : 'Es bajo cero'}
-      </button>
+      {tieneQue === 'bajar' && (
+        <button
+          type="button"
+          onClick={() => {
+            const cifras = escrito.replace('–', '');
+            alEscribir(negativo ? cifras : `–${cifras}`);
+          }}
+          disabled={grados === null}
+          className="min-h-toque self-center px-e3 text-[0.875rem] font-semibold text-texto-suave underline-offset-4 hover:underline disabled:opacity-40"
+        >
+          {negativo ? 'Es sobre cero' : 'Es bajo cero'}
+        </button>
+      )}
     </>
   );
 }

@@ -14,4 +14,6 @@ export const COMO_SE_VE_LA_FUNCION: Readonly<
   cocina: { dibujo: 'pantalla', tono: 'verde' },
   barra: { dibujo: 'pantalla', tono: 'ambar' },
   fichar: { dibujo: 'reloj', tono: 'gris' },
+  // La tablet del APPCC (0238): se pone desde Estook y solo se ve en la lista.
+  appcc: { dibujo: 'pantalla', tono: 'azul' },
 };

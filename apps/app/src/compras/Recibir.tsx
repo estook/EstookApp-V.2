@@ -6,7 +6,7 @@ import { IconoBorrar, IconoCamara, IconoEditar, IconoHecho, IconoMas } from '@es
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
 import { comoDinero, type MisProductos, type ProductoEnLista } from '../almacen/contrato.ts';
-import type { FotoParaLeer } from '../almacen/reducirFoto.ts';
+import type { FotoParaLeer } from '@estook/ui/foto';
 import { type AlbaranLeido, type AlbaranYaRegistrado, type FogonYYo } from '../fogon/contrato.ts';
 import { FotoParaFogon } from '../fogon/FotoParaFogon.tsx';
 import { AvisoDelBorrador } from '../fogon/PedirleAFogon.tsx';

@@ -1,5 +1,33 @@
 import { useState } from 'react';
-import { enGrados, NOMBRE_DEL_ESTADO_DEL_DIA, type EstadoDelDia } from '@estook/dominio';
+import {
+  BotonDelAppcc,
+  elProcesoSeLlama,
+  FilaDelControl,
+  losGrados,
+  Nota,
+  PantallaDeUnTiron,
+  PastillaDelAppcc,
+  QuienYCuando,
+  TIPO_DE_LO_APUNTADO,
+  TIPO_DEL_PROCESO,
+  usarHacerEnElAppcc,
+  VisorYTeclado,
+  type AppccDeHoy,
+  type AppccDelDia,
+  type AppccDelMes,
+  type RegistroDelDia,
+  type UnaEtiqueta,
+  type UnProceso,
+} from '@estook/appcc';
+import {
+  cuantoTiempo,
+  diaDeLaPegatina,
+  enGrados,
+  fechaOperativa,
+  NOMBRE_DE_LA_ETIQUETA,
+  NOMBRE_DEL_ESTADO_DEL_DIA,
+  type EstadoDelDia,
+} from '@estook/dominio';
 import { Aviso, Cargando, clases, ErrorEnCristiano } from '@estook/ui';
 import {
   IconoAtencion,
@@ -12,20 +40,7 @@ import {
   type Icono,
 } from '@estook/iconos';
 import { usarLectura } from '../ganchos/usarLectura.ts';
-import type { AppccDelDia, AppccDelMes, AppccDeHoy, RegistroDelDia } from './contrato.ts';
-import { TIPO_DE_LO_APUNTADO } from './comoSeDice.ts';
-import { losGrados } from './losGrados.ts';
 import { LosPasosDelProblema } from './Hoy.tsx';
-import {
-  BotonDelAppcc,
-  FilaDelControl,
-  Nota,
-  PantallaDeUnTiron,
-  PastillaDelAppcc,
-  QuienYCuando,
-  VisorYTeclado,
-} from './piezas.tsx';
-import { usarHacerEnElAppcc } from '../ganchos/usarHacerEnElAppcc.ts';
 
 /** El historial (0236, lámina 11): el mes de un vistazo y, al lado, el día elegido entero. */
 
@@ -245,10 +260,17 @@ function ElDia({
             registros={de('genero', 'sin_revisar')}
             alCorregir={setCorrigiendo}
           />
+          <Grupo titulo="Aceite" registros={de('aceite')} />
+          {(d.procesos ?? []).map((p) => (
+            <UnProcesoDelDia key={p.id} proceso={p} />
+          ))}
+          <LasEtiquetas etiquetas={d.etiquetas ?? []} />
           {d.faltan.map((f) => (
             <FilaDelControl
               key={f}
-              tipo={f.startsWith('Temperaturas') ? 'frio' : 'limpio'}
+              tipo={
+                f.startsWith('Temperaturas') ? 'frio' : f.startsWith('Aceite') ? 'aceite' : 'limpio'
+              }
               titulo={f}
               debajo={d.estado === 'hoy' ? 'Por hacer' : 'No registrado'}
               aLaDerecha={
@@ -268,7 +290,12 @@ function ElDia({
               aLaDerecha={<QuienYCuando hizo={r} />}
             />
           ))}
-          {d.registros.length + d.faltan.length + d.problemas.length === 0 && (
+          {d.registros.length +
+            d.faltan.length +
+            d.problemas.length +
+            (d.procesos ?? []).length +
+            (d.etiquetas ?? []).length ===
+            0 && (
             <p className="px-[14px] py-[18px] text-secundario text-texto-suave">
               {d.estado === 'cerrado' ? 'Ese día no se abre.' : 'Todavía no hay nada apuntado.'}
             </p>
@@ -307,6 +334,13 @@ function LasFotos({ fotos, de }: { readonly fotos: readonly string[]; readonly d
 /** Lo que se dice de un registro suelto. */
 function loQueDice(r: RegistroDelDia): string {
   if (r.que === 'sin_revisar') return 'Sin revisar';
+  if (r.que === 'aceite') {
+    return r.aceite === 'cambiado'
+      ? 'Cambiado'
+      : r.aceite === 'medido'
+        ? `Medido: ${String(r.polares ?? '').replace('.', ',')} % de compuestos polares`
+        : 'Sigue bien';
+  }
   const base = r.grados === null ? (r.bien ? 'Bien' : 'Mal') : enGrados(r.grados);
   const limite = r.limite === null || r.grados === null ? '' : ` · límite ${enGrados(r.limite)}`;
   if (r.corregidoPor !== null) return `${base}${limite} · corregido después`;
@@ -393,6 +427,89 @@ function Grupo({
                   Corregir
                 </button>
               )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Lo que se enfrió, se recalentó o se descongeló, con lo que marcaba y lo que tardó. */
+function UnProcesoDelDia({ proceso: p }: { readonly proceso: UnProceso }) {
+  const fin = p.fin;
+  return (
+    <FilaDelControl
+      tipo={fin?.como === 'mal' ? 'mal' : TIPO_DEL_PROCESO[p.que]}
+      titulo={elProcesoSeLlama(p)}
+      debajo={
+        fin === null
+          ? `Empezó a las ${p.hora} y sigue en marcha`
+          : fin.como === 'quitado'
+            ? 'Se empezó por error y se quitó'
+            : [
+                ...(fin.grados === null ? [] : [enGrados(fin.grados)]),
+                `en ${cuantoTiempo(fin.minutos)}`,
+                ...(fin.como === 'mal' ? ['no llegó a tiempo'] : []),
+              ].join(' · ')
+      }
+      aLaDerecha={
+        <QuienYCuando
+          hizo={{
+            personaId: fin?.personaId ?? p.personaId,
+            quien: fin?.quien ?? p.quien,
+            hora: fin?.hora ?? p.hora,
+            tarde: false,
+          }}
+        />
+      }
+    />
+  );
+}
+
+/** Lo etiquetado ese día: una línea, y cada una al abrirla. */
+function LasEtiquetas({ etiquetas }: { readonly etiquetas: readonly UnaEtiqueta[] }) {
+  const [abierto, setAbierto] = useState(false);
+  const ultima = etiquetas.at(-1);
+  if (ultima === undefined) return null;
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={abierto}
+        onClick={() => {
+          setAbierto(!abierto);
+        }}
+        className="flex w-full items-center pr-[12px] text-left hover:bg-fondo/60"
+      >
+        <span className="min-w-0 flex-1">
+          <FilaDelControl
+            tipo="etiqueta"
+            titulo={`${String(etiquetas.length)} ${etiquetas.length === 1 ? 'etiqueta' : 'etiquetas'}`}
+            debajo={[...new Set(etiquetas.map((e) => e.nombre))].join(', ')}
+            aLaDerecha={<QuienYCuando hizo={{ ...ultima, tarde: false }} />}
+          />
+        </span>
+        <IconoFlechaAbajo
+          size={18}
+          className={clases('shrink-0 text-texto-tenue', abierto && 'rotate-180')}
+        />
+      </button>
+      {abierto && (
+        <ul className="bg-fondo/60 px-[14px] pb-[8px]">
+          {etiquetas.map((e) => (
+            <li
+              key={e.id}
+              className="flex items-center gap-[10px] border-t border-borde py-[8px] text-secundario"
+            >
+              <span className="min-w-0 flex-1">
+                <b className="block font-semibold">{e.nombre}</b>
+                <span className="text-texto-suave">
+                  {NOMBRE_DE_LA_ETIQUETA[e.tipo]} · hasta el{' '}
+                  {diaDeLaPegatina(fechaOperativa(e.caducaEl))} · lote {e.codigo}
+                </span>
+              </span>
+              <QuienYCuando hizo={{ ...e, tarde: false }} />
             </li>
           ))}
         </ul>

@@ -3,7 +3,7 @@ import { Boton, Botones, ErrorEnCristiano, FotoDeProducto, Hoja, clases } from '
 import { IconoCamara, IconoFotos } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import type { Respuesta } from '@estook/cliente-api';
-import { reducirFoto } from '../almacen/reducirFoto.ts';
+import { reducirFoto } from '@estook/ui/foto';
 import { ElegirLaFoto, type ParaQueFoto } from './ElegirLaFoto.tsx';
 import { traerLaFoto } from './traerLaFoto.ts';
 

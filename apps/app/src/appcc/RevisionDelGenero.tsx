@@ -1,12 +1,18 @@
 import { useState } from 'react';
+import {
+  BotonDelAppcc,
+  FilaDelControl,
+  Heroe,
+  RevisarElGenero,
+  TarjetaDeFilas,
+  usarHacerEnElAppcc,
+  type LaRevision,
+} from '@estook/appcc';
 import { ErrorEnCristiano } from '@estook/ui';
 import { IconoInspeccion, IconoReloj, IconoTermometro } from '@estook/iconos';
 import { usarElAppccDeHoy } from '../ganchos/usarElAppcc.ts';
 import { usarLectura } from '../ganchos/usarLectura.ts';
-import type { LaRevision } from './contrato.ts';
-import { BotonDelAppcc, FilaDelControl, Heroe, TarjetaDeFilas } from './piezas.tsx';
-import { RevisarElGenero } from './RevisarElGenero.tsx';
-import { usarHacerEnElAppcc } from '../ganchos/usarHacerEnElAppcc.ts';
+import { LaPuerta } from './LaPuerta.tsx';
 
 /**
  * «Revisión del género», al acabar de registrar una compra (0236, lámina 6): ahora, más tarde o no.
@@ -15,6 +21,14 @@ import { usarHacerEnElAppcc } from '../ganchos/usarHacerEnElAppcc.ts';
  * llegado no pide mirarse (solo bebidas), aquí no sale nada. Y si la pregunta falla, tampoco: la compra ya está.
  */
 export function RevisionDelGenero({ albaranId }: { readonly albaranId: string }) {
+  return (
+    <LaPuerta>
+      <LaRevisionDelGenero albaranId={albaranId} />
+    </LaPuerta>
+  );
+}
+
+function LaRevisionDelGenero({ albaranId }: { readonly albaranId: string }) {
   const lectura = usarLectura<{ readonly revision: LaRevision | null }>('appcc_del_pedido', {
     albaran_id: albaranId,
   });

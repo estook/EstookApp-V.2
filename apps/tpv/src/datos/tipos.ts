@@ -491,7 +491,7 @@ export interface LaBotonera {
 
 // ── T1 · La puerta (0107): el aparato y quién lo usa (`comandos/aparatos.ts`) ──
 
-export type FuncionDelAparato = 'caja' | 'comandero' | 'cocina' | 'barra' | 'fichar';
+export type FuncionDelAparato = 'caja' | 'comandero' | 'cocina' | 'barra' | 'fichar' | 'appcc';
 
 export interface AjustesDelBloqueo {
   readonly minutos: number;

@@ -1,5 +1,26 @@
 import { useState, type ChangeEvent, type ReactNode } from 'react';
 import {
+  BotonDelAppcc,
+  cadaCuantoEnCorto,
+  cadaCuantoSeLimpia,
+  CaraDe,
+  DeDonde,
+  Elegible,
+  FilaDelControl,
+  FlechaDeSeguir,
+  LO_QUE_GUARDA_EN_CORTO,
+  Momento,
+  Nota,
+  PantallaDeUnTiron,
+  PastillaDelAppcc,
+  TarjetaDeFilas,
+  tipoDelEquipo,
+  usarHacerEnElAppcc,
+  type ParaConfigurar,
+  type QueSeEncarga,
+  type TipoDeControl,
+} from '@estook/appcc';
+import {
   CADA_CUANTO,
   COMO_SE_GUARDA,
   DIAS_DE_LA_SEMANA,
@@ -17,29 +38,14 @@ import {
   type SitioDelEquipo,
 } from '@estook/dominio';
 import { CAJA, Campo, clases, ErrorEnCristiano, Selector } from '@estook/ui';
-import { IconoAdelante, IconoAnadir, IconoBorrar, IconoHecho, IconoServicio } from '@estook/iconos';
-import { CaraDe } from '../caras/CaraDe.tsx';
-import type { ParaConfigurar } from './contrato.ts';
 import {
-  cadaCuantoEnCorto,
-  cadaCuantoSeLimpia,
-  LO_QUE_GUARDA_EN_CORTO,
-  tipoDelEquipo,
-} from './comoSeDice.ts';
-import {
-  BotonDelAppcc,
-  DeDonde,
-  Elegible,
-  FilaDelControl,
-  FlechaDeSeguir,
-  Momento,
-  Nota,
-  PantallaDeUnTiron,
-  PastillaDelAppcc,
-  TarjetaDeFilas,
-  type TipoDeControl,
-} from './piezas.tsx';
-import { usarHacerEnElAppcc } from '../ganchos/usarHacerEnElAppcc.ts';
+  IconoAdelante,
+  IconoAnadir,
+  IconoBorrar,
+  IconoGotas,
+  IconoHecho,
+  IconoServicio,
+} from '@estook/iconos';
 
 /**
  * Configurarlo (0236, lámina 12): cinco pasos con todo ya propuesto. Quien configura quita, añade y aprueba;
@@ -66,11 +72,11 @@ interface Zona {
   readonly pasos: string;
   readonly personaId: string | null;
 }
-type QueHaceAlguien = 'abrir' | 'cerrar' | 'genero';
-const NOMBRE_DE_LO_SUYO: Readonly<Record<QueHaceAlguien, string>> = {
+const NOMBRE_DE_LO_SUYO: Readonly<Record<QueSeEncarga, string>> = {
   abrir: 'Abrir',
   cerrar: 'Cerrar',
   genero: 'Pedidos',
+  cocina: 'Cocina',
 };
 
 const ICONO_DE_LO_QUE_HACE: Readonly<Record<LoQueHaceElLocal, TipoDeControl>> = {
@@ -141,6 +147,14 @@ export function Configurar({
       personaId: z.personaId,
     })),
   );
+  const [freidoras, setFreidoras] = useState<
+    readonly { readonly clave: string; readonly id: string | null; readonly nombre: string }[]
+  >(() =>
+    ((p.freidoras ?? []).length > 0 ? (p.freidoras ?? []) : [{ id: null, nombre: 'Freidora' }]).map(
+      (f) => ({ ...f, clave: f.id ?? claveNueva() }),
+    ),
+  );
+  const conFreidoras = datos.cocina === true && hace.includes('freir');
   const [forma, setForma] = useState<FormaDelAppcc>(p.forma);
   const [encargados, setEncargados] = useState(p.encargados);
   const [abreA, setAbreA] = useState(p.abreA ?? '');
@@ -239,6 +253,9 @@ export function Configurar({
             ['abrir', 'frio', 'Las neveras y un vistazo a la cocina'],
             ['cerrar', 'limpio', 'La limpieza que no tenga ya su persona'],
             ['genero', 'genero', 'Revisar lo que llega'],
+            ...(datos.cocina === true
+              ? ([['cocina', 'calor', 'Enfriar, etiquetar y el aceite']] as const)
+              : []),
           ] as const
         ).map(([que, tipo, debajo]) => (
           <Elegible
@@ -376,7 +393,9 @@ export function Configurar({
         {...comun}
         titulo="Neveras y congeladores"
         guia="Lo que tienen dentro decide el límite."
-        pie={seguir(equipos.every(listo))}
+        pie={seguir(
+          equipos.every(listo) && (!conFreidoras || freidoras.every((f) => f.nombre.trim() !== '')),
+        )}
       >
         {equipos.length > 0 && (
           <TarjetaDeFilas>
@@ -419,6 +438,58 @@ export function Configurar({
         <Nota>
           El límite se puede bajar. Para subirlo hay que decir por qué, y queda en el plan.
         </Nota>
+        {conFreidoras && (
+          <>
+            <Momento icono={<IconoGotas size={20} />} titulo="Freidoras" />
+            <div className="flex flex-col gap-[10px]">
+              {freidoras.map((f, i) => (
+                <span key={f.clave} className="flex items-center gap-[8px]">
+                  <input
+                    aria-label={`Nombre de la freidora ${String(i + 1)}`}
+                    value={f.nombre}
+                    maxLength={60}
+                    onChange={(e) => {
+                      const nombre = e.currentTarget.value;
+                      setFreidoras(
+                        freidoras.map((x) => (x.clave === f.clave ? { ...x, nombre } : x)),
+                      );
+                    }}
+                    className="min-h-[52px] min-w-0 flex-1 rounded-[18px] border-2 border-borde bg-superficie px-[14px] text-cuerpo font-semibold"
+                  />
+                  {freidoras.length > 1 && (
+                    <button
+                      type="button"
+                      aria-label={`Quitar ${f.nombre}`}
+                      onClick={() => {
+                        setFreidoras(freidoras.filter((x) => x.clave !== f.clave));
+                      }}
+                      className="grid size-toque shrink-0 place-items-center rounded-redondo text-mal hover:bg-mal-suave"
+                    >
+                      <IconoBorrar size={20} />
+                    </button>
+                  )}
+                </span>
+              ))}
+            </div>
+            <BotonDelAppcc
+              tono="blanco"
+              medio
+              icono={<IconoAnadir size={20} />}
+              onClick={() => {
+                setFreidoras([
+                  ...freidoras,
+                  {
+                    clave: claveNueva(),
+                    id: null,
+                    nombre: `Freidora ${String(freidoras.length + 1)}`,
+                  },
+                ]);
+              }}
+            >
+              Añadir otra freidora
+            </BotonDelAppcc>
+          </>
+        )}
       </PantallaDeUnTiron>
     );
   }
@@ -607,6 +678,13 @@ export function Configurar({
                       .filter((t) => t !== ''),
                     persona_id: z.personaId,
                   })),
+                  ...(datos.cocina === true
+                    ? {
+                        freidoras: conFreidoras
+                          ? freidoras.map((f) => ({ id: f.id, nombre: f.nombre.trim() }))
+                          : [],
+                      }
+                    : {}),
                   encargados: encargados.map((e) => ({ persona_id: e.personaId, que: e.que })),
                 },
                 'APPCC · El plan',
@@ -634,9 +712,9 @@ export function Configurar({
                   <FlechaDeSeguir />
                 ) : (
                   <PastillaDelAppcc tono="teal">
-                    {suyas.length === 3
+                    {suyas.length === (datos.cocina === true ? 4 : 3)
                       ? 'Todo'
-                      : suyas.map((q) => NOMBRE_DE_LO_SUYO[q]).join(' y ')}
+                      : enumerar(suyas.map((q) => NOMBRE_DE_LO_SUYO[q]))}
                   </PastillaDelAppcc>
                 )
               }
@@ -674,6 +752,20 @@ export function Configurar({
           titulo={`${String(zonas.length)} ${zonas.length === 1 ? 'zona de limpieza' : 'zonas de limpieza'}`}
           debajo={cuandoSeLimpia(zonas)}
         />
+        {conFreidoras && (
+          <FilaDelControl
+            tipo="aceite"
+            titulo={freidoras.length === 1 ? '1 freidora' : `${String(freidoras.length)} freidoras`}
+            debajo="El aceite, al cerrar"
+          />
+        )}
+        {(datos.platos ?? 0) > 0 && (
+          <FilaDelControl
+            tipo="alergeno"
+            titulo={datos.platos === 1 ? '1 plato' : `${String(datos.platos)} platos`}
+            debajo="Con sus alérgenos"
+          />
+        )}
       </TarjetaDeFilas>
       <Nota tono="ambar">Estook ayuda a llevarlo. El responsable de cumplir es el local.</Nota>
     </PantallaDeUnTiron>

@@ -185,7 +185,8 @@ describe('quién las ve y quién las hace', () => {
     const pasar = () =>
       bar.api.porDentro(null, (c) => enNombreDelSistema(c, () => guardarLasCifrasDeCadaDia(c, 60)));
     expect(await pasar()).toBeGreaterThan(0);
-    const ayer = masDias(hoy, -1);
+    // Con la hora de corte de ahora: de madrugada, a las 06:30 todavía es el día de antes.
+    const ayer = masDias(await laJornada(), -1);
     const [hechas] = await bar.comoDuena<{ hasta: string }>(
       `select max(dia)::text as hasta from estook.cifra_del_dia where local_id = $1`,
       [bar.local],

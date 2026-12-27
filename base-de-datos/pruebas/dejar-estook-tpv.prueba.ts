@@ -131,6 +131,21 @@ describe('dejar Pro con el comedor lleno', () => {
     expect(elFallo(await abrir(null))).toBe('estook_tpv_es_de_pro');
   });
 
+  it('un día que cobró Estook TPV no se pone a mano, aunque no se cerrara: lo suyo ya está', async () => {
+    const token = await bar.enEstook();
+    const { hoy } = losDatos<{ hoy: string }>(
+      await bar.api.consultar(token, 'las_cuentas', { periodo: 'semana' }),
+    );
+    for (const dia of [
+      { fecha: hoy, total_centimos: 90_000 },
+      { fecha: hoy, total_centimos: 0, no_se_abrio: true },
+    ]) {
+      expect(elFallo(await bar.api.ejecutar(token, 'poner_los_totales', { dias: [dia] }))).toBe(
+        'ya_hecho',
+      );
+    }
+  });
+
   it('a quien ya estaba cerrado por no pagar no se le abre otra noche', async () => {
     await poner('pro');
     await bar.comoDuena(

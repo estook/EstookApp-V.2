@@ -38,9 +38,9 @@ export function ComoFunciona({
         </li>
         {!enGestion && (
           <li>
-            En Pro, si cierras una temporada, la <strong className="text-texto">Pausa</strong> guarda
-            tus datos en solo lectura: empieza al acabar lo pagado, dura hasta {MESES_DE_PAUSA}{' '}
-            meses, una vez al año, y vuelves cuando quieras.
+            En Pro, si cierras una temporada, la <strong className="text-texto">Pausa</strong>{' '}
+            guarda tus datos en solo lectura: empieza al acabar lo pagado, dura hasta{' '}
+            {MESES_DE_PAUSA} meses, una vez al año, y vuelves cuando quieras.
           </li>
         )}
         <li>
@@ -65,7 +65,8 @@ export function ComoFunciona({
           en solo lectura. No se pierde nada.
         </li>
         <li>
-          Los recibos y las facturas te llegan por correo y las tienes en Ajustes → Suscripción. Más en las{' '}
+          Los recibos y las facturas te llegan por correo y las tienes en Ajustes → Suscripción. Más
+          en las{' '}
           <a
             className="underline"
             href="https://estook.com/condiciones/"

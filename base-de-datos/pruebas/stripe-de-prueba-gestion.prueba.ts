@@ -33,10 +33,11 @@ describe.skipIf(!HAY_CLAVE)('Gestión, con el Stripe de prueba', () => {
     const { nuevo = 0, descontado = 0, iva = 0 } = visto.desglose ?? {};
     expect(nuevo - descontado + iva).toBe(visto.hoy);
     expect(descontado).toBeGreaterThan(1400);
-    const nuevos = await p.losNuevos(async () => { expect(elFallo(await v.ejecutar('cambiar_de_plan', { plan: 'pro', intervalo: 'mes' }))).toBe(
+    const nuevos = await p.losNuevos(async () => {
+      expect(elFallo(await v.ejecutar('cambiar_de_plan', { plan: 'pro', intervalo: 'mes' }))).toBe(
         'faltan_datos',
-      ); },
-    );
+      );
+    });
     expect(nuevos).toEqual([]);
     expect(await p.laMia()).toMatchObject({ plan: 'gestion' });
   });

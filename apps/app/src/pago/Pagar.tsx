@@ -4,7 +4,7 @@ import type { ErrorDeLaApi } from '@estook/cliente-api';
 import type { MiSuscripcion } from './contrato.ts';
 import {
   LosDatosDeLaFactura,
-  usarLosDatosDeLaFactura,
+  useLosDatosDeLaFactura,
   type DatosDeLaFactura,
 } from './LosDatosDeLaFactura.tsx';
 
@@ -31,7 +31,7 @@ export function Pagar({
   readonly error: ErrorDeLaApi | null;
   readonly alPagar: (factura: DatosDeLaFactura | null) => void;
 }) {
-  const factura = usarLosDatosDeLaFactura(plan.codigo !== 'gestion');
+  const factura = useLosDatosDeLaFactura(plan.codigo !== 'gestion');
   const cada = anual ? 'cada año' : 'cada mes';
   const cuota = laCuota(plan.codigo, anual ? 'ano' : 'mes', locales) ?? 0;
   // El código con que llegó va en el primer pago, y solo en el mensual (0076).

@@ -1,5 +1,5 @@
 import { esDeLosQuePagan, estaEnLaPestana, type ActividadDeCliente } from './clientes.ts';
-import { centimos, conSimbolo } from './dinero.ts';
+import { centimos, conSimbolo, entreFactor } from './dinero.ts';
 import { conIva, sinIva } from './iva.ts';
 import type { CifraDelCorreo } from './informes.ts';
 import type { ComoEstaLaCuenta } from './suscripcion.ts';
@@ -69,7 +69,9 @@ export function elPrimerPago(
   readonly total: number;
 } {
   const descuento =
-    descuentoEnPorcentaje === null ? 0 : Math.round((cuotaSinIva * descuentoEnPorcentaje) / 100);
+    descuentoEnPorcentaje === null
+      ? 0
+      : entreFactor(centimos(cuotaSinIva * descuentoEnPorcentaje), 100);
   const base = cuotaSinIva - descuento;
   const total = laCuotaConIva(base);
   return { cuota: cuotaSinIva, descuento, iva: total - base, total };

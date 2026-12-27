@@ -60,7 +60,10 @@ export function queMirarHoy(sabe: LoQueSeSabeParaMirar): readonly CosaQueMirar[]
   if (precios !== null && precios.cuantos > 0) {
     salida.push({
       id: 'precios',
-      titulo: precios.cuantos === 1 ? 'Ha subido 1 precio' : `Han subido ${String(precios.cuantos)} precios`,
+      titulo:
+        precios.cuantos === 1
+          ? 'Ha subido 1 precio'
+          : `Han subido ${String(precios.cuantos)} precios`,
       detalle: [
         `${precios.producto}, ${deCuantoACuanto(precios.dePrecioAPrecio)}.`,
         precios.platos === 0

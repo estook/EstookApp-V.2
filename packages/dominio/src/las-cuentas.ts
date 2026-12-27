@@ -10,14 +10,19 @@ export interface LoQueSeVa {
   readonly personal: number | null;
 }
 
+function enPuntos(porciento: number): number {
+  // eslint-disable-next-line no-restricted-syntax -- son puntos de un porcentaje, no dinero
+  return Math.round(porciento);
+}
+
 /** Los tres, en enteros. Lo que queda es lo que falta hasta cien; en negativo, se ha ido más de lo vendido. */
 export function elRepartoDeCien(seVa: LoQueSeVa): {
   readonly genero: number | null;
   readonly personal: number | null;
   readonly queda: number | null;
 } {
-  const genero = seVa.genero === null ? null : Math.round(seVa.genero);
-  const personal = seVa.personal === null ? null : Math.round(seVa.personal);
+  const genero = seVa.genero === null ? null : enPuntos(seVa.genero);
+  const personal = seVa.personal === null ? null : enPuntos(seVa.personal);
   return {
     genero,
     personal,
@@ -31,7 +36,7 @@ export function frenteASuObjetivo(
   objetivo: number | null,
 ): { readonly texto: string; readonly como: 'bien' | 'mal' } | null {
   if (objetivo === null) return null;
-  const deMas = Math.round(porciento) - Math.round(objetivo);
+  const deMas = enPuntos(porciento) - enPuntos(objetivo);
   if (deMas <= 0) return { texto: 'Dentro de tu objetivo', como: 'bien' };
   return {
     texto: `${String(deMas)} ${deMas === 1 ? 'punto' : 'puntos'} sobre tu objetivo`,

@@ -1,7 +1,7 @@
 # El Centro de control y el plan de gestión · la propuesta y sus maquetas
 
-> **Aprobada por Richi el 26-dic-2026** ([0227](decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)). **Nada de esto está construido.** Qué entra en cada uno, en sus fichas del
-> [Plan](maestros/Estook-Plan-de-Desarrollo.md), M24 y M33. Aquí, las maquetas, de dónde sale cada idea y las cuentas.
+> **Aprobada por Richi el 26-dic-2026** ([0227](decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)). **Construido** ([0230](decisiones/0230-el-centro-de-control.md), [0231](decisiones/0231-gestion-por-dentro.md) y [0232](decisiones/0232-gestion-por-fuera-y-encendido.md)), menos cerrar un local: las fichas, en el
+> [Plan](maestros/Estook-Plan-de-Desarrollo.md), M24, y en [las hechas](modulos-hechos.md), M33. Aquí, las maquetas, de dónde sale cada idea y las cuentas.
 
 **Las maquetas, en Figma**: [Estook · Centro de control y plan de gestión](https://www.figma.com/design/EOh2kiS3IiZUJD5PfgjXsA), en dos páginas, con todo el texto editable. Las mismas, para abrirlas en el navegador sin cuenta: [el Centro de control](maquetas/centro-de-control.html) y [el plan de gestión](maquetas/el-plan-de-gestion.html). Los restaurantes, las personas y las cifras son inventados.
 

@@ -654,6 +654,13 @@ function CambiarDePlan({
             descargando en Cuentas.
           </span>
         )}
+        {(pausando || elegido.plan === 'gestion') && (s.plan === 'pro' || s.plan === 'pay') && (
+          // Lo pagado acaba a la hora a la que se contrató, también en pleno servicio (0232).
+          <span className="mb-e2 block">
+            El día del cambio, Estook TPV sigue hasta que acabe el servicio. Si tienes reservas para
+            después, apúntalas antes: ya no se ven.
+          </span>
+        )}
       </ConfirmarElCambio>
     );
   }

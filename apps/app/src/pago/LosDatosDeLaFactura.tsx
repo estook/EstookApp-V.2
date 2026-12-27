@@ -15,7 +15,7 @@ const VACIOS: DatosDeLaFactura = { nif: '', nombre: '', direccion: '' };
  * «Necesito factura con NIF» (0232, lámina 2). En Gestión se puede dejar apagado; en los demás planes el
  * NIF es obligatorio y sale abierto. `listos` es lo que se manda: nulo si falta algo.
  */
-export function usarLosDatosDeLaFactura(obligatoria: boolean) {
+export function useLosDatosDeLaFactura(obligatoria: boolean) {
   const [pedida, setPedida] = useState(obligatoria);
   const [datos, setDatos] = useState<DatosDeLaFactura>(VACIOS);
   const [intentado, setIntentado] = useState(false);
@@ -55,7 +55,7 @@ export function LosDatosDeLaFactura({
   de,
   frase = 'La recibes con cada cobro, en tu correo.',
 }: {
-  readonly de: ReturnType<typeof usarLosDatosDeLaFactura>;
+  readonly de: ReturnType<typeof useLosDatosDeLaFactura>;
   readonly frase?: string;
 }) {
   const campo = (cual: keyof DatosDeLaFactura, nombre: string, completar: string) => {

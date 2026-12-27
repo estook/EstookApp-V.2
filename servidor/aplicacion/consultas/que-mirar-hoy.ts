@@ -81,7 +81,10 @@ export function cuantosPlatosLoLlevan(
   productoId: string,
 ): number {
   const loLleva = (
-    lineas: readonly { readonly productoId: string | null; readonly elaboracionId: string | null }[],
+    lineas: readonly {
+      readonly productoId: string | null;
+      readonly elaboracionId: string | null;
+    }[],
     vistas: ReadonlySet<string>,
   ): boolean =>
     lineas.some((l) => {

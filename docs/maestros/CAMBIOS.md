@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 27 de diciembre, con el plan de gestión encendido** ([0232](../decisiones/0232-gestion-por-fuera-y-encendido.md), **aprobado por Richi**), sin cambiar de versión: el **Manifiesto** (32), que Gestión ya es un plan más; y el **Plan**, la ficha M33 pasa a [las hechas](../modulos-hechos.md).
+
 **El 26 de diciembre, con Gestión por dentro** ([0231](../decisiones/0231-gestion-por-dentro.md), qué lleva **decidido por Richi** en la 0227), sin cambiar de versión: el **Plan** (M33), lo que ya está por debajo y lo que falta por fuera.
 
 **El 26 de diciembre, con el Centro de control** ([0230](../decisiones/0230-el-centro-de-control.md), **aprobado por Richi**), sin cambiar de versión: el **Manifiesto** (qué se ve al entrar) y los **Roles** (2.1) dicen que quien lleva varios restaurantes entra en el Centro de control, también si solo trabaja en ellos; y el **Plan** (M24), lo hecho y que falta cerrar un local.

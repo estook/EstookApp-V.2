@@ -229,7 +229,8 @@ function LaComparacion({
   return (
     <p className="frase">
       <strong className={deMas ? 'mal' : 'bien'}>{parte} % de lo vendido.</strong> Tus recetas dan
-      un {Math.trunc(recetas + 0.5)}{'\u00a0'}% de media
+      un {Math.trunc(recetas + 0.5)}
+      {'\u00a0'}% de media
       {deMas ? `: la diferencia son ${euros(diferencia)}.` : '.'}
     </p>
   );

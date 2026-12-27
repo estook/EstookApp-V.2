@@ -9,7 +9,7 @@ import { LoQueSeCobraHoy } from './CuantoSeCobra.tsx';
 import { elDiaSinAno } from './elDia.ts';
 import {
   LosDatosDeLaFactura,
-  usarLosDatosDeLaFactura,
+  useLosDatosDeLaFactura,
   type DatosDeLaFactura,
 } from './LosDatosDeLaFactura.tsx';
 import './planes.css';
@@ -51,7 +51,7 @@ export function PasarAPro({
     plan: 'pro',
     intervalo: s.intervalo ?? 'mes',
   });
-  const factura = usarLosDatosDeLaFactura(true);
+  const factura = useLosDatosDeLaFactura(true);
   const cobra = costaria.data ?? null;
   const pideElNif = cobra?.pideElNif === true;
   const desglose = cobra?.desglose ?? null;

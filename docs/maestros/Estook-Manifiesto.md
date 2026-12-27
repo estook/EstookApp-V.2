@@ -1486,7 +1486,7 @@ Todo lo de Pro, y **se cobra con tarjeta sin datáfono**: en el móvil Android d
 
 **Anual:** un mes gratis pagando por adelantado (once meses). Esencial 429 € · Pro 759 € · Pay 869 € por local, más IVA.
 
-**Por construir: un plan solo de gestión**, 14,99 € + IVA por local y mes, sin TPV y sin Pausa ([0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md), y [0227](../decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md), decidido por Richi), sin límite de personas y también al año, 164,89 € + IVA. Hasta que esté construido, no se enseña ni se contrata.
+**Gestión, el plan de entrada** ([0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md), [0227](../decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md) y [0232](../decisiones/0232-gestion-por-fuera-y-encendido.md), decidido por Richi): 14,99 € + IVA por local y mes, o 164,89 € + IVA al año. Lleva el restaurante con fotos, sin límite de personas, y las ventas son el total de cada día. No lleva Estook TPV ni tiene Pausa.
 
 **Subir y bajar, sin saldo a favor ni reembolsos** ([0229](../decisiones/0229-subir-hoy-y-bajar-al-acabar-lo-pagado.md)). **Subir** —un plan mayor, un local más, de mes a año, volver de la Pausa— entra al momento y ese día se cobra la diferencia, también pagando al mes. **Bajar**, darse de baja y la Pausa entran al acabar lo ya pagado, y hasta ese día se pueden quitar. La pantalla dice antes de confirmar cuánto se cobra hoy, qué día entra y cuánto se paga después. Un cobro repetido o equivocado sí se devuelve.
 
@@ -1545,6 +1545,7 @@ _Investigado en septiembre de 2026._
 | Producto            | Precio                             | Qué es                                                     |
 | ------------------- | ---------------------------------- | ---------------------------------------------------------- |
 | Yurest · Cuiner     | desde 40 €                         | TPV o personal, alcance corto                              |
+| **Estook Gestión**  | **14,99 € + IVA**                  | El restaurante con fotos, sin TPV y sin conectar ventas    |
 | **Estook Esencial** | **39 € + IVA**                     | Gestión completa con IA                                    |
 | ia.rest             | 59 €/local                         | TPV con IA                                                 |
 | Gstock ONE          | ~82 € · **no publica precio**      | El comparable directo, sin carta, calendario ni auditorías |

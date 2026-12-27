@@ -191,7 +191,14 @@ test('la empresa de pruebas se pone y se quita desde el admin, y el local tambi�
   await expect(quitar).toHaveCount(0);
   await poner.click();
   await expect(quitar).toBeVisible();
+  // Mientras se quita, no se puede poner: con la red lenta, las dos órdenes se cruzaban y quedaba sin ella.
+  await page.route('**/admin_quitar_la_empresa_de_pruebas', async (ruta) => {
+    await new Promise((sigue) => setTimeout(sigue, 800));
+    await ruta.continue();
+  });
   await quitar.click();
+  await expect(poner).toBeDisabled({ timeout: 600 });
+  await expect(poner).toBeEnabled();
   await expect(quitar).toHaveCount(0);
 
   // Puesta otra vez, la quita la dirección desde el local.

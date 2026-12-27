@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { VERSION_DE_LAS_CONDICIONES } from '@estook/dominio';
 import { codigoEn } from '../../servidor/dominio/doble-factor.ts';
 import { CorreoNoSale, correoEnMemoria } from '../../servidor/infraestructura/correo.ts';
 import { identidadDeMentira } from '../../servidor/infraestructura/identidad-de-google.ts';
@@ -101,6 +102,18 @@ describe('sin correo ni Google conectados', () => {
   });
 });
 
+async function loQueAcepto(correo: string): Promise<string | null | undefined> {
+  const [fila] = await comoDuena<{ version: string | null }>(
+    `select a.despues ->> 'condiciones' as version
+       from estook.auditoria a
+       join estook.membresia m on m.organizacion_id = a.organizacion_id
+       join estook.persona p on p.id = m.persona_id
+      where p.correo = $1 and a.accion = 'crear_cuenta'`,
+    [correo],
+  );
+  return fila?.version;
+}
+
 describe('crear cuenta con correo', () => {
   it('sin aceptar las condiciones no se pide nada', async () => {
     const sinAceptar = await api.ejecutar(null, 'pedir_codigo_de_registro', {
@@ -131,6 +144,9 @@ describe('crear cuenta con correo', () => {
     // Sin oferta, **pendiente de pago**: a elegir su plan.
     expect(dentro.destino).toBe('elegir_plan');
     expect((await suscripcionDe(para))?.estado).toBe('pendiente_de_pago');
+
+    // Qué condiciones aceptó, y el día, en el registro que no se puede tocar (0235).
+    expect(await loQueAcepto(para)).toBe(VERSION_DE_LAS_CONDICIONES);
 
     // Es dirección de su negocio, y entra después con su contraseña.
     const [membresia] = await comoDuena<{ rol: string; alcance: string }>(
@@ -393,6 +409,7 @@ describe('entrar con Google', () => {
          join estook.persona p on p.id = i.persona_id where p.correo = 'luca@correo-de-prueba.com'`,
     );
     expect(identidad?.sujeto).toBe('g-luca');
+    expect(await loQueAcepto('luca@correo-de-prueba.com')).toBe(VERSION_DE_LAS_CONDICIONES);
     expect(
       await comoDuena(
         `select 1 from estook.credencial c join estook.persona p on p.id = c.persona_id

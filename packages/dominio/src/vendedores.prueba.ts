@@ -46,7 +46,7 @@ describe('el descuento del primer mes', () => {
 
   it('se dice en palabras, y sin descuento no se dice nada', () => {
     expect(elDescuentoEnPalabras(0)).toBeNull();
-    expect(elDescuentoEnPalabras(50)).toBe('50 % el primer mes');
+    expect(elDescuentoEnPalabras(50)).toBe('50 % menos el primer mes');
     expect(elDescuentoEnPalabras(100)).toBe('El primer mes, gratis');
   });
 });

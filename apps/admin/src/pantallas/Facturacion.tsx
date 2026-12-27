@@ -391,12 +391,10 @@ export function FacturacionEnElAdmin() {
     setHaciendo(que);
     setError(null);
     const r = await cliente.ejecutar(nombre, entrada);
+    if (r.ok) await releer();
+    else setError(r.error);
+    // Al final, y no antes: si no, un momento se ve y se puede tocar lo que ya no es.
     setHaciendo(null);
-    if (!r.ok) {
-      setError(r.error);
-      return;
-    }
-    await releer();
   }
 
   const datos = consulta.data;
@@ -452,7 +450,7 @@ export function FacturacionEnElAdmin() {
                 <div>
                   <Boton
                     tono="secundario"
-                    disabled={!puede || local === ''}
+                    disabled={!puede || local === '' || haciendo !== null}
                     cargando={haciendo === 'pruebas'}
                     onClick={() => {
                       void hacer('pruebas', 'admin_poner_la_empresa_de_pruebas', {
@@ -466,7 +464,7 @@ export function FacturacionEnElAdmin() {
                     // Por si se puso donde no era (0129): el local vuelve a quedarse sin empresa.
                     <Boton
                       tono="texto"
-                      disabled={!puede}
+                      disabled={!puede || haciendo !== null}
                       cargando={haciendo === 'quitar'}
                       onClick={() => {
                         void hacer('quitar', 'admin_quitar_la_empresa_de_pruebas', {

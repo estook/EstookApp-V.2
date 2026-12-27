@@ -90,7 +90,20 @@ export async function pagarGestion(page: Page) {
   await pagarElPlan(page, 'Gestión');
 }
 
+/** En el móvil se ve un plan cada vez: se toca su nombre arriba (0235). En ancho ya están los cuatro. */
+export async function verElPlan(page: Page, plan: 'Gestión' | 'Esencial' | 'Pro' | 'Pay') {
+  await expect(page.getByRole('list', { name: 'Los planes' })).toHaveAttribute(
+    'aria-busy',
+    'false',
+  );
+  const suyo = page
+    .getByRole('group', { name: 'Qué plan ver' })
+    .getByRole('button', { name: new RegExp(`^${plan}`) });
+  if (await suyo.isVisible()) await suyo.click();
+}
+
 async function pagarElPlan(page: Page, plan: 'Gestión' | 'Pro') {
+  await verElPlan(page, plan);
   await page.getByRole('button', { name: new RegExp(`^(Elegir|Probar) ${plan}`) }).click();
   // Antes de ir a Stripe, lo que se paga y los datos de la factura (0232). En Pro, el NIF es obligatorio.
   if (plan === 'Pro') {

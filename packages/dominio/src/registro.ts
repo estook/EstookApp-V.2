@@ -11,6 +11,8 @@
  * Un número, un dueño (regla 6).
  */
 
+import { centimos, entreFactor } from './dinero.ts';
+
 // ── El código que llega por correo ───────────────────────────────────────────
 
 /** Cuánto vale el código antes de caducar. */
@@ -53,6 +55,14 @@ export function esCodigoDeRegistro(texto: string): boolean {
   return /^\d{6}$/.test(texto);
 }
 
+// ── Las condiciones ──────────────────────────────────────────────────────────
+
+/**
+ * **La versión de las condiciones y la privacidad** (0235): la enseña la web y la guarda el servidor, con su
+ * día, al crear cada cuenta. Se cambia cada vez que cambie el texto: así se sabe qué aceptó cada una.
+ */
+export const VERSION_DE_LAS_CONDICIONES = '27 de diciembre de 2026';
+
 // ── La oferta de prueba ──────────────────────────────────────────────────────
 
 /** Los días de prueba cuando se enciende la oferta sin decir cuántos. */
@@ -77,6 +87,8 @@ export type CodigoDePlan = 'gestion' | 'esencial' | 'pro' | 'pay' | 'pausa';
 export interface Plan {
   readonly codigo: CodigoDePlan;
   readonly nombre: string;
+  /** Qué suma este plan, en dos o tres palabras: va encima del nombre (0235). */
+  readonly enCorto: string;
   /** En una frase, para quién es. */
   readonly paraQuien: string;
   /** Céntimos por local y mes, **sin IVA**: el IVA va aparte (Richi, 6-nov-2026, 0135). */
@@ -88,10 +100,17 @@ export interface Plan {
    * sigue con él. Esencial espera a los conectores; Pay, a que el cobro con Tapaya esté hecho.
    */
   readonly proximamente: boolean;
-  /** Lo que se cuenta en la pantalla de elegir plan. */
+  /** El plan que va dentro de este: «Todo lo de Gestión, y además». */
+  readonly todoLoDe?: string;
+  /** Lo que lleva. **Solo lo que hace hoy** (0235): lo que aún no existe va en `prontoLleva`. */
   readonly loQueLleva: readonly string[];
-  /** Lo que se dice antes de pagar que **no** lleva (0231). */
-  readonly loQueNoLleva?: readonly string[];
+  /** Lo que llevará y todavía no está: sale con «Próximamente». */
+  readonly prontoLleva?: readonly string[];
+  /**
+   * **Con qué se cobra al cliente del restaurante** (0235). Estook no cobra: lo apunta. Sin nombrar aquí
+   * comisiones de nadie, que van en las condiciones (Richi, 27-dic).
+   */
+  readonly comoSeCobra?: string;
 }
 
 /**
@@ -134,81 +153,102 @@ export const HORARIO_DE_AYUDA = 'de 9:00 a 22:00, de lunes a domingo';
  * **Esencial 39 €, Pro 69 € y Pay 79 €** por local, y Pausa 9 €, todos más IVA; desde tres
  * locales, un 5 % menos cada uno.
  */
+const EL_ALMACEN_DESCUENTA = 'Vendes un plato y sus ingredientes se descuentan del almacén';
+const LOS_PLATOS_QUE_DEJAN_MAS = 'Sabes qué platos se venden más y cuáles te dejan más';
+const CADA_VENTA_AL_MOMENTO = 'Cada venta de la sala, la barra y para llevar, en Estook al momento';
+
+/** Lo primero que nota quien pasa de Gestión a Pro: las mismas frases que se leen al elegir plan. */
+export const LO_QUE_GANAS_CON_PRO: readonly string[] = [
+  CADA_VENTA_AL_MOMENTO,
+  EL_ALMACEN_DESCUENTA,
+  LOS_PLATOS_QUE_DEJAN_MAS,
+];
+
 export const PLANES: readonly Plan[] = [
   {
     // Gestión (0224, 0227 y 0231): sin Estook TPV, sin Pausa y sin límite de personas.
     codigo: 'gestion',
     nombre: 'Gestión',
-    paraQuien: 'Lleva las compras, los costes y el equipo. Sigues cobrando con tu caja de siempre.',
+    enCorto: 'Controlas',
+    paraQuien: 'Las compras, los costes y el equipo, en un solo sitio.',
     alMesPorLocal: 1_499,
     alAnoPorLocal: 16_489,
     // Encendido desde la 0232. **La última palabra la tiene el servidor** (`seContratan`): la app y la web
     // se publican solas al fusionar, antes de que la API y la base estén listas para cobrarlo.
     proximamente: false,
     loQueLleva: [
-      'Almacén, compras y precios, con una foto',
-      'Lo que cuesta cada plato',
-      'Carta con QR y alérgenos',
+      'Haces una foto al albarán y la compra queda apuntada',
+      'Sabes cuánto te cuesta y cuánto te deja cada plato',
+      'Tu carta en un QR, con fotos y alérgenos',
       'Turnos, fichajes y chat del equipo',
-      'El total del día, a mano o con foto',
-      '120 fotos y 30 preguntas a Fogón al mes',
+      'El total de cada día, a mano o con una foto',
+      'Fogón, la IA: 120 fotos y 30 preguntas al mes',
     ],
-    loQueNoLleva: ['Sin TPV, cocina ni caja', 'Sin informes de lo que vende cada plato'],
+    comoSeCobra: 'Con tu caja de siempre. No incluye TPV.',
   },
   {
     codigo: 'esencial',
     nombre: 'Esencial',
-    paraQuien: 'Con el TPV que ya tienes: sus ventas entran solas en Estook. El primero, Ágora.',
+    enCorto: 'Conectas tu TPV',
+    paraQuien: 'Para quien quiere seguir con el TPV que ya tiene. El primero, Ágora.',
     alMesPorLocal: 3_900,
     alAnoPorLocal: 42_900,
     // Richi, 2-dic: «esta versión se va a quedar aún parada hasta que metamos los conectores».
     proximamente: true,
+    todoLoDe: 'Gestión',
     loQueLleva: [
-      'Las ocho apps completas',
-      'Carta digital con QR',
-      'Documentos sin límite',
-      'Acceso para tu gestoría',
       // Los conectores de otro TPV son de Esencial (0120). El primero, Ágora (0160).
-      'Las ventas de tu TPV, conectadas (primero Ágora)',
+      'Las ventas de tu TPV llegan a Estook sin apuntarlas',
+      EL_ALMACEN_DESCUENTA,
+      LOS_PLATOS_QUE_DEJAN_MAS,
+      'Fogón, la IA: 100 créditos al mes',
     ],
+    comoSeCobra: 'Con el TPV que ya tienes. No incluye Estook TPV.',
   },
   {
     codigo: 'pro',
     nombre: 'Pro',
-    paraQuien: 'Todo lo de Gestión, y además cobras con Estook TPV y tu datáfono.',
+    enCorto: 'Versión TPV',
+    paraQuien: 'La gestión y el TPV, juntos: la sala, la cocina y la caja.',
     alMesPorLocal: 6_900,
     alAnoPorLocal: 75_900,
     proximamente: false,
+    todoLoDe: 'Gestión',
     loQueLleva: [
       // Estook TPV es de Pro (0120): la sala, la cocina y la caja, unidas a Estook.
-      'Estook TPV: la sala, la cocina y la caja',
+      'La comanda se toma en la mesa y sale en cocina',
+      CADA_VENTA_AL_MOMENTO,
+      EL_ALMACEN_DESCUENTA,
+      LOS_PLATOS_QUE_DEJAN_MAS,
       'Tickets y facturas como pide Hacienda',
-      'Las ventas entran solas',
-      'El almacén baja solo con cada venta',
-      'Con qué platos ganas más',
-      'Uber Eats y para llevar',
-      '500 créditos de Fogón al mes',
+      'Fogón, la IA: 500 créditos al mes',
       'Te ayudamos a ponerlo en marcha',
     ],
+    prontoLleva: ['Uber Eats y Glovo'],
+    comoSeCobra:
+      'En efectivo. Las tarjetas, con el datáfono que tengas contratado fuera de Estook. Estook lo registra todo.',
   },
   {
     codigo: 'pay',
     nombre: 'Pay',
-    paraQuien: 'Todo lo de Pro, y cobras con tarjeta en el móvil, sin datáfono.',
+    enCorto: 'Pagos incorporados',
+    paraQuien: 'El TPV con los pagos con tarjeta ya dentro.',
     alMesPorLocal: 7_900,
     alAnoPorLocal: 86_900,
     // Se enciende cuando el cobro con Tapaya esté hecho (Estook Pay · 2, 0160).
     proximamente: true,
+    todoLoDe: 'Pro',
     loQueLleva: [
-      'Todo lo de Pro',
-      'Cobra con tarjeta en el móvil y en los TPV Android',
-      'Cobra desde la caja de Windows en el aparato vinculado',
-      'Sin datáfono y sin comisión de Estook',
+      'El cliente paga con tarjeta en tu móvil o en un TPV Android',
+      'Desde la caja de Windows mandas el importe al móvil',
+      'Lo pagado con tarjeta se apunta solo en la cuenta',
     ],
+    comoSeCobra: 'En efectivo y con tarjeta, sin salir del TPV. Estook lo registra todo.',
   },
   {
     codigo: 'pausa',
     nombre: 'Pausa',
+    enCorto: 'Cerrado por temporada',
     paraQuien: 'Para cierres de temporada o reformas: tus datos, guardados.',
     alMesPorLocal: 900,
     alAnoPorLocal: null,
@@ -220,6 +260,88 @@ export const PLANES: readonly Plan[] = [
     ],
   },
 ];
+
+/** Una fila de «Qué cambia de un plan a otro» (0235): sí, no, o cómo es en cada plan. */
+export interface UnaDiferencia {
+  readonly que: string;
+  readonly nota?: string;
+  readonly en: Readonly<Record<Exclude<CodigoDePlan, 'pausa'>, boolean | string>>;
+}
+
+/** Lo que se enseña y todavía no se puede contratar o usar. */
+export const PRONTO = 'Próximamente';
+
+/** Solo lo que distingue a unos de otros: lo demás ya está en `loQueLleva`. */
+export const LO_QUE_CAMBIA: readonly UnaDiferencia[] = [
+  {
+    que: 'Compras, costes, carta con QR y equipo',
+    en: { gestion: true, esencial: true, pro: true, pay: true },
+  },
+  {
+    que: 'Las ventas del día',
+    nota: 'Cómo llegan a Estook',
+    en: {
+      gestion: 'Pones el total',
+      esencial: 'Desde tu TPV',
+      pro: 'Con cada cuenta',
+      pay: 'Con cada cuenta',
+    },
+  },
+  {
+    que: 'El almacén descuenta lo vendido',
+    en: { gestion: false, esencial: true, pro: true, pay: true },
+  },
+  {
+    que: 'Qué platos te dejan más dinero',
+    en: { gestion: false, esencial: true, pro: true, pay: true },
+  },
+  {
+    que: 'Estook TPV: sala, cocina y caja',
+    en: { gestion: false, esencial: false, pro: true, pay: true },
+  },
+  {
+    que: 'Tickets y facturas para Hacienda',
+    en: { gestion: false, esencial: false, pro: true, pay: true },
+  },
+  {
+    que: 'Pagos con tarjeta',
+    nota: 'Dónde paga tu cliente',
+    en: {
+      gestion: 'Tu datáfono',
+      esencial: 'Tu datáfono',
+      pro: 'Tu datáfono',
+      pay: 'Tu móvil',
+    },
+  },
+  {
+    que: 'Uber Eats y Glovo',
+    en: { gestion: false, esencial: false, pro: 'Pronto', pay: 'Pronto' },
+  },
+  {
+    que: 'Fogón, la IA, cada mes',
+    nota: 'Una pregunta gasta 1 crédito; leer un albarán, 3',
+    en: {
+      gestion: '120 fotos y 30 preguntas',
+      esencial: '100 créditos',
+      pro: '500 créditos',
+      pay: '500 créditos',
+    },
+  },
+  {
+    que: 'Pausa si cierras una temporada',
+    nota: '9 € al mes',
+    en: { gestion: false, esencial: true, pro: true, pay: true },
+  },
+  {
+    que: 'Ayuda para ponerlo en marcha',
+    en: { gestion: false, esencial: false, pro: true, pay: true },
+  },
+];
+
+/** A cuánto sale el mes pagando el año, para enseñarlo: se cobra el año entero. */
+export function loQueSaleAlMes(alAno: number): number {
+  return entreFactor(centimos(alAno), 12);
+}
 
 /** Los planes que se pueden contratar hoy, sin la Pausa. */
 export function losPlanesQueSeContratan(): readonly Plan[] {

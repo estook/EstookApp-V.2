@@ -361,6 +361,21 @@
         border: 1px dashed color-mix(in srgb, var(--c) 60%, transparent);
         background: color-mix(in srgb, var(--c) 9%, transparent);
       }
+      .cobra {
+        align-self: start;
+        margin-top: 20px;
+        padding-top: 14px;
+        border-top: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+        font-size: 13.5px;
+        line-height: 1.45;
+      }
+      .cobra b {
+        font-weight: 800;
+      }
+      .cobra p {
+        margin-top: 3px;
+        color: var(--suave);
+      }
       .tit {
         margin-top: 22px;
         font-size: 14px;
@@ -483,7 +498,7 @@
       }
       .fl {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         align-items: center;
         padding: 13px 0;
         border-bottom: 1px solid var(--raya);
@@ -622,7 +637,7 @@
         }
         .plan {
           display: grid;
-          grid-row: span 8;
+          grid-row: span 9;
           grid-template-rows: subgrid;
           align-content: start;
           padding-bottom: 44px;
@@ -687,7 +702,7 @@
         }
         .planes {
           grid-template-columns: repeat(4, 1fr);
-          grid-template-rows: repeat(8, auto);
+          grid-template-rows: repeat(9, auto);
           gap: 0;
           margin-top: 44px;
           border-radius: 28px;
@@ -705,7 +720,7 @@
         }
         .plan {
           display: grid;
-          grid-row: span 8;
+          grid-row: span 9;
           grid-template-rows: subgrid;
           padding: 28px 16px 28px;
           align-content: start;
@@ -882,9 +897,7 @@
                 ><button class="">Al año <em>1 mes gratis</em></button>
               </div>
               <div class="loc">
-                <span
-                  ><b>¿Cuántos locales tienes?</b
-                  ><small>Desde 3, un 5 % menos cada uno</small></span
+                <span><b>¿Cuántos locales tienes?</b><small>Desde 3, un 5 % menos</small></span
                 ><span class="cont"
                   ><button disabled>−</button><output>1</output><button>+</button></span
                 >
@@ -894,10 +907,7 @@
               <article class="plan gestion" style="--c: #a78bfa">
                 <div class="paso"><i></i><span>Controlas</span></div>
                 <h2>Gestión</h2>
-                <p class="para">
-                  Controla las compras, los costes y el equipo. Sigues cobrando con tu caja de
-                  siempre.
-                </p>
+                <p class="para">Las compras, los costes y el equipo, en un solo sitio.</p>
                 <p class="precio"><b>14,99</b><span>€ al mes</span></p>
                 <p class="nota">Por local, más IVA</p>
                 <button class="bt claro">Elegir Gestión</button>
@@ -905,14 +915,11 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Haces una foto al albarán, lo revisas y la compra queda apuntada con sus
-                      precios</span
-                    >
+                    ><span>Haces una foto al albarán y la compra queda apuntada</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sabes lo que te cuesta cada plato y lo que te deja</span>
+                    ><span>Sabes cuánto te cuesta y cuánto te deja cada plato</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -920,30 +927,27 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Turnos, fichajes y chat del equipo, en el móvil</span>
+                    ><span>Turnos, fichajes y chat del equipo</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Pones el total del día, a mano o con una foto, y ves cuánto se va en género y
-                      en personal</span
-                    >
+                    ><span>El total de cada día, a mano o con una foto</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Fogón, la IA de Estook: 120 fotos y 30 preguntas al mes</span>
-                  </li>
-                  <li class="no">
-                    <svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg
-                    ><span>Sin TPV: ni sala, ni cocina, ni caja</span>
+                    ><span>Fogón, la IA: 120 fotos y 30 preguntas al mes</span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>Con tu caja de siempre. No incluye TPV.</p>
+                </div>
               </article>
               <article class="plan esencial" style="--c: #38bdf8">
                 <div class="paso"><i></i><span>Conectas tu TPV</span></div>
                 <h2>Esencial</h2>
                 <p class="para">
-                  Para quien ya tiene un TPV y no quiere cambiarlo. El primero será Ágora.
+                  Para quien quiere seguir con el TPV que ya tiene. El primero, Ágora.
                 </p>
                 <p class="precio"><b>39</b><span>€ al mes</span></p>
                 <p class="nota">Por local, más IVA</p>
@@ -957,7 +961,7 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Lo que cobras en tu TPV llega a Estook, sin apuntarlo a mano</span>
+                    ><span>Las ventas de tu TPV llegan a Estook sin apuntarlas</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -965,24 +969,22 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sabes qué platos se venden más y cuáles te dejan más dinero</span>
+                    ><span>Sabes qué platos se venden más y cuáles te dejan más</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Fogón, la IA, con 100 créditos al mes: leer un albarán gasta 3</span>
-                  </li>
-                  <li class="no">
-                    <svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg
-                    ><span>Sin Estook TPV: cobras con el tuyo</span>
+                    ><span>Fogón, la IA: 100 créditos al mes</span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>Con el TPV que ya tienes. No incluye Estook TPV.</p>
+                </div>
               </article>
               <article class="plan pro" style="--c: #ff7a00">
-                <div class="paso"><i></i><span>Cobras con Estook</span></div>
+                <div class="paso"><i></i><span>Versión TPV</span></div>
                 <h2>Pro<em>Recomendado</em></h2>
-                <p class="para">
-                  Gestionas y cobras en el mismo sitio: la sala, la cocina y la caja.
-                </p>
+                <p class="para">La gestión y el TPV, juntos: la sala, la cocina y la caja.</p>
                 <p class="precio"><b>69</b><span>€ al mes</span></p>
                 <p class="nota">Por local, más IVA</p>
                 <button class="bt fuego">Elegir Pro</button>
@@ -990,14 +992,7 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Tomas la comanda en la mesa, sale en cocina y se cobra en la caja</span>
-                  </li>
-                  <li>
-                    <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Cobras en efectivo o con tu datáfono: Estook no toca tu dinero ni se lleva
-                      comisión</span
-                    >
+                    ><span>La comanda se toma en la mesa y sale en cocina</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1011,7 +1006,7 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sabes qué platos se venden más y cuáles te dejan más dinero</span>
+                    ><span>Sabes qué platos se venden más y cuáles te dejan más</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1019,7 +1014,7 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Fogón, la IA, con 500 créditos al mes: leer un albarán gasta 3</span>
+                    ><span>Fogón, la IA: 500 créditos al mes</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1029,14 +1024,21 @@
                     <svg class="rl" viewBox="0 0 24 24">
                       <circle cx="12" cy="12" r="9" />
                       <path d="M12 7v5l3 2" /></svg
-                    ><span>Uber Eats y Glovo, en la misma pantalla<em>Próximamente</em></span>
+                    ><span>Uber Eats y Glovo<em>Próximamente</em></span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>
+                    En efectivo. Las tarjetas, con el datáfono que tengas contratado fuera de
+                    Estook. Estook lo registra todo.
+                  </p>
+                </div>
               </article>
               <article class="plan pay" style="--c: #22c55e">
-                <div class="paso"><i></i><span>Sin datáfono</span></div>
+                <div class="paso"><i></i><span>Pagos incorporados</span></div>
                 <h2>Pay</h2>
-                <p class="para">Tu móvil es el datáfono: el cliente acerca su tarjeta y paga.</p>
+                <p class="para">El TPV con los pagos con tarjeta ya dentro.</p>
                 <p class="precio"><b>79</b><span>€ al mes</span></p>
                 <p class="nota">Por local, más IVA</p>
                 <button class="bt pronto" disabled>
@@ -1049,21 +1051,21 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Cobras con tarjeta en el móvil y en los TPV Android</span>
+                    ><span>El cliente paga con tarjeta en tu móvil o en un TPV Android</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Desde la caja de Windows mandas el importe al móvil y cobras ahí</span>
+                    ><span>Desde la caja de Windows mandas el importe al móvil</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Lo cobrado con tarjeta se apunta solo, sin teclearlo dos veces</span>
-                  </li>
-                  <li>
-                    <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sin datáfono y sin comisión de Estook</span>
+                    ><span>Lo pagado con tarjeta se apunta solo en la cuenta</span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>En efectivo y con tarjeta, sin salir del TPV. Estook lo registra todo.</p>
+                </div>
               </article>
             </div>
             <section class="cmp">
@@ -1090,8 +1092,8 @@
                   <span>Las ventas del día<small>Cómo llegan a Estook</small></span
                   ><i style="--c: #a78bfa" class=""><span class="">Pones el total</span></i
                   ><i style="--c: #38bdf8" class=""><span class="">Desde tu TPV</span></i
-                  ><i style="--c: #ff7a00" class="pr"><span class="">Al cobrar</span></i
-                  ><i style="--c: #22c55e" class=""><span class="">Al cobrar</span></i>
+                  ><i style="--c: #ff7a00" class="pr"><span class="">Con cada cuenta</span></i
+                  ><i style="--c: #22c55e" class=""><span class="">Con cada cuenta</span></i>
                 </div>
                 <div class="fl">
                   <span>El almacén descuenta lo vendido</span
@@ -1106,7 +1108,7 @@
                   ></i>
                 </div>
                 <div class="fl">
-                  <span>Qué platos dejan más dinero</span
+                  <span>Qué platos te dejan más dinero</span
                   ><i style="--c: #a78bfa" class=""
                     ><svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg></i
                   ><i style="--c: #38bdf8" class=""
@@ -1142,14 +1144,14 @@
                   ></i>
                 </div>
                 <div class="fl">
-                  <span>Cobrar con tarjeta<small>Estook no se lleva comisión</small></span
-                  ><i style="--c: #a78bfa" class=""><span class="">Tu caja</span></i
-                  ><i style="--c: #38bdf8" class=""><span class="">Tu TPV</span></i
+                  <span>Pagos con tarjeta<small>Dónde paga tu cliente</small></span
+                  ><i style="--c: #a78bfa" class=""><span class="">Tu datáfono</span></i
+                  ><i style="--c: #38bdf8" class=""><span class="">Tu datáfono</span></i
                   ><i style="--c: #ff7a00" class="pr"><span class="">Tu datáfono</span></i
                   ><i style="--c: #22c55e" class=""><span class="">Tu móvil</span></i>
                 </div>
                 <div class="fl">
-                  <span>Uber Eats y Glovo<small>Próximamente</small></span
+                  <span>Uber Eats y Glovo</span
                   ><i style="--c: #a78bfa" class=""
                     ><svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg></i
                   ><i style="--c: #38bdf8" class=""
@@ -1160,7 +1162,7 @@
                 <div class="fl">
                   <span
                     >Fogón, la IA, cada mes<small
-                      >Un albarán, 3 créditos; una pregunta, 1</small
+                      >Una pregunta gasta 1 crédito; leer un albarán, 3</small
                     ></span
                   ><i style="--c: #a78bfa" class=""
                     ><span class="">120 fotos y 30 preguntas</span></i
@@ -1283,10 +1285,7 @@
               <article class="plan gestion" style="--c: #a78bfa">
                 <div class="paso"><i></i><span>Controlas</span></div>
                 <h2>Gestión</h2>
-                <p class="para">
-                  Controla las compras, los costes y el equipo. Sigues cobrando con tu caja de
-                  siempre.
-                </p>
+                <p class="para">Las compras, los costes y el equipo, en un solo sitio.</p>
                 <p class="precio"><b>14,24</b><span>€ al mes</span><s>14,99 €</s></p>
                 <p class="nota">Tus 3 locales: <b>42,72 €</b> al mes</p>
                 <button class="bt claro">Probar Gestión gratis</button>
@@ -1294,14 +1293,11 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Haces una foto al albarán, lo revisas y la compra queda apuntada con sus
-                      precios</span
-                    >
+                    ><span>Haces una foto al albarán y la compra queda apuntada</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sabes lo que te cuesta cada plato y lo que te deja</span>
+                    ><span>Sabes cuánto te cuesta y cuánto te deja cada plato</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1309,30 +1305,27 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Turnos, fichajes y chat del equipo, en el móvil</span>
+                    ><span>Turnos, fichajes y chat del equipo</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Pones el total del día, a mano o con una foto, y ves cuánto se va en género y
-                      en personal</span
-                    >
+                    ><span>El total de cada día, a mano o con una foto</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Fogón, la IA de Estook: 120 fotos y 30 preguntas al mes</span>
-                  </li>
-                  <li class="no">
-                    <svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg
-                    ><span>Sin TPV: ni sala, ni cocina, ni caja</span>
+                    ><span>Fogón, la IA: 120 fotos y 30 preguntas al mes</span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>Con tu caja de siempre. No incluye TPV.</p>
+                </div>
               </article>
               <article class="plan esencial" style="--c: #38bdf8">
                 <div class="paso"><i></i><span>Conectas tu TPV</span></div>
                 <h2>Esencial</h2>
                 <p class="para">
-                  Para quien ya tiene un TPV y no quiere cambiarlo. El primero será Ágora.
+                  Para quien quiere seguir con el TPV que ya tiene. El primero, Ágora.
                 </p>
                 <p class="precio"><b>37,05</b><span>€ al mes</span><s>39 €</s></p>
                 <p class="nota">Tus 3 locales: <b>111,15 €</b> al mes</p>
@@ -1346,7 +1339,7 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Lo que cobras en tu TPV llega a Estook, sin apuntarlo a mano</span>
+                    ><span>Las ventas de tu TPV llegan a Estook sin apuntarlas</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1354,24 +1347,22 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sabes qué platos se venden más y cuáles te dejan más dinero</span>
+                    ><span>Sabes qué platos se venden más y cuáles te dejan más</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Fogón, la IA, con 100 créditos al mes: leer un albarán gasta 3</span>
-                  </li>
-                  <li class="no">
-                    <svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg
-                    ><span>Sin Estook TPV: cobras con el tuyo</span>
+                    ><span>Fogón, la IA: 100 créditos al mes</span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>Con el TPV que ya tienes. No incluye Estook TPV.</p>
+                </div>
               </article>
               <article class="plan pro" style="--c: #ff7a00">
-                <div class="paso"><i></i><span>Cobras con Estook</span></div>
+                <div class="paso"><i></i><span>Versión TPV</span></div>
                 <h2>Pro<em>Recomendado</em></h2>
-                <p class="para">
-                  Gestionas y cobras en el mismo sitio: la sala, la cocina y la caja.
-                </p>
+                <p class="para">La gestión y el TPV, juntos: la sala, la cocina y la caja.</p>
                 <p class="precio"><b>65,55</b><span>€ al mes</span><s>69 €</s></p>
                 <p class="nota">Tus 3 locales: <b>196,65 €</b> al mes</p>
                 <button class="bt fuego">Probar Pro gratis</button>
@@ -1379,14 +1370,7 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Tomas la comanda en la mesa, sale en cocina y se cobra en la caja</span>
-                  </li>
-                  <li>
-                    <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Cobras en efectivo o con tu datáfono: Estook no toca tu dinero ni se lleva
-                      comisión</span
-                    >
+                    ><span>La comanda se toma en la mesa y sale en cocina</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1400,7 +1384,7 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sabes qué platos se venden más y cuáles te dejan más dinero</span>
+                    ><span>Sabes qué platos se venden más y cuáles te dejan más</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1408,7 +1392,7 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Fogón, la IA, con 500 créditos al mes: leer un albarán gasta 3</span>
+                    ><span>Fogón, la IA: 500 créditos al mes</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1418,14 +1402,21 @@
                     <svg class="rl" viewBox="0 0 24 24">
                       <circle cx="12" cy="12" r="9" />
                       <path d="M12 7v5l3 2" /></svg
-                    ><span>Uber Eats y Glovo, en la misma pantalla<em>Próximamente</em></span>
+                    ><span>Uber Eats y Glovo<em>Próximamente</em></span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>
+                    En efectivo. Las tarjetas, con el datáfono que tengas contratado fuera de
+                    Estook. Estook lo registra todo.
+                  </p>
+                </div>
               </article>
               <article class="plan pay" style="--c: #22c55e">
-                <div class="paso"><i></i><span>Sin datáfono</span></div>
+                <div class="paso"><i></i><span>Pagos incorporados</span></div>
                 <h2>Pay</h2>
-                <p class="para">Tu móvil es el datáfono: el cliente acerca su tarjeta y paga.</p>
+                <p class="para">El TPV con los pagos con tarjeta ya dentro.</p>
                 <p class="precio"><b>75,05</b><span>€ al mes</span><s>79 €</s></p>
                 <p class="nota">Tus 3 locales: <b>225,15 €</b> al mes</p>
                 <button class="bt pronto" disabled>
@@ -1438,21 +1429,21 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Cobras con tarjeta en el móvil y en los TPV Android</span>
+                    ><span>El cliente paga con tarjeta en tu móvil o en un TPV Android</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Desde la caja de Windows mandas el importe al móvil y cobras ahí</span>
+                    ><span>Desde la caja de Windows mandas el importe al móvil</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Lo cobrado con tarjeta se apunta solo, sin teclearlo dos veces</span>
-                  </li>
-                  <li>
-                    <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sin datáfono y sin comisión de Estook</span>
+                    ><span>Lo pagado con tarjeta se apunta solo en la cuenta</span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>En efectivo y con tarjeta, sin salir del TPV. Estook lo registra todo.</p>
+                </div>
               </article>
             </div>
             <p class="pie">Precios por local, más IVA. Sin permanencia.</p>
@@ -1529,9 +1520,7 @@
                 ><button class="on">Al año <em>1 mes gratis</em></button>
               </div>
               <div class="loc">
-                <span
-                  ><b>¿Cuántos locales tienes?</b
-                  ><small>Desde 3, un 5 % menos cada uno</small></span
+                <span><b>¿Cuántos locales tienes?</b><small>Desde 3, un 5 % menos</small></span
                 ><span class="cont"
                   ><button disabled>−</button><output>1</output><button>+</button></span
                 >
@@ -1541,10 +1530,7 @@
               <article class="plan gestion" style="--c: #a78bfa">
                 <div class="paso"><i></i><span>Controlas</span></div>
                 <h2>Gestión</h2>
-                <p class="para">
-                  Controla las compras, los costes y el equipo. Sigues cobrando con tu caja de
-                  siempre.
-                </p>
+                <p class="para">Las compras, los costes y el equipo, en un solo sitio.</p>
                 <p class="precio"><b>164,89</b><span>€ al año</span></p>
                 <p class="nota">Sale a 13,74 € al mes</p>
                 <button class="bt claro">Elegir Gestión</button>
@@ -1552,14 +1538,11 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Haces una foto al albarán, lo revisas y la compra queda apuntada con sus
-                      precios</span
-                    >
+                    ><span>Haces una foto al albarán y la compra queda apuntada</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sabes lo que te cuesta cada plato y lo que te deja</span>
+                    ><span>Sabes cuánto te cuesta y cuánto te deja cada plato</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1567,30 +1550,27 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Turnos, fichajes y chat del equipo, en el móvil</span>
+                    ><span>Turnos, fichajes y chat del equipo</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Pones el total del día, a mano o con una foto, y ves cuánto se va en género y
-                      en personal</span
-                    >
+                    ><span>El total de cada día, a mano o con una foto</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Fogón, la IA de Estook: 120 fotos y 30 preguntas al mes</span>
-                  </li>
-                  <li class="no">
-                    <svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg
-                    ><span>Sin TPV: ni sala, ni cocina, ni caja</span>
+                    ><span>Fogón, la IA: 120 fotos y 30 preguntas al mes</span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>Con tu caja de siempre. No incluye TPV.</p>
+                </div>
               </article>
               <article class="plan esencial" style="--c: #38bdf8">
                 <div class="paso"><i></i><span>Conectas tu TPV</span></div>
                 <h2>Esencial</h2>
                 <p class="para">
-                  Para quien ya tiene un TPV y no quiere cambiarlo. El primero será Ágora.
+                  Para quien quiere seguir con el TPV que ya tiene. El primero, Ágora.
                 </p>
                 <p class="precio"><b>429</b><span>€ al año</span></p>
                 <p class="nota">Sale a 35,75 € al mes</p>
@@ -1604,7 +1584,7 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Lo que cobras en tu TPV llega a Estook, sin apuntarlo a mano</span>
+                    ><span>Las ventas de tu TPV llegan a Estook sin apuntarlas</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1612,24 +1592,22 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sabes qué platos se venden más y cuáles te dejan más dinero</span>
+                    ><span>Sabes qué platos se venden más y cuáles te dejan más</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Fogón, la IA, con 100 créditos al mes: leer un albarán gasta 3</span>
-                  </li>
-                  <li class="no">
-                    <svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg
-                    ><span>Sin Estook TPV: cobras con el tuyo</span>
+                    ><span>Fogón, la IA: 100 créditos al mes</span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>Con el TPV que ya tienes. No incluye Estook TPV.</p>
+                </div>
               </article>
               <article class="plan pro" style="--c: #ff7a00">
-                <div class="paso"><i></i><span>Cobras con Estook</span></div>
+                <div class="paso"><i></i><span>Versión TPV</span></div>
                 <h2>Pro<em>Recomendado</em></h2>
-                <p class="para">
-                  Gestionas y cobras en el mismo sitio: la sala, la cocina y la caja.
-                </p>
+                <p class="para">La gestión y el TPV, juntos: la sala, la cocina y la caja.</p>
                 <p class="precio"><b>759</b><span>€ al año</span></p>
                 <p class="nota">Sale a 63,25 € al mes</p>
                 <button class="bt fuego">Elegir Pro</button>
@@ -1637,14 +1615,7 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Tomas la comanda en la mesa, sale en cocina y se cobra en la caja</span>
-                  </li>
-                  <li>
-                    <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Cobras en efectivo o con tu datáfono: Estook no toca tu dinero ni se lleva
-                      comisión</span
-                    >
+                    ><span>La comanda se toma en la mesa y sale en cocina</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1658,7 +1629,7 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sabes qué platos se venden más y cuáles te dejan más dinero</span>
+                    ><span>Sabes qué platos se venden más y cuáles te dejan más</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1666,7 +1637,7 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Fogón, la IA, con 500 créditos al mes: leer un albarán gasta 3</span>
+                    ><span>Fogón, la IA: 500 créditos al mes</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1676,14 +1647,21 @@
                     <svg class="rl" viewBox="0 0 24 24">
                       <circle cx="12" cy="12" r="9" />
                       <path d="M12 7v5l3 2" /></svg
-                    ><span>Uber Eats y Glovo, en la misma pantalla<em>Próximamente</em></span>
+                    ><span>Uber Eats y Glovo<em>Próximamente</em></span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>
+                    En efectivo. Las tarjetas, con el datáfono que tengas contratado fuera de
+                    Estook. Estook lo registra todo.
+                  </p>
+                </div>
               </article>
               <article class="plan pay" style="--c: #22c55e">
-                <div class="paso"><i></i><span>Sin datáfono</span></div>
+                <div class="paso"><i></i><span>Pagos incorporados</span></div>
                 <h2>Pay</h2>
-                <p class="para">Tu móvil es el datáfono: el cliente acerca su tarjeta y paga.</p>
+                <p class="para">El TPV con los pagos con tarjeta ya dentro.</p>
                 <p class="precio"><b>869</b><span>€ al año</span></p>
                 <p class="nota">Sale a 72,42 € al mes</p>
                 <button class="bt pronto" disabled>
@@ -1696,21 +1674,21 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Cobras con tarjeta en el móvil y en los TPV Android</span>
+                    ><span>El cliente paga con tarjeta en tu móvil o en un TPV Android</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Desde la caja de Windows mandas el importe al móvil y cobras ahí</span>
+                    ><span>Desde la caja de Windows mandas el importe al móvil</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Lo cobrado con tarjeta se apunta solo, sin teclearlo dos veces</span>
-                  </li>
-                  <li>
-                    <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sin datáfono y sin comisión de Estook</span>
+                    ><span>Lo pagado con tarjeta se apunta solo en la cuenta</span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>En efectivo y con tarjeta, sin salir del TPV. Estook lo registra todo.</p>
+                </div>
               </article>
             </div>
             <p class="pie">Precios por local, más IVA. El año pagado no se devuelve.</p>
@@ -1787,9 +1765,7 @@
                 ><button class="">Al año <em>1 mes gratis</em></button>
               </div>
               <div class="loc">
-                <span
-                  ><b>¿Cuántos locales tienes?</b
-                  ><small>Desde 3, un 5 % menos cada uno</small></span
+                <span><b>¿Cuántos locales tienes?</b><small>Desde 3, un 5 % menos</small></span
                 ><span class="cont"
                   ><button disabled>−</button><output>1</output><button>+</button></span
                 >
@@ -1799,10 +1775,7 @@
               <article class="plan gestion" style="--c: #a78bfa">
                 <div class="paso"><i></i><span>Controlas</span></div>
                 <h2>Gestión</h2>
-                <p class="para">
-                  Controla las compras, los costes y el equipo. Sigues cobrando con tu caja de
-                  siempre.
-                </p>
+                <p class="para">Las compras, los costes y el equipo, en un solo sitio.</p>
                 <p class="precio"><b>14,99</b><span>€ al mes</span></p>
                 <p class="nota">Por local, más IVA</p>
                 <button class="bt claro">Elegir Gestión</button>
@@ -1810,14 +1783,11 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Haces una foto al albarán, lo revisas y la compra queda apuntada con sus
-                      precios</span
-                    >
+                    ><span>Haces una foto al albarán y la compra queda apuntada</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sabes lo que te cuesta cada plato y lo que te deja</span>
+                    ><span>Sabes cuánto te cuesta y cuánto te deja cada plato</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1825,30 +1795,27 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Turnos, fichajes y chat del equipo, en el móvil</span>
+                    ><span>Turnos, fichajes y chat del equipo</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Pones el total del día, a mano o con una foto, y ves cuánto se va en género y
-                      en personal</span
-                    >
+                    ><span>El total de cada día, a mano o con una foto</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Fogón, la IA de Estook: 120 fotos y 30 preguntas al mes</span>
-                  </li>
-                  <li class="no">
-                    <svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg
-                    ><span>Sin TPV: ni sala, ni cocina, ni caja</span>
+                    ><span>Fogón, la IA: 120 fotos y 30 preguntas al mes</span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>Con tu caja de siempre. No incluye TPV.</p>
+                </div>
               </article>
               <article class="plan esencial" style="--c: #38bdf8">
                 <div class="paso"><i></i><span>Conectas tu TPV</span></div>
                 <h2>Esencial</h2>
                 <p class="para">
-                  Para quien ya tiene un TPV y no quiere cambiarlo. El primero será Ágora.
+                  Para quien quiere seguir con el TPV que ya tiene. El primero, Ágora.
                 </p>
                 <p class="precio"><b>39</b><span>€ al mes</span></p>
                 <p class="nota">Por local, más IVA</p>
@@ -1862,7 +1829,7 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Lo que cobras en tu TPV llega a Estook, sin apuntarlo a mano</span>
+                    ><span>Las ventas de tu TPV llegan a Estook sin apuntarlas</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1870,24 +1837,22 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sabes qué platos se venden más y cuáles te dejan más dinero</span>
+                    ><span>Sabes qué platos se venden más y cuáles te dejan más</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Fogón, la IA, con 100 créditos al mes: leer un albarán gasta 3</span>
-                  </li>
-                  <li class="no">
-                    <svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg
-                    ><span>Sin Estook TPV: cobras con el tuyo</span>
+                    ><span>Fogón, la IA: 100 créditos al mes</span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>Con el TPV que ya tienes. No incluye Estook TPV.</p>
+                </div>
               </article>
               <article class="plan pro" style="--c: #ff7a00">
-                <div class="paso"><i></i><span>Cobras con Estook</span></div>
+                <div class="paso"><i></i><span>Versión TPV</span></div>
                 <h2>Pro<em>Recomendado</em></h2>
-                <p class="para">
-                  Gestionas y cobras en el mismo sitio: la sala, la cocina y la caja.
-                </p>
+                <p class="para">La gestión y el TPV, juntos: la sala, la cocina y la caja.</p>
                 <p class="precio"><b>69</b><span>€ al mes</span></p>
                 <p class="nota">Por local, más IVA</p>
                 <button class="bt fuego">Elegir Pro</button>
@@ -1895,14 +1860,7 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Tomas la comanda en la mesa, sale en cocina y se cobra en la caja</span>
-                  </li>
-                  <li>
-                    <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Cobras en efectivo o con tu datáfono: Estook no toca tu dinero ni se lleva
-                      comisión</span
-                    >
+                    ><span>La comanda se toma en la mesa y sale en cocina</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1916,7 +1874,7 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sabes qué platos se venden más y cuáles te dejan más dinero</span>
+                    ><span>Sabes qué platos se venden más y cuáles te dejan más</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1924,7 +1882,7 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Fogón, la IA, con 500 créditos al mes: leer un albarán gasta 3</span>
+                    ><span>Fogón, la IA: 500 créditos al mes</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -1934,14 +1892,21 @@
                     <svg class="rl" viewBox="0 0 24 24">
                       <circle cx="12" cy="12" r="9" />
                       <path d="M12 7v5l3 2" /></svg
-                    ><span>Uber Eats y Glovo, en la misma pantalla<em>Próximamente</em></span>
+                    ><span>Uber Eats y Glovo<em>Próximamente</em></span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>
+                    En efectivo. Las tarjetas, con el datáfono que tengas contratado fuera de
+                    Estook. Estook lo registra todo.
+                  </p>
+                </div>
               </article>
               <article class="plan pay" style="--c: #22c55e">
-                <div class="paso"><i></i><span>Sin datáfono</span></div>
+                <div class="paso"><i></i><span>Pagos incorporados</span></div>
                 <h2>Pay</h2>
-                <p class="para">Tu móvil es el datáfono: el cliente acerca su tarjeta y paga.</p>
+                <p class="para">El TPV con los pagos con tarjeta ya dentro.</p>
                 <p class="precio"><b>79</b><span>€ al mes</span></p>
                 <p class="nota">Por local, más IVA</p>
                 <button class="bt pronto" disabled>
@@ -1954,21 +1919,21 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Cobras con tarjeta en el móvil y en los TPV Android</span>
+                    ><span>El cliente paga con tarjeta en tu móvil o en un TPV Android</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Desde la caja de Windows mandas el importe al móvil y cobras ahí</span>
+                    ><span>Desde la caja de Windows mandas el importe al móvil</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Lo cobrado con tarjeta se apunta solo, sin teclearlo dos veces</span>
-                  </li>
-                  <li>
-                    <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sin datáfono y sin comisión de Estook</span>
+                    ><span>Lo pagado con tarjeta se apunta solo en la cuenta</span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>En efectivo y con tarjeta, sin salir del TPV. Estook lo registra todo.</p>
+                </div>
               </article>
             </div>
             <p class="pie">Precios por local, más IVA. Sin permanencia.</p>
@@ -2038,9 +2003,7 @@
                 ><button class="">Al año <em>1 mes gratis</em></button>
               </div>
               <div class="loc">
-                <span
-                  ><b>¿Cuántos locales tienes?</b
-                  ><small>Desde 3, un 5 % menos cada uno</small></span
+                <span><b>¿Cuántos locales tienes?</b><small>Desde 3, un 5 % menos</small></span
                 ><span class="cont"
                   ><button disabled>−</button><output>1</output><button>+</button></span
                 >
@@ -2050,10 +2013,7 @@
               <article class="plan gestion" style="--c: #a78bfa">
                 <div class="paso"><i></i><span>Controlas</span></div>
                 <h2>Gestión</h2>
-                <p class="para">
-                  Controla las compras, los costes y el equipo. Sigues cobrando con tu caja de
-                  siempre.
-                </p>
+                <p class="para">Las compras, los costes y el equipo, en un solo sitio.</p>
                 <p class="precio"><b>14,99</b><span>€ al mes</span></p>
                 <p class="nota">Por local, más IVA</p>
                 <button class="bt claro">Elegir Gestión</button>
@@ -2061,14 +2021,11 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Haces una foto al albarán, lo revisas y la compra queda apuntada con sus
-                      precios</span
-                    >
+                    ><span>Haces una foto al albarán y la compra queda apuntada</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sabes lo que te cuesta cada plato y lo que te deja</span>
+                    ><span>Sabes cuánto te cuesta y cuánto te deja cada plato</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -2076,30 +2033,27 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Turnos, fichajes y chat del equipo, en el móvil</span>
+                    ><span>Turnos, fichajes y chat del equipo</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Pones el total del día, a mano o con una foto, y ves cuánto se va en género y
-                      en personal</span
-                    >
+                    ><span>El total de cada día, a mano o con una foto</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Fogón, la IA de Estook: 120 fotos y 30 preguntas al mes</span>
-                  </li>
-                  <li class="no">
-                    <svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg
-                    ><span>Sin TPV: ni sala, ni cocina, ni caja</span>
+                    ><span>Fogón, la IA: 120 fotos y 30 preguntas al mes</span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>Con tu caja de siempre. No incluye TPV.</p>
+                </div>
               </article>
               <article class="plan esencial" style="--c: #38bdf8">
                 <div class="paso"><i></i><span>Conectas tu TPV</span></div>
                 <h2>Esencial</h2>
                 <p class="para">
-                  Para quien ya tiene un TPV y no quiere cambiarlo. El primero será Ágora.
+                  Para quien quiere seguir con el TPV que ya tiene. El primero, Ágora.
                 </p>
                 <p class="precio"><b>39</b><span>€ al mes</span></p>
                 <p class="nota">Por local, más IVA</p>
@@ -2113,7 +2067,7 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Lo que cobras en tu TPV llega a Estook, sin apuntarlo a mano</span>
+                    ><span>Las ventas de tu TPV llegan a Estook sin apuntarlas</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -2121,24 +2075,22 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sabes qué platos se venden más y cuáles te dejan más dinero</span>
+                    ><span>Sabes qué platos se venden más y cuáles te dejan más</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Fogón, la IA, con 100 créditos al mes: leer un albarán gasta 3</span>
-                  </li>
-                  <li class="no">
-                    <svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg
-                    ><span>Sin Estook TPV: cobras con el tuyo</span>
+                    ><span>Fogón, la IA: 100 créditos al mes</span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>Con el TPV que ya tienes. No incluye Estook TPV.</p>
+                </div>
               </article>
               <article class="plan pro" style="--c: #ff7a00">
-                <div class="paso"><i></i><span>Cobras con Estook</span></div>
+                <div class="paso"><i></i><span>Versión TPV</span></div>
                 <h2>Pro<em>Recomendado</em></h2>
-                <p class="para">
-                  Gestionas y cobras en el mismo sitio: la sala, la cocina y la caja.
-                </p>
+                <p class="para">La gestión y el TPV, juntos: la sala, la cocina y la caja.</p>
                 <p class="precio"><b>69</b><span>€ al mes</span></p>
                 <p class="nota">Por local, más IVA</p>
                 <button class="bt fuego">Elegir Pro</button>
@@ -2146,14 +2098,7 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Tomas la comanda en la mesa, sale en cocina y se cobra en la caja</span>
-                  </li>
-                  <li>
-                    <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Cobras en efectivo o con tu datáfono: Estook no toca tu dinero ni se lleva
-                      comisión</span
-                    >
+                    ><span>La comanda se toma en la mesa y sale en cocina</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -2167,7 +2112,7 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sabes qué platos se venden más y cuáles te dejan más dinero</span>
+                    ><span>Sabes qué platos se venden más y cuáles te dejan más</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -2175,7 +2120,7 @@
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Fogón, la IA, con 500 créditos al mes: leer un albarán gasta 3</span>
+                    ><span>Fogón, la IA: 500 créditos al mes</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -2185,14 +2130,21 @@
                     <svg class="rl" viewBox="0 0 24 24">
                       <circle cx="12" cy="12" r="9" />
                       <path d="M12 7v5l3 2" /></svg
-                    ><span>Uber Eats y Glovo, en la misma pantalla<em>Próximamente</em></span>
+                    ><span>Uber Eats y Glovo<em>Próximamente</em></span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>
+                    En efectivo. Las tarjetas, con el datáfono que tengas contratado fuera de
+                    Estook. Estook lo registra todo.
+                  </p>
+                </div>
               </article>
               <article class="plan pay" style="--c: #22c55e">
-                <div class="paso"><i></i><span>Sin datáfono</span></div>
+                <div class="paso"><i></i><span>Pagos incorporados</span></div>
                 <h2>Pay</h2>
-                <p class="para">Tu móvil es el datáfono: el cliente acerca su tarjeta y paga.</p>
+                <p class="para">El TPV con los pagos con tarjeta ya dentro.</p>
                 <p class="precio"><b>79</b><span>€ al mes</span></p>
                 <p class="nota">Por local, más IVA</p>
                 <button class="bt pronto" disabled>
@@ -2205,21 +2157,21 @@
                 <ul>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Cobras con tarjeta en el móvil y en los TPV Android</span>
+                    ><span>El cliente paga con tarjeta en tu móvil o en un TPV Android</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Desde la caja de Windows mandas el importe al móvil y cobras ahí</span>
+                    ><span>Desde la caja de Windows mandas el importe al móvil</span>
                   </li>
                   <li>
                     <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Lo cobrado con tarjeta se apunta solo, sin teclearlo dos veces</span>
-                  </li>
-                  <li>
-                    <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Sin datáfono y sin comisión de Estook</span>
+                    ><span>Lo pagado con tarjeta se apunta solo en la cuenta</span>
                   </li>
                 </ul>
+                <div class="cobra">
+                  <b>Los cobros</b>
+                  <p>En efectivo y con tarjeta, sin salir del TPV. Estook lo registra todo.</p>
+                </div>
               </article>
             </div>
             <p class="pie">Precios por local, más IVA. Sin permanencia.</p>
@@ -2234,15 +2186,12 @@
     </section>
     <section class="marco">
       <div class="rot">
-        <b>5 · En el móvil: dos ideas</b
-        ><span
-          >A: los cuatro nombres y precios siempre arriba, y debajo el que tocas, entero. B: los
-          cuatro seguidos, uno debajo de otro.</span
-        >
+        <b>5 · En el móvil</b
+        ><span>Los cuatro nombres y precios siempre arriba, y debajo el que tocas, entero.</span>
       </div>
       <div class="fila">
         <div class="col">
-          <small>Idea A · recomendada</small>
+          <small>Así se abre: Pro</small>
           <div class="pan mov">
             <div class="ep">
               <header class="top">
@@ -2302,9 +2251,7 @@
                   ><button class="">Al año <em>1 mes gratis</em></button>
                 </div>
                 <div class="loc">
-                  <span
-                    ><b>¿Cuántos locales tienes?</b
-                    ><small>Desde 3, un 5 % menos cada uno</small></span
+                  <span><b>¿Cuántos locales tienes?</b><small>Desde 3, un 5 % menos</small></span
                   ><span class="cont"
                     ><button disabled>−</button><output>1</output><button>+</button></span
                   >
@@ -2321,11 +2268,9 @@
               </div>
               <div class="planes uno">
                 <article class="plan pro" style="--c: #ff7a00">
-                  <div class="paso"><i></i><span>Cobras con Estook</span></div>
+                  <div class="paso"><i></i><span>Versión TPV</span></div>
                   <h2>Pro<em>Recomendado</em></h2>
-                  <p class="para">
-                    Gestionas y cobras en el mismo sitio: la sala, la cocina y la caja.
-                  </p>
+                  <p class="para">La gestión y el TPV, juntos: la sala, la cocina y la caja.</p>
                   <p class="precio"><b>69</b><span>€ al mes</span></p>
                   <p class="nota">Por local, más IVA</p>
                   <button class="bt fuego">Elegir Pro</button>
@@ -2333,16 +2278,7 @@
                   <ul>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span
-                        >Tomas la comanda en la mesa, sale en cocina y se cobra en la caja</span
-                      >
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span
-                        >Cobras en efectivo o con tu datáfono: Estook no toca tu dinero ni se lleva
-                        comisión</span
-                      >
+                      ><span>La comanda se toma en la mesa y sale en cocina</span>
                     </li>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -2356,7 +2292,7 @@
                     </li>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Sabes qué platos se venden más y cuáles te dejan más dinero</span>
+                      ><span>Sabes qué platos se venden más y cuáles te dejan más</span>
                     </li>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -2364,7 +2300,7 @@
                     </li>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Fogón, la IA, con 500 créditos al mes: leer un albarán gasta 3</span>
+                      ><span>Fogón, la IA: 500 créditos al mes</span>
                     </li>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -2374,9 +2310,16 @@
                       <svg class="rl" viewBox="0 0 24 24">
                         <circle cx="12" cy="12" r="9" />
                         <path d="M12 7v5l3 2" /></svg
-                      ><span>Uber Eats y Glovo, en la misma pantalla<em>Próximamente</em></span>
+                      ><span>Uber Eats y Glovo<em>Próximamente</em></span>
                     </li>
                   </ul>
+                  <div class="cobra">
+                    <b>Los cobros</b>
+                    <p>
+                      En efectivo. Las tarjetas, con el datáfono que tengas contratado fuera de
+                      Estook. Estook lo registra todo.
+                    </p>
+                  </div>
                 </article>
               </div>
               <section class="cmp">
@@ -2403,8 +2346,8 @@
                     <span>Las ventas del día<small>Cómo llegan a Estook</small></span
                     ><i style="--c: #a78bfa" class=""><span class="">Pones el total</span></i
                     ><i style="--c: #38bdf8" class=""><span class="">Desde tu TPV</span></i
-                    ><i style="--c: #ff7a00" class="pr"><span class="">Al cobrar</span></i
-                    ><i style="--c: #22c55e" class=""><span class="">Al cobrar</span></i>
+                    ><i style="--c: #ff7a00" class="pr"><span class="">Con cada cuenta</span></i
+                    ><i style="--c: #22c55e" class=""><span class="">Con cada cuenta</span></i>
                   </div>
                   <div class="fl">
                     <span>El almacén descuenta lo vendido</span
@@ -2419,7 +2362,7 @@
                     ></i>
                   </div>
                   <div class="fl">
-                    <span>Qué platos dejan más dinero</span
+                    <span>Qué platos te dejan más dinero</span
                     ><i style="--c: #a78bfa" class=""
                       ><svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg></i
                     ><i style="--c: #38bdf8" class=""
@@ -2455,14 +2398,14 @@
                     ></i>
                   </div>
                   <div class="fl">
-                    <span>Cobrar con tarjeta<small>Estook no se lleva comisión</small></span
-                    ><i style="--c: #a78bfa" class=""><span class="">Tu caja</span></i
-                    ><i style="--c: #38bdf8" class=""><span class="">Tu TPV</span></i
+                    <span>Pagos con tarjeta<small>Dónde paga tu cliente</small></span
+                    ><i style="--c: #a78bfa" class=""><span class="">Tu datáfono</span></i
+                    ><i style="--c: #38bdf8" class=""><span class="">Tu datáfono</span></i
                     ><i style="--c: #ff7a00" class="pr"><span class="">Tu datáfono</span></i
                     ><i style="--c: #22c55e" class=""><span class="">Tu móvil</span></i>
                   </div>
                   <div class="fl">
-                    <span>Uber Eats y Glovo<small>Próximamente</small></span
+                    <span>Uber Eats y Glovo</span
                     ><i style="--c: #a78bfa" class=""
                       ><svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg></i
                     ><i style="--c: #38bdf8" class=""
@@ -2473,7 +2416,7 @@
                   <div class="fl">
                     <span
                       >Fogón, la IA, cada mes<small
-                        >Un albarán, 3 créditos; una pregunta, 1</small
+                        >Una pregunta gasta 1 crédito; leer un albarán, 3</small
                       ></span
                     ><i style="--c: #a78bfa" class=""
                       ><span class="">120 fotos y 30 preguntas</span></i
@@ -2517,7 +2460,7 @@
           </div>
         </div>
         <div class="col">
-          <small>Idea A, tocando Gestión</small>
+          <small>Tocando Gestión</small>
           <div class="pan mov">
             <div class="ep">
               <header class="top">
@@ -2577,9 +2520,7 @@
                   ><button class="">Al año <em>1 mes gratis</em></button>
                 </div>
                 <div class="loc">
-                  <span
-                    ><b>¿Cuántos locales tienes?</b
-                    ><small>Desde 3, un 5 % menos cada uno</small></span
+                  <span><b>¿Cuántos locales tienes?</b><small>Desde 3, un 5 % menos</small></span
                   ><span class="cont"
                     ><button disabled>−</button><output>1</output><button>+</button></span
                   >
@@ -2597,10 +2538,7 @@
                 <article class="plan gestion" style="--c: #a78bfa">
                   <div class="paso"><i></i><span>Controlas</span></div>
                   <h2>Gestión</h2>
-                  <p class="para">
-                    Controla las compras, los costes y el equipo. Sigues cobrando con tu caja de
-                    siempre.
-                  </p>
+                  <p class="para">Las compras, los costes y el equipo, en un solo sitio.</p>
                   <p class="precio"><b>14,99</b><span>€ al mes</span></p>
                   <p class="nota">Por local, más IVA</p>
                   <button class="bt claro">Elegir Gestión</button>
@@ -2608,14 +2546,11 @@
                   <ul>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span
-                        >Haces una foto al albarán, lo revisas y la compra queda apuntada con sus
-                        precios</span
-                      >
+                      ><span>Haces una foto al albarán y la compra queda apuntada</span>
                     </li>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Sabes lo que te cuesta cada plato y lo que te deja</span>
+                      ><span>Sabes cuánto te cuesta y cuánto te deja cada plato</span>
                     </li>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
@@ -2623,24 +2558,21 @@
                     </li>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Turnos, fichajes y chat del equipo, en el móvil</span>
+                      ><span>Turnos, fichajes y chat del equipo</span>
                     </li>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span
-                        >Pones el total del día, a mano o con una foto, y ves cuánto se va en género
-                        y en personal</span
-                      >
+                      ><span>El total de cada día, a mano o con una foto</span>
                     </li>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Fogón, la IA de Estook: 120 fotos y 30 preguntas al mes</span>
-                    </li>
-                    <li class="no">
-                      <svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg
-                      ><span>Sin TPV: ni sala, ni cocina, ni caja</span>
+                      ><span>Fogón, la IA: 120 fotos y 30 preguntas al mes</span>
                     </li>
                   </ul>
+                  <div class="cobra">
+                    <b>Los cobros</b>
+                    <p>Con tu caja de siempre. No incluye TPV.</p>
+                  </div>
                 </article>
               </div>
               <p class="pie">Precios por local, más IVA. Sin permanencia.</p>
@@ -2653,7 +2585,7 @@
           </div>
         </div>
         <div class="col">
-          <small>Idea A, tocando Pay</small>
+          <small>Tocando Esencial</small>
           <div class="pan mov">
             <div class="ep">
               <header class="top">
@@ -2713,9 +2645,7 @@
                   ><button class="">Al año <em>1 mes gratis</em></button>
                 </div>
                 <div class="loc">
-                  <span
-                    ><b>¿Cuántos locales tienes?</b
-                    ><small>Desde 3, un 5 % menos cada uno</small></span
+                  <span><b>¿Cuántos locales tienes?</b><small>Desde 3, un 5 % menos</small></span
                   ><span class="cont"
                     ><button disabled>−</button><output>1</output><button>+</button></span
                   >
@@ -2724,19 +2654,19 @@
               <div class="pest">
                 <button class="" style="--c: #a78bfa">
                   <i></i><b>Gestión</b><small>14,99 €</small></button
-                ><button class="" style="--c: #38bdf8">
+                ><button class="on" style="--c: #38bdf8">
                   <i></i><b>Esencial</b><small>39 €</small></button
                 ><button class="" style="--c: #ff7a00"><i></i><b>Pro</b><small>69 €</small></button
-                ><button class="on" style="--c: #22c55e">
-                  <i></i><b>Pay</b><small>79 €</small>
-                </button>
+                ><button class="" style="--c: #22c55e"><i></i><b>Pay</b><small>79 €</small></button>
               </div>
               <div class="planes uno">
-                <article class="plan pay" style="--c: #22c55e">
-                  <div class="paso"><i></i><span>Sin datáfono</span></div>
-                  <h2>Pay</h2>
-                  <p class="para">Tu móvil es el datáfono: el cliente acerca su tarjeta y paga.</p>
-                  <p class="precio"><b>79</b><span>€ al mes</span></p>
+                <article class="plan esencial" style="--c: #38bdf8">
+                  <div class="paso"><i></i><span>Conectas tu TPV</span></div>
+                  <h2>Esencial</h2>
+                  <p class="para">
+                    Para quien quiere seguir con el TPV que ya tiene. El primero, Ágora.
+                  </p>
+                  <p class="precio"><b>39</b><span>€ al mes</span></p>
                   <p class="nota">Por local, más IVA</p>
                   <button class="bt pronto" disabled>
                     <svg class="rl" viewBox="0 0 24 24">
@@ -2744,25 +2674,29 @@
                       <path d="M12 7v5l3 2" /></svg
                     >Próximamente
                   </button>
-                  <p class="tit">Todo lo de Pro, y además</p>
+                  <p class="tit">Todo lo de Gestión, y además</p>
                   <ul>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Cobras con tarjeta en el móvil y en los TPV Android</span>
+                      ><span>Las ventas de tu TPV llegan a Estook sin apuntarlas</span>
                     </li>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Desde la caja de Windows mandas el importe al móvil y cobras ahí</span>
+                      ><span>Vendes un plato y sus ingredientes se descuentan del almacén</span>
                     </li>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Lo cobrado con tarjeta se apunta solo, sin teclearlo dos veces</span>
+                      ><span>Sabes qué platos se venden más y cuáles te dejan más</span>
                     </li>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Sin datáfono y sin comisión de Estook</span>
+                      ><span>Fogón, la IA: 100 créditos al mes</span>
                     </li>
                   </ul>
+                  <div class="cobra">
+                    <b>Los cobros</b>
+                    <p>Con el TPV que ya tienes. No incluye Estook TPV.</p>
+                  </div>
                 </article>
               </div>
               <p class="pie">Precios por local, más IVA. Sin permanencia.</p>
@@ -2775,8 +2709,8 @@
           </div>
         </div>
         <div class="col">
-          <small>Idea B</small>
-          <div class="pan mov apiladas">
+          <small>Tocando Pay</small>
+          <div class="pan mov">
             <div class="ep">
               <header class="top">
                 <svg
@@ -2835,163 +2769,27 @@
                   ><button class="">Al año <em>1 mes gratis</em></button>
                 </div>
                 <div class="loc">
-                  <span
-                    ><b>¿Cuántos locales tienes?</b
-                    ><small>Desde 3, un 5 % menos cada uno</small></span
+                  <span><b>¿Cuántos locales tienes?</b><small>Desde 3, un 5 % menos</small></span
                   ><span class="cont"
                     ><button disabled>−</button><output>1</output><button>+</button></span
                   >
                 </div>
               </div>
-              <div class="planes">
-                <article class="plan gestion" style="--c: #a78bfa">
-                  <div class="paso"><i></i><span>Controlas</span></div>
-                  <h2>Gestión</h2>
-                  <p class="para">
-                    Controla las compras, los costes y el equipo. Sigues cobrando con tu caja de
-                    siempre.
-                  </p>
-                  <p class="precio"><b>14,99</b><span>€ al mes</span></p>
-                  <p class="nota">Por local, más IVA</p>
-                  <button class="bt claro">Elegir Gestión</button>
-                  <p class="tit">Lo que haces con Gestión</p>
-                  <ul>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span
-                        >Haces una foto al albarán, lo revisas y la compra queda apuntada con sus
-                        precios</span
-                      >
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Sabes lo que te cuesta cada plato y lo que te deja</span>
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Tu carta en un QR, con fotos y alérgenos</span>
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Turnos, fichajes y chat del equipo, en el móvil</span>
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span
-                        >Pones el total del día, a mano o con una foto, y ves cuánto se va en género
-                        y en personal</span
-                      >
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Fogón, la IA de Estook: 120 fotos y 30 preguntas al mes</span>
-                    </li>
-                    <li class="no">
-                      <svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg
-                      ><span>Sin TPV: ni sala, ni cocina, ni caja</span>
-                    </li>
-                  </ul>
-                </article>
-                <article class="plan esencial" style="--c: #38bdf8">
-                  <div class="paso"><i></i><span>Conectas tu TPV</span></div>
-                  <h2>Esencial</h2>
-                  <p class="para">
-                    Para quien ya tiene un TPV y no quiere cambiarlo. El primero será Ágora.
-                  </p>
-                  <p class="precio"><b>39</b><span>€ al mes</span></p>
-                  <p class="nota">Por local, más IVA</p>
-                  <button class="bt pronto" disabled>
-                    <svg class="rl" viewBox="0 0 24 24">
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="M12 7v5l3 2" /></svg
-                    >Próximamente
-                  </button>
-                  <p class="tit">Todo lo de Gestión, y además</p>
-                  <ul>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Lo que cobras en tu TPV llega a Estook, sin apuntarlo a mano</span>
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Vendes un plato y sus ingredientes se descuentan del almacén</span>
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Sabes qué platos se venden más y cuáles te dejan más dinero</span>
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Fogón, la IA, con 100 créditos al mes: leer un albarán gasta 3</span>
-                    </li>
-                    <li class="no">
-                      <svg class="nn" viewBox="0 0 24 24"><path d="M7 12h10" /></svg
-                      ><span>Sin Estook TPV: cobras con el tuyo</span>
-                    </li>
-                  </ul>
-                </article>
-                <article class="plan pro" style="--c: #ff7a00">
-                  <div class="paso"><i></i><span>Cobras con Estook</span></div>
-                  <h2>Pro<em>Recomendado</em></h2>
-                  <p class="para">
-                    Gestionas y cobras en el mismo sitio: la sala, la cocina y la caja.
-                  </p>
-                  <p class="precio"><b>69</b><span>€ al mes</span></p>
-                  <p class="nota">Por local, más IVA</p>
-                  <button class="bt fuego">Elegir Pro</button>
-                  <p class="tit">Todo lo de Gestión, y además</p>
-                  <ul>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span
-                        >Tomas la comanda en la mesa, sale en cocina y se cobra en la caja</span
-                      >
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span
-                        >Cobras en efectivo o con tu datáfono: Estook no toca tu dinero ni se lleva
-                        comisión</span
-                      >
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span
-                        >Cada venta de la sala, la barra y para llevar, en Estook al momento</span
-                      >
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Vendes un plato y sus ingredientes se descuentan del almacén</span>
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Sabes qué platos se venden más y cuáles te dejan más dinero</span>
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Tickets y facturas como pide Hacienda</span>
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Fogón, la IA, con 500 créditos al mes: leer un albarán gasta 3</span>
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Te ayudamos a ponerlo en marcha</span>
-                    </li>
-                    <li class="pr">
-                      <svg class="rl" viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M12 7v5l3 2" /></svg
-                      ><span>Uber Eats y Glovo, en la misma pantalla<em>Próximamente</em></span>
-                    </li>
-                  </ul>
-                </article>
+              <div class="pest">
+                <button class="" style="--c: #a78bfa">
+                  <i></i><b>Gestión</b><small>14,99 €</small></button
+                ><button class="" style="--c: #38bdf8">
+                  <i></i><b>Esencial</b><small>39 €</small></button
+                ><button class="" style="--c: #ff7a00"><i></i><b>Pro</b><small>69 €</small></button
+                ><button class="on" style="--c: #22c55e">
+                  <i></i><b>Pay</b><small>79 €</small>
+                </button>
+              </div>
+              <div class="planes uno">
                 <article class="plan pay" style="--c: #22c55e">
-                  <div class="paso"><i></i><span>Sin datáfono</span></div>
+                  <div class="paso"><i></i><span>Pagos incorporados</span></div>
                   <h2>Pay</h2>
-                  <p class="para">Tu móvil es el datáfono: el cliente acerca su tarjeta y paga.</p>
+                  <p class="para">El TPV con los pagos con tarjeta ya dentro.</p>
                   <p class="precio"><b>79</b><span>€ al mes</span></p>
                   <p class="nota">Por local, más IVA</p>
                   <button class="bt pronto" disabled>
@@ -3004,21 +2802,21 @@
                   <ul>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Cobras con tarjeta en el móvil y en los TPV Android</span>
+                      ><span>El cliente paga con tarjeta en tu móvil o en un TPV Android</span>
                     </li>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Desde la caja de Windows mandas el importe al móvil y cobras ahí</span>
+                      ><span>Desde la caja de Windows mandas el importe al móvil</span>
                     </li>
                     <li>
                       <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Lo cobrado con tarjeta se apunta solo, sin teclearlo dos veces</span>
-                    </li>
-                    <li>
-                      <svg class="si" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
-                      ><span>Sin datáfono y sin comisión de Estook</span>
+                      ><span>Lo pagado con tarjeta se apunta solo en la cuenta</span>
                     </li>
                   </ul>
+                  <div class="cobra">
+                    <b>Los cobros</b>
+                    <p>En efectivo y con tarjeta, sin salir del TPV. Estook lo registra todo.</p>
+                  </div>
                 </article>
               </div>
               <p class="pie">Precios por local, más IVA. Sin permanencia.</p>
@@ -3096,9 +2894,7 @@
                 ><button class="">Al año <em>1 mes gratis</em></button>
               </div>
               <div class="loc">
-                <span
-                  ><b>¿Cuántos locales tienes?</b
-                  ><small>Desde 3, un 5 % menos cada uno</small></span
+                <span><b>¿Cuántos locales tienes?</b><small>Desde 3, un 5 % menos</small></span
                 ><span class="cont"
                   ><button disabled>−</button><output>1</output><button>+</button></span
                 >
@@ -3136,7 +2932,7 @@
                 </div>
               </article>
               <article class="plan pro" style="--c: #ff7a00">
-                <div class="paso"><i></i><span>Cobras con Estook</span></div>
+                <div class="paso"><i></i><span>Versión TPV</span></div>
                 <h2>Pro</h2>
                 <p class="hueso" style="width: 92%"></p>
                 <p class="hueso" style="width: 60%"></p>
@@ -3151,7 +2947,7 @@
                 </div>
               </article>
               <article class="plan pay" style="--c: #22c55e">
-                <div class="paso"><i></i><span>Sin datáfono</span></div>
+                <div class="paso"><i></i><span>Pagos incorporados</span></div>
                 <h2>Pay</h2>
                 <p class="hueso" style="width: 92%"></p>
                 <p class="hueso" style="width: 60%"></p>

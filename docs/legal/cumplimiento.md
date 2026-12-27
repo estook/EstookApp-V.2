@@ -93,11 +93,11 @@ El detalle entero está en el **Anexo TPV y facturación**, capítulos 1 y 4, y 
 
 ## 8 · Vender el servicio
 
-| Obligación                                  | Norma                       | Cómo está Estook                                                   | Qué falta                                                                                                                 |
-| ------------------------------------------- | --------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| Aviso legal con los datos del titular       | LSSI, art. 10 · CONFIRMADO  | Página en la web (borrador)                                        | Los datos definitivos del titular                                                                                         |
-| Condiciones del servicio claras             | Código Civil y de Comercio  | Página en la web (borrador sin revisar)                            | **PENDIENTE**: revisión, límite de responsabilidad y disponibilidad prometida                                             |
-| Alojamiento que permita un servicio de pago | Condiciones de GitHub Pages | Hoy la web y la app se publican en GitHub Pages, que no lo permite | Mudanza a Cloudflare Pages antes del primer cliente de pago ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)) |
+| Obligación                                  | Norma                       | Cómo está Estook                                                                                   | Qué falta                                                                                                                 |
+| ------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Aviso legal con los datos del titular       | LSSI, art. 10 · CONFIRMADO  | Página en la web (borrador)                                                                        | Los datos definitivos del titular                                                                                         |
+| Condiciones del servicio claras             | Código Civil y de Comercio  | Página en la web, con lo de terceros; se guarda qué versión acepta cada cuenta (0235). Sin revisar | **PENDIENTE**: revisión, límite de responsabilidad y disponibilidad prometida                                             |
+| Alojamiento que permita un servicio de pago | Condiciones de GitHub Pages | Hoy la web y la app se publican en GitHub Pages, que no lo permite                                 | Mudanza a Cloudflare Pages antes del primer cliente de pago ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)) |
 
 | Accesibilidad de lo que usa el público | Ley 11/2023, arts. 2 y 3.3 · INTERPRETACIÓN | La carta y las reservas en internet son para el público. Sin comprobar contra su norma | **PENDIENTE** (E6): si entran, obliga al restaurante que no sea microempresa |
 

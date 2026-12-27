@@ -381,7 +381,9 @@ function LaCuota({
     <>
       <div className="cuota">
         <div>
-          <span className="de">Ahora, {plural(ahora.locales, 'restaurante', 'restaurantes')}</span>
+          <span className="de">
+            Ahora, {plural(ahora.locales, 'restaurante', 'restaurantes').replace(' ', '\u00a0')}
+          </span>
           <b>{euros(ahora.cuota)}</b>
           {otraCosa && <span className="de">{cada(ahora.intervalo)}</span>}
         </div>
@@ -390,7 +392,7 @@ function LaCuota({
         </span>
         <div>
           <span className="de">
-            {dia === null ? 'Después' : `Desde el ${dia}`}, {despues.locales}
+            {dia === null ? 'Después' : `Desde el ${dia}`},&nbsp;{despues.locales}
             {otroPlan}
           </span>
           <b className={despues.cuota < ahora.cuota || otraCosa ? 'bien' : ''}>

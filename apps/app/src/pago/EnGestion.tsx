@@ -131,10 +131,10 @@ export function EnGestion({
       {losQueSeContratan(s).includes('pro') && !debe && (
         <section className="cc-tarjeta pl-invita" aria-label="Pasar a Pro">
           <div>
-            <h2>¿Quieres que las ventas entren solas?</h2>
+            <h2>Pasa a Pro: la gestión y el TPV, juntos</h2>
             <p>
-              Con Pro cobras con Estook TPV: cada venta baja el almacén y se ve qué plato deja más.
-              Todo lo que ya tienes sigue igual.
+              Cada venta queda en Estook al momento, sus ingredientes se descuentan del almacén y
+              ves qué platos te dejan más. Todo lo que ya tienes sigue igual.
             </p>
           </div>
           <button

@@ -4,6 +4,7 @@ import {
   HORARIO_DE_AYUDA,
   TELEFONO_DE_AYUDA,
   TELEFONO_DE_AYUDA_PARA_LLAMAR,
+  VERSION_DE_LAS_CONDICIONES,
 } from '@estook/dominio';
 
 /**
@@ -45,9 +46,6 @@ export const TITULAR = {
   correo: CORREO_DE_AYUDA,
 } as const;
 
-/** La fecha de la versión vigente. Se cambia cada vez que cambie el texto. */
-export const VERSION_DE_LOS_TEXTOS = '25 de diciembre de 2026';
-
 /** Los textos legales, en el índice de la izquierda (0174). El aviso legal es «Quiénes somos». */
 const INDICE = [
   { destino: '/condiciones/#quienes-somos', texto: 'Aviso legal', de: null },
@@ -74,7 +72,7 @@ function idDelApartado(titulo: string): string {
 export function PaginaLegal({
   titulo,
   pagina,
-  fecha = `Versión del ${VERSION_DE_LOS_TEXTOS}`,
+  fecha = `Versión del ${VERSION_DE_LAS_CONDICIONES}`,
   children,
 }: {
   readonly titulo: string;

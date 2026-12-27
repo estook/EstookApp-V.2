@@ -6,6 +6,8 @@
    (docs/maquetas/la-web), con los enlaces de verdad.
    GSAP, ScrollTrigger y Lenis llegan en window desde globales.ts.
    ───────────────────────────────────────────────────────────── */
+import { PLANES as LOS_PLANES } from '@estook/dominio';
+
 (() => {
   const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 663.2015 139.82874" role="img" aria-label="Estook"> <path d="M113.11285,17.06433V1.51623c0-.83739-.67884-1.51623-1.51623-1.51623H1.56457C.72718,0,.04834.67884.04834,1.51623H.04834v55.01599c0,.83739.67884,1.51623,1.51623,1.51623h110.03205c.83739,0,1.51623-.67884,1.51623-1.51623v-15.54822c0-.83739-.67884-1.51623-1.51623-1.51623H21.14526c-.83739,0-1.51623-.67884-1.51623-1.51623v-17.85474c0-.83739.67884-1.51623,1.51623-1.51623h90.45136c.83739,0,1.51623-.67884,1.51623-1.51623Z" fill="#fff"/><path d="M1.67386,72.496h109.39937c1.1257,0,2.03962.91392,2.03962,2.03962v17.17086c0,1.1257-.91392,2.03962-2.03962,2.03962H2.08796c-1.1257,0-2.03962-.91392-2.03962-2.03962v-17.58495c0-.89715.72837-1.62552,1.62552-1.62552Z" fill="#ff7a00"/><path d="M111.15729,108.34686H1.51996c-.83948,0-1.51996.68054-1.51996,1.52002v15.15344c0,.52667.2135,1.00348.55859,1.34857.5459.5459,1.22156.55859,1.34857.55859h41.70569l11.95166,12.12091c.96771,1.06451,2.08063,1.01611,2.9516,0l11.61292-12.12091h41.02826c1.05328,0,1.90723-.85388,1.90723-1.90717v-14.76624c0-1.05334-.85394-1.90723-1.90723-1.90723Z" fill="#fff"/><path d="M229.56927,48.25268v-9.67743c0-.9086-.73657-1.64517-1.64517-1.64517h-60.91289c-.93888,0-1.7.76112-1.7,1.7v61.9774c0,.9086.73657,1.64517,1.64517,1.64517h60.96772c.9086,0,1.64517-.73657,1.64517-1.64517v-9.67737c0-.9086-.73657-1.64517-1.64517-1.64517h-45.87091c-.9086,0-1.64517-.73657-1.64517-1.64517v-10.3548c0-.9086.73657-1.64517,1.64517-1.64517h37.74189c.9086,0,1.64517-.73657,1.64517-1.64517v-9.67743c0-.9086-.73657-1.64517-1.64517-1.64517h-37.74189c-.9086,0-1.64517-.73657-1.64517-1.64517v-9.48383c0-.9086.73657-1.64517,1.64517-1.64517h45.87091c.9086,0,1.64517-.73657,1.64517-1.64517Z" fill="#fff"/><path d="M298.25906,63.10745h-35.37091c-.93535,0-1.69361-.75825-1.69361-1.69361v-9.81611c0-.93888.76112-1.7,1.7-1.7h46.63868c.93535,0,1.69361-.75825,1.69361-1.69361v-9.58044c0-.93535-.75825-1.69361-1.69361-1.69361h-52.31451c-5.66092,0-10.25,4.58908-10.25,10.25v18.64514c0,5.66092,4.58908,10.25,10.25,10.25h39.34674c.93535,0,1.69361.75825,1.69361,1.69361v9.82251c0,.93535-.75825,1.69361-1.69361,1.69361h-47.90313c-.93535,0-1.69361.75825-1.69361,1.69361v9.5805c0,.93535.75825,1.69361,1.69361,1.69361h53.86285c5.66092,0,10.25-4.58908,10.25-10.25v-18.6452c0-5.66092-4.58908-10.25-10.25-10.25h-4.26611Z" fill="#fff"/><path d="M398.69074,38.63979c0-.94424-.76546-1.7097-1.7097-1.7097h-65.09672c-.94424,0-1.7097.76546-1.7097,1.7097v9.54826c0,.94424.76546,1.7097,1.7097,1.7097h23.09672c.94424,0,1.7097.76546,1.7097,1.7097v48.93553c0,.94424.76546,1.7097,1.7097,1.7097h11.19352c.94424,0,1.7097-.76546,1.7097-1.7097v-48.93553c0-.94424.76546-1.7097,1.7097-1.7097h23.96769c.94424,0,1.7097-.76546,1.7097-1.7097v-9.54826Z" fill="#fff"/><path d="M473.25926,36.9301h-44.20143c-7.16183,0-12.96764,5.80581-12.96764,12.96764h0v39.38722h0c0,7.16188,5.80584,12.96771,12.9677,12.96771h45.78579c7.16186,0,12.9677-5.80584,12.9677-12.9677h0v-39.38722h0c0-7.16184-5.80581-12.96765-12.96764-12.96765h-1.58449ZM469.13566,89.28496h-34.36974c-2.2774,0-4.1236-1.8462-4.1236-4.1236v-31.14c0-2.2774,1.8462-4.1236,4.1236-4.1236h34.36974c2.2774,0,4.1236,1.8462,4.1236,4.1236v31.14c0,2.2774-1.8462,4.1236-4.1236,4.1236Z" fill="#fff"/><path d="M562.3799,36.93007h-44.20143c-7.16183,0-12.96764,5.80581-12.96764,12.96764h0v39.38722h0c0,7.16188,5.80584,12.96771,12.9677,12.96771h45.78579c7.16186,0,12.9677-5.80584,12.9677-12.9677h0v-39.38722h0c0-7.16184-5.80581-12.96765-12.96764-12.96765h-1.58449ZM558.2563,89.28493h-34.36974c-2.2774,0-4.1236-1.8462-4.1236-4.1236v-31.14c0-2.2774,1.8462-4.1236,4.1236-4.1236h34.36974c2.2774,0,4.1236,1.8462,4.1236,4.1236v31.14c0,2.2774-1.8462,4.1236-4.1236,4.1236Z" fill="#fff"/><path d="M663.03504,100.95316l-27.30571-35.93943c-.4429-.58294-.37662-1.40568.15388-1.9102l26.05282-24.77703c.52985-.5039.17321-1.39643-.558-1.39643h-20.06611c-.34161,0-.67015.13128-.91769.3667l-27.27133,25.93576c-1.20637,1.14729-3.19974.29215-3.19974-1.37266v-23.59825c0-.73539-.59615-1.33154-1.33154-1.33154h-12.92859c-.73539,0-1.33154.59615-1.33154,1.33154v62.65955c0,.73539.59615,1.33154,1.33154,1.33154h12.92863c.73537,0,1.3315-.59613,1.3315-1.3315v-12.55766c0-.36475.14962-.71353.41393-.9649l12.40511-11.79764c.81808-.77802,2.13079-.67227,2.81378.22667l19.6774,25.89905c.25178.33139.64402.52598,1.06021.52598h16.09675c.66955,0,1.04978-.76641.64472-1.29954Z" fill="#fff"/> </svg>`;
   const SIMBOLO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 113.11285 139.82874" role="img" aria-label="Estook"> <path d="M113.11285,17.06433V1.51623c0-.83739-.67884-1.51623-1.51623-1.51623H1.56457C.72718,0,.04834.67884.04834,1.51623H.04834v55.01599c0,.83739.67884,1.51623,1.51623,1.51623h110.03205c.83739,0,1.51623-.67884,1.51623-1.51623v-15.54822c0-.83739-.67884-1.51623-1.51623-1.51623H21.14526c-.83739,0-1.51623-.67884-1.51623-1.51623v-17.85474c0-.83739.67884-1.51623,1.51623-1.51623h90.45136c.83739,0,1.51623-.67884,1.51623-1.51623Z" fill="#fff"/><path d="M1.67386,72.496h109.39937c1.1257,0,2.03962.91392,2.03962,2.03962v17.17086c0,1.1257-.91392,2.03962-2.03962,2.03962H2.08796c-1.1257,0-2.03962-.91392-2.03962-2.03962v-17.58495c0-.89715.72837-1.62552,1.62552-1.62552Z" fill="#ff7a00"/><path d="M111.15729,108.34686H1.51996c-.83948,0-1.51996.68054-1.51996,1.52002v15.15344c0,.52667.2135,1.00348.55859,1.34857.5459.5459,1.22156.55859,1.34857.55859h41.70569l11.95166,12.12091c.96771,1.06451,2.08063,1.01611,2.9516,0l11.61292-12.12091h41.02826c1.05328,0,1.90723-.85388,1.90723-1.90717v-14.76624c0-1.05334-.85394-1.90723-1.90723-1.90723Z" fill="#fff"/> </svg>`;
@@ -782,82 +784,30 @@
   }
 
   // ══ 7 · Los precios: el carrusel ═══════════════════════════════
-  // Lo que lleva cada plan, tal cual lo dice la app (packages/dominio/src/registro.ts).
+  // Los textos y los precios son los del dominio, los mismos que lee la app (0235): aquí, solo el color.
   // **Gestión empieza en «Próximamente»** y se enciende cuando la API dice que se puede contratar
   // (`abrirLosPlanes`, en `llegada.ts`): la web se publica sola al fusionar, antes que la API (0232).
-  const PLANES = [
-    {
-      codigo: 'gestion',
-      nombre: 'Gestión',
-      color: '#a78bfa',
-      luz: '139,92,246',
-      para: 'Lleva las compras, los costes y el equipo. Sigues cobrando con tu caja de siempre.',
-      mes: 14.99,
-      ano: 164.89,
-      pronto: true,
-      lleva: [
-        'Almacén, compras y precios, con una foto',
-        'Lo que cuesta cada plato',
-        'Carta con QR y alérgenos',
-        'Turnos, fichajes y chat del equipo',
-        'El total del día, a mano o con foto',
-        '120 fotos y 30 preguntas a Fogón al mes',
-      ],
-    },
-    {
-      codigo: 'esencial',
-      nombre: 'Esencial',
-      color: '#38bdf8',
-      luz: '56,189,248',
-      para: 'Con el TPV que ya tienes: sus ventas entran solas en Estook. El primero, Ágora.',
-      mes: 39,
-      ano: 429,
-      pronto: true,
-      lleva: [
-        'Las ocho apps completas',
-        'Carta digital con QR',
-        'Documentos sin límite',
-        'Acceso para tu gestoría',
-        'Las ventas de tu TPV, conectadas (primero Ágora)',
-      ],
-    },
-    {
-      codigo: 'pro',
-      nombre: 'Pro',
-      color: '#ff7a00',
-      luz: '255,122,0',
-      para: 'Todo lo de Gestión, y además cobras con Estook TPV y tu datáfono.',
-      mes: 69,
-      ano: 759,
-      pronto: false,
-      lleva: [
-        'Estook TPV: la sala, la cocina y la caja',
-        'Tickets y facturas como pide Hacienda',
-        'Las ventas entran solas',
-        'El almacén baja solo con cada venta',
-        'Con qué platos ganas más',
-        'Uber Eats y para llevar',
-        '500 créditos de Fogón al mes',
-        'Te ayudamos a ponerlo en marcha',
-      ],
-    },
-    {
-      codigo: 'pay',
-      nombre: 'Pay',
-      color: '#22c55e',
-      luz: '34,197,94',
-      para: 'Todo lo de Pro, y cobras con tarjeta en el móvil, sin datáfono.',
-      mes: 79,
-      ano: 869,
-      pronto: true,
-      lleva: [
-        'Todo lo de Pro',
-        'Cobra con tarjeta en el móvil y en los TPV Android',
-        'Cobra desde la caja de Windows en el aparato vinculado',
-        'Sin datáfono y sin comisión de Estook',
-      ],
-    },
-  ];
+  const COLOR_DEL_PLAN = {
+    gestion: { color: '#a78bfa', luz: '139,92,246' },
+    esencial: { color: '#38bdf8', luz: '56,189,248' },
+    pro: { color: '#ff7a00', luz: '255,122,0' },
+    pay: { color: '#22c55e', luz: '34,197,94' },
+  };
+  const PLANES = LOS_PLANES.filter((p) => COLOR_DEL_PLAN[p.codigo]).map((p) => ({
+    codigo: p.codigo,
+    nombre: p.nombre,
+    ...COLOR_DEL_PLAN[p.codigo],
+    para: p.paraQuien,
+    mes: p.alMesPorLocal / 100,
+    ano: p.alAnoPorLocal / 100,
+    pronto: p.proximamente || p.codigo === 'gestion',
+    lleva: [
+      ...(p.todoLoDe ? [`Todo lo de ${p.todoLoDe}`] : []),
+      ...p.loQueLleva,
+      ...(p.prontoLleva ?? []).map((l) => `${l}, próximamente`),
+    ],
+    cobros: p.comoSeCobra,
+  }));
   ESTOOK.PLANES = PLANES;
   const coma = (n) => n.toFixed(2).replace('.', ',');
   // 69 €, 14,99 €: los céntimos, solo si los hay.
@@ -883,6 +833,7 @@
           <div class="precio"><strong data-mes="${p.mes}" data-ano="${p.ano}">${enEuros(p.mes)}</strong><span>€ <em class="periodo" style="font-style:normal">al mes</em></span></div>
           <p class="nota" data-nota-mes="Por local, sin IVA." data-nota-ano="Te sale a ${coma(p.ano / 12)} € al mes: un mes gratis.">Por local, sin IVA.</p>
           <ul>${p.lleva.map((l) => `<li>${visto}<span>${l}</span></li>`).join('')}</ul>
+          <p class="nota">Los cobros: ${p.cobros.charAt(0).toLowerCase()}${p.cobros.slice(1)}</p>
           ${elBotonDe(p)}
         </article>`,
         ).join('')}

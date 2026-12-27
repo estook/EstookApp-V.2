@@ -225,11 +225,11 @@ export function CrearCuenta({
               }}
             />
             <span>
-              Acepto las{' '}
+              Estoy de acuerdo con las{' '}
               <a href={DIRECCION_DE_LAS_CONDICIONES} target="_blank" rel="noreferrer">
                 condiciones de uso
-              </a>{' '}
-              y la{' '}
+              </a>
+              , que incluyen los servicios de otras empresas, y con la{' '}
               <a href={DIRECCION_DE_LA_PRIVACIDAD} target="_blank" rel="noreferrer">
                 política de privacidad
               </a>

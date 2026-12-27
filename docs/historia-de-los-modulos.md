@@ -3912,6 +3912,10 @@ _25 de diciembre de 2026._ **Para que con miles de restaurantes vaya como con un
 
 _25 de diciembre de 2026._ **Dos cosas que decidió Richi del informe final** ([0226](decisiones/0226-el-datafono-al-cerrar-y-el-movil-perdido.md), con la migración 0194, la API y la caja 1.17.0). Con 500 € cobrados y 20 € devueltos con tarjeta, el datáfono decía 480 y la caja, 500: ahora dice lo mismo, en la pantalla, en el papel, en el historial y con varias cajas. Y si alguien pierde el móvil con Estook abierto, se le cierra desde «Acceso» sin echarlo del equipo.
 
+### M26 · Elegir plan, rehecha, y las condiciones
+
+_27 de diciembre de 2026._ **Los cuatro planes iguales y a la vista, a la altura de la web** ([0235](decisiones/0235-elegir-plan-rehecha.md), con la API y sin migración). Pro es «Versión TPV» y Pay, «Pagos incorporados»; se dice con qué se cobra en cada uno, sin nombrar comisiones. Los textos salen de un solo sitio para la app y la web. Y las condiciones cuentan qué hace cada empresa de fuera: hasta hoy la casilla obligaba a aceptarlas, pero no quedaba guardado cuáles ni cuándo.
+
 ### M24 · Cerrar un local
 
 _27 de diciembre de 2026._ **Quien lleva varios restaurantes deja de pagar uno, sin perder nada suyo** ([0234](decisiones/0234-cerrar-un-local.md), migración 0199 y la API). La cuota baja al acabar lo pagado, con la cuenta de verdad: al quedarse en dos se pierde el 5 %. Ese día no se corta un servicio: se cierra con la última mesa, la última caja y la última salida. Lo cobrado sin internet entra después, Hacienda contesta igual y se puede volver a abrir. Contra el Stripe de prueba, 34 de 34. Las pruebas sacaron que una mesa abierta sin internet esa noche se habría perdido con su cobro.

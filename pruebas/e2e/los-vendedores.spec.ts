@@ -53,7 +53,7 @@ async function unVendedorConCodigo(page: Page, nombre: string, codigo: string) {
   await hoja.getByRole('button', { name: 'Crear el código' }).click();
   await expect(hoja).toHaveCount(0);
   await expect(ficha.getByText(codigo, { exact: true })).toBeVisible();
-  await expect(ficha.getByText(/50 % el primer mes/)).toBeVisible();
+  await expect(ficha.getByText(/50 % menos el primer mes/)).toBeVisible();
   return ficha;
 }
 
@@ -81,7 +81,7 @@ test('quien llega por el enlace ve el descuento, crea su cuenta con el código, 
   // La portada, con el enlace del vendedor.
   const web = await page.context().newPage();
   await abrirSinQueSeCaiga(web, `${WEB}?ref=${codigo}`);
-  await expect(web.getByText(`Con ${codigo}: 50 % el primer mes`)).toBeVisible();
+  await expect(web.getByText(`Con ${codigo}: 50 % menos el primer mes`)).toBeVisible();
   await expect(
     web
       .getByRole('main')
@@ -94,7 +94,7 @@ test('quien llega por el enlace ve el descuento, crea su cuenta con el código, 
   const app = await page.context().newPage();
   await abrirSinQueSeCaiga(app, `${APP}?ref=${codigo}#/crear-cuenta`);
   await expect(app.getByLabel('Código de vendedor')).toHaveValue(codigo);
-  await expect(app.getByText('Código correcto: 50 % el primer mes.')).toBeVisible();
+  await expect(app.getByText('Código correcto: 50 % menos el primer mes.')).toBeVisible();
 
   const negocio = `Bar de ${vendedor}`;
   const correo = `bar-${unico()}-${info.project.name}@correo-de-prueba.com`;
@@ -112,9 +112,9 @@ test('quien llega por el enlace ve el descuento, crea su cuenta con el código, 
   await app.getByRole('button', { name: 'Crear mi cuenta' }).click();
 
   // Al elegir plan, su descuento.
-  await expect(app.getByText(`Con ${codigo}: 50 % el primer mes`)).toBeVisible();
-  await app.getByRole('radio', { name: /Cada año/ }).click();
-  await expect(app.getByText(/El descuento es para el pago mensual/)).toBeVisible();
+  await expect(app.getByText(`Con ${codigo}: 50 % menos el primer mes`)).toBeVisible();
+  await app.getByRole('radio', { name: /Al año/ }).click();
+  await expect(app.getByText(/es para el pago al mes/)).toBeVisible();
   await app.close();
 
   // Y en el admin: en Clientes, con quién vino; en Vendedores, que lo ha traído.

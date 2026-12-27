@@ -22,6 +22,7 @@
 8. **Corregir los datos del cliente de una factura es R4, no R1** (A20), y **la señal de un evento se factura al cobrarla** (A22). Mirado el 2-nov-2026 para las tres respuestas de T6 ([0125](../decisiones/0125-t6-la-facturacion-las-tres-respuestas.md)).
 9. **Un pedido de Glovo o de Just Eat lo factura el restaurante**, al contrario que uno de Uber Eats, que lo factura Uber en su nombre (A7 y F1, mirado el 12-dic-2026). **El de Glovo no espera al asesor** (Richi, 12-dic): va en Glovo · 2, por el mismo motor ([0184](../decisiones/0184-m29-glovo-los-pedidos.md), apartado 7).
 10. **El pan que se vende va al 4 %, y el que se sirve en la mesa, al 10 %** (A28). **Una bebida con alcohol, por poco que lleve, va al 21 % para llevar**, también la cerveza sin alcohol (A29); un refresco o un zumo, solo si lleva azúcar o edulcorante añadido, y la horchata de chufa y los granizados, al 10 % (A30). Y un menú para llevar reparte su precio en proporción al de cada plato (A31). Mirado el 13-dic-2026 para el IVA de cada plato ([0185](../decisiones/0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md)).
+11. **Un local pequeño puede llevar el APPCC con casillas firmadas y apuntar solo lo que falla**, pero **depende de la comunidad**: en País Vasco, Andalucía y Murcia piden la temperatura cada día (G, mirado el 27-dic-2026 para el APPCC, [0236](../decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)).
 
 ## A · Fiscal
 
@@ -258,6 +259,79 @@ Leído el 22-dic-2026, para la [0201](../decisiones/0201-el-camino-hasta-vender.
 - **RESUELTO.** Google Places da **cinco reseñas como mucho**, ordenadas por relevancia, con su autor y su enlace, que hay que enseñar. **Solo se pueden enseñar, tal cual y al momento**, sin guardarlas. Las primeras 1.000 peticiones al mes no se cobran; después, 25 $ por cada 1.000 ([precios](https://developers.google.com/maps/billing-and-pricing/pricing)).
 - **INTERPRETACIÓN.** Que Fogón busque en internet y resuma con sus palabras lo que hay en páginas abiertas es lo que ya hace «Analiza mi zona». Guardar solo el resumen y el enlace es lo prudente. Se lo mira un profesional con el resto de los papeles.
 - **PENDIENTE.** Las condiciones de cada web de opiniones (Tripadvisor, TheFork…) se miran al construirlo, con lo que salga de los diez locales de prueba.
+
+## G · Seguridad de los alimentos (APPCC)
+
+Leído el 27-dic-2026, para la [0236](../decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md). Cada punto lleva una de tres etiquetas, las mismas que verá el local en la pantalla: **OBLIGATORIO** (lo dice una norma), **GUÍA OFICIAL** (lo recomienda o lo admite una administración) y **CONSEJO NUESTRO** (ninguna de las dos).
+
+### G1 · El plan y lo que se apunta
+
+- **OBLIGATORIO.** Todo local que sirve comida, también un bar pequeño, tiene un sistema basado en los siete principios del APPCC, con sus documentos al día, y lo revisa cuando cambia lo que hace. Los registros van **según la naturaleza y el tamaño** del local ([Reglamento 852/2004, art. 5](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:02004R0852-20210324)). El local nombra a una persona responsable, y puede llevarlo simplificado ([RD 1021/2022, art. 20](https://www.boe.es/buscar/act.php?id=BOE-A-2022-21681)).
+- **GUÍA OFICIAL.** En un local pequeño **vale con un diario o unas casillas firmadas** de las comprobaciones de abrir y cerrar, y detallar solo los problemas ([Comisión Europea, 2022/C 355/01](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:52022XC0916%2801%29)). Para un restaurante se registran, sobre todo, **los problemas y qué se hizo**, además de la calibración del termómetro, la formación y el agua que no sea de la red ([2020/C 199/01, cuadro 1](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:52020XC0612%2808%29)). El programa de inspección de AESAN para 2026-2030 dice lo mismo de los muy pequeños.
+- **OBLIGATORIO.** Se apunta siempre, sea cual sea el tamaño: la **fecha y la hora** de lo hecho con huevo que se guarda (24 horas como mucho); la **hora de corte** del melón, la sandía, la piña y la papaya que están fuera del frío (3 horas); las **fechas de lo congelado**, que valen en la propia etiqueta; el **papel del anisakis**; y **a qué locales** se vende y cuánto (RD 1021/2022, arts. 3, 4, 5, 8 y 9).
+
+### G2 · Los límites
+
+| Qué                                                             | Límite                                                         | De dónde sale                                                                                                                             |
+| --------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Comida hecha que se guarda más de 24 horas                      | 4 °C o menos                                                   | OBLIGATORIO · [RD 1086/2020, art. 30](https://www.boe.es/buscar/act.php?id=BOE-A-2020-15872)                                              |
+| Comida hecha que se sirve antes de 24 horas                     | 8 °C o menos                                                   | OBLIGATORIO · el mismo                                                                                                                    |
+| Comida caliente esperando                                       | 63 °C o más                                                    | OBLIGATORIO · el mismo                                                                                                                    |
+| Enfriar                                                         | De 60 a 10 °C en menos de 2 horas                              | OBLIGATORIO · el mismo                                                                                                                    |
+| Recalentar                                                      | 74 °C, 15 segundos, dentro de la hora en que sale del frío     | OBLIGATORIO · el mismo. Lo que sobra, se tira                                                                                             |
+| Congelado                                                       | –18 °C o menos                                                 | OBLIGATORIO · RD 1086/2020 y RD 1021/2022, art. 4                                                                                         |
+| Carne · aves y preparados · picada · despojos                   | 7 · 4 · 2 · 3 °C                                               | OBLIGATORIO · RD 1021/2022, art. 4                                                                                                        |
+| Pescado fresco, descongelado o marisco cocido                   | De 0 a 4 °C                                                    | OBLIGATORIO · el mismo                                                                                                                    |
+| Huevo                                                           | 70 °C, 2 segundos; o 63 °C, 20 segundos, si se come al momento | OBLIGATORIO · RD 1021/2022, art. 9. Si no, huevo pasteurizado                                                                             |
+| Pescado crudo o casi crudo                                      | Congelado antes: –20 °C, 24 horas; o –35 °C, 15 horas          | OBLIGATORIO · RD 1021/2022, art. 8. Y se dice al cliente. También vale el de acuicultura con su papel                                     |
+| Encargos de más de 40 personas, residencias, comedores, eventos | Muestra de 100 g, 7 días, a 4 °C o a –18 °C                    | OBLIGATORIO · RD 1086/2020, art. 30                                                                                                       |
+| Etiquetas de mejillón, almeja y demás                           | 60 días                                                        | OBLIGATORIO · RD 1021/2022, art. 8                                                                                                        |
+| Aceite de freír                                                 | 25 % de compuestos polares como mucho                          | OBLIGATORIO · [Orden de 26-1-1989](https://www.boe.es/buscar/act.php?id=BOE-A-1989-2265). No dice cada cuánto se mide                     |
+| Freír patatas                                                   | Menos de 175 °C                                                | OBLIGATORIO · [Reglamento 2017/2158, anexo II A](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:32017R2158). No pide apuntarlo |
+| Cocinar                                                         | 75 °C en el centro                                             | GUÍA OFICIAL · Comunitat Valenciana                                                                                                       |
+| Comprobar el termómetro                                         | Una vez al año                                                 | GUÍA OFICIAL · Comunitat Valenciana                                                                                                       |
+
+**Una bebida embotellada no tiene límite legal de frío.** Un botellero solo con bebidas no se controla.
+
+### G3 · Qué pide cada comunidad
+
+| Comunidad                                                                         | Qué dice su documento                                                                                                                                                                                                                 | Leído                 |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| **Comunitat Valenciana**                                                          | Guía del sector con el visto bueno de Salud Pública (21-4-2026): se apuntan **solo los problemas**, y los papeles                                                                                                                     | Entero                |
+| **Illes Balears**                                                                 | Vigilar la temperatura importa más que apuntarla: valen **casillas firmadas** al empezar y al acabar, y anotar solo lo que falla ([manual](https://www.caib.es/sites/seguretatalimentaria/f/432979))                                  | Lo de los registros   |
+| **Comunidad de Madrid**                                                           | A un bar con cocina o un restaurante le basta con planes de higiene y trazabilidad, o una guía ([guía de restauración](https://gestiona3.madrid.org/bvirtual/BVCM051144.pdf), página 44). No dice si hay que apuntar cada temperatura | Lo de la flexibilidad |
+| **Castilla y León**                                                               | A bares y restaurantes les pueden bastar los planes de higiene (criterios de auditoría, edición 2 de 2022, apartado 8). Tampoco concreta las temperaturas                                                                             | Lo de la flexibilidad |
+| **País Vasco**                                                                    | Plan genérico (2010): **temperaturas apuntadas cada día**, repaso mensual y anual; pide los últimos 12 meses                                                                                                                          | Entero                |
+| **Andalucía**                                                                     | Requisitos simplificados: **registro de temperaturas**; los problemas se guardan 2 años                                                                                                                                               | Entero                |
+| **Región de Murcia**                                                              | Pequeña capacidad (2010): **registro diario de temperatura** de cada equipo, al empezar ([guía](https://sms.carm.es/ricsmur/bitstream/handle/123456789/7627/Guia.para.facilitar.195917.0.pdf))                                        | Lo de los registros   |
+| **Canarias**, **Extremadura**                                                     | Admiten un sistema simplificado, según el riesgo. No se ha encontrado qué piden apuntar a un bar                                                                                                                                      | Por encima            |
+| **Aragón**                                                                        | Un manual general (2017) que admite simplificar. Su documento de comidas preparadas, de 2006, no se ha podido abrir                                                                                                                   | Por encima            |
+| **Navarra**, **Asturias**, **Cataluña**                                           | Tienen guía o fichas para restauración, con control de temperaturas. **No se han podido abrir**                                                                                                                                       | No                    |
+| **Galicia**, **Castilla-La Mancha**, **Cantabria**, **La Rioja**, Ceuta y Melilla | No se ha encontrado un documento para bares                                                                                                                                                                                           | No                    |
+
+**INTERPRETACIÓN.** Una guía no es una norma, pero es con lo que mira el inspector. Por eso el Sencillo **sin apuntar temperaturas** solo se propone donde un documento oficial lo admite expresamente: hoy, **Comunitat Valenciana e Illes Balears**. En las demás, el Sencillo sale con las temperaturas apuntadas, mientras no se confirme otra cosa.
+
+### G4 · Lo demás
+
+- **Alérgenos. OBLIGATORIO**: informar de los catorce. De palabra vale si está **por escrito** en el local y un cartel dice que se pregunte ([RD 126/2015, art. 6](https://www.boe.es/buscar/act.php?id=BOE-A-2015-2293)). **Las trazas son voluntarias** y no pueden confundir (Reglamento 1169/2011, art. 36).
+- **Trazabilidad. OBLIGATORIO**: saber quién te vende y a qué empresas vendes, y retirar lo que no es seguro y avisar a la autoridad ([Reglamento 178/2002, arts. 18 y 19](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:02002R0178-20240701)).
+- **Formación. OBLIGATORIO** formar a quien toca comida, y en APPCC a quien lo lleva (852/2004, anexo II, capítulo XII). **El carné de manipulador no existe desde 2010** (RD 109/2010).
+- **Plagas.** Vigilarlas es OBLIGATORIO; **tener una empresa contratada, no**. Si alguien trata el local, la empresa está en el registro oficial de su comunidad y el responsable técnico firma un certificado ([RD 830/2010](https://www.boe.es/eli/es/rd/2010/06/25/830/con)). Desde el **1 de julio de 2027**, con el modelo del RD 952/2026 y la conformidad del cliente.
+- **Aceite usado. OBLIGATORIO** darlo a un gestor autorizado y guardar el papel ([Ley 7/2022, art. 20](https://www.boe.es/buscar/act.php?id=BOE-A-2022-5809)).
+- **Sobras. OBLIGATORIO** dejar que el cliente se las lleve sin coste, salvo en un bufé libre, y decirlo a la vista ([Ley 1/2025, art. 8](https://www.boe.es/buscar/act.php?id=BOE-A-2025-6597)). El plan contra el desperdicio, del artículo 6, no obliga a las microempresas.
+- **Animales.** Los admite el local si quiere; si no, un cartel a la entrada. Si entran, sus útiles de limpieza van aparte (RD 1021/2022, art. 14).
+- **Agua.** De la red, vale el recibo. Con depósito o pozo hay que medir el cloro (GUÍA OFICIAL: cada semana o cada día).
+- **Legionela. INTERPRETACIÓN.** El RD 487/2022 deja fuera solo los edificios de viviendas ([respuestas del Ministerio, 7-8-2024](https://www.sanidad.gob.es/areas/sanidadAmbiental/calidadAguas/legionelosis/docs/preguntasRespuestasLegionella_7082024.pdf)): un local con termo o con nebulizadores en la terraza **parece dentro**. Qué se le pide a un bar con un termo pequeño queda **PENDIENTE**.
+
+### G5 · Cuánto se guarda
+
+**No hay un plazo legal** para los registros del APPCC: la ley dice «un período adecuado». Los que se han visto en guías: 12 meses (País Vasco), 2 años para los problemas (Andalucía) y 6 meses después de caducar para la trazabilidad (AESAN). **CONSEJO NUESTRO: 2 años**, que los cubre todos. Las etiquetas del marisco, 60 días; la legionela, **5 años**, OBLIGATORIO.
+
+### G6 · PENDIENTE
+
+- Abrir los documentos de Navarra, Asturias, Cataluña y Aragón, y preguntar en las comunidades sin documento.
+- Las directrices de flexibilidad de Madrid de 2017, que su web no deja descargar.
+- La legionela en un bar con termo pequeño.
 
 ## Lo que sí o sí necesita a un profesional, y cuándo
 

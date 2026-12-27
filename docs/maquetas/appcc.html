@@ -1357,6 +1357,16 @@
         <line x1="12" x2="12" y1="3" y2="15" />
       </symbol>
       <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+      <symbol id="i-shopping-bag" viewBox="0 0 24 24">
+        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+        <path d="M3 6h18" />
+        <path d="M16 10a4 4 0 0 1-8 0" />
+      </symbol>
+      <symbol id="i-sticky-note" viewBox="0 0 24 24">
+        <path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z" />
+        <path d="M15 3v4a2 2 0 0 0 2 2h4" />
+      </symbol>
     </svg>
     <section class="marco" id="l1">
       <header>
@@ -2627,7 +2637,7 @@
       </header>
       <div class="apila">
         <div class="col">
-          <p class="pie">1 · Tocar la cara abre la lista</p>
+          <p class="pie">1 · Cada uno pulsa su nombre</p>
           <div class="tablet">
             <div class="t-arriba">
               <span class="t-mar"
@@ -5777,16 +5787,16 @@
       <header>
         <span class="num">6</span>
         <div>
-          <h3>Llega el género · dentro del pedido, en Compras</h3>
+          <h3>Los pedidos, unidos al APPCC</h3>
           <p>
-            Al recibir el pedido se añade una sola tarjeta. En el APPCC sale hecho, sin apuntarlo
-            otra vez.
+            Al registrar un pedido, Estook ofrece revisarlo. Se hace en el momento, se deja para
+            luego o no se hace. Si solo trae bebidas, no pregunta.
           </p>
         </div>
       </header>
       <div class="fila">
         <div class="col">
-          <p class="pie">Todo bien</p>
+          <p class="pie">1 · Como hoy</p>
           <div class="movil" style="min-height: 800px">
             <div class="m-arriba">
               <span class="cuadro" style="background: linear-gradient(145deg, #128082, #123c40)"
@@ -5828,15 +5838,45 @@
               >
             </div>
             <div class="m-cuerpo">
-              <div class="m-tit">
+              <div style="display: flex; align-items: center; gap: 12px; font-weight: 700">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-arrow-left" /></svg
+                >Registrar compra
+              </div>
+              <div>
+                <h4
+                  style="
+                    font-size: 25px;
+                    font-weight: 800;
+                    line-height: 1.15;
+                    letter-spacing: -0.4px;
+                  "
+                >
+                  ¿Ha llegado entero?
+                </h4>
+                <p style="color: #4f5a5d; margin-top: 5px; font-size: 15px">
+                  Pescados Lonja · pedido 128 · 3 productos
+                </p>
+              </div>
+              <div class="opc" style="border-color: #1f9a5e">
                 <span
                   class="ti"
                   style="
                     width: 42px;
                     height: 42px;
                     border-radius: 13px;
-                    background: linear-gradient(145deg, #dd9010, #9a5c00);
-                    box-shadow: 0 5px 14px #9a5c0055;
+                    background: linear-gradient(145deg, #22a366, #126a40);
+                    box-shadow: 0 5px 14px #126a4055;
                   "
                   ><svg
                     width="21"
@@ -5849,166 +5889,37 @@
                     stroke-linejoin="round"
                     aria-hidden="true"
                   >
-                    <use href="#i-package-check" /></svg
+                    <use href="#i-check" /></svg
                 ></span>
-                <div>
-                  <small>Compras</small>
-                  <h2 style="font-size: 20px">Pescados Lonja</h2>
-                </div>
-                <i></i><span class="pas ojo">Llega hoy</span>
+                <div style="flex: 1">Sí, entero<small>Entra todo lo que pediste.</small></div>
+                <span style="color: #7b8689"
+                  ><svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-chevron-right" /></svg
+                ></span>
               </div>
-              <div class="tarjeta">
-                <div class="ln">
-                  <div><b>Merluza</b><small>8 kg · lote PL-88304</small></div>
-                  <span class="pas bien"
-                    ><svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.6"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <use href="#i-check" /></svg
-                    >8 kg</span
-                  >
-                </div>
-                <div class="ln">
-                  <div><b>Mejillón</b><small>5 kg · lote M-4410</small></div>
-                  <span class="pas bien"
-                    ><svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.6"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <use href="#i-check" /></svg
-                    >5 kg</span
-                  >
-                </div>
-                <div class="ln">
-                  <div><b>Gamba roja</b><small>2 kg · lote GR-119</small></div>
-                  <span class="pas bien"
-                    ><svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.6"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <use href="#i-check" /></svg
-                    >2 kg</span
-                  >
-                </div>
-              </div>
-              <div
-                class="tarjeta"
-                style="
-                  border: 2px solid #0f8b8d;
-                  padding: 14px;
-                  display: flex;
-                  flex-direction: column;
-                  gap: 12px;
-                "
-              >
-                <div style="display: flex; gap: 11px; align-items: center">
-                  <span
-                    class="ti"
-                    style="
-                      width: 36px;
-                      height: 36px;
-                      border-radius: 11px;
-                      background: linear-gradient(145deg, #14a0a2, #0a6163);
-                      box-shadow: 0 4px 12px #0a616355;
-                    "
-                    ><svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.1"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <use href="#i-utensils-crossed" /></svg></span
-                  ><b style="flex: 1; font-size: 16px">Al llegar</b
-                  ><span class="pas teal">Nuevo</span>
-                </div>
-                <div style="display: flex; gap: 10px">
-                  <div
-                    style="
-                      flex: 1;
-                      border: 2px solid #cfe6e4;
-                      border-radius: 16px;
-                      padding: 9px 13px;
-                    "
-                  >
-                    <small>Temperatura</small
-                    ><b style="font-size: 27px; display: block; color: #12643c">3 °C</b>
-                  </div>
-                  <div
-                    style="
-                      flex: 1.2;
-                      border: 2px solid #0f8b8d;
-                      background: #eef9f8;
-                      border-radius: 16px;
-                      padding: 9px 13px;
-                    "
-                  >
-                    <small>Envases y aspecto</small
-                    ><b
-                      style="
-                        font-size: 18px;
-                        display: flex;
-                        gap: 7px;
-                        align-items: center;
-                        margin-top: 5px;
-                        color: #0a6163;
-                      "
-                      ><svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.4"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <use href="#i-circle-check" /></svg
-                      >Bien</b
-                    >
-                  </div>
-                </div>
-              </div>
-              <div class="opc" style="min-height: 56px; padding: 9px 13px">
+              <div class="opc" style="">
                 <span
                   class="ti"
                   style="
-                    width: 36px;
-                    height: 36px;
-                    border-radius: 11px;
-                    background: linear-gradient(145deg, #8263d8, #523a9c);
-                    box-shadow: 0 4px 12px #523a9c55;
+                    width: 42px;
+                    height: 42px;
+                    border-radius: 13px;
+                    background: linear-gradient(145deg, #ff8a1e, #c2410c);
+                    box-shadow: 0 5px 14px #c2410c55;
                   "
                   ><svg
-                    width="18"
-                    height="18"
+                    width="21"
+                    height="21"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -6017,41 +5928,65 @@
                     stroke-linejoin="round"
                     aria-hidden="true"
                   >
-                    <use href="#i-file-text" /></svg
+                    <use href="#i-camera" /></svg
                 ></span>
-                <div style="flex: 1; font-size: 14.5px">
-                  Etiqueta del mejillón<small>Se guarda 60 días</small>
+                <div style="flex: 1">
+                  Con una foto del albarán<small>Fogón lo compara con lo que pediste</small>
                 </div>
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <use href="#i-camera" />
-                </svg>
+                <span style="color: #7b8689"
+                  ><svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-chevron-right" /></svg
+                ></span>
               </div>
-              <i></i
-              ><span class="bot naranja lleno alto" style=""
-                ><svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.3"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <use href="#i-check" /></svg
-                >Recibir pedido</span
-              >
+              <div class="opc" style="">
+                <span
+                  class="ti"
+                  style="
+                    width: 42px;
+                    height: 42px;
+                    border-radius: 13px;
+                    background: linear-gradient(145deg, #e04a38, #a02115);
+                    box-shadow: 0 5px 14px #a0211555;
+                  "
+                  ><svg
+                    width="21"
+                    height="21"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.1"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-triangle-alert" /></svg
+                ></span>
+                <div style="flex: 1">Con cambios<small>Falta algo, sobra o viene mal.</small></div>
+                <span style="color: #7b8689"
+                  ><svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-chevron-right" /></svg
+                ></span>
+              </div>
             </div>
             <div class="m-pie">
               <span class="apps"
@@ -6129,7 +6064,7 @@
           </div>
         </div>
         <div class="col">
-          <p class="pie">Llega caliente</p>
+          <p class="pie">2 · Al terminar, la revisión</p>
           <div class="movil" style="min-height: 800px">
             <div class="m-arriba">
               <span class="cuadro" style="background: linear-gradient(145deg, #128082, #123c40)"
@@ -6171,15 +6106,136 @@
               >
             </div>
             <div class="m-cuerpo">
-              <div class="m-tit">
+              <div
+                style="
+                  display: grid;
+                  justify-items: center;
+                  text-align: center;
+                  gap: 10px;
+                  padding-top: 6px;
+                "
+              >
+                <span
+                  style="
+                    width: 70px;
+                    height: 70px;
+                    border-radius: 24px;
+                    background: linear-gradient(145deg, #47b87c, #187648);
+                    color: #fff;
+                    display: grid;
+                    place-items: center;
+                    box-shadow: 0 14px 26px -12px #187648;
+                  "
+                  ><svg
+                    width="36"
+                    height="36"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg
+                ></span>
+                <div>
+                  <h4
+                    style="
+                      font-size: 25px;
+                      font-weight: 800;
+                      line-height: 1.15;
+                      letter-spacing: -0.4px;
+                    "
+                  >
+                    Compra registrada
+                  </h4>
+                  <p style="color: #4f5a5d; margin-top: 5px; font-size: 15px">
+                    Tu almacén ya está al día.
+                  </p>
+                </div>
+              </div>
+              <div class="heroe" style="padding: 18px">
+                <div style="display: flex; gap: 13px; align-items: center">
+                  <span
+                    class="ti"
+                    style="
+                      width: 48px;
+                      height: 48px;
+                      border-radius: 14px;
+                      background: linear-gradient(145deg, #14a0a2, #0a6163);
+                      box-shadow: 0 5px 16px #0a616355;
+                      background: #ffffff26;
+                      box-shadow: none;
+                    "
+                    ><svg
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.1"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <use href="#i-shield-check" /></svg
+                  ></span>
+                  <div>
+                    <h4 style="font-size: 20px; margin: 0">Revisión del género</h4>
+                    <p>Temperatura y envases</p>
+                  </div>
+                </div>
+                <div style="display: grid; gap: 10px; margin-top: 16px">
+                  <span class="bot naranja lleno alto" style=""
+                    ><svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.3"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <use href="#i-termo" /></svg
+                    >Revisar ahora</span
+                  >
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+                    <span
+                      class="bot blanco"
+                      style="color: #111c1f; min-height: 54px; padding: 0 10px"
+                      ><svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.3"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <use href="#i-clock" /></svg
+                      >Más tarde</span
+                    ><span
+                      class="bot"
+                      style="border: 1.5px solid #ffffff80; min-height: 54px; padding: 0 10px"
+                      >No revisar</span
+                    >
+                  </div>
+                </div>
+              </div>
+              <div class="opc" style="">
                 <span
                   class="ti"
                   style="
                     width: 42px;
                     height: 42px;
                     border-radius: 13px;
-                    background: linear-gradient(145deg, #dd9010, #9a5c00);
-                    box-shadow: 0 5px 14px #9a5c0055;
+                    background: linear-gradient(145deg, #8263d8, #523a9c);
+                    box-shadow: 0 5px 14px #523a9c55;
                   "
                   ><svg
                     width="21"
@@ -6192,12 +6248,276 @@
                     stroke-linejoin="round"
                     aria-hidden="true"
                   >
-                    <use href="#i-package-check" /></svg
+                    <use href="#i-file-text" /></svg
                 ></span>
-                <div>
-                  <small>Compras</small>
-                  <h2 style="font-size: 20px">Pescados Lonja</h2>
+                <div style="flex: 1">
+                  Adjuntar su factura<small>Si ya la tienes. Si no, cuando te la manden.</small>
                 </div>
+                <span style="color: #7b8689"
+                  ><svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-chevron-right" /></svg
+                ></span>
+              </div>
+              <div
+                style="
+                  display: flex;
+                  justify-content: center;
+                  gap: 26px;
+                  font-weight: 700;
+                  font-size: 14.5px;
+                  padding: 10px 0;
+                "
+              >
+                <span>Registrar otra</span><span>Ver la compra</span>
+              </div>
+            </div>
+            <div class="m-pie">
+              <span class="apps"
+                ><svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-sparkles" /></svg
+                >Apps</span
+              ><span class=""
+                ><svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-package" /></svg
+                >Productos</span
+              ><span class="on"
+                ><svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-receipt-text" /></svg
+                >Compras</span
+              ><span class=""
+                ><svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-clipboard-list" /></svg
+                >Contar</span
+              ><span class=""
+                ><svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-trash-2" /></svg
+                >Mermas</span
+              >
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <p class="pie">3 · Revisar ahora</p>
+          <div class="movil" style="min-height: 800px">
+            <div class="m-cuerpo">
+              <div class="m-paso">
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-x" />
+                </svg>
+                <div class="tramos"><span class="a"></span></div>
+              </div>
+              <div>
+                <h4
+                  style="
+                    font-size: 25px;
+                    font-weight: 800;
+                    line-height: 1.15;
+                    letter-spacing: -0.4px;
+                  "
+                >
+                  Pescados Lonja
+                </h4>
+                <p style="color: #4f5a5d; margin-top: 5px; font-size: 15px">
+                  Mide el pescado y mira que los envases estén limpios y enteros.
+                </p>
+              </div>
+              <div class="visor" style="color: #fff">
+                <div style="flex: 1">
+                  <b>Temperatura al llegar</b><br /><small style="color: #d5e6f0"
+                    >4 °C o menos</small
+                  >
+                </div>
+                <span class="g" style="color: #8ff0bd; font-size: 56px">3°</span>
+              </div>
+              <div class="teclas" style="gap: 8px">
+                <span style="height: 56px; background: #fff; border: 1px solid #e0dacd">1</span
+                ><span style="height: 56px; background: #fff; border: 1px solid #e0dacd">2</span
+                ><span style="height: 56px; background: #fff; border: 1px solid #e0dacd">3</span
+                ><span style="height: 56px; background: #fff; border: 1px solid #e0dacd">4</span
+                ><span style="height: 56px; background: #fff; border: 1px solid #e0dacd">5</span
+                ><span style="height: 56px; background: #fff; border: 1px solid #e0dacd">6</span
+                ><span style="height: 56px; background: #fff; border: 1px solid #e0dacd">7</span
+                ><span style="height: 56px; background: #fff; border: 1px solid #e0dacd">8</span
+                ><span style="height: 56px; background: #fff; border: 1px solid #e0dacd">9</span
+                ><span style="height: 56px; background: #fff; border: 1px solid #e0dacd">,</span
+                ><span style="height: 56px; background: #fff; border: 1px solid #e0dacd">0</span
+                ><span style="height: 56px; background: #fff; border: 1px solid #e0dacd"
+                  ><svg
+                    width="26"
+                    height="26"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-borrar" /></svg
+                ></span>
+              </div>
+              <div class="opc" style="min-height: 58px; padding: 9px 13px">
+                <span
+                  class="ti"
+                  style="
+                    width: 36px;
+                    height: 36px;
+                    border-radius: 11px;
+                    background: linear-gradient(145deg, #8263d8, #523a9c);
+                    box-shadow: 0 4px 12px #523a9c55;
+                  "
+                  ><svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.1"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-file-text" /></svg
+                ></span>
+                <div style="flex: 1; font-size: 14.5px">
+                  Etiqueta del mejillón<small>Se guarda 60 días</small>
+                </div>
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-camera" />
+                </svg>
+              </div>
+              <i></i
+              ><span class="bot verde lleno alto" style=""
+                ><svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-check" /></svg
+                >Todo bien</span
+              ><span class="bot rojo lleno" style="min-height: 56px"
+                ><svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-triangle-alert" /></svg
+                >Algo va mal</span
+              >
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <p class="pie">4 · Si llega caliente</p>
+          <div class="movil" style="min-height: 800px">
+            <div class="m-cuerpo">
+              <div class="m-paso">
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-x" />
+                </svg>
+                <div class="tramos"><span class="a"></span></div>
               </div>
               <div class="heroe roja">
                 <small style="color: #ffe3df">Merluza</small>
@@ -6241,7 +6561,9 @@
                   >
                     <use href="#i-triangle-alert" /></svg
                 ></span>
-                <div style="flex: 1">Devolver la merluza<small>Se descuenta del pedido</small></div>
+                <div style="flex: 1">
+                  Devolver la merluza<small>Sale de la compra y del Almacén</small>
+                </div>
                 <span style="color: #0a7476"
                   ><svg
                     width="24"
@@ -6307,23 +6629,6 @@
                 ></span>
                 <div style="flex: 1">Quedarse la merluza<small>Hay que decir por qué</small></div>
               </div>
-              <div style="display: flex; gap: 10px">
-                <span class="bot blanco lleno" style=""
-                  ><svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.3"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <use href="#i-camera" /></svg
-                  >Foto</span
-                >
-              </div>
               <i></i
               ><span class="bot naranja lleno alto" style=""
                 ><svg
@@ -6341,84 +6646,11 @@
                 >Guardar</span
               >
             </div>
-            <div class="m-pie">
-              <span class="apps"
-                ><svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <use href="#i-sparkles" /></svg
-                >Apps</span
-              ><span class=""
-                ><svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <use href="#i-package" /></svg
-                >Productos</span
-              ><span class="on"
-                ><svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <use href="#i-receipt-text" /></svg
-                >Compras</span
-              ><span class=""
-                ><svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <use href="#i-clipboard-list" /></svg
-                >Contar</span
-              ><span class=""
-                ><svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <use href="#i-trash-2" /></svg
-                >Mermas</span
-              >
-            </div>
           </div>
         </div>
         <div class="col">
-          <p class="pie">En «Hoy» sale solo</p>
-          <div class="movil" style="min-height: 560px">
+          <p class="pie">5 · En el APPCC, todos los pedidos</p>
+          <div class="movil" style="min-height: 800px">
             <div class="m-arriba">
               <span class="cuadro" style="background: linear-gradient(145deg, #128082, #123c40)"
                 >LM</span
@@ -6533,10 +6765,44 @@
                   stroke-linejoin="round"
                   aria-hidden="true"
                 >
-                  <use href="#i-utensils-crossed" /></svg
-                >Servicio
+                  <use href="#i-package-check" /></svg
+                >Pedidos de hoy <small>4 recibidos</small>
               </div>
-              <div class="camino v" style="--v: 55%">
+              <div class="camino">
+                <div class="pasoc ya">
+                  <div class="tarjeta">
+                    <div class="ln">
+                      <span
+                        class="ti"
+                        style="
+                          width: 42px;
+                          height: 42px;
+                          border-radius: 13px;
+                          background: linear-gradient(145deg, #dd9010, #9a5c00);
+                          box-shadow: 0 5px 14px #9a5c0055;
+                        "
+                        ><svg
+                          width="21"
+                          height="21"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.1"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <use href="#i-package-check" /></svg
+                      ></span>
+                      <div><b>Frutas Sol</b><small>Llegó a las 11:40</small></div>
+                      <span
+                        class="bot naranja"
+                        style="min-height: 46px; padding: 0 14px; font-size: 14px"
+                        >Revisar</span
+                      >
+                    </div>
+                  </div>
+                </div>
                 <div class="pasoc ok">
                   <div class="tarjeta">
                     <div class="ln">
@@ -6562,9 +6828,7 @@
                         >
                           <use href="#i-package-check" /></svg
                       ></span>
-                      <div>
-                        <b>Pedido de Pescados Lonja</b><small>Mejillón y gamba, bien</small>
-                      </div>
+                      <div><b>Pescados Lonja</b><small>3 °C · todo bien</small></div>
                       <span style="display: flex; gap: 7px; align-items: center"
                         ><span
                           class="cara"
@@ -6578,93 +6842,6 @@
                         ><small style="margin: 0; font-weight: 700; color: #12643c"
                           >10:48</small
                         ></span
-                      >
-                    </div>
-                  </div>
-                </div>
-                <div class="pasoc no">
-                  <div class="tarjeta">
-                    <div class="ln">
-                      <span
-                        class="ti"
-                        style="
-                          width: 42px;
-                          height: 42px;
-                          border-radius: 13px;
-                          background: linear-gradient(145deg, #e04a38, #a02115);
-                          box-shadow: 0 5px 14px #a0211555;
-                        "
-                        ><svg
-                          width="21"
-                          height="21"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.1"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          aria-hidden="true"
-                        >
-                          <use href="#i-triangle-alert" /></svg
-                      ></span>
-                      <div><b>Merluza devuelta</b><small>Llegó a 9 °C</small></div>
-                      <span style="display: flex; gap: 7px; align-items: center"
-                        ><span
-                          class="cara"
-                          style="
-                            width: 26px;
-                            height: 26px;
-                            font-size: 11px;
-                            background: linear-gradient(145deg, #b95a0c, #9a4206);
-                          "
-                          >N</span
-                        ><small style="margin: 0; font-weight: 700; color: #12643c"
-                          >10:48</small
-                        ></span
-                      >
-                    </div>
-                  </div>
-                </div>
-                <div class="pasoc ya">
-                  <div class="tarjeta">
-                    <div class="ln">
-                      <span
-                        class="ti"
-                        style="
-                          width: 42px;
-                          height: 42px;
-                          border-radius: 13px;
-                          background: linear-gradient(145deg, #fb7a1e, #c2410c);
-                          box-shadow: 0 5px 14px #c2410c55;
-                        "
-                        ><svg
-                          width="21"
-                          height="21"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.1"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          aria-hidden="true"
-                        >
-                          <use href="#i-flame" /></svg
-                      ></span>
-                      <div><b>Enfriar fondo de pescado</b><small>Quedan 47 min</small></div>
-                      <span class="pas info"
-                        ><svg
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.6"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          aria-hidden="true"
-                        >
-                          <use href="#i-clock" /></svg
-                        >0:47</span
                       >
                     </div>
                   </div>
@@ -6694,10 +6871,127 @@
                         >
                           <use href="#i-package-check" /></svg
                       ></span>
-                      <div><b>Pedido de Frutas Sol</b><small>De 12:00 a 13:00</small></div>
+                      <div><b>Panadería Sol</b><small>Sin revisar</small></div>
+                      <span style="display: flex; gap: 7px; align-items: center"
+                        ><span
+                          class="cara"
+                          style="
+                            width: 26px;
+                            height: 26px;
+                            font-size: 11px;
+                            background: linear-gradient(145deg, #3570c4, #234f95);
+                          "
+                          >I</span
+                        ><small style="margin: 0; font-weight: 700; color: #12643c"
+                          >09:15</small
+                        ></span
+                      >
                     </div>
                   </div>
                 </div>
+                <div class="pasoc ok">
+                  <div class="tarjeta">
+                    <div class="ln">
+                      <span
+                        class="ti"
+                        style="
+                          width: 42px;
+                          height: 42px;
+                          border-radius: 13px;
+                          background: linear-gradient(145deg, #dd9010, #9a5c00);
+                          box-shadow: 0 5px 14px #9a5c0055;
+                        "
+                        ><svg
+                          width="21"
+                          height="21"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.1"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <use href="#i-package-check" /></svg
+                      ></span>
+                      <div><b>Bebidas Norte</b><small>No necesita frío</small></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="mom">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-clock" /></svg
+                >Por llegar
+              </div>
+              <div class="camino">
+                <div class="pasoc">
+                  <div class="tarjeta">
+                    <div class="ln">
+                      <span
+                        class="ti"
+                        style="
+                          width: 42px;
+                          height: 42px;
+                          border-radius: 13px;
+                          background: linear-gradient(145deg, #dd9010, #9a5c00);
+                          box-shadow: 0 5px 14px #9a5c0055;
+                        "
+                        ><svg
+                          width="21"
+                          height="21"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.1"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <use href="#i-package-check" /></svg
+                      ></span>
+                      <div><b>Carnes Ría</b><small>De 16:00 a 18:00</small></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="porque">
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-info" /></svg
+                ><span>Qué pasa si se deja sin revisar</span><i></i
+                ><svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-chevron-down" />
+                </svg>
               </div>
             </div>
             <div class="m-pie">
@@ -6790,7 +7084,21 @@
             aria-hidden="true"
           >
             <use href="#i-zap" /></svg
-          ><b>Lo que se añade al pedido</b>2 toques · 3 s</span
+          ><b>Revisar un pedido</b>3 toques · 5 s</span
+        ><span class="cuesta"
+          ><svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <use href="#i-zap" /></svg
+          ><b>Dejarlo para luego</b>1 toque · 2 s</span
         >
       </div>
     </section>
@@ -7481,7 +7789,7 @@
             aria-hidden="true"
           >
             <use href="#i-zap" /></svg
-          ><b>Una zona, con tu cara</b>2 toques · 3 s</span
+          ><b>Una zona, pulsando tu nombre</b>2 toques · 3 s</span
         >
       </div>
     </section>
@@ -15248,39 +15556,6 @@
                       width: 34px;
                       height: 34px;
                       border-radius: 10px;
-                      background: linear-gradient(145deg, #dd9010, #9a5c00);
-                      box-shadow: 0 4px 11px #9a5c0055;
-                    "
-                    ><svg
-                      width="17"
-                      height="17"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.1"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <use href="#i-package-check" /></svg></span
-                  ><span>Envasar al vacío</span>
-                </div>
-                <div
-                  class="opc"
-                  style="
-                    padding: 9px 10px;
-                    font-size: 13.5px;
-                    line-height: 1.2;
-                    gap: 9px;
-                    min-height: 62px;
-                  "
-                >
-                  <span
-                    class="ti"
-                    style="
-                      width: 34px;
-                      height: 34px;
-                      border-radius: 10px;
                       background: linear-gradient(145deg, #a5744a, #684323);
                       box-shadow: 0 4px 11px #68432355;
                     "
@@ -15332,105 +15607,6 @@
                   ><span>Reparto propio</span>
                 </div>
                 <div
-                  class="opc"
-                  style="
-                    padding: 9px 10px;
-                    font-size: 13.5px;
-                    line-height: 1.2;
-                    gap: 9px;
-                    min-height: 62px;
-                  "
-                >
-                  <span
-                    class="ti"
-                    style="
-                      width: 34px;
-                      height: 34px;
-                      border-radius: 10px;
-                      background: linear-gradient(145deg, #4a6b75, #23383f);
-                      box-shadow: 0 4px 11px #23383f55;
-                    "
-                    ><svg
-                      width="17"
-                      height="17"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.1"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <use href="#i-scan-barcode" /></svg></span
-                  ><span>Vender a otros locales</span>
-                </div>
-                <div
-                  class="opc"
-                  style="
-                    padding: 9px 10px;
-                    font-size: 13.5px;
-                    line-height: 1.2;
-                    gap: 9px;
-                    min-height: 62px;
-                  "
-                >
-                  <span
-                    class="ti"
-                    style="
-                      width: 34px;
-                      height: 34px;
-                      border-radius: 10px;
-                      background: linear-gradient(145deg, #8263d8, #523a9c);
-                      box-shadow: 0 4px 11px #523a9c55;
-                    "
-                    ><svg
-                      width="17"
-                      height="17"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.1"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <use href="#i-gotas" /></svg></span
-                  ><span>Agua de pozo o depósito</span>
-                </div>
-                <div
-                  class="opc"
-                  style="
-                    padding: 9px 10px;
-                    font-size: 13.5px;
-                    line-height: 1.2;
-                    gap: 9px;
-                    min-height: 62px;
-                  "
-                >
-                  <span
-                    class="ti"
-                    style="
-                      width: 34px;
-                      height: 34px;
-                      border-radius: 10px;
-                      background: linear-gradient(145deg, #8263d8, #523a9c);
-                      box-shadow: 0 4px 11px #523a9c55;
-                    "
-                    ><svg
-                      width="17"
-                      height="17"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.1"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <use href="#i-graduation-cap" /></svg></span
-                  ><span>Residencia o colegio</span>
-                </div>
-                <div
                   class="opc on"
                   style="
                     padding: 9px 10px;
@@ -15463,6 +15639,24 @@
                       <use href="#i-pata" /></svg></span
                   ><span>Entran animales</span>
                 </div>
+              </div>
+              <div class="porque ab">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-info" /></svg
+                ><span
+                  >Residencias, colegios, envasar al vacío, agua de pozo y vender a otros locales
+                  necesitan un plan hecho por un profesional.</span
+                >
               </div>
               <i></i
               ><span class="bot naranja lleno alto" style=""
@@ -21066,7 +21260,7 @@
                   ><b style="font-size: 16.5px; line-height: 1.2">Llega el pescado</b>
                 </div>
                 <p style="font-size: 14px; color: #4f5a5d; flex: 1">
-                  Al recibir el pedido, temperatura y envases.
+                  Lo registra y revisa la temperatura y los envases.
                 </p>
                 <span class="cuesta"
                   ><svg
@@ -21081,7 +21275,7 @@
                     aria-hidden="true"
                   >
                     <use href="#i-zap" /></svg
-                  >2 toques · 3 s</span
+                  >3 toques · 5 s</span
                 >
               </div>
             </div>
@@ -21400,11 +21594,11 @@
       >
         <div>
           <small>En todo el día</small>
-          <h4 style="font-size: 44px; margin: 0">19 segundos</h4>
+          <h4 style="font-size: 44px; margin: 0">21 segundos</h4>
         </div>
         <div>
           <small>Toques</small>
-          <h4 style="font-size: 44px; margin: 0">10</h4>
+          <h4 style="font-size: 44px; margin: 0">11</h4>
         </div>
         <p style="flex: 1; font-size: 16px">
           Es lo que se tarda en tocar la pantalla, calculado: 0,8 segundos por toque y 1,5 por leer
@@ -21749,7 +21943,7 @@
                   ><b style="font-size: 16.5px; line-height: 1.2">Llegan tres pedidos</b>
                 </div>
                 <p style="font-size: 14px; color: #4f5a5d; flex: 1">
-                  Uno trae la merluza caliente: se devuelve.
+                  Los revisa. La merluza llega caliente: se devuelve.
                 </p>
                 <span class="cuesta"
                   ><svg
@@ -21764,7 +21958,7 @@
                     aria-hidden="true"
                   >
                     <use href="#i-zap" /></svg
-                  >8 toques · 12 s</span
+                  >11 toques · 19 s</span
                 >
               </div>
             </div>
@@ -22301,11 +22495,11 @@
       >
         <div>
           <small>En todo el día</small>
-          <h4 style="font-size: 44px; margin: 0">2 min 1 s</h4>
+          <h4 style="font-size: 44px; margin: 0">2 min 8 s</h4>
         </div>
         <div>
           <small>Toques</small>
-          <h4 style="font-size: 44px; margin: 0">79</h4>
+          <h4 style="font-size: 44px; margin: 0">82</h4>
         </div>
         <p style="flex: 1; font-size: 16px">
           Repartido entre cinco personas. La misma cuenta: tocar y leer, sin contar el trabajo de la
@@ -24447,6 +24641,3494 @@
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="marco" id="l19">
+      <header>
+        <span class="num">19</span>
+        <div>
+          <h3>El widget del APPCC, en el Panel</h3>
+          <p>
+            Lo que falta hoy, lo que va mal y la semana, sin entrar. Cambia solo según el momento, y
+            cada uno ve lo suyo.
+          </p>
+        </div>
+      </header>
+      <div class="fila">
+        <div class="col">
+          <p class="pie">Al llegar</p>
+          <div
+            class="tarjeta"
+            style="
+              width: 308px;
+              padding: 16px;
+              border-radius: 22px;
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+              border: 1px solid #e3ded5;
+            "
+          >
+            <div style="display: flex; gap: 11px; align-items: center">
+              <span
+                class="ti"
+                style="
+                  width: 34px;
+                  height: 34px;
+                  border-radius: 10px;
+                  background: linear-gradient(145deg, #14a0a2, #0a6163);
+                  box-shadow: 0 4px 11px #0a616355;
+                "
+                ><svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-shield-check" /></svg></span
+              ><b style="font-size: 16px; flex: 1">APPCC</b
+              ><span
+                style="
+                  width: 36px;
+                  height: 36px;
+                  border-radius: 50%;
+                  border: 1px solid #e0dcd4;
+                  display: grid;
+                  place-items: center;
+                "
+                ><svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-arrow-right" /></svg
+              ></span>
+            </div>
+            <div style="display: flex; gap: 16px; align-items: center">
+              <div style="position: relative; width: 92px; height: 92px; flex: none">
+                <svg width="92" height="92" viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="40" fill="none" stroke="#ebe6dc" stroke-width="12" />
+                </svg>
+                <div
+                  style="
+                    position: absolute;
+                    inset: 0;
+                    display: grid;
+                    place-content: center;
+                    text-align: center;
+                  "
+                >
+                  <b style="font-size: 27px; line-height: 1; letter-spacing: -1px">0</b
+                  ><small style="font-weight: 600; font-size: 12px">de 14</small>
+                </div>
+              </div>
+              <div style="flex: 1">
+                <b style="font-size: 20px; line-height: 1.15; display: block"
+                  >Toca abrir la cocina</b
+                ><small style="font-size: 13.5px">5 equipos y un vistazo</small>
+              </div>
+            </div>
+            <span class="bot naranja lleno" style="min-height: 54px; font-size: 17px"
+              ><svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <use href="#i-play" /></svg
+              >Empezar</span
+            >
+            <div style="display: flex; gap: 11px; align-items: center">
+              <span
+                class="ti"
+                style="
+                  width: 32px;
+                  height: 32px;
+                  border-radius: 10px;
+                  background: linear-gradient(145deg, #dd9010, #9a5c00);
+                  box-shadow: 0 4px 11px #9a5c0055;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-package-check" /></svg></span
+              ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Hoy llegan</b
+              ><span
+                style="
+                  display: flex;
+                  gap: 5px;
+                  align-items: center;
+                  font-weight: 700;
+                  font-size: 13.5px;
+                  color: #4f5a5d;
+                "
+                >3 pedidos</span
+              >
+            </div>
+            <div
+              style="
+                border-top: 1px solid #eeeae2;
+                padding-top: 12px;
+                display: flex;
+                justify-content: space-between;
+              "
+            >
+              <span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >L<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #ece8df;
+                    color: #4f5a5d;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-minus" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >M<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >X<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >J<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #fdecd0;
+                    color: #8a5000;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-clock" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >V<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >S<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >D<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #fff;
+                    color: #0a6163;
+                    display: grid;
+                    place-items: center;
+                    border: 2.5px solid #0f8b8d;
+                  "
+                ></span
+              ></span>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <p class="pie">Durante el día</p>
+          <div
+            class="tarjeta"
+            style="
+              width: 308px;
+              padding: 16px;
+              border-radius: 22px;
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+              border: 1px solid #e3ded5;
+            "
+          >
+            <div style="display: flex; gap: 11px; align-items: center">
+              <span
+                class="ti"
+                style="
+                  width: 34px;
+                  height: 34px;
+                  border-radius: 10px;
+                  background: linear-gradient(145deg, #14a0a2, #0a6163);
+                  box-shadow: 0 4px 11px #0a616355;
+                "
+                ><svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-shield-check" /></svg></span
+              ><b style="font-size: 16px; flex: 1">APPCC</b
+              ><span
+                style="
+                  width: 36px;
+                  height: 36px;
+                  border-radius: 50%;
+                  border: 1px solid #e0dcd4;
+                  display: grid;
+                  place-items: center;
+                "
+                ><svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-arrow-right" /></svg
+              ></span>
+            </div>
+            <div style="display: flex; gap: 16px; align-items: center">
+              <div style="position: relative; width: 92px; height: 92px; flex: none">
+                <svg width="92" height="92" viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="40" fill="none" stroke="#ebe6dc" stroke-width="12" />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#0f8b8d"
+                    stroke-width="12"
+                    stroke-linecap="round"
+                    stroke-dasharray="161.6 251.3"
+                    transform="rotate(-90 50 50)"
+                  />
+                </svg>
+                <div
+                  style="
+                    position: absolute;
+                    inset: 0;
+                    display: grid;
+                    place-content: center;
+                    text-align: center;
+                  "
+                >
+                  <b style="font-size: 27px; line-height: 1; letter-spacing: -1px">9</b
+                  ><small style="font-weight: 600; font-size: 12px">de 14</small>
+                </div>
+              </div>
+              <div style="flex: 1">
+                <b style="font-size: 20px; line-height: 1.15; display: block">Al día</b
+                ><small style="font-size: 13.5px">Lo siguiente, a las 13:15</small>
+              </div>
+            </div>
+            <div style="display: flex; gap: 11px; align-items: center">
+              <span
+                class="ti"
+                style="
+                  width: 32px;
+                  height: 32px;
+                  border-radius: 10px;
+                  background: linear-gradient(145deg, #2f86d6, #1b5ca8);
+                  box-shadow: 0 4px 11px #1b5ca855;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-termo" /></svg></span
+              ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Neveras</b
+              ><span
+                style="
+                  display: flex;
+                  gap: 5px;
+                  align-items: center;
+                  font-weight: 700;
+                  font-size: 13.5px;
+                  color: #12643c;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-check" /></svg
+                >8 de 8</span
+              >
+            </div>
+            <div style="display: flex; gap: 11px; align-items: center">
+              <span
+                class="ti"
+                style="
+                  width: 32px;
+                  height: 32px;
+                  border-radius: 10px;
+                  background: linear-gradient(145deg, #dd9010, #9a5c00);
+                  box-shadow: 0 4px 11px #9a5c0055;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-package-check" /></svg></span
+              ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Pedidos</b
+              ><span
+                style="
+                  display: flex;
+                  gap: 5px;
+                  align-items: center;
+                  font-weight: 700;
+                  font-size: 13.5px;
+                  color: #8a5000;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-clock" /></svg
+                >1 por revisar</span
+              >
+            </div>
+            <div style="display: flex; gap: 11px; align-items: center">
+              <span
+                class="ti"
+                style="
+                  width: 32px;
+                  height: 32px;
+                  border-radius: 10px;
+                  background: linear-gradient(145deg, #fb7a1e, #c2410c);
+                  box-shadow: 0 4px 11px #c2410c55;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-flame" /></svg></span
+              ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Fondo enfriando</b
+              ><span
+                style="
+                  display: flex;
+                  gap: 5px;
+                  align-items: center;
+                  font-weight: 700;
+                  font-size: 13.5px;
+                  color: #1f5a85;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-clock" /></svg
+                >0:44</span
+              >
+            </div>
+            <div
+              style="
+                border-top: 1px solid #eeeae2;
+                padding-top: 12px;
+                display: flex;
+                justify-content: space-between;
+              "
+            >
+              <span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >L<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #ece8df;
+                    color: #4f5a5d;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-minus" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >M<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >X<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >J<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #fdecd0;
+                    color: #8a5000;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-clock" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >V<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >S<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >D<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #fff;
+                    color: #0a6163;
+                    display: grid;
+                    place-items: center;
+                    border: 2.5px solid #0f8b8d;
+                  "
+                ></span
+              ></span>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <p class="pie">Si algo va mal</p>
+          <div
+            class="tarjeta"
+            style="
+              width: 308px;
+              padding: 16px;
+              border-radius: 22px;
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+              border: 2px solid #e58a7e;
+            "
+          >
+            <div style="display: flex; gap: 11px; align-items: center">
+              <span
+                class="ti"
+                style="
+                  width: 34px;
+                  height: 34px;
+                  border-radius: 10px;
+                  background: linear-gradient(145deg, #14a0a2, #0a6163);
+                  box-shadow: 0 4px 11px #0a616355;
+                "
+                ><svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-shield-check" /></svg></span
+              ><b style="font-size: 16px; flex: 1">APPCC</b
+              ><span
+                style="
+                  width: 36px;
+                  height: 36px;
+                  border-radius: 50%;
+                  border: 1px solid #e0dcd4;
+                  display: grid;
+                  place-items: center;
+                "
+                ><svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-arrow-right" /></svg
+              ></span>
+            </div>
+            <div class="heroe roja" style="padding: 15px 16px; border-radius: 18px">
+              <small style="color: #ffe3df">Desde las 10:06</small>
+              <h4 style="font-size: 20px; margin: 1px 0 12px">Mesa fría a 9 °C</h4>
+              <span class="bot blanco lleno" style="color: #111c1f"
+                ><svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-termo" /></svg
+                >Medir ahora</span
+              >
+            </div>
+            <div style="display: flex; gap: 11px; align-items: center">
+              <span
+                class="ti"
+                style="
+                  width: 32px;
+                  height: 32px;
+                  border-radius: 10px;
+                  background: linear-gradient(145deg, #2f86d6, #1b5ca8);
+                  box-shadow: 0 4px 11px #1b5ca855;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-termo" /></svg></span
+              ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Neveras</b
+              ><span
+                style="
+                  display: flex;
+                  gap: 5px;
+                  align-items: center;
+                  font-weight: 700;
+                  font-size: 13.5px;
+                  color: #a0291b;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-triangle-alert" /></svg
+                >7 de 8</span
+              >
+            </div>
+            <div style="display: flex; gap: 11px; align-items: center">
+              <span
+                class="ti"
+                style="
+                  width: 32px;
+                  height: 32px;
+                  border-radius: 10px;
+                  background: linear-gradient(145deg, #14a7a2, #0b6b6e);
+                  box-shadow: 0 4px 11px #0b6b6e55;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-sparkles" /></svg></span
+              ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Limpieza</b
+              ><span
+                style="
+                  display: flex;
+                  gap: 5px;
+                  align-items: center;
+                  font-weight: 700;
+                  font-size: 13.5px;
+                  color: #12643c;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-check" /></svg
+                >Hecha</span
+              >
+            </div>
+            <div
+              style="
+                border-top: 1px solid #eeeae2;
+                padding-top: 12px;
+                display: flex;
+                justify-content: space-between;
+              "
+            >
+              <span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >L<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #ece8df;
+                    color: #4f5a5d;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-minus" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >M<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >X<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >J<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #fdecd0;
+                    color: #8a5000;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-clock" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >V<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >S<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >D<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #fff;
+                    color: #0a6163;
+                    display: grid;
+                    place-items: center;
+                    border: 2.5px solid #0f8b8d;
+                  "
+                ></span
+              ></span>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <p class="pie">Al acabar</p>
+          <div
+            class="tarjeta"
+            style="
+              width: 308px;
+              padding: 16px;
+              border-radius: 22px;
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+              border: 1px solid #e3ded5;
+            "
+          >
+            <div style="display: flex; gap: 11px; align-items: center">
+              <span
+                class="ti"
+                style="
+                  width: 34px;
+                  height: 34px;
+                  border-radius: 10px;
+                  background: linear-gradient(145deg, #14a0a2, #0a6163);
+                  box-shadow: 0 4px 11px #0a616355;
+                "
+                ><svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-shield-check" /></svg></span
+              ><b style="font-size: 16px; flex: 1">APPCC</b
+              ><span
+                style="
+                  width: 36px;
+                  height: 36px;
+                  border-radius: 50%;
+                  border: 1px solid #e0dcd4;
+                  display: grid;
+                  place-items: center;
+                "
+                ><svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-arrow-right" /></svg
+              ></span>
+            </div>
+            <div
+              class="heroe hecho"
+              style="
+                padding: 18px 16px;
+                border-radius: 18px;
+                display: flex;
+                gap: 15px;
+                align-items: center;
+              "
+            >
+              <span
+                style="
+                  width: 58px;
+                  height: 58px;
+                  border-radius: 50%;
+                  background: #fff;
+                  color: #15794a;
+                  display: grid;
+                  place-items: center;
+                  flex: none;
+                "
+                ><svg
+                  width="34"
+                  height="34"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-check" /></svg
+              ></span>
+              <div>
+                <h4 style="font-size: 21px; margin: 0">Todo hecho</h4>
+                <p>14 de 14</p>
+              </div>
+            </div>
+            <div style="display: flex; gap: 11px; align-items: center">
+              <span
+                class="ti"
+                style="
+                  width: 32px;
+                  height: 32px;
+                  border-radius: 10px;
+                  background: linear-gradient(145deg, #8263d8, #523a9c);
+                  box-shadow: 0 4px 11px #523a9c55;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-file-text" /></svg></span
+              ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Papeles</b
+              ><span
+                style="
+                  display: flex;
+                  gap: 5px;
+                  align-items: center;
+                  font-weight: 700;
+                  font-size: 13.5px;
+                  color: #8a5000;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-clock" /></svg
+                >1 caduca pronto</span
+              >
+            </div>
+            <div style="display: flex; gap: 11px; align-items: center">
+              <span
+                class="ti"
+                style="
+                  width: 32px;
+                  height: 32px;
+                  border-radius: 10px;
+                  background: linear-gradient(145deg, #14a0a2, #0a6163);
+                  box-shadow: 0 4px 11px #0a616355;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-shield-check" /></svg></span
+              ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Para Sanidad</b
+              ><span
+                style="
+                  display: flex;
+                  gap: 5px;
+                  align-items: center;
+                  font-weight: 700;
+                  font-size: 13.5px;
+                  color: #12643c;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-check" /></svg
+                >Listo</span
+              >
+            </div>
+            <div
+              style="
+                border-top: 1px solid #eeeae2;
+                padding-top: 12px;
+                display: flex;
+                justify-content: space-between;
+              "
+            >
+              <span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >L<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #ece8df;
+                    color: #4f5a5d;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-minus" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >M<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >X<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >J<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #fdecd0;
+                    color: #8a5000;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-clock" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >V<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >S<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span></span
+              ><span
+                style="
+                  display: grid;
+                  justify-items: center;
+                  gap: 5px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #4f5a5d;
+                "
+                >D<span
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 9px;
+                    background: #dff3e8;
+                    color: #12643c;
+                    display: grid;
+                    place-items: center;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-check" /></svg></span
+              ></span>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <p class="pie">Un trabajador: lo suyo</p>
+          <div
+            class="tarjeta"
+            style="
+              width: 308px;
+              padding: 16px;
+              border-radius: 22px;
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+              border: 1px solid #e3ded5;
+            "
+          >
+            <div style="display: flex; gap: 11px; align-items: center">
+              <span
+                class="ti"
+                style="
+                  width: 34px;
+                  height: 34px;
+                  border-radius: 10px;
+                  background: linear-gradient(145deg, #14a0a2, #0a6163);
+                  box-shadow: 0 4px 11px #0a616355;
+                "
+                ><svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-shield-check" /></svg></span
+              ><b style="font-size: 16px; flex: 1">APPCC</b
+              ><span
+                style="
+                  width: 36px;
+                  height: 36px;
+                  border-radius: 50%;
+                  border: 1px solid #e0dcd4;
+                  display: grid;
+                  place-items: center;
+                "
+                ><svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-arrow-right" /></svg
+              ></span>
+            </div>
+            <div style="display: flex; gap: 16px; align-items: center">
+              <div style="position: relative; width: 92px; height: 92px; flex: none">
+                <svg width="92" height="92" viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="40" fill="none" stroke="#ebe6dc" stroke-width="12" />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#0f8b8d"
+                    stroke-width="12"
+                    stroke-linecap="round"
+                    stroke-dasharray="83.8 251.3"
+                    transform="rotate(-90 50 50)"
+                  />
+                </svg>
+                <div
+                  style="
+                    position: absolute;
+                    inset: 0;
+                    display: grid;
+                    place-content: center;
+                    text-align: center;
+                  "
+                >
+                  <b style="font-size: 27px; line-height: 1; letter-spacing: -1px">1</b
+                  ><small style="font-weight: 600; font-size: 12px">de 3</small>
+                </div>
+              </div>
+              <div style="flex: 1">
+                <b style="font-size: 20px; line-height: 1.15; display: block">Te quedan dos</b
+                ><small style="font-size: 13.5px">Al cerrar la cocina</small>
+              </div>
+            </div>
+            <div style="display: flex; gap: 11px; align-items: center">
+              <span
+                class="ti"
+                style="
+                  width: 32px;
+                  height: 32px;
+                  border-radius: 10px;
+                  background: linear-gradient(145deg, #14a7a2, #0b6b6e);
+                  box-shadow: 0 4px 11px #0b6b6e55;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-sparkles" /></svg></span
+              ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Freidora 1</b
+              ><span
+                style="
+                  display: flex;
+                  gap: 5px;
+                  align-items: center;
+                  font-weight: 700;
+                  font-size: 13.5px;
+                  color: #12643c;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-check" /></svg
+                >23:46</span
+              >
+            </div>
+            <div style="display: flex; gap: 11px; align-items: center">
+              <span
+                class="ti"
+                style="
+                  width: 32px;
+                  height: 32px;
+                  border-radius: 10px;
+                  background: linear-gradient(145deg, #14a7a2, #0b6b6e);
+                  box-shadow: 0 4px 11px #0b6b6e55;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-sparkles" /></svg></span
+              ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Suelo y desagües</b
+              ><span
+                style="
+                  display: flex;
+                  gap: 5px;
+                  align-items: center;
+                  font-weight: 700;
+                  font-size: 13.5px;
+                  color: #4f5a5d;
+                "
+                >Falta</span
+              >
+            </div>
+            <div style="display: flex; gap: 11px; align-items: center">
+              <span
+                class="ti"
+                style="
+                  width: 32px;
+                  height: 32px;
+                  border-radius: 10px;
+                  background: linear-gradient(145deg, #14a7a2, #0b6b6e);
+                  box-shadow: 0 4px 11px #0b6b6e55;
+                "
+                ><svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-sparkles" /></svg></span
+              ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Cubos de basura</b
+              ><span
+                style="
+                  display: flex;
+                  gap: 5px;
+                  align-items: center;
+                  font-weight: 700;
+                  font-size: 13.5px;
+                  color: #4f5a5d;
+                "
+                >Falta</span
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="fila">
+        <div class="col">
+          <p class="pie">En el Panel, con los demás</p>
+          <div class="orde">
+            <aside>
+              <svg
+                height="17"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 663.2015 139.82874"
+                role="img"
+                aria-label="Estook"
+              >
+                <path
+                  d="M113.11285,17.06433V1.51623c0-.83739-.67884-1.51623-1.51623-1.51623H1.56457C.72718,0,.04834.67884.04834,1.51623H.04834v55.01599c0,.83739.67884,1.51623,1.51623,1.51623h110.03205c.83739,0,1.51623-.67884,1.51623-1.51623v-15.54822c0-.83739-.67884-1.51623-1.51623-1.51623H21.14526c-.83739,0-1.51623-.67884-1.51623-1.51623v-17.85474c0-.83739.67884-1.51623,1.51623-1.51623h90.45136c.83739,0,1.51623-.67884,1.51623-1.51623Z"
+                  fill="#fff"
+                />
+                <path
+                  d="M1.67386,72.496h109.39937c1.1257,0,2.03962.91392,2.03962,2.03962v17.17086c0,1.1257-.91392,2.03962-2.03962,2.03962H2.08796c-1.1257,0-2.03962-.91392-2.03962-2.03962v-17.58495c0-.89715.72837-1.62552,1.62552-1.62552Z"
+                  fill="#ff7a00"
+                />
+                <path
+                  d="M111.15729,108.34686H1.51996c-.83948,0-1.51996.68054-1.51996,1.52002v15.15344c0,.52667.2135,1.00348.55859,1.34857.5459.5459,1.22156.55859,1.34857.55859h41.70569l11.95166,12.12091c.96771,1.06451,2.08063,1.01611,2.9516,0l11.61292-12.12091h41.02826c1.05328,0,1.90723-.85388,1.90723-1.90717v-14.76624c0-1.05334-.85394-1.90723-1.90723-1.90723Z"
+                  fill="#fff"
+                />
+                <path
+                  d="M229.56927,48.25268v-9.67743c0-.9086-.73657-1.64517-1.64517-1.64517h-60.91289c-.93888,0-1.7.76112-1.7,1.7v61.9774c0,.9086.73657,1.64517,1.64517,1.64517h60.96772c.9086,0,1.64517-.73657,1.64517-1.64517v-9.67737c0-.9086-.73657-1.64517-1.64517-1.64517h-45.87091c-.9086,0-1.64517-.73657-1.64517-1.64517v-10.3548c0-.9086.73657-1.64517,1.64517-1.64517h37.74189c.9086,0,1.64517-.73657,1.64517-1.64517v-9.67743c0-.9086-.73657-1.64517-1.64517-1.64517h-37.74189c-.9086,0-1.64517-.73657-1.64517-1.64517v-9.48383c0-.9086.73657-1.64517,1.64517-1.64517h45.87091c.9086,0,1.64517-.73657,1.64517-1.64517Z"
+                  fill="#fff"
+                />
+                <path
+                  d="M298.25906,63.10745h-35.37091c-.93535,0-1.69361-.75825-1.69361-1.69361v-9.81611c0-.93888.76112-1.7,1.7-1.7h46.63868c.93535,0,1.69361-.75825,1.69361-1.69361v-9.58044c0-.93535-.75825-1.69361-1.69361-1.69361h-52.31451c-5.66092,0-10.25,4.58908-10.25,10.25v18.64514c0,5.66092,4.58908,10.25,10.25,10.25h39.34674c.93535,0,1.69361.75825,1.69361,1.69361v9.82251c0,.93535-.75825,1.69361-1.69361,1.69361h-47.90313c-.93535,0-1.69361.75825-1.69361,1.69361v9.5805c0,.93535.75825,1.69361,1.69361,1.69361h53.86285c5.66092,0,10.25-4.58908,10.25-10.25v-18.6452c0-5.66092-4.58908-10.25-10.25-10.25h-4.26611Z"
+                  fill="#fff"
+                />
+                <path
+                  d="M398.69074,38.63979c0-.94424-.76546-1.7097-1.7097-1.7097h-65.09672c-.94424,0-1.7097.76546-1.7097,1.7097v9.54826c0,.94424.76546,1.7097,1.7097,1.7097h23.09672c.94424,0,1.7097.76546,1.7097,1.7097v48.93553c0,.94424.76546,1.7097,1.7097,1.7097h11.19352c.94424,0,1.7097-.76546,1.7097-1.7097v-48.93553c0-.94424.76546-1.7097,1.7097-1.7097h23.96769c.94424,0,1.7097-.76546,1.7097-1.7097v-9.54826Z"
+                  fill="#fff"
+                />
+                <path
+                  d="M473.25926,36.9301h-44.20143c-7.16183,0-12.96764,5.80581-12.96764,12.96764h0v39.38722h0c0,7.16188,5.80584,12.96771,12.9677,12.96771h45.78579c7.16186,0,12.9677-5.80584,12.9677-12.9677h0v-39.38722h0c0-7.16184-5.80581-12.96765-12.96764-12.96765h-1.58449ZM469.13566,89.28496h-34.36974c-2.2774,0-4.1236-1.8462-4.1236-4.1236v-31.14c0-2.2774,1.8462-4.1236,4.1236-4.1236h34.36974c2.2774,0,4.1236,1.8462,4.1236,4.1236v31.14c0,2.2774-1.8462,4.1236-4.1236,4.1236Z"
+                  fill="#fff"
+                />
+                <path
+                  d="M562.3799,36.93007h-44.20143c-7.16183,0-12.96764,5.80581-12.96764,12.96764h0v39.38722h0c0,7.16188,5.80584,12.96771,12.9677,12.96771h45.78579c7.16186,0,12.9677-5.80584,12.9677-12.9677h0v-39.38722h0c0-7.16184-5.80581-12.96765-12.96764-12.96765h-1.58449ZM558.2563,89.28493h-34.36974c-2.2774,0-4.1236-1.8462-4.1236-4.1236v-31.14c0-2.2774,1.8462-4.1236,4.1236-4.1236h34.36974c2.2774,0,4.1236,1.8462,4.1236,4.1236v31.14c0,2.2774-1.8462,4.1236-4.1236,4.1236Z"
+                  fill="#fff"
+                />
+                <path
+                  d="M663.03504,100.95316l-27.30571-35.93943c-.4429-.58294-.37662-1.40568.15388-1.9102l26.05282-24.77703c.52985-.5039.17321-1.39643-.558-1.39643h-20.06611c-.34161,0-.67015.13128-.91769.3667l-27.27133,25.93576c-1.20637,1.14729-3.19974.29215-3.19974-1.37266v-23.59825c0-.73539-.59615-1.33154-1.33154-1.33154h-12.92859c-.73539,0-1.33154.59615-1.33154,1.33154v62.65955c0,.73539.59615,1.33154,1.33154,1.33154h12.92863c.73537,0,1.3315-.59613,1.3315-1.3315v-12.55766c0-.36475.14962-.71353.41393-.9649l12.40511-11.79764c.81808-.77802,2.13079-.67227,2.81378.22667l19.6774,25.89905c.25178.33139.64402.52598,1.06021.52598h16.09675c.66955,0,1.04978-.76641.64472-1.29954Z"
+                  fill="#fff"
+                />
+              </svg>
+              <div class="loc">
+                <span class="cuadro" style="background: linear-gradient(145deg, #128082, #123c40)"
+                  >LM</span
+                >
+                <div><b>La Marina</b><small>Grupo Costa</small></div>
+              </div>
+              <span class="mn on"
+                ><em style="background: linear-gradient(145deg, #19a5a7, #0a6163); color: #fff"
+                  ><svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-house" /></svg></em
+                >Panel</span
+              ><small class="mt">Tus apps</small
+              ><span class="mn"
+                ><em style=""
+                  ><svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-package" /></svg></em
+                >Almacén</span
+              ><span class="mn"
+                ><em style=""
+                  ><svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-calculator" /></svg></em
+                >Escandallos</span
+              ><span class="mn"
+                ><em style=""
+                  ><svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-book-open" /></svg></em
+                >Carta</span
+              ><span class="mn"
+                ><em style=""
+                  ><svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-calendar-days" /></svg></em
+                >Calendario</span
+              ><span class="mn"
+                ><em style=""
+                  ><svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-users" /></svg></em
+                >Equipo</span
+              ><span class="mn"
+                ><em style=""
+                  ><svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-utensils-crossed" /></svg></em
+                >Servicio</span
+              ><i class="crece"></i
+              ><span class="mn"
+                ><em
+                  ><svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-settings" /></svg></em
+                >Ajustes</span
+              ><span class="mn"
+                ><span
+                  class="cara"
+                  style="
+                    width: 28px;
+                    height: 28px;
+                    font-size: 12px;
+                    background: linear-gradient(145deg, #b95a0c, #9a4206);
+                  "
+                  >N</span
+                >Nuria</span
+              >
+            </aside>
+            <main>
+              <div class="o-arriba">
+                <span><b>Panel</b></span
+                ><i></i
+                ><span class="busca"
+                  ><svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <use href="#i-search" /></svg
+                  >Buscar</span
+                ><svg
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-bell" /></svg
+                ><svg
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-message-square" /></svg
+                ><span
+                  class="cara"
+                  style="
+                    width: 32px;
+                    height: 32px;
+                    font-size: 13px;
+                    background: linear-gradient(145deg, #b95a0c, #9a4206);
+                  "
+                  >N</span
+                >
+              </div>
+              <div class="o-cuerpo">
+                <div style="display: flex; align-items: center">
+                  <div>
+                    <h1 style="font-size: 25px; font-weight: 800">Buenos días, Nuria</h1>
+                    <small>Domingo, 27 de diciembre · La Marina · Jefa de cocina</small>
+                  </div>
+                  <i></i
+                  ><span class="bot blanco" style=""
+                    ><svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.3"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <use href="#i-trash-2" /></svg
+                    >Apuntar merma</span
+                  >
+                </div>
+                <div class="dos" style="grid-template-columns: 1fr 1fr 1fr">
+                  <div
+                    class="tarjeta"
+                    style="
+                      padding: 16px;
+                      border-radius: 22px;
+                      display: flex;
+                      flex-direction: column;
+                      gap: 12px;
+                    "
+                  >
+                    <div style="display: flex; gap: 11px; align-items: center">
+                      <span
+                        style="
+                          width: 34px;
+                          height: 34px;
+                          border-radius: 11px;
+                          background: #f1efea;
+                          display: grid;
+                          place-items: center;
+                        "
+                        ><svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <use href="#i-clock" /></svg></span
+                      ><b style="font-size: 16px; flex: 1">Caduca pronto</b>
+                    </div>
+                    <div style="display: flex; align-items: center">
+                      <div style="flex: 1">
+                        <b style="font-size: 14.5px; font-weight: 600">Burrata</b
+                        ><small style="display: block">Mañana</small>
+                      </div>
+                      <b style="font-size: 14px">6 uds</b>
+                    </div>
+                    <div style="display: flex; align-items: center">
+                      <div style="flex: 1">
+                        <b style="font-size: 14.5px; font-weight: 600">Nata</b
+                        ><small style="display: block">Miércoles</small>
+                      </div>
+                      <b style="font-size: 14px">2 l</b>
+                    </div>
+                  </div>
+                  <div
+                    class="tarjeta"
+                    style="
+                      padding: 16px;
+                      border-radius: 22px;
+                      display: flex;
+                      flex-direction: column;
+                      gap: 12px;
+                    "
+                  >
+                    <div style="display: flex; gap: 11px; align-items: center">
+                      <span
+                        style="
+                          width: 34px;
+                          height: 34px;
+                          border-radius: 11px;
+                          background: #f1efea;
+                          display: grid;
+                          place-items: center;
+                        "
+                        ><svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <use href="#i-package" /></svg></span
+                      ><b style="font-size: 16px; flex: 1">Bajo mínimo</b>
+                    </div>
+                    <div style="display: flex; align-items: center">
+                      <div style="flex: 1">
+                        <b style="font-size: 14.5px; font-weight: 600">Mozzarella</b
+                        ><small style="display: block">Mínimo 5 kg</small>
+                      </div>
+                      <b style="font-size: 14px">2 kg</b>
+                    </div>
+                    <div style="display: flex; align-items: center">
+                      <div style="flex: 1">
+                        <b style="font-size: 14.5px; font-weight: 600">Harina</b
+                        ><small style="display: block">Mínimo 10 kg</small>
+                      </div>
+                      <b style="font-size: 14px">4 kg</b>
+                    </div>
+                  </div>
+                  <div
+                    class="tarjeta"
+                    style="
+                      padding: 16px;
+                      border-radius: 22px;
+                      display: flex;
+                      flex-direction: column;
+                      gap: 12px;
+                    "
+                  >
+                    <div style="display: flex; gap: 11px; align-items: center">
+                      <span
+                        style="
+                          width: 34px;
+                          height: 34px;
+                          border-radius: 11px;
+                          background: #f1efea;
+                          display: grid;
+                          place-items: center;
+                        "
+                        ><svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <use href="#i-shopping-bag" /></svg></span
+                      ><b style="font-size: 16px; flex: 1">Repartos de hoy</b>
+                    </div>
+                    <div style="display: flex; align-items: center">
+                      <div style="flex: 1">
+                        <b style="font-size: 14.5px; font-weight: 600">Frutas Sol</b
+                        ><small style="display: block">Llegó a las 11:40</small>
+                      </div>
+                      <b style="font-size: 14px">Recibido</b>
+                    </div>
+                    <div style="display: flex; align-items: center">
+                      <div style="flex: 1">
+                        <b style="font-size: 14.5px; font-weight: 600">Carnes Ría</b
+                        ><small style="display: block">De 16:00 a 18:00</small>
+                      </div>
+                      <b style="font-size: 14px"></b>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    gap: 12px;
+                    align-items: baseline;
+                    border-top: 1px solid #dcd7cc;
+                    padding-top: 16px;
+                  "
+                >
+                  <b style="font-size: 17px">Añadidos por ti</b>
+                </div>
+                <div class="dos" style="grid-template-columns: 308px 1fr 1fr">
+                  <div
+                    class="tarjeta"
+                    style="
+                      width: 308px;
+                      padding: 16px;
+                      border-radius: 22px;
+                      display: flex;
+                      flex-direction: column;
+                      gap: 14px;
+                      border: 1px solid #e3ded5;
+                    "
+                  >
+                    <div style="display: flex; gap: 11px; align-items: center">
+                      <span
+                        class="ti"
+                        style="
+                          width: 34px;
+                          height: 34px;
+                          border-radius: 10px;
+                          background: linear-gradient(145deg, #14a0a2, #0a6163);
+                          box-shadow: 0 4px 11px #0a616355;
+                        "
+                        ><svg
+                          width="17"
+                          height="17"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.1"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <use href="#i-shield-check" /></svg></span
+                      ><b style="font-size: 16px; flex: 1">APPCC</b
+                      ><span
+                        style="
+                          width: 36px;
+                          height: 36px;
+                          border-radius: 50%;
+                          border: 1px solid #e0dcd4;
+                          display: grid;
+                          place-items: center;
+                        "
+                        ><svg
+                          width="17"
+                          height="17"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <use href="#i-arrow-right" /></svg
+                      ></span>
+                    </div>
+                    <div style="display: flex; gap: 16px; align-items: center">
+                      <div style="position: relative; width: 92px; height: 92px; flex: none">
+                        <svg width="92" height="92" viewBox="0 0 100 100">
+                          <circle
+                            cx="50"
+                            cy="50"
+                            r="40"
+                            fill="none"
+                            stroke="#ebe6dc"
+                            stroke-width="12"
+                          />
+                          <circle
+                            cx="50"
+                            cy="50"
+                            r="40"
+                            fill="none"
+                            stroke="#0f8b8d"
+                            stroke-width="12"
+                            stroke-linecap="round"
+                            stroke-dasharray="161.6 251.3"
+                            transform="rotate(-90 50 50)"
+                          />
+                        </svg>
+                        <div
+                          style="
+                            position: absolute;
+                            inset: 0;
+                            display: grid;
+                            place-content: center;
+                            text-align: center;
+                          "
+                        >
+                          <b style="font-size: 27px; line-height: 1; letter-spacing: -1px">9</b
+                          ><small style="font-weight: 600; font-size: 12px">de 14</small>
+                        </div>
+                      </div>
+                      <div style="flex: 1">
+                        <b style="font-size: 20px; line-height: 1.15; display: block">Al día</b
+                        ><small style="font-size: 13.5px">Lo siguiente, a las 13:15</small>
+                      </div>
+                    </div>
+                    <div style="display: flex; gap: 11px; align-items: center">
+                      <span
+                        class="ti"
+                        style="
+                          width: 32px;
+                          height: 32px;
+                          border-radius: 10px;
+                          background: linear-gradient(145deg, #2f86d6, #1b5ca8);
+                          box-shadow: 0 4px 11px #1b5ca855;
+                        "
+                        ><svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.1"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <use href="#i-termo" /></svg></span
+                      ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Neveras</b
+                      ><span
+                        style="
+                          display: flex;
+                          gap: 5px;
+                          align-items: center;
+                          font-weight: 700;
+                          font-size: 13.5px;
+                          color: #12643c;
+                        "
+                        ><svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.6"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <use href="#i-check" /></svg
+                        >8 de 8</span
+                      >
+                    </div>
+                    <div style="display: flex; gap: 11px; align-items: center">
+                      <span
+                        class="ti"
+                        style="
+                          width: 32px;
+                          height: 32px;
+                          border-radius: 10px;
+                          background: linear-gradient(145deg, #dd9010, #9a5c00);
+                          box-shadow: 0 4px 11px #9a5c0055;
+                        "
+                        ><svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.1"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <use href="#i-package-check" /></svg></span
+                      ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Pedidos</b
+                      ><span
+                        style="
+                          display: flex;
+                          gap: 5px;
+                          align-items: center;
+                          font-weight: 700;
+                          font-size: 13.5px;
+                          color: #8a5000;
+                        "
+                        ><svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.6"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <use href="#i-clock" /></svg
+                        >1 por revisar</span
+                      >
+                    </div>
+                    <div style="display: flex; gap: 11px; align-items: center">
+                      <span
+                        class="ti"
+                        style="
+                          width: 32px;
+                          height: 32px;
+                          border-radius: 10px;
+                          background: linear-gradient(145deg, #fb7a1e, #c2410c);
+                          box-shadow: 0 4px 11px #c2410c55;
+                        "
+                        ><svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.1"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <use href="#i-flame" /></svg></span
+                      ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Fondo enfriando</b
+                      ><span
+                        style="
+                          display: flex;
+                          gap: 5px;
+                          align-items: center;
+                          font-weight: 700;
+                          font-size: 13.5px;
+                          color: #1f5a85;
+                        "
+                        ><svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.6"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <use href="#i-clock" /></svg
+                        >0:44</span
+                      >
+                    </div>
+                    <div
+                      style="
+                        border-top: 1px solid #eeeae2;
+                        padding-top: 12px;
+                        display: flex;
+                        justify-content: space-between;
+                      "
+                    >
+                      <span
+                        style="
+                          display: grid;
+                          justify-items: center;
+                          gap: 5px;
+                          font-size: 12px;
+                          font-weight: 700;
+                          color: #4f5a5d;
+                        "
+                        >L<span
+                          style="
+                            width: 26px;
+                            height: 26px;
+                            border-radius: 9px;
+                            background: #ece8df;
+                            color: #4f5a5d;
+                            display: grid;
+                            place-items: center;
+                          "
+                          ><svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="3"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <use href="#i-minus" /></svg></span></span
+                      ><span
+                        style="
+                          display: grid;
+                          justify-items: center;
+                          gap: 5px;
+                          font-size: 12px;
+                          font-weight: 700;
+                          color: #4f5a5d;
+                        "
+                        >M<span
+                          style="
+                            width: 26px;
+                            height: 26px;
+                            border-radius: 9px;
+                            background: #dff3e8;
+                            color: #12643c;
+                            display: grid;
+                            place-items: center;
+                          "
+                          ><svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="3"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <use href="#i-check" /></svg></span></span
+                      ><span
+                        style="
+                          display: grid;
+                          justify-items: center;
+                          gap: 5px;
+                          font-size: 12px;
+                          font-weight: 700;
+                          color: #4f5a5d;
+                        "
+                        >X<span
+                          style="
+                            width: 26px;
+                            height: 26px;
+                            border-radius: 9px;
+                            background: #dff3e8;
+                            color: #12643c;
+                            display: grid;
+                            place-items: center;
+                          "
+                          ><svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="3"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <use href="#i-check" /></svg></span></span
+                      ><span
+                        style="
+                          display: grid;
+                          justify-items: center;
+                          gap: 5px;
+                          font-size: 12px;
+                          font-weight: 700;
+                          color: #4f5a5d;
+                        "
+                        >J<span
+                          style="
+                            width: 26px;
+                            height: 26px;
+                            border-radius: 9px;
+                            background: #fdecd0;
+                            color: #8a5000;
+                            display: grid;
+                            place-items: center;
+                          "
+                          ><svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="3"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <use href="#i-clock" /></svg></span></span
+                      ><span
+                        style="
+                          display: grid;
+                          justify-items: center;
+                          gap: 5px;
+                          font-size: 12px;
+                          font-weight: 700;
+                          color: #4f5a5d;
+                        "
+                        >V<span
+                          style="
+                            width: 26px;
+                            height: 26px;
+                            border-radius: 9px;
+                            background: #dff3e8;
+                            color: #12643c;
+                            display: grid;
+                            place-items: center;
+                          "
+                          ><svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="3"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <use href="#i-check" /></svg></span></span
+                      ><span
+                        style="
+                          display: grid;
+                          justify-items: center;
+                          gap: 5px;
+                          font-size: 12px;
+                          font-weight: 700;
+                          color: #4f5a5d;
+                        "
+                        >S<span
+                          style="
+                            width: 26px;
+                            height: 26px;
+                            border-radius: 9px;
+                            background: #dff3e8;
+                            color: #12643c;
+                            display: grid;
+                            place-items: center;
+                          "
+                          ><svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="3"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <use href="#i-check" /></svg></span></span
+                      ><span
+                        style="
+                          display: grid;
+                          justify-items: center;
+                          gap: 5px;
+                          font-size: 12px;
+                          font-weight: 700;
+                          color: #4f5a5d;
+                        "
+                        >D<span
+                          style="
+                            width: 26px;
+                            height: 26px;
+                            border-radius: 9px;
+                            background: #fff;
+                            color: #0a6163;
+                            display: grid;
+                            place-items: center;
+                            border: 2.5px solid #0f8b8d;
+                          "
+                        ></span
+                      ></span>
+                    </div>
+                  </div>
+                  <div
+                    class="tarjeta"
+                    style="
+                      padding: 16px;
+                      border-radius: 22px;
+                      display: flex;
+                      flex-direction: column;
+                      gap: 12px;
+                    "
+                  >
+                    <div style="display: flex; gap: 11px; align-items: center">
+                      <span
+                        style="
+                          width: 34px;
+                          height: 34px;
+                          border-radius: 11px;
+                          background: #f1efea;
+                          display: grid;
+                          place-items: center;
+                        "
+                        ><svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <use href="#i-ban" /></svg></span
+                      ><b style="font-size: 16px; flex: 1">Agotados</b>
+                    </div>
+                    <div style="display: flex; align-items: center">
+                      <div style="flex: 1">
+                        <b style="font-size: 14.5px; font-weight: 600">Calzone</b
+                        ><small style="display: block">Desde las 13:20</small>
+                      </div>
+                      <b style="font-size: 14px"></b>
+                    </div>
+                    <div style="display: flex; align-items: center">
+                      <div style="flex: 1">
+                        <b style="font-size: 14.5px; font-weight: 600">Tarta de queso</b
+                        ><small style="display: block">Hasta mañana</small>
+                      </div>
+                      <b style="font-size: 14px"></b>
+                    </div>
+                    <div style="display: flex; align-items: center">
+                      <div style="flex: 1">
+                        <b style="font-size: 14.5px; font-weight: 600">Pulpo</b
+                        ><small style="display: block">Hasta el martes</small>
+                      </div>
+                      <b style="font-size: 14px"></b>
+                    </div>
+                    <div style="display: flex; align-items: center">
+                      <div style="flex: 1">
+                        <b style="font-size: 14.5px; font-weight: 600">Agua con gas</b
+                        ><small style="display: block">Llega hoy</small>
+                      </div>
+                      <b style="font-size: 14px"></b>
+                    </div>
+                  </div>
+                  <div
+                    class="tarjeta"
+                    style="
+                      padding: 16px;
+                      border-radius: 22px;
+                      display: flex;
+                      flex-direction: column;
+                      gap: 12px;
+                    "
+                  >
+                    <div style="display: flex; gap: 11px; align-items: center">
+                      <span
+                        style="
+                          width: 34px;
+                          height: 34px;
+                          border-radius: 11px;
+                          background: #f1efea;
+                          display: grid;
+                          place-items: center;
+                        "
+                        ><svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <use href="#i-sticky-note" /></svg></span
+                      ><b style="font-size: 16px; flex: 1">El tablón</b>
+                    </div>
+                    <div style="display: flex; align-items: center">
+                      <div style="flex: 1">
+                        <b style="font-size: 14.5px; font-weight: 600">Lucía</b
+                        ><small style="display: block">El martes hacemos inventario</small>
+                      </div>
+                      <b style="font-size: 14px"></b>
+                    </div>
+                    <div style="display: flex; align-items: center">
+                      <div style="flex: 1">
+                        <b style="font-size: 14.5px; font-weight: 600">Iker</b
+                        ><small style="display: block">La freidora 2 hace ruido</small>
+                      </div>
+                      <b style="font-size: 14px"></b>
+                    </div>
+                    <div style="display: flex; align-items: center">
+                      <div style="flex: 1">
+                        <b style="font-size: 14.5px; font-weight: 600">Nuria</b
+                        ><small style="display: block">Menú de Nochevieja, en la carpeta</small>
+                      </div>
+                      <b style="font-size: 14px"></b>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </main>
+          </div>
+        </div>
+        <div class="col">
+          <p class="pie">En el móvil</p>
+          <div class="movil" style="min-height: 800px">
+            <div class="m-arriba">
+              <span class="cuadro" style="background: linear-gradient(145deg, #128082, #123c40)"
+                >LM</span
+              ><b>La Marina</b><i></i
+              ><svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <use href="#i-search" /></svg
+              ><svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <use href="#i-bell" /></svg
+              ><span
+                class="cara"
+                style="
+                  width: 30px;
+                  height: 30px;
+                  font-size: 13px;
+                  background: linear-gradient(145deg, #b95a0c, #9a4206);
+                "
+                >N</span
+              >
+            </div>
+            <div class="m-cuerpo">
+              <div>
+                <h2 style="font-size: 23px; font-weight: 800">Buenos días, Nuria</h2>
+                <small>Domingo, 27 de diciembre</small>
+              </div>
+              <div
+                class="tarjeta"
+                style="
+                  width: 100%;
+                  padding: 16px;
+                  border-radius: 22px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 14px;
+                  border: 1px solid #e3ded5;
+                "
+              >
+                <div style="display: flex; gap: 11px; align-items: center">
+                  <span
+                    class="ti"
+                    style="
+                      width: 34px;
+                      height: 34px;
+                      border-radius: 10px;
+                      background: linear-gradient(145deg, #14a0a2, #0a6163);
+                      box-shadow: 0 4px 11px #0a616355;
+                    "
+                    ><svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.1"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <use href="#i-shield-check" /></svg></span
+                  ><b style="font-size: 16px; flex: 1">APPCC</b
+                  ><span
+                    style="
+                      width: 36px;
+                      height: 36px;
+                      border-radius: 50%;
+                      border: 1px solid #e0dcd4;
+                      display: grid;
+                      place-items: center;
+                    "
+                    ><svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <use href="#i-arrow-right" /></svg
+                  ></span>
+                </div>
+                <div style="display: flex; gap: 16px; align-items: center">
+                  <div style="position: relative; width: 92px; height: 92px; flex: none">
+                    <svg width="92" height="92" viewBox="0 0 100 100">
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="40"
+                        fill="none"
+                        stroke="#ebe6dc"
+                        stroke-width="12"
+                      />
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="40"
+                        fill="none"
+                        stroke="#0f8b8d"
+                        stroke-width="12"
+                        stroke-linecap="round"
+                        stroke-dasharray="161.6 251.3"
+                        transform="rotate(-90 50 50)"
+                      />
+                    </svg>
+                    <div
+                      style="
+                        position: absolute;
+                        inset: 0;
+                        display: grid;
+                        place-content: center;
+                        text-align: center;
+                      "
+                    >
+                      <b style="font-size: 27px; line-height: 1; letter-spacing: -1px">9</b
+                      ><small style="font-weight: 600; font-size: 12px">de 14</small>
+                    </div>
+                  </div>
+                  <div style="flex: 1">
+                    <b style="font-size: 20px; line-height: 1.15; display: block">Al día</b
+                    ><small style="font-size: 13.5px">Lo siguiente, a las 13:15</small>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 11px; align-items: center">
+                  <span
+                    class="ti"
+                    style="
+                      width: 32px;
+                      height: 32px;
+                      border-radius: 10px;
+                      background: linear-gradient(145deg, #2f86d6, #1b5ca8);
+                      box-shadow: 0 4px 11px #1b5ca855;
+                    "
+                    ><svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.1"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <use href="#i-termo" /></svg></span
+                  ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Neveras</b
+                  ><span
+                    style="
+                      display: flex;
+                      gap: 5px;
+                      align-items: center;
+                      font-weight: 700;
+                      font-size: 13.5px;
+                      color: #12643c;
+                    "
+                    ><svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <use href="#i-check" /></svg
+                    >8 de 8</span
+                  >
+                </div>
+                <div style="display: flex; gap: 11px; align-items: center">
+                  <span
+                    class="ti"
+                    style="
+                      width: 32px;
+                      height: 32px;
+                      border-radius: 10px;
+                      background: linear-gradient(145deg, #dd9010, #9a5c00);
+                      box-shadow: 0 4px 11px #9a5c0055;
+                    "
+                    ><svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.1"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <use href="#i-package-check" /></svg></span
+                  ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Pedidos</b
+                  ><span
+                    style="
+                      display: flex;
+                      gap: 5px;
+                      align-items: center;
+                      font-weight: 700;
+                      font-size: 13.5px;
+                      color: #8a5000;
+                    "
+                    ><svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <use href="#i-clock" /></svg
+                    >1 por revisar</span
+                  >
+                </div>
+                <div style="display: flex; gap: 11px; align-items: center">
+                  <span
+                    class="ti"
+                    style="
+                      width: 32px;
+                      height: 32px;
+                      border-radius: 10px;
+                      background: linear-gradient(145deg, #fb7a1e, #c2410c);
+                      box-shadow: 0 4px 11px #c2410c55;
+                    "
+                    ><svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.1"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <use href="#i-flame" /></svg></span
+                  ><b style="flex: 1; font-size: 14.5px; font-weight: 600">Fondo enfriando</b
+                  ><span
+                    style="
+                      display: flex;
+                      gap: 5px;
+                      align-items: center;
+                      font-weight: 700;
+                      font-size: 13.5px;
+                      color: #1f5a85;
+                    "
+                    ><svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <use href="#i-clock" /></svg
+                    >0:44</span
+                  >
+                </div>
+                <div
+                  style="
+                    border-top: 1px solid #eeeae2;
+                    padding-top: 12px;
+                    display: flex;
+                    justify-content: space-between;
+                  "
+                >
+                  <span
+                    style="
+                      display: grid;
+                      justify-items: center;
+                      gap: 5px;
+                      font-size: 12px;
+                      font-weight: 700;
+                      color: #4f5a5d;
+                    "
+                    >L<span
+                      style="
+                        width: 26px;
+                        height: 26px;
+                        border-radius: 9px;
+                        background: #ece8df;
+                        color: #4f5a5d;
+                        display: grid;
+                        place-items: center;
+                      "
+                      ><svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="3"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <use href="#i-minus" /></svg></span></span
+                  ><span
+                    style="
+                      display: grid;
+                      justify-items: center;
+                      gap: 5px;
+                      font-size: 12px;
+                      font-weight: 700;
+                      color: #4f5a5d;
+                    "
+                    >M<span
+                      style="
+                        width: 26px;
+                        height: 26px;
+                        border-radius: 9px;
+                        background: #dff3e8;
+                        color: #12643c;
+                        display: grid;
+                        place-items: center;
+                      "
+                      ><svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="3"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <use href="#i-check" /></svg></span></span
+                  ><span
+                    style="
+                      display: grid;
+                      justify-items: center;
+                      gap: 5px;
+                      font-size: 12px;
+                      font-weight: 700;
+                      color: #4f5a5d;
+                    "
+                    >X<span
+                      style="
+                        width: 26px;
+                        height: 26px;
+                        border-radius: 9px;
+                        background: #dff3e8;
+                        color: #12643c;
+                        display: grid;
+                        place-items: center;
+                      "
+                      ><svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="3"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <use href="#i-check" /></svg></span></span
+                  ><span
+                    style="
+                      display: grid;
+                      justify-items: center;
+                      gap: 5px;
+                      font-size: 12px;
+                      font-weight: 700;
+                      color: #4f5a5d;
+                    "
+                    >J<span
+                      style="
+                        width: 26px;
+                        height: 26px;
+                        border-radius: 9px;
+                        background: #fdecd0;
+                        color: #8a5000;
+                        display: grid;
+                        place-items: center;
+                      "
+                      ><svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="3"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <use href="#i-clock" /></svg></span></span
+                  ><span
+                    style="
+                      display: grid;
+                      justify-items: center;
+                      gap: 5px;
+                      font-size: 12px;
+                      font-weight: 700;
+                      color: #4f5a5d;
+                    "
+                    >V<span
+                      style="
+                        width: 26px;
+                        height: 26px;
+                        border-radius: 9px;
+                        background: #dff3e8;
+                        color: #12643c;
+                        display: grid;
+                        place-items: center;
+                      "
+                      ><svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="3"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <use href="#i-check" /></svg></span></span
+                  ><span
+                    style="
+                      display: grid;
+                      justify-items: center;
+                      gap: 5px;
+                      font-size: 12px;
+                      font-weight: 700;
+                      color: #4f5a5d;
+                    "
+                    >S<span
+                      style="
+                        width: 26px;
+                        height: 26px;
+                        border-radius: 9px;
+                        background: #dff3e8;
+                        color: #12643c;
+                        display: grid;
+                        place-items: center;
+                      "
+                      ><svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="3"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <use href="#i-check" /></svg></span></span
+                  ><span
+                    style="
+                      display: grid;
+                      justify-items: center;
+                      gap: 5px;
+                      font-size: 12px;
+                      font-weight: 700;
+                      color: #4f5a5d;
+                    "
+                    >D<span
+                      style="
+                        width: 26px;
+                        height: 26px;
+                        border-radius: 9px;
+                        background: #fff;
+                        color: #0a6163;
+                        display: grid;
+                        place-items: center;
+                        border: 2.5px solid #0f8b8d;
+                      "
+                    ></span
+                  ></span>
+                </div>
+              </div>
+              <div
+                class="tarjeta"
+                style="
+                  padding: 16px;
+                  border-radius: 22px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                "
+              >
+                <div style="display: flex; gap: 11px; align-items: center">
+                  <span
+                    style="
+                      width: 34px;
+                      height: 34px;
+                      border-radius: 11px;
+                      background: #f1efea;
+                      display: grid;
+                      place-items: center;
+                    "
+                    ><svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <use href="#i-clock" /></svg></span
+                  ><b style="font-size: 16px; flex: 1">Caduca pronto</b>
+                </div>
+                <div style="display: flex; align-items: center">
+                  <div style="flex: 1">
+                    <b style="font-size: 14.5px; font-weight: 600">Burrata</b
+                    ><small style="display: block">Mañana</small>
+                  </div>
+                  <b style="font-size: 14px">6 uds</b>
+                </div>
+                <div style="display: flex; align-items: center">
+                  <div style="flex: 1">
+                    <b style="font-size: 14.5px; font-weight: 600">Nata</b
+                    ><small style="display: block">Miércoles</small>
+                  </div>
+                  <b style="font-size: 14px">2 l</b>
+                </div>
+              </div>
+            </div>
+            <div class="m-pie">
+              <span class="apps"
+                ><svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-sparkles" /></svg
+                >Apps</span
+              ><span class="on"
+                ><svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-house" /></svg
+                >Panel</span
+              ><span class=""
+                ><svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-package" /></svg
+                >Almacén</span
+              ><span class=""
+                ><svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-utensils-crossed" /></svg
+                >Servicio</span
+              ><span class=""
+                ><svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href="#i-message-square" /></svg
+                >Chat</span
+              >
             </div>
           </div>
         </div>

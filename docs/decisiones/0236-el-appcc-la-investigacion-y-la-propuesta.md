@@ -1,6 +1,6 @@
 # 0236 · El APPCC: la investigación y la propuesta
 
-**27 de diciembre de 2026.** Lo que ha salido de mirar la ley, lo que Estook ya tiene y lo que hacen las demás apps, y la propuesta con su maqueta. **Es una propuesta: espera el sí de Richi y no hay nada construido.** La maqueta, con 18 láminas: [`appcc.html`](../maquetas/appcc.html). La ley, con sus enlaces: [lo investigado, G](../legal/lo-investigado.md).
+**27 de diciembre de 2026.** Lo que ha salido de mirar la ley, lo que Estook ya tiene y lo que hacen las demás apps, y la propuesta con su maqueta. **Es una propuesta: espera el sí de Richi a las láminas y no hay nada construido.** Lo que ya ha decidido, en el apartado 7. La maqueta, con 19 láminas: [`appcc.html`](../maquetas/appcc.html). La ley, con sus enlaces: [lo investigado, G](../legal/lo-investigado.md).
 
 ## 1 · La idea
 
@@ -14,19 +14,19 @@ Cumplir no puede ser un trabajo más. Estook ya sabe la carta, las recetas, los 
 | La misma, apuntando las de sus 3 equipos              | 9      | 15       |
 | Abrir la cocina de un restaurante grande, 5 equipos   | 13     | 21       |
 | Una cámara · una zona de limpieza · el aceite         | 2      | 3        |
-| Recibir un pedido: lo que se añade a lo de hoy        | 2      | 3        |
+| Revisar un pedido al recibirlo · dejarlo para luego   | 3 · 1  | 5 · 2    |
 | Una etiqueta                                          | 3      | 4        |
 | Algo va mal, tirando dos productos                    | 4      | 6        |
 | Enseñárselo a Sanidad                                 | 2      | 3        |
-| **El día entero** de un bar pequeño                   | 10     | 19       |
-| **El día entero** de un restaurante, entre 5 personas | 79     | 121      |
+| **El día entero** de un bar pequeño                   | 11     | 21       |
+| **El día entero** de un restaurante, entre 5 personas | 82     | 128      |
 
 ## 2 · Lo que ya está hecho y se aprovecha
 
 - **Los pedidos** (recibir con sus líneas, lotes e incidencias): falta la temperatura y el estado al llegar.
 - **Los lotes**: código, caducidad, congelar, descongelar, retirar y merma. Al cobrar baja antes lo que antes caduca, así que **el plato en el que salió un lote es un cálculo, no una certeza**, y la pantalla lo dice.
 - **Los alérgenos** de productos, recetas y platos: faltan las trazas, quién los revisó y el cartel.
-- **La cola sin internet** de fichar y las mermas, **las caras de quien ha fichado**, **las impresoras de la caja**, la lectura de papeles de Fogón, el cierre del día y el hueco de «APPCC» en Servicio.
+- **La cola sin internet** de fichar y las mermas, **quién ha fichado, con su foto**, **las impresoras de la caja**, la lectura de papeles de Fogón, el cierre del día y el hueco de «APPCC» en Servicio.
 - **No existe**: apuntar qué se elaboró, cuándo y con qué lotes. Hace falta para seguir unas croquetas hasta su jamón.
 
 ## 3 · Lo que enseñan las demás
@@ -40,7 +40,9 @@ Las que gustan (FoodDocs, Jolt) gustan por fáciles. Las quejas se repiten: lent
 
 Estook propone uno, dice en qué se basa y decide el local; se cambia sin perder nada. **Depende de la comunidad**: País Vasco, Andalucía y Murcia piden la temperatura cada día. **El Sencillo sin apuntar temperaturas solo se propone donde un documento oficial lo admite** (hoy, Comunitat Valenciana e Illes Balears); en las demás sale con ellas, que son 8 segundos más. **Nunca se dice que «vale seguro»**: el inspector puede pedir otra cosa.
 
-**Los extras** (freír, huevo, pescado crudo, cocinar para otro día, vacío, encargos de más de 40, reparto, vender a otros locales, agua propia, animales…) salen solo a quien los hace.
+**Los extras** (freír, huevo, pescado crudo, cocinar para otro día, congelar, encargos de más de 40, reparto y animales) salen solo a quien los hace.
+
+**Lo que Estook no hace, y lo dice al configurarlo**: residencias y colegios, envasar al vacío, agua de pozo o depósito y vender a otros locales. Necesitan un plan hecho por un profesional. Tampoco los planes contra la legionela, los análisis de laboratorio ni los termómetros automáticos. Richi, 27-dic: «que no intente abarcar cosas que no podemos».
 
 ## 5 · Las pantallas: qué se junta
 
@@ -50,43 +52,52 @@ De las doce del encargo salen **cuatro vistas**: **Hoy · Alérgenos · Papeles 
 - **El plan escrito y configurarlo son lo mismo**: vive en Papeles.
 - **Las averías** son un «Algo va mal». **Plagas, agua y termómetro** son tareas que tocan cada cierto tiempo.
 - **Buscar un lote y el repaso del mes** van en Historial.
-- **Recibir el género** se queda en Compras y en el APPCC sale hecho.
+- **Recibir el género** se queda en Compras, y se une al APPCC (apartado 5.1).
+
+### 5.1 · Los pedidos, unidos al APPCC
+
+**Pedido por Richi el 27-dic.** Hoy, las tres formas de registrar una compra (recibir un pedido, con una foto o a mano) acaban en la misma pantalla, «Compra registrada». Ahí se añade **«Revisión del género»**, con tres botones:
+
+- **Revisar ahora**: abre la revisión, con la temperatura y los envases.
+- **Más tarde**: queda en el APPCC, en «Pedidos de hoy», y la hace quien la tenga asignada. Salir sin tocar nada es lo mismo.
+- **No revisar**: queda «Sin revisar», con quién lo decidió. No se vuelve a pedir.
+
+**En el APPCC salen todos los pedidos del día**: los que están por llegar, los recibidos sin revisar y los revisados. De un sitio se va al otro. **Si solo trae bebidas o algo sin frío, no se pregunta.** Lo revisado más tarde dice las dos horas, la de llegada y la de la revisión: la temperatura de después no es la de la llegada, y para el género fresco lo bueno es hacerlo al momento.
+
+### 5.2 · El widget
+
+**Pedido por Richi el 27-dic** (lámina 19). En el Panel, entre los que añade cada uno: cuánto falta hoy, lo siguiente, las neveras, los pedidos por revisar y la semana. Cambia según el momento: abrir la cocina, el día, un problema (con «Medir ahora») y todo hecho. Un trabajador ve solo lo suyo. **Los fijos de cada puesto no se mueven**; de fábrica viene puesto para el gerente y el jefe de cocina, y se puede quitar.
 
 ## 6 · El cierre del día
 
 La [Auditoría de flujos](../maestros/Estook-Auditoria-de-Flujos.md) dice que un problema sin resolver no deja cerrar el día. A las doce de la noche, con el técnico para mañana, eso obliga a mentir. **La propuesta: el día se cierra siempre; el problema, no.** El cierre lo enseña y pide un motivo de un toque; sigue abierto, sale el primero al día siguiente y avisa al responsable, y a las 24 horas al gerente. Lo que no se hizo queda **No registrado** y no se rellena después.
 
-## 7 · Lo que decide Richi
+## 7 · Lo decidido y lo que falta por decidir
 
-### 7.1 · En qué planes entra
+### 7.1 · Los planes: en todos (decidido por Richi, 27-dic)
 
-**Hoy** Gestión no lleva Servicio, y un bar que paga Gestión está igual de obligado que uno con Pro. **Un ejemplo**: el Bar Norte paga Gestión y cobra con otra caja; si crece y su comunidad le pide los datos, tendría que cambiar de caja para cumplir.
+**El Sencillo y el Completo van en todos los planes**, también en Gestión. Son los mismos controles, y solo cambia cuánto se escribe: nada del Completo necesita la caja. Lo único que no puede salir en Gestión es lo que nace de cobrar con Estook TPV: **cuántos platos se sirvieron de un lote** (sí dice qué platos lo llevan) y las etiquetas por la impresora de la caja, que allí se imprimen desde el ordenador o se copian a mano.
 
-- **A · Los dos, en todos los planes. La recomendada.** Pro añade lo que sale de su caja: los platos servidos de cada lote, la tablet de cocina y las etiquetas por su impresora. En Gestión, el APPCC va como app propia, como Cuentas.
-- **B · Sencillo en todos y Completo en Pro.** Empuja a Pro, pero pone detrás de un plan algo que a algún local le pide su comunidad.
+### 7.2 · Las entregas: tres (decidido por Richi, 27-dic)
 
-### 7.2 · En la tablet de cocina, tu cara o tu PIN
+| Entrega              | Qué lleva                                                                                                                                               | Qué deja útil                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| **1 · El día a día** | Configurarlo, Hoy, temperaturas, limpieza, algo va mal, los pedidos unidos, sin internet, el historial y el paso del cierre del día                     | Un bar ya lleva su control diario   |
+| **2 · La cocina**    | Enfriar, recalentar, congelar, el aceite, el huevo, las etiquetas, la tablet de cocina y los alérgenos con sus trazas y su cartel                       | La cocina que prepara para otro día |
+| **3 · Sanidad**      | Los papeles, el plan escrito, «Para Sanidad» entero con su PDF, el repaso del mes, de un lote al plato, retirar un producto, varios locales y el widget | Todo listo para una inspección      |
 
-**Hoy** la pantalla de cocina no pide nada. **Un ejemplo**: Iker tiene las manos con harina y va a apuntar el caldo.
+**Hasta la 3 no se dice que Estook lleva el APPCC completo.**
 
-- **A · Tu cara, y el PIN solo para cerrar un problema y aprobar el plan. La recomendada.** Salen solo quienes han fichado. Alguien podría tocar la cara de otro: el registro vale menos como prueba.
+### 7.3 · En la tablet de cocina, tu nombre o tu PIN (falta)
+
+La tablet es de todos, y hay que saber quién apunta. **Un ejemplo**: Iker va a apuntar el caldo.
+
+- **A · Pulsar tu nombre. La recomendada.** La tablet enseña a quien ha fichado, con su nombre y su foto, y cada uno pulsa el suyo con el dedo. **No hay cámara ni reconocimiento de caras.** El PIN, solo para dar por resuelto un problema y aprobar el plan. Alguien podría pulsar el nombre de otro.
 - **B · PIN siempre.** Más seguro, y cuatro toques más cada vez.
 
 En su móvil, cada uno ya ha entrado con su cuenta.
 
-### 7.3 · En cuántas entregas
-
-| Entrega | Qué lleva                                                                                | Qué deja útil                             |
-| ------- | ---------------------------------------------------------------------------------------- | ----------------------------------------- |
-| **1**   | Configurarlo, Hoy, temperaturas, limpieza, algo va mal, sin internet, historial y un PDF | Un bar pequeño ya lleva su control diario |
-| **2**   | Los alérgenos con sus trazas y su cartel, y la temperatura al recibir un pedido          | Lo que más se pregunta en la mesa         |
-| **3**   | Enfriar, recalentar, congelar, aceite, huevo, etiquetas y la tablet de cocina            | La cocina que prepara para otro día       |
-| **4**   | Papeles, el plan escrito, «Para Sanidad» entero, el repaso del mes y el paso del cierre  | Todo listo para una inspección            |
-| **5**   | De un lote al plato, retirar un producto, el Centro de control y los extras              | Grupos y casos especiales                 |
-
-**La recomendada: cinco**, en ese orden, con la auditoría al llegar a cuatro. **Hasta la 4 no se dice que Estook lleva el APPCC completo.**
-
-### 7.4 · «Hoy» en la tablet
+### 7.4 · «Hoy» en la tablet (falta)
 
 La lámina 18 trae dos: **A, el recorrido** (lo que toca, en su orden) y **B, la cocina dibujada**. **La recomendada, la A**: es igual en el móvil, no hay que dibujar la cocina de cada local y se ve qué va después.
 
@@ -107,4 +118,4 @@ La lámina 18 trae dos: **A, el recorrido** (lo que toca, en su orden) y **B, la
 
 ## 10 · Con el sí
 
-Se cambian la ficha de M16 del Plan (las vistas y el PIN), la Auditoría de flujos (el cierre) y el camino, que pasa de una fila a cinco entregas. Hasta entonces, los maestros no se tocan.
+Se cambian la ficha de M16 del Plan (las vistas y el PIN), la Auditoría de flujos (el cierre) y el camino, que pasa de una fila a tres entregas. Hasta entonces, los maestros no se tocan.

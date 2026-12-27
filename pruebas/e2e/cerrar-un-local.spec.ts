@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
-import { API, consultarEnLaApi, ejecutarEnLaApi, irA } from './en-la-app.ts';
+import { API, consultarEnLaApi, consultasSueltas, ejecutarEnLaApi, irA } from './en-la-app.ts';
 import { LA_PUERTA } from './la-puerta-del-tpv.ts';
 
 /**
@@ -161,7 +161,9 @@ test('si queda algo abierto ese día se dice, y si no se puede leer no se cierra
   await pagarPro(page);
   await sinElAlta(page);
   await hacer(page, 'crear_local', { nombre: 'La Terraza' });
-  // El servidor lo cuenta en sus pruebas: aquí se mira cómo se enseña.
+  // El servidor lo cuenta en sus pruebas: aquí se mira cómo se enseña. Sueltas, porque lo que se pide a
+  // la vez viaja junto y la ruta de abajo no lo vería (en Safari pasaba siempre).
+  await consultasSueltas(page);
   await page.route('**/v1/consultas/mi_suscripcion*', async (ruta) => {
     const respuesta = await ruta.fetch();
     const cuerpo = (await respuesta.json()) as {

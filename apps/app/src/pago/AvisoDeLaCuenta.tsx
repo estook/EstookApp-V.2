@@ -39,7 +39,7 @@ export function AvisoDeLaCuenta({
           </Boton>
         }
       >
-        Aquí puedes ver y descargar todo lo suyo, pero no apuntar nada.
+        Aquí puedes ver y descargar todo lo suyo, y corregir o devolver sus tickets y facturas.
       </Aviso>
     );
   }

@@ -45,7 +45,11 @@ export function porQueNoPasaElLocalCerrado(
   // Un aparato del local ya no trabaja: ni mira.
   if ((contexto.sesion.aparato ?? null) !== null) return 'local_cerrado';
   if (para === 'consultar') return null;
-  return puertas.sinPagar === true || puertas.enUnLocalCerrado === true ? null : 'local_cerrado';
+  return puertas.sinPagar === true ||
+    puertas.enUnLocalCerrado === true ||
+    puertas.deUnaVentaHecha === true
+    ? null
+    : 'local_cerrado';
 }
 
 /** Lo hecho sin internet antes de que se cerrara, que sube ahora. */
@@ -60,11 +64,20 @@ function entraLoDeAntes(contexto: Contexto, sesion: SesionViva): boolean {
   );
 }
 
-/** A la base se le dice que esto es de cuando estaba abierto: sin ello, un local cerrado no se escribe. */
-export async function siSubeLoDeAntesDelCierre(contexto: Contexto): Promise<void> {
+/**
+ * A la base se le dice que esto es de cuando estaba abierto: sin ello, un local cerrado no se escribe. Lo
+ * cobrado sin internet, y lo de una venta ya hecha, que pide desde Estook quien lleva la empresa.
+ */
+export async function siEsDeCuandoEstabaAbierto(
+  contexto: Contexto,
+  puertas: Puertas,
+): Promise<void> {
   const { sesion } = contexto;
-  if (sesion === null || !entraLoDeAntes(contexto, sesion)) return;
-  await subeLoDelCerrado(contexto, sesion.localId ?? '');
+  if (sesion?.cierre?.cerrado !== true) return;
+  const deUnaVentaHecha = puertas.deUnaVentaHecha === true && (sesion.aparato ?? null) === null;
+  if (deUnaVentaHecha || entraLoDeAntes(contexto, sesion)) {
+    await subeLoDelCerrado(contexto, sesion.localId ?? '');
+  }
 }
 
 export async function subeLoDelCerrado(contexto: Contexto, localId: string): Promise<void> {

@@ -157,6 +157,8 @@ function comoAparato(fila: FilaDelAparato): AparatoDelTpv {
 export async function elAparatoDeLaLlave(
   contexto: Contexto,
   laLlave: string,
+  /** Firmar lo que falta (0158) se puede con el local ya cerrado: un ticket sin firma no vale. */
+  paraFirmar = false,
 ): Promise<AparatoDelTpv> {
   const filas = await contexto.sql<FilaDelAparato[]>`
     select * from estook.aparato_por_llave(${await huellaDeToken(laLlave)})
@@ -164,7 +166,10 @@ export async function elAparatoDeLaLlave(
   const fila = filas[0];
   if (fila === undefined) throw new FalloDeAplicacion('aparato_retirado');
   if (fila.parado) throw new FalloDeAplicacion('aparato_parado');
-  if (fila.local_cerrado === true) await soloLoDeAntesDelCierre(contexto, fila);
+  if (fila.local_cerrado === true) {
+    if (paraFirmar) await subeLoDelCerrado(contexto, fila.local_id);
+    else await soloLoDeAntesDelCierre(contexto, fila);
+  }
   await queLleveEstookTpv(contexto, fila.organizacion_id, fila.funcion);
   return comoAparato(fila);
 }

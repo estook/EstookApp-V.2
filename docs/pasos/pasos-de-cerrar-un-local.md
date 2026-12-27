@@ -61,7 +61,7 @@ git pull
 
 El día del cierre llega cuando acaba lo pagado, dentro de un mes. Está probado con el reloj adelantado en el Stripe de prueba. **Si quieres verlo de verdad**, deja pedido el cierre del segundo y míralo ese día:
 
-- **Debe salir:** el restaurante en «Cerrados», con **Ver lo suyo** y **Volver a abrirlo**. En «Tarjeta y facturas», una cuota con un restaurante menos.
+- **Debe salir:** el restaurante en «Cerrados», con **Ver lo suyo** y **Volver a abrirlo**. En «Ver lo suyo» se pueden corregir y devolver sus facturas, y no se vende nada nuevo. En «Tarjeta y facturas», una cuota con un restaurante menos.
 
 ## Qué decirme
 

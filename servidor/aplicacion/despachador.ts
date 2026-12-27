@@ -8,7 +8,7 @@ import { laFirmaEsDeStripe } from '../infraestructura/stripe.ts';
 import {
   cerrarLosQueTocan,
   porQueNoPasaElLocalCerrado,
-  siSubeLoDeAntesDelCierre,
+  siEsDeCuandoEstabaAbierto,
 } from './cerrar-un-local.ts';
 import { aplicarElAviso, enNombreDelSistema, porQueNoPasaElPago } from './pago.ts';
 import {
@@ -515,6 +515,8 @@ export function crearDespachador(puertos: Puertos): Despachador {
           // Y la sexta, la del local cerrado (0234): se mira y no se toca.
           const delCierre = porQueNoPasaElLocalCerrado(contexto, laConsulta, 'consultar');
           if (delCierre) return { estado: 'fallo', codigo: delCierre };
+          // Que «Tickets y facturas» diga lo que de verdad se puede hacer en uno cerrado.
+          await siEsDeCuandoEstabaAbierto(contexto, laConsulta);
 
           // Leer pide poder **ver**, no poder cambiar (M7). Hasta M7 esto pedía
           // «ver y editar», y a quien la matriz le da algo solo para mirar —el
@@ -613,7 +615,7 @@ export function crearDespachador(puertos: Puertos): Despachador {
           // Y la del local cerrado (0234). Lo cobrado antes sin internet sí entra.
           const delCierre = porQueNoPasaElLocalCerrado(contexto, elComando, 'ejecutar');
           if (delCierre) return { estado: 'fallo', codigo: delCierre };
-          await siSubeLoDeAntesDelCierre(contexto);
+          await siEsDeCuandoEstabaAbierto(contexto, elComando);
 
           if (!(await tienePermiso(contexto, elComando.exige, 'editar'))) {
             return { estado: 'fallo', codigo: 'sin_permiso' };

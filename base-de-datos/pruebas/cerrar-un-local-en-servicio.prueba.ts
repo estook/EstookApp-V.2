@@ -42,6 +42,14 @@ const { glovo, lo: loDeGlovo } = glovoDeMentira();
 const verifacti = verifactiDeMentira();
 let adelanto = 0;
 const SECRETO = 'el-reloj-de-las-pruebas';
+const LA_EMPRESA = {
+  clase: 'empresa',
+  nombre: '',
+  identificador: 'B84935048',
+  domicilio: 'Pol. Ugaldeguren 4, Zamudio',
+} as const;
+/** La de su caja: con el local cerrado ya no se entra en ella. */
+let laLlave = '';
 const quien = () => ({ tokenDeSesion: null, correlacionId: crypto.randomUUID() });
 const latir = () => api.despachador.latir(quien(), SECRETO);
 
@@ -219,12 +227,7 @@ describe('el día que se cierra, con el comedor lleno', () => {
     losDatos(
       await api.ejecutar(null, 'pedir_mi_factura', {
         codigo: ticket?.codigo ?? '',
-        cliente: {
-          clase: 'empresa',
-          nombre: '',
-          identificador: 'B84935048',
-          domicilio: 'Pol. Ugaldeguren 4, Zamudio',
-        },
+        cliente: LA_EMPRESA,
         correo: 'quien-comio@correo-de-prueba.com',
       }),
     );
@@ -235,6 +238,7 @@ describe('el día que se cierra, con el comedor lleno', () => {
   it('la caja dice que el local está cerrado, sin desvincularse', async () => {
     expect(elFallo(await api.consultar(suCaja, 'el_plano'))).toBe('local_cerrado');
     const llave = suCaja.split('.').at(-1) ?? '';
+    laLlave = llave;
     const pin = bar.base.pinDe(ROSA, 'bar-centro');
     expect(elFallo(await api.ejecutar(null, 'entrar_con_pin', { llave, pin }))).toBe(
       'local_cerrado',
@@ -304,6 +308,66 @@ describe('con el local cerrado', () => {
       )
       .catch(() => [{ n: 0 }]);
     expect(tocadas?.n).toBe(0);
+  });
+
+  it('pero sí arregla lo que ya vendió: la ley obliga hasta cuatro años después', async () => {
+    const token = await rosa(bar.local);
+    const [factura] = await bar.comoDuena<{ id: string }>(
+      `select id from facturacion.documento where local_id = $1 and tipo = 'F3'`,
+      [bar.local],
+    );
+    const [ticket] = await bar.comoDuena<{ id: string }>(
+      `select d.id from facturacion.documento d where d.local_id = $1 and d.tipo = 'F2'
+          and not exists (select 1 from facturacion.canje c where c.ticket_id = d.id)
+        limit 1`,
+      [bar.local],
+    );
+    // «Tickets y facturas» ofrece corregir y devolver, y no una factura nueva.
+    expect(
+      losDatos(await api.consultar(token, 'un_documento', { documento_id: ticket?.id ?? '' })),
+    ).toMatchObject({ puede: { devolver: true, corregir: true, anular: true } });
+    expect(losDatos(await api.consultar(token, 'tickets_y_facturas'))).toMatchObject({
+      puede: { devolver: true, aMano: false },
+    });
+    losDatos(
+      await api.ejecutar(token, 'corregir_los_datos', {
+        documento_id: factura?.id ?? '',
+        cliente: { ...LA_EMPRESA, domicilio: 'Otra calle 5, Bilbao' },
+      }),
+    );
+    losDatos(
+      await api.ejecutar(token, 'devolver_el_documento', {
+        documento_id: ticket?.id ?? '',
+        que: 'todo',
+        motivo: 'mal_hecho',
+      }),
+    );
+    const hechas = await bar.comoDuena<{ tipo: string }>(
+      `select tipo from facturacion.documento where local_id = $1 and tipo in ('R4', 'R5') order by tipo`,
+      [bar.local],
+    );
+    expect(hechas.map((h) => h.tipo)).toEqual(['R4', 'R5']);
+    // Una venta nueva, no; y sigue cerrado, sin pagar nada.
+    expect(
+      elFallo(
+        await api.ejecutar(token, 'hacer_factura_a_mano', {
+          cliente: LA_EMPRESA,
+          lineas: [{ nombre: 'Un menú', cantidad: 1, importe: 1000, tipo: 0.1 }],
+          cobrada: true,
+        }),
+      ),
+    ).toBe('local_cerrado');
+    expect((await como())?.como).toBe('cerrado');
+  });
+
+  it('sin envío, su caja firma lo que falte aunque esté cerrado, y nada más', async () => {
+    const llave = laLlave;
+    losDatos(await api.ejecutar(null, 'lo_que_tiene_que_hacer_la_caja', { llave }));
+    expect(
+      elFallo(
+        await api.ejecutar(null, 'fichar_en_la_caja', { llave, pin: '0000', que: 'entrada' }),
+      ),
+    ).toBe('local_cerrado');
   });
 
   it('no sale entre los locales, ni cuenta en el Centro de control', async () => {

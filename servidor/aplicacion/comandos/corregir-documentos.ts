@@ -110,6 +110,7 @@ export const devolverElDocumento = comando<
   FacturaHecha & { readonly delCajon: number; readonly cajonAbierto: boolean }
 >({
   nombre: 'devolver_el_documento',
+  deUnaVentaHecha: true,
   entrada: z
     .object({
       documento_id: z.string().uuid(),
@@ -259,6 +260,7 @@ export const corregirLosDatos = comando<
   FacturaHecha
 >({
   nombre: 'corregir_los_datos',
+  deUnaVentaHecha: true,
   entrada: z.object({ documento_id: z.string().uuid(), cliente: elCliente }).strict(),
   exige: 'accion.corregir_datos',
   enElTpv: 'tambien',
@@ -319,6 +321,7 @@ export const anularElDocumento = comando<
   { readonly anulacionId: string; readonly cajonAbierto?: boolean }
 >({
   nombre: 'anular_el_documento',
+  deUnaVentaHecha: true,
   entrada: z
     .object({ documento_id: z.string().uuid(), motivo: z.string().trim().min(3).max(200) })
     .strict(),
@@ -391,6 +394,7 @@ export const corregirLoRechazado = comando<
   FacturaHecha
 >({
   nombre: 'corregir_lo_rechazado',
+  deUnaVentaHecha: true,
   entrada: z.object({ documento_id: z.string().uuid(), cliente: elCliente.optional() }).strict(),
   exige: 'accion.corregir_datos',
   enElTpv: 'tambien',

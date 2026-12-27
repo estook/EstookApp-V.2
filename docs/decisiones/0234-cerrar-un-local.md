@@ -11,7 +11,7 @@ Quien lleva varios restaurantes deja de pagar uno, sin perder nada de lo suyo. U
 | **Se pide**          | Se enseña antes lo que se paga ahora, lo de después y desde qué día. Hoy no se cobra ni se devuelve nada                    |
 | **Hasta ese día**    | Se trabaja igual. Se quita con un toque, «No cerrarlo»                                                                      |
 | **Ese día**          | La cuota baja. Si queda una mesa, una caja o alguien fichado, el local sigue hasta que acaben: se cierra solo con lo último |
-| **Cerrado**          | Quien lleva la empresa ve y descarga todo lo suyo, y no puede apuntar nada. No cuenta en el Centro de control               |
+| **Cerrado**          | Quien lleva la empresa ve y descarga todo lo suyo, y arregla sus facturas, pero no vende. No cuenta en el Centro de control |
 | **Volver a abrirlo** | Se cobra ese día lo que falta hasta la renovación, como un local más. Las cajas siguen vinculadas y todo está como se dejó  |
 
 ## 2 · La cuenta
@@ -59,9 +59,13 @@ Quien lleva varios restaurantes deja de pagar uno, sin perder nada de lo suyo. U
 - **Dos frases de más en la hoja, solo cuando tocan**: que se pierde el 5 % al bajar de tres, y cuántas reservas hay para después.
 - **Una mesa cobrada y sin liberar cuenta como abierta**, igual que en el plano.
 
-## 7 · Lo que queda por decidir
+## 7 · Lo ya vendido se arregla sin volver a abrirlo
 
-**Corregir una factura de un local ya cerrado.** Hoy hay que volver a abrirlo, y se cobra. Ejemplo: en marzo un cliente pide cambiar los datos de una factura de enero, y La Terraza cerró en febrero. **La recomendación**: que quien lleva la empresa pueda corregir y devolver lo de un local cerrado, sin abrirlo ni pagar. Lo decide Richi.
+**Decidido por Richi el 27-dic**, si era lo legal. Lo es, y además es obligatorio: la factura rectificativa se hace «tan pronto como el obligado a expedirla tenga constancia», hasta **cuatro años** después ([RD 1619/2012, art. 15.3](https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696), y lo mismo la [Ley del IVA, art. 89.Uno](https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740); leídos el 27-dic-2026).
+
+- **Se puede**: corregir los datos, devolver, anular lo que nunca debió existir, rehacer lo que rechazó Hacienda, hacer la factura de un ticket, mandarla y marcarla cobrada. Lo hace quien lleva la empresa, en «Ver lo suyo», y no se paga nada.
+- **No se puede**: una venta nueva, ni una factura a mano.
+- **Sin envío** (NO VERI\*FACTU), su caja sigue firmando lo que falte, aunque no deje trabajar en ella: un ticket sin firmar no vale. Hace falta que esté encendida.
 
 **Un plan distinto en cada local** sigue siendo posible más adelante: el cierre se guarda en cada local, y no en la suscripción.
 

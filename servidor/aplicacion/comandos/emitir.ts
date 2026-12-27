@@ -439,6 +439,7 @@ export const ticketsYFacturas = consulta<
   TicketsYFacturas
 >({
   nombre: 'tickets_y_facturas',
+  deUnaVentaHecha: true,
   entrada: z
     .object({
       dia: z.enum(['hoy', 'ayer']).optional(),
@@ -457,7 +458,9 @@ export const ticketsYFacturas = consulta<
 
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaSesion(contexto);
-    const puede = await loQuePuede(contexto, localId);
+    const suyo = await loQuePuede(contexto, localId);
+    // En un local cerrado no se hace una factura nueva: solo se arregla lo ya vendido (0234).
+    const puede = { ...suyo, aMano: suyo.aMano && contexto.sesion?.cierre?.cerrado !== true };
     // **La jornada del local, con su hora de corte** (Anexo 11.7; 0156): lo de la una de la
     // madrugada es de hoy, como en la caja, el Panel e Información. Hasta la 0156, el día del reloj.
     const reloj = await elRelojYElFisco(contexto, localId);
@@ -950,6 +953,7 @@ const DE_DONDE_VIENE = {
 
 export const unDocumento = consulta<{ documento_id: string }, UnDocumento>({
   nombre: 'un_documento',
+  deUnaVentaHecha: true,
   entrada: z.object({ documento_id: z.string().uuid() }).strict(),
   enElTpv: 'tambien',
 

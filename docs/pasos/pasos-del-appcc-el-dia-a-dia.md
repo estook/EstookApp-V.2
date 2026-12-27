@@ -29,7 +29,7 @@ git pull
 ## 3 · Desplegar la API
 
 - **Dónde:** en GitHub, **Actions** → **Desplegar la API** → **Run workflow**, y escribe **desplegar**.
-- **Qué debe salir:** en verde, en un minuto. Hasta entonces, el APPCC dice que llega enseguida y lo demás va igual.
+- **Qué debe salir:** en verde, en un minuto. Hasta que estén la migración y la API, el APPCC no sale y lo demás va igual.
 
 ## 4 · Prepararlo, en IKATZ y con el móvil
 

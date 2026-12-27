@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { avisarDeLoSinResolver } from '../../servidor/aplicacion/appcc.ts';
 import type {
@@ -512,5 +513,19 @@ describe('cerrar el día, y el día siguiente', () => {
     expect((await estados(pasado.slice(0, 7))).find((d) => d.dia === pasado)?.estado).toBe(
       'cerrado',
     );
+  });
+});
+
+describe('con la API puesta y la migración todavía no (lección 225)', () => {
+  it('el APPCC no sale, y lo demás sigue igual', async () => {
+    const revertir = readFileSync(
+      new URL('../migraciones/0200_el_appcc_del_dia_a_dia.revertir.sql', import.meta.url),
+      'utf8',
+    );
+    await base.bd.exec(revertir);
+    expect(elFallo(await api.consultar(rosa, 'appcc_de_hoy'))).toBe('sin_permiso');
+    losDatos(await api.consultar(marcos, 'quien_soy'));
+    losDatos(await api.consultar(rosa, 'mis_productos'));
+    expect(elFallo(await hacer(rosa, 'aprobar_el_appcc', PLAN))).toBe('sin_permiso');
   });
 });

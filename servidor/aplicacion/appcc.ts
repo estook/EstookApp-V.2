@@ -391,7 +391,10 @@ export async function losProblemas(
                       'personaId', s.persona_id, 'quien', q.nombre,
                       'en', to_char(s.hecho_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
                       'medirEn', to_char(s.medir_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'))
-                      order by s.hecho_en, s.apuntado_en, (s.que = 'resuelto'), s.id)
+                      order by s.hecho_en, s.apuntado_en,
+                               -- Lo de un mismo toque tiene la misma hora: en el orden en que pasa.
+                               array_position(array['causa', 'comida', 'medida', 'para_manana', 'resuelto'], s.que),
+                               s.id)
                from estook.appcc_paso s
                left join estook.persona q on q.id = s.persona_id
               where s.problema_id = pr.id), '[]'::json)::text as pasos,

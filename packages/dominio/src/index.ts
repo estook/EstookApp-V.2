@@ -879,6 +879,7 @@ export {
   elPrecioPorLocal,
   laCuota,
   llevaDescuentoDeGrupo,
+  esDeGestion,
   llevaEstookTpv,
 } from './suscripcion.ts';
 export type {
@@ -1150,6 +1151,10 @@ export type {
 export {
   AVISO_AL_GASTAR,
   CREDITOS_AL_MES,
+  CUPO_DE_GESTION,
+  cabeEnGestion,
+  queGastaEnGestion,
+  type LoGastadoEnGestion,
   CREDITOS_DE_FOGON,
   EUROS_POR_DOLAR,
   HOJAS_POR_LECTURA,
@@ -2179,3 +2184,5 @@ export type {
   UnDiaDeVentas,
   UnPorcentajeDeLaSemana,
 } from './centro-de-control.ts';
+
+export { DIAS_QUE_SE_RECLAMAN, losTotalesQueFaltan, type UnDiaConTotal } from './total-del-dia.ts';

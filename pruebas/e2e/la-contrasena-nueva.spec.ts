@@ -28,9 +28,24 @@ test('la lista se marca al cumplirse, no salta nada y se entiende sin el color',
   ).toBeVisible();
   await expect(lista).toHaveCount(0);
   await expect(page.getByText(/símbolo raro/)).toHaveCount(0);
-  // Contra su casilla, no contra la ventana: al escribir en el móvil, la página se desplaza sola.
-  const donde = async () =>
-    ((await boton.boundingBox())?.y ?? 0) - ((await clave.boundingBox())?.y ?? 0);
+  // Contra su casilla, no contra la ventana, y las dos a la vez: al escribir en el móvil la página se
+  // desplaza sola.
+  const donde = async () => {
+    const suBoton = await boton.elementHandle();
+    return clave.evaluate(
+      (casilla, b) => (b as Element).getBoundingClientRect().y - casilla.getBoundingClientRect().y,
+      suBoton,
+    );
+  };
+  // Cada campo entra con su animación, uno detrás de otro: se mide con todos en su sitio.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    ),
+  );
   const antes = await donde();
 
   const van = async (escrito: string, cumplidos: readonly string[]) => {

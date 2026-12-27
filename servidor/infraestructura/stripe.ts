@@ -121,6 +121,15 @@ export interface DatosDelPago {
    * prueba. Con prueba se pone al acabarla, en el primer cobro de verdad.
    */
   readonly cupon: string | null;
+  /** Si la página pide el NIF. En Gestión es opcional, y se pone antes con `ponerLaFactura` (0231). */
+  readonly pideElNif: boolean;
+}
+
+/** Con qué datos sale la factura de un cliente. */
+export interface DatosDeLaFactura {
+  readonly nif: string;
+  readonly nombre: string;
+  readonly direccion: string;
 }
 
 export interface DireccionesDeEstook {
@@ -150,6 +159,10 @@ export interface Pagos {
     readonly nombre: string;
     readonly organizacionId: string;
   }): Promise<string>;
+  /** Si el cliente ya tiene un NIF puesto: sin él, sus cobros llevan recibo y no factura (0231). */
+  tieneNif(cliente: string): Promise<boolean>;
+  /** Pone el NIF, el nombre y la dirección en las facturas del cliente. El NIF de antes se cambia. */
+  ponerLaFactura(cliente: string, datos: DatosDeLaFactura): Promise<void>;
   /** La página de pago de Stripe (Checkout). */
   crearPago(datos: DatosDelPago): Promise<{ readonly id: string; readonly url: string }>;
   /** El portal: la tarjeta, las facturas y los datos de facturación. */
@@ -840,6 +853,28 @@ export function pagosDeStripe(
       return creado.id;
     },
 
+    async tieneNif(cliente) {
+      const lista = await pedir<{ data: { id: string }[] }>(
+        'GET',
+        `/customers/${encodeURIComponent(cliente)}/tax_ids?limit=1`,
+      );
+      return lista.data.length > 0;
+    },
+
+    async ponerLaFactura(cliente, { nif, nombre, direccion }) {
+      const suyo = `/customers/${encodeURIComponent(cliente)}`;
+      const hay = await pedir<{ data: { id: string; value: string }[] }>(
+        'GET',
+        `${suyo}/tax_ids?limit=10`,
+      );
+      // Primero el nuevo: si Stripe no lo da por bueno, se queda el que había.
+      if (!hay.data.some((t) => t.value === nif)) {
+        await pedir('POST', `${suyo}/tax_ids`, { type: 'es_cif', value: nif });
+        for (const viejo of hay.data) await pedir('DELETE', `${suyo}/tax_ids/${viejo.id}`);
+      }
+      await pedir('POST', suyo, { name: nombre, address: { line1: direccion, country: 'ES' } });
+    },
+
     async crearPago(d) {
       const creado = await pedir<{ id: string; url: string }>('POST', '/checkout/sessions', {
         mode: 'subscription',
@@ -858,10 +893,11 @@ export function pagosDeStripe(
               }),
         },
         payment_method_collection: 'always',
-        billing_address_collection: 'required',
+        // Sin NIF no hay factura, y para un recibo no hace falta la dirección.
+        billing_address_collection: d.pideElNif ? 'required' : 'auto',
         // El NIF, obligatorio (0223): quien contrata es una empresa, y la factura lo lleva. Stripe no se
         // lo vuelve a pedir a quien ya lo tiene puesto.
-        tax_id_collection: { enabled: true, required: 'if_supported' },
+        ...(d.pideElNif ? { tax_id_collection: { enabled: true, required: 'if_supported' } } : {}),
         customer_update: { address: 'auto', name: 'auto' },
         // Con el descuento de un código ya puesto, no se ofrece escribir otro: Stripe
         // no deja las dos cosas a la vez en la misma página.

@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 26 de diciembre, con Gestión por dentro** ([0231](../decisiones/0231-gestion-por-dentro.md), qué lleva **decidido por Richi** en la 0227), sin cambiar de versión: el **Plan** (M33), lo que ya está por debajo y lo que falta por fuera.
+
 **El 26 de diciembre, con el Centro de control** ([0230](../decisiones/0230-el-centro-de-control.md), **aprobado por Richi**), sin cambiar de versión: el **Manifiesto** (qué se ve al entrar) y los **Roles** (2.1) dicen que quien lleva varios restaurantes entra en el Centro de control, también si solo trabaja en ellos; y el **Plan** (M24), lo hecho y que falta cerrar un local.
 
 **El 26 de diciembre, con subir y bajar de plan** ([0229](../decisiones/0229-subir-hoy-y-bajar-al-acabar-lo-pagado.md), la regla **decidida por Richi** en la 0227), sin cambiar de versión: el **Manifiesto** (32) dice cuándo entra cada cambio, que no hay saldo a favor y que la Pausa empieza al acabar lo pagado.

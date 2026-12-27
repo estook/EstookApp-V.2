@@ -157,6 +157,7 @@ export type EntradaMiInforme = z.infer<typeof entradaMiInforme>;
 
 export const miInforme = consulta<EntradaMiInforme, ElInforme>({
   nombre: 'mi_informe',
+  noEnGestion: true,
   entrada: entradaMiInforme,
   exige: 'app.negocio',
 
@@ -189,6 +190,7 @@ function elLocalDelInforme(contexto: Contexto): string {
  */
 export const miInformeEnPdf = consulta<EntradaMiInforme, UnPdf>({
   nombre: 'mi_informe_en_pdf',
+  noEnGestion: true,
   entrada: entradaMiInforme,
   exige: 'app.negocio',
 

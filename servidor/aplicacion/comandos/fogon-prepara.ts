@@ -604,6 +604,7 @@ export const responderResenaConFogon = comando<
   { readonly respuesta: string; readonly queda: LoQueQueda }
 >({
   nombre: 'responder_resena_con_fogon',
+  noEnGestion: true,
   entrada: entradaResponderResena,
   exige: 'app.negocio',
 

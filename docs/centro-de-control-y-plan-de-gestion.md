@@ -88,16 +88,16 @@
 
 ### Lo que cuesta un local en este plan, al mes
 
-| Qué                                    | Uso normal         | Como mucho         | De dónde sale                                                                                           |
-| -------------------------------------- | ------------------ | ------------------ | ------------------------------------------------------------------------------------------------------- |
-| Fogón: 120 fotos y 30 preguntas        | 0,18 €             | 0,50 €             | **Estimado** con las tarifas del código, unos 0,14 céntimos por foto. Falta medirlo con fotos de verdad |
-| Su parte del servidor                  | 0,55 €             | 0,55 €             | [El coste por local](coste-por-local.md)                                                                |
-| Stripe, sobre 18,14 € con IVA          | 0,65 €             | 0,89 €             | Lo más caro es una tarjeta de empresa                                                                   |
-| Google, conector de ventas y Verifacti | 0 €                | 0 €                | No los usa                                                                                              |
-| **Total**                              | **1,38 €**         | **1,94 €**         |                                                                                                         |
-| **Quedan, de 14,99 €**                 | **13,61 € (91 %)** | **13,05 € (87 %)** | Sin contar los gastos fijos ni el tiempo de soporte                                                     |
+| Qué                                    | Uso normal         | Como mucho         | De dónde sale                                                                                                        |
+| -------------------------------------- | ------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Fogón: 120 fotos y 30 preguntas        | 0,10 €             | 0,50 €             | **Medido** el 26-dic ([0231](decisiones/0231-gestion-por-dentro.md), 3): 0,10 céntimos por hoja. El tope es el freno |
+| Su parte del servidor                  | 0,55 €             | 0,55 €             | [El coste por local](coste-por-local.md)                                                                             |
+| Stripe, sobre 18,14 € con IVA          | 0,65 €             | 0,89 €             | Lo más caro es una tarjeta de empresa                                                                                |
+| Google, conector de ventas y Verifacti | 0 €                | 0 €                | No los usa                                                                                                           |
+| **Total**                              | **1,30 €**         | **1,94 €**         |                                                                                                                      |
+| **Quedan, de 14,99 €**                 | **13,69 € (91 %)** | **13,05 € (87 %)** | Sin contar los gastos fijos ni el tiempo de soporte                                                                  |
 
-- **El tope de 0,50 € solo da para las 120 fotos con el modelo de hoy.** Con uno grande se quedaría en unas 18: si un día se cambia, se rehace la cuenta antes.
+- **El tope de 0,50 € está hecho para el modelo de hoy.** Con uno grande no daría para las 120 fotos: si un día se cambia, se mide antes (`herramientas/lectura/medir-el-cupo.ts`).
 - **Lo caro de este plan no es la máquina: es el teléfono.** Con 13 € al mes, una llamada larga se come el margen. Por eso el primer día está guiado en cuatro pasos.
 - **Cinco locales de Gestión dejan lo que uno de Pro.** Sirve para entrar, no para sustituirlo.
 

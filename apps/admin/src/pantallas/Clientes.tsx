@@ -102,6 +102,7 @@ const OPCIONES: Readonly<
   plan: {
     etiqueta: 'Plan',
     opciones: [
+      { valor: 'gestion', texto: 'Gestión' },
       { valor: 'esencial', texto: 'Esencial' },
       { valor: 'pro', texto: 'Pro' },
       { valor: 'pay', texto: 'Pay' },

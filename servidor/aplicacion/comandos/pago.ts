@@ -4,6 +4,7 @@ import {
   claveDelPrecio,
   planPorCodigo,
   porQueNoSePausaEnLetra,
+  comoEsElNif,
   porQueNoSePuedePausar,
   type CodigoDePlan,
   type Intervalo,
@@ -25,6 +26,7 @@ import {
   type FilaDeSuscripcion,
 } from '../pago.ts';
 import {
+  leFaltaElNif,
   cambiarLoQueSePaga,
   elDiaQueEmpezariaLaPausa,
   elMomentoQueSeVio,
@@ -43,7 +45,30 @@ import {
  * esté pagada** (`sinPagar`): son justo lo que hace falta para pagar.
  */
 
-const PLANES_QUE_SE_ELIGEN = ['esencial', 'pro', 'pay', 'pausa'] as const;
+const PLANES_QUE_SE_ELIGEN = ['gestion', 'esencial', 'pro', 'pay', 'pausa'] as const;
+
+/** Con qué datos sale la factura (0231). Opcional en Gestión; en los demás planes, el NIF es obligatorio. */
+const losDatosDeLaFactura = z
+  .object({
+    nif: z.string().trim().min(1).max(20),
+    nombre: z.string().trim().min(2).max(150),
+    direccion: z.string().trim().min(5).max(300),
+  })
+  .strict();
+
+/** Pone el NIF en el cliente de Stripe, mirado antes: Stripe no comprueba su letra. */
+async function ponerLaFactura(
+  contexto: Contexto,
+  cliente: string,
+  datos: z.infer<typeof losDatosDeLaFactura>,
+): Promise<void> {
+  const nif = comoEsElNif(datos.nif);
+  if (!nif.valido) {
+    throw new FalloDeAplicacion('faltan_datos', { campos: ['nif'], porque: nif.porque });
+  }
+  const pagos = losPagos(contexto);
+  await conStripe(contexto, () => pagos.ponerLaFactura(cliente, { ...datos, nif: nif.nif }));
+}
 
 /**
  * **Próximamente** (0160): Esencial y Pay se enseñan, pero no se contratan todavía. Quien ya
@@ -112,8 +137,10 @@ const SIN_LO_DE_PRUEBA = {
 
 export const entradaEmpezarAPagar = z
   .object({
-    plan: z.enum(['esencial', 'pro', 'pay']),
+    plan: z.enum(['gestion', 'esencial', 'pro', 'pay']),
     intervalo: z.enum(['mes', 'ano']),
+    /** «Necesito factura con NIF». Sin ella, en Gestión se paga con recibo; en los demás lo pide Stripe. */
+    factura: losDatosDeLaFactura.optional(),
     /**
      * Cuántos locales se pagan (la pausa del 8-nov, 0142): se dice al pagar, y en el alta solo
      * se les pone nombre. Nunca menos de los que ya hay. Hasta diez; con más, se habla con
@@ -196,6 +223,8 @@ export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url
       if (desdeCero) await olvidarElDescuentoDePrueba(contexto, organizacionId);
     }
 
+    if (entrada.factura !== undefined) await ponerLaFactura(contexto, cliente, entrada.factura);
+
     const primeraVez = fila.stripeSuscripcion === null || desdeCero;
     const diasDePrueba = primeraVez ? fila.diasDePrueba : null;
     // El descuento del código con que llegó (0076): la primera vez y en el pago
@@ -224,6 +253,7 @@ export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url
           descuento !== null && diasDePrueba !== null ? descuento.porcentaje : null,
         ),
         cupon,
+        pideElNif: plan !== 'gestion',
       }),
     );
     return { url: pago.url };
@@ -311,6 +341,8 @@ export const entradaCambiarDePlan = z
   .object({
     plan: z.enum(PLANES_QUE_SE_ELIGEN),
     intervalo: z.enum(['mes', 'ano']),
+    /** Al salir de Gestión sin NIF puesto, hace falta: `pideElNif` en `cuanto_se_cobra` (0231). */
+    factura: losDatosDeLaFactura.optional(),
     /** El de `cuanto_se_cobra`: se cobra lo mismo que se enseñó (0223). */
     momento: z.number().int().positive().optional(),
   })
@@ -369,6 +401,14 @@ export const cambiarDePlan = comando<
     }
 
     noSiEsProximamente(plan, fila.plan);
+    if (entrada.factura !== undefined && fila.stripeCliente !== null) {
+      await ponerLaFactura(contexto, fila.stripeCliente, entrada.factura);
+    } else if (await leFaltaElNif(contexto, fila, plan)) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        campos: ['nif'],
+        porque: 'Con este plan emites tickets, y Hacienda pide tu NIF. Escríbelo para seguir.',
+      });
+    }
     const intervalo: Intervalo = pausar ? 'mes' : entrada.intervalo;
     const cuando = await cambiarLoQueSePaga(
       contexto,

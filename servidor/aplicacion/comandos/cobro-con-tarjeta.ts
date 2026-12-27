@@ -417,6 +417,7 @@ export const empezarElCobroConTarjeta = comando<
   { readonly estado: EstadoEnAjustes }
 >({
   nombre: 'empezar_el_cobro_con_tarjeta',
+  noEnGestion: true,
   entrada: entradaDelAlta,
   exige: EXIGE,
 

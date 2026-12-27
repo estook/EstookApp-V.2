@@ -91,6 +91,7 @@ export async function comoEstaElDia(
 
 export const laJornada = consulta<Record<string, never>, SalidaLaJornada>({
   nombre: 'la_jornada',
+  noEnGestion: true,
   entrada: z.object({}).strict(),
   exige: 'app.servicio',
 

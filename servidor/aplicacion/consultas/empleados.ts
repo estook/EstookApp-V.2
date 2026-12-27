@@ -135,6 +135,7 @@ async function losObjetivos(contexto: Contexto, localId: string) {
 
 export const laVentaDeCadaUno = consulta<z.infer<typeof entrada>, LaVentaDeCadaUno>({
   nombre: 'la_venta_de_cada_uno',
+  noEnGestion: true,
   entrada,
   exige: 'app.servicio',
 
@@ -320,6 +321,7 @@ export const guardarLosObjetivosDeVenta = comando<
   { distintos: number }
 >({
   nombre: 'guardar_los_objetivos_de_venta',
+  noEnGestion: true,
   entrada: entradaObjetivosDeVenta,
   exige: 'accion.poner_objetivos',
 

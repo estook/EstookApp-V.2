@@ -74,6 +74,7 @@ export interface SalidaVentasDelAlmacen {
 
 export const ventasDelAlmacen = consulta<{ cuando: CuandoSeVendio }, SalidaVentasDelAlmacen>({
   nombre: 'ventas_del_almacen',
+  noEnGestion: true,
   entrada: z.object({ cuando: z.enum(CUANDO_SE_VENDIO) }).strict(),
   exige: 'app.almacen',
 

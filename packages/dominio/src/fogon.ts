@@ -63,6 +63,8 @@ export type QueSeLePide = keyof typeof CREDITOS_DE_FOGON;
  * es Pro con el cobro con tarjeta (0160): los mismos 500.
  */
 export const CREDITOS_AL_MES = {
+  // Las 30 preguntas. Las fotos van aparte (`CUPO_DE_GESTION`).
+  gestion: 30,
   esencial: 100,
   pro: 500,
   pay: 500,
@@ -70,6 +72,39 @@ export const CREDITOS_AL_MES = {
 } as const;
 
 export type PlanConFogon = keyof typeof CREDITOS_AL_MES;
+
+/**
+ * **El plan de gestión no va por créditos** (0227 y 0231): fotos y preguntas, contadas aparte, y un freno en
+ * euros más bajo. Sin tope al día: el primero se suben todos los albaranes atrasados. En millonésimas de euro.
+ */
+export const CUPO_DE_GESTION = { fotos: 120, preguntas: 30, microEuros: 500_000 } as const;
+
+export interface LoGastadoEnGestion {
+  readonly fotos: number;
+  readonly preguntas: number;
+  readonly microEuros: number;
+}
+
+/** Lo que gasta una petición: cada foto cuenta una; un documento entero, otra; lo demás es una pregunta. */
+export function queGastaEnGestion(
+  que: QueSeLePide,
+  fotos: number,
+): Pick<LoGastadoEnGestion, 'fotos' | 'preguntas'> {
+  const lee = que.startsWith('leer_') && que !== 'leer_merma_voz';
+  return lee ? { fotos: Math.max(1, fotos), preguntas: 0 } : { fotos: 0, preguntas: 1 };
+}
+
+/** Si cabe en lo que queda del mes, o qué se ha acabado. Se mira antes de llamar al modelo. */
+export function cabeEnGestion(
+  gastado: LoGastadoEnGestion,
+  pide: Pick<LoGastadoEnGestion, 'fotos' | 'preguntas'>,
+): 'sin_fotos' | 'sin_preguntas' | 'tope_de_euros_mes' | null {
+  if (pide.fotos > 0 && gastado.fotos + pide.fotos > CUPO_DE_GESTION.fotos) return 'sin_fotos';
+  if (pide.preguntas > 0 && gastado.preguntas + pide.preguntas > CUPO_DE_GESTION.preguntas) {
+    return 'sin_preguntas';
+  }
+  return gastado.microEuros >= CUPO_DE_GESTION.microEuros ? 'tope_de_euros_mes' : null;
+}
 
 /** Al día, una décima parte de los del mes. */
 export const PARTE_DEL_MES_AL_DIA = 10;

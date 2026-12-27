@@ -127,6 +127,14 @@ export function llevaEstookTpv(s: Pick<LaSuscripcion, 'plan' | 'deLaCasa' | 'esE
   return s.plan === 'pro' || s.plan === 'pay';
 }
 
+/**
+ * **El plan de gestión** (0231): sin Estook TPV, sin Jornadas, sin Negocio y sin la zona. La casa y los
+ * locales de ejemplo lo tienen todo, también si alguien les pone este plan.
+ */
+export function esDeGestion(s: Pick<LaSuscripcion, 'plan' | 'deLaCasa' | 'esEjemplo'>): boolean {
+  return s.plan === 'gestion' && !s.deLaCasa && !s.esEjemplo;
+}
+
 // ── El plan y lo que cuesta ──────────────────────────────────────────────────
 
 /**
@@ -153,6 +161,7 @@ export function elPrecioPorLocal(precioNormal: number, locales: number): number 
  * vez que cambie su plan o sus locales; nadie paga todavía de verdad (solo hay pagos de prueba).
  */
 const VERSION_DEL_PRECIO: Readonly<Record<CodigoDePlan, number>> = {
+  gestion: 1,
   esencial: 3,
   pro: 4,
   pay: 1,
@@ -190,7 +199,7 @@ export interface LoQuePaga {
 }
 
 /** De menos a más: lo que decide si un cambio de plan es subir o bajar. La Pausa, la primera. */
-const DE_MENOS_A_MAS: readonly CodigoDePlan[] = ['pausa', 'esencial', 'pro', 'pay'];
+const DE_MENOS_A_MAS: readonly CodigoDePlan[] = ['pausa', 'gestion', 'esencial', 'pro', 'pay'];
 
 /**
  * **Cuándo entra un cambio** (0227). Una sola regla, igual al mes que al año:
@@ -416,12 +425,14 @@ export function tocaVolverDeLaPausa(empezo: FechaOperativa, hoy: FechaOperativa)
   return hoy >= cuandoAcabaLaPausa(empezo);
 }
 
-export type PorQueNoSePausa = 'ya_en_pausa' | 'en_prueba' | 'sin_pagar' | 'una_al_ano';
+export type PorQueNoSePausa =
+  'gestion_no_la_lleva' | 'ya_en_pausa' | 'en_prueba' | 'sin_pagar' | 'una_al_ano';
 
 /**
  * Si se puede pausar, o por qué no. `hoy` es **el día que empezaría**: al acabar lo pagado (0227). La
  * pantalla lo enseña y la API lo cumple.
  *
+ *   · **Gestión no la lleva** (0227): cuesta poco más que ella. Se cancela y se vuelve.
  *   · **En la prueba no hace falta**: no se paga nada, y quien cierra cancela.
  *   · **Con un cobro pendiente o en solo lectura, no**: primero se paga lo que se debe.
  *   · **Una al año**: doce meses desde que empezó la anterior.
@@ -432,6 +443,7 @@ export function porQueNoSePuedePausar(
   hoy: FechaOperativa,
 ): { readonly porque: PorQueNoSePausa; readonly desde: FechaOperativa | null } | null {
   if (s.plan === 'pausa') return { porque: 'ya_en_pausa', desde: null };
+  if (s.plan === 'gestion') return { porque: 'gestion_no_la_lleva', desde: null };
   if (s.estado === 'prueba') return { porque: 'en_prueba', desde: null };
   if (s.estado !== 'activa' || s.plan === null) return { porque: 'sin_pagar', desde: null };
   if (ultimaPausa !== null) {
@@ -447,6 +459,8 @@ export function porQueNoSePausaEnLetra(no: {
   readonly desde: FechaOperativa | null;
 }): string {
   switch (no.porque) {
+    case 'gestion_no_la_lleva':
+      return 'Gestión no tiene Pausa: cancela cuando cierres y vuelve cuando quieras.';
     case 'ya_en_pausa':
       return 'Tu cuenta ya está en Pausa.';
     case 'en_prueba':

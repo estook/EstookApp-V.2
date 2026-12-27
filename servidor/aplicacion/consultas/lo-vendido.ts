@@ -56,6 +56,7 @@ export const losVendidosPorProducto = consulta<
   LoVendidoPorProductoEnEstook
 >({
   nombre: 'lo_vendido_por_producto',
+  noEnGestion: true,
   entrada: z
     .object({
       dias: z.enum(['1', '7', '30']).optional(),
@@ -168,6 +169,7 @@ const DIAS_SIN_ESCANDALLO = 7;
 
 export const vendidosSinEscandallo = consulta<Record<string, never>, VendidosSinEscandallo>({
   nombre: 'vendidos_sin_escandallo',
+  noEnGestion: true,
   entrada: z.object({}).strict(),
   exige: 'app.escandallos',
 

@@ -212,6 +212,7 @@ const POR_DEFECTO_DIAS = 30;
 
 export const misCierres = consulta<EntradaMisCierres, SalidaMisCierres>({
   nombre: 'mis_cierres',
+  noEnGestion: true,
   entrada: entradaMisCierres,
   exige: 'dato.ventas',
 
@@ -461,6 +462,7 @@ export interface SalidaUnCierre {
 
 export const unCierre = consulta<{ fecha?: string | undefined }, SalidaUnCierre>({
   nombre: 'un_cierre',
+  noEnGestion: true,
   entrada: z
     .object({
       fecha: z

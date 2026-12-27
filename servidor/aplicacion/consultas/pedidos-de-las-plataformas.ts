@@ -66,6 +66,7 @@ export const pedidosDeLasPlataformas = consulta<
   LosPedidosDeLasPlataformas
 >({
   nombre: 'pedidos_de_las_plataformas',
+  noEnGestion: true,
   entrada: z
     .object({
       fecha,

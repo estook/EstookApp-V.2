@@ -1,13 +1,7 @@
 import { z } from 'zod';
 import { AVISO_AL_GASTAR, fechaOperativa } from '@estook/dominio';
 import { consulta } from '../contrato.ts';
-import {
-  POR_QUE_ESTA_APAGADO,
-  comoEstaFogon,
-  loGastadoEnElLocal,
-  loQueQueda,
-  type LoQueQueda,
-} from '../fogon.ts';
+import { POR_QUE_ESTA_APAGADO, comoEstaFogon, loQueLeQueda, type LoQueQueda } from '../fogon.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
 import { laUltimaRevision, type RevisionDeFogon } from '../fogon-revisa.ts';
 import {
@@ -36,6 +30,15 @@ export type FogonYYo =
     }
   | { readonly habla: false; readonly porque: string };
 
+/** En Gestión se avisa cuando va por el 80 % de cualquiera de los dos: fotos o preguntas (0231). */
+function casiSinLoSuyo(queda: LoQueQueda): boolean {
+  const cuentas =
+    queda.gestion === undefined
+      ? [{ usadas: queda.delMes - queda.mes, de: queda.delMes }]
+      : [queda.gestion.fotos, queda.gestion.preguntas];
+  return cuentas.some((c) => c.usadas >= c.de * AVISO_AL_GASTAR);
+}
+
 export const fogonYYo = consulta<Record<string, never>, FogonYYo>({
   nombre: 'fogon_y_yo',
   entrada: z.object({}).strict(),
@@ -52,12 +55,11 @@ export const fogonYYo = consulta<Record<string, never>, FogonYYo>({
     if (!puede.ver('app.fogon')) {
       return { habla: false, porque: 'Fogón no está en tu puesto.' };
     }
-    const gastado = await loGastadoEnElLocal(contexto, localId);
-    const queda = loQueQueda(gastado, como.creditosDelMes);
+    const queda = await loQueLeQueda(contexto, localId, como);
     return {
       habla: true,
       queda,
-      casiSinCreditos: gastado.creditosMes >= como.creditosDelMes * AVISO_AL_GASTAR,
+      casiSinCreditos: casiSinLoSuyo(queda),
       puedeRellenar: puede.editar('app.escandallos'),
       puedeRevisar: puede.editar('app.almacen'),
     };

@@ -113,6 +113,7 @@ const SIN_CONECTAR: LaCartaEnUber = {
 
 export const laCartaEnUber = consulta<Record<string, never>, LaCartaEnUber>({
   nombre: 'la_carta_en_uber',
+  noEnGestion: true,
   entrada: z.object({}).strict(),
   exige: 'app.carta',
 
@@ -159,6 +160,7 @@ export interface LaCartaQueHayEnUber {
 
 export const laCartaQueHayEnUber = consulta<Record<string, never>, LaCartaQueHayEnUber>({
   nombre: 'la_carta_que_hay_en_uber',
+  noEnGestion: true,
   entrada: z.object({}).strict(),
   exige: 'app.carta',
 
@@ -227,6 +229,7 @@ export const empezarLaCartaEnUber = comando<
   { juntados: number; creados: number; fuera: number }
 >({
   nombre: 'empezar_la_carta_en_uber',
+  noEnGestion: true,
   entrada: entradaEmpezarLaCartaEnUber,
   exige: 'app.carta',
 
@@ -322,6 +325,7 @@ export const ponerPlatoEnUber = comando<
   { platoId: string; va: boolean }
 >({
   nombre: 'poner_plato_en_uber',
+  noEnGestion: true,
   entrada: z.object({ plato_id: platoId, va: z.boolean() }).strict(),
   exige: 'app.carta',
 
@@ -366,6 +370,7 @@ export const guardarLaReglaDeUber = comando<
   LaReglaDelPrecio
 >({
   nombre: 'guardar_la_regla_de_uber',
+  noEnGestion: true,
   entrada: entradaGuardarLaReglaDeUber,
   exige: 'app.carta',
 
@@ -390,6 +395,7 @@ export const subirLaCartaAUberComando = comando<
   { platos: number; cambios: number }
 >({
   nombre: 'subir_la_carta_a_uber',
+  noEnGestion: true,
   entrada: z.object({}).strict(),
   exige: 'app.carta',
 

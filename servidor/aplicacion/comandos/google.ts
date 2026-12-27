@@ -282,6 +282,7 @@ export const actualizarMiFichaDeGoogle = comando<Record<string, never>, { actual
  */
 export const mirarMiNotaDeGoogle = comando<Record<string, never>, { actualizada: boolean }>({
   nombre: 'mirar_mi_nota_de_google',
+  noEnGestion: true,
   entrada: z.object({}).strict(),
   exige: 'app.negocio',
 

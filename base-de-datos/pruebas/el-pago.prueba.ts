@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { masDias, masMeses, type FechaOperativa } from '@estook/dominio';
+import { claveDelPrecio, masDias, masMeses, type FechaOperativa } from '@estook/dominio';
 import { correoEnMemoria } from '../../servidor/infraestructura/correo.ts';
 import {
   pagosDeMentira,
@@ -452,7 +452,7 @@ describe('Esencial y Pay, próximamente (0160)', () => {
   it('se ven, pero no se contratan ni se cambia a ellos', async () => {
     const para = 'pronto@correo-de-prueba.com';
     const token = await cuentaNueva(para, 'Bar Con Prisa');
-    for (const plan of ['esencial', 'pay']) {
+    for (const plan of ['gestion', 'esencial', 'pay']) {
       expect(
         elFallo(await api.ejecutar(token, 'empezar_a_pagar', { plan, intervalo: 'mes' })),
       ).toBe('plan_proximamente');
@@ -499,7 +499,7 @@ describe('subir entra hoy, y bajar cuando acaba lo pagado (0227)', () => {
   const aAnual = { que: 'plan', plan: 'pro', intervalo: 'ano' };
   const aMes = { que: 'plan', plan: 'pro', intervalo: 'mes' };
   /** Los avisos del Stripe de mentira salen un momento después, como los de verdad. */
-  const queLleguen = () => new Promise((listo) => setTimeout(listo, 150));
+  const queLleguen = () => pagos.queLleguenLosAvisos();
 
   let numero = 0;
   /** Una cuenta que ya paga. */
@@ -1016,7 +1016,7 @@ describe('la Pausa (0135)', () => {
         zona: 'cocina',
       }),
     );
-    await new Promise((listo) => setTimeout(listo, 150));
+    await pagos.queLleguenLosAvisos();
     await pagos.cobrar(org);
     const enPausa = await laPausaDe(para);
     expect(enPausa).toMatchObject({ plan: 'pausa', vuelve_a_plan: 'pro' });
@@ -1081,7 +1081,7 @@ describe('la Pausa (0135)', () => {
     await pagar(token, 'pro', 'mes');
     losDatos(await api.ejecutar(token, 'cambiar_de_plan', { plan: 'pausa', intervalo: 'mes' }));
     const { organizacion_id: org } = await suscripcionDe(para);
-    await new Promise((listo) => setTimeout(listo, 150));
+    await pagos.queLleguenLosAvisos();
     await pagos.cobrar(org);
     const antes = ahora;
     try {
@@ -1115,10 +1115,95 @@ describe('la Pausa (0135)', () => {
       expect(await laPausaDe(para)).toMatchObject({ plan: 'pro', vuelve_a_plan: null });
       // El Stripe de mentira avisa del cambio por su cuenta, como el de verdad: se le espera
       // para que no llegue con la base ya cerrada.
-      await new Promise((listo) => setTimeout(listo, 300));
+      await pagos.queLleguenLosAvisos();
     } finally {
       ahora = antes;
     }
     // Tres pasadas del reloj, y cada una dedica hasta doce segundos a sumar los días de todos los locales.
   }, 90_000);
+});
+
+describe('el NIF y el plan de gestión (0231)', () => {
+  const FACTURA = {
+    nif: 'B12345674',
+    nombre: 'Bar Sol, S. L.',
+    direccion: 'Calle Mayor, 1, Madrid',
+  };
+  const nifMalo = { ...FACTURA, nif: 'B12345670' };
+  let numero = 0;
+
+  /** Que la cuenta pague Gestión en Stripe: todavía no se puede contratar, y se pone como quedará. */
+  async function ponerEnGestion(org: string) {
+    const [fila] = await comoDuena<{ sub: string; cliente: string; precio: string; linea: string }>(
+      `select s.stripe_suscripcion as sub, s.stripe_cliente as cliente, c.precios ->> $2 as precio
+         from estook.suscripcion s, plataforma.stripe c where s.organizacion_id = $1`,
+      [org, claveDelPrecio('gestion', 'mes')],
+    );
+    if (fila === undefined) throw new Error('No tiene suscripción');
+    // Bajar es al acabar lo pagado: se programa, y ese día entra con su cobro.
+    const suya = await pagos.leerSuscripcion(fila.sub);
+    await pagos.programar(suya, {
+      precio: fila.precio,
+      cantidad: 1,
+      intervalo: 'month',
+      iva: suya.iva ?? '',
+    });
+    await pagos.cobrar(org);
+    await pagos.queLleguenLosAvisos();
+    // Lo ha dicho el aviso de Stripe, por la misma puerta que los de verdad.
+    expect(await elPlan(org)).toBe('gestion');
+    return fila.cliente;
+  }
+  async function enGestion() {
+    numero += 1;
+    const para = `gestion-${String(numero)}@correo-de-prueba.com`;
+    const token = await cuentaNueva(para, `Bar De Gestión ${String(numero)}`);
+    await pagar(token, 'pro', 'mes');
+    const { organizacion_id: org } = await suscripcionDe(para);
+    return { token, org, cliente: await ponerEnGestion(org) };
+  }
+  const aPro = (token: string, factura?: Record<string, string>) =>
+    api.ejecutar(token, 'cambiar_de_plan', {
+      plan: 'pro',
+      intervalo: 'mes',
+      ...(factura === undefined ? {} : { factura }),
+    });
+  const elPlan = async (org: string) =>
+    (
+      await comoDuena<{ plan: string }>(
+        'select plan from estook.suscripcion where organizacion_id = $1',
+        [org],
+      )
+    )[0]?.plan;
+
+  it('al pasar a Pro sin NIF se dice antes, y sin él no se cambia ni se cobra', async () => {
+    const { token, org, cliente } = await enGestion();
+    const visto = losDatos<{ pideElNif: boolean }>(
+      await api.consultar(token, 'cuanto_se_cobra', { que: 'plan', plan: 'pro', intervalo: 'mes' }),
+    );
+    expect(visto.pideElNif).toBe(true);
+    expect(JSON.stringify(await aPro(token))).toMatch(/Hacienda pide tu NIF/);
+    expect(JSON.stringify(await aPro(token, nifMalo))).toContain('"nif"');
+    expect(await elPlan(org)).toBe('gestion');
+    expect(pagos.laFacturaDe(cliente)).toBeNull();
+  });
+
+  it('con el NIF, pasa y queda puesto en sus facturas; no se le vuelve a pedir', async () => {
+    const { token, org, cliente } = await enGestion();
+    losDatos(await aPro(token, { ...FACTURA, nif: 'b-12345674' }));
+    expect(await elPlan(org)).toBe('pro');
+    expect(pagos.laFacturaDe(cliente)).toEqual(FACTURA);
+    await ponerEnGestion(org);
+    const otra = losDatos<{ pideElNif: boolean }>(
+      await api.consultar(token, 'cuanto_se_cobra', { que: 'plan', plan: 'pro', intervalo: 'ano' }),
+    );
+    expect(otra.pideElNif).toBe(false);
+  });
+
+  it('Gestión no tiene Pausa: se cancela y se vuelve cuando se quiera', async () => {
+    const { token, org } = await enGestion();
+    const no = await api.ejecutar(token, 'cambiar_de_plan', { plan: 'pausa', intervalo: 'mes' });
+    expect(elFallo(no)).toBe('faltan_datos');
+    expect(await elPlan(org)).toBe('gestion');
+  });
 });

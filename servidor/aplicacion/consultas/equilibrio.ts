@@ -10,6 +10,7 @@ import { elLocalDeLaCarta } from './mi-carta.ts';
  */
 export const elEquilibrioDeLaCarta = consulta<Record<string, never>, EquilibrioDeLaCarta>({
   nombre: 'el_equilibrio_de_la_carta',
+  noEnGestion: true,
   entrada: z.object({}).strict(),
   exige: 'app.carta',
 

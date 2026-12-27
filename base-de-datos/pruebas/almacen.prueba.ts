@@ -799,6 +799,9 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     // **Y la 0196 añade tres (0230)**: las dos que apuntan qué día ha cambiado su género, como las de la 0192,
     // y `lo_fichado_del_equipo`, las horas de la gente que lleva quien pregunta, con el permiso mirado una vez
     // por local y no por fichaje: lo comprueba `el-centro-de-control.prueba.ts` contra leer la tabla.
+    // **Y la 0197 añade dos (0231)**: `lo_gastado_en_gestion`, como `lo_gastado_en_fogon` pero en fotos y
+    // preguntas; y `gestion_no_lo_lleva`, el aviso de tabla que niega guardar lo que ese plan no lleva: lee
+    // la suscripción, que quien toma nota no ve. No devuelve nada a nadie.
     // **Y la 0193 añade dos (0225)**: `locales_donde_ve` y `locales_donde_edita`, los locales donde quien
     // pregunta puede ver o cambiar algo. Son `puede_ver` y `puede_editar`, de una vez para toda la lectura y
     // no una por fila: solo dicen identificadores de locales de sus empresas.
@@ -869,6 +872,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'esta_en_linea',
       // `fichados_del_dia` (0124, para repartir las propinas) se fue con el reparto (0141).
       'fichados_en_el_aparato',
+      'gestion_no_lo_lleva',
       'guardar_la_empresa',
       'guardar_los_enlaces_de_las_fotos',
       'han_fichado_la_salida',
@@ -900,6 +904,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'lo_de_una_cuenta_cambia_su_dia',
       'lo_fichado_del_equipo',
       'lo_gastado_en_fogon',
+      'lo_gastado_en_gestion',
       // La Ampliación 4 · 3 (0131): lo que avisa el calendario, para el reloj. Solo al sistema.
       'lo_que_avisa_el_calendario',
       // El cambio de plan que un cliente ha pedido (0227): solo al admin y al sistema.

@@ -1347,6 +1347,7 @@ export {
   dondeCae,
   elCodigoDeLaDireccion,
   esCodigoConForma,
+  esDeEstookTpv,
   esFuncionDelAparato,
   esPinFacil,
   inicialesDe,

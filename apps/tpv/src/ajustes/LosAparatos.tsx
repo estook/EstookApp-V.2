@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { CODIGO_PARA_VINCULAR, NOMBRE_DE_LA_FUNCION } from '@estook/dominio';
+import { CODIGO_PARA_VINCULAR, esDeEstookTpv, NOMBRE_DE_LA_FUNCION } from '@estook/dominio';
 import { Boton, Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { FalloDeLaSala } from '../ganchos/usarLaSala.ts';
@@ -121,7 +121,8 @@ function LaLista({ datos }: { readonly datos: LosAparatosDeLaApi }) {
           const esEste = a.id === datos.este;
           const sinEscuchar = esEste && windowsNoLaDeja(estaCaja);
           const estado = conCentro && a.vale ? elEstado(a) : null;
-          const enSuLinea = conCentro && a.funcion !== 'fichar' && (sinEscuchar || estado !== null);
+          const enSuLinea =
+            conCentro && esDeEstookTpv(a.funcion) && (sinEscuchar || estado !== null);
           const esElCentro = esLaCajaDeCentro(a);
           const linea = sinEscuchar
             ? 'Este · Windows no la deja escuchar en el wifi'
@@ -478,7 +479,7 @@ function ElAparato({
 
   // **«Volver a vincular»** (28-oct): otro aparato de aquí, que borró la app o se reinstaló.
   // Se recupera el mismo, sin duplicarlo; este no, que ya está aquí.
-  const seVuelveAVincular = !esEste && aparato.funcion !== 'fichar';
+  const seVuelveAVincular = !esEste && esDeEstookTpv(aparato.funcion);
 
   async function volverAVincular() {
     setOcupado(true);

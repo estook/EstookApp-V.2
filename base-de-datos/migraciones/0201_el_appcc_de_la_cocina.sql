@@ -385,6 +385,11 @@ create policy terminal_del_appcc_se_quita on estook.terminal
   for update using (funcion = 'appcc' and estook.puede_editar('accion.configurar_appcc', local_id))
   with check (funcion = 'appcc' and estook.puede_editar('accion.configurar_appcc', local_id));
 
+-- El APPCC entra en todos los planes, y su tablet también: en Gestión siguen sin entrar los aparatos del TPV.
+drop trigger terminal_no_en_gestion on estook.terminal;
+create trigger terminal_no_en_gestion before insert on estook.terminal
+  for each row when (new.funcion not in ('fichar', 'appcc')) execute function estook.gestion_no_lo_lleva();
+
 -- ── G · La impresora de pegatinas ────────────────────────────────────────────
 
 alter table estook.impresora drop constraint impresora_imprime_conocido;

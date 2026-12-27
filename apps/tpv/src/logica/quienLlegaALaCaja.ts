@@ -1,3 +1,4 @@
+import { esDeEstookTpv } from '@estook/dominio';
 import type { ComoEstaElCentro } from '@estook/impresion';
 import type { UnAparato } from '../datos/tipos.ts';
 
@@ -22,9 +23,9 @@ function sigue(a: UnAparato): boolean {
   return a.camino === 'guarda_lo_suyo' && a.funcion !== 'cocina' && a.funcion !== 'barra';
 }
 
-/** «4 de 5 siguen sin internet»: sin contar el aparato de fichar, que va a lo suyo. */
+/** «4 de 5 siguen sin internet»: sin contar el de fichar ni la tablet del APPCC, que van a lo suyo. */
 export function cuantosSiguen(aparatos: readonly UnAparato[]): string {
-  const cuentan = aparatos.filter((a) => a.funcion !== 'fichar' && a.vale);
+  const cuentan = aparatos.filter((a) => esDeEstookTpv(a.funcion) && a.vale);
   return `${String(cuentan.filter(sigue).length)} de ${String(cuentan.length)} siguen sin internet`;
 }
 

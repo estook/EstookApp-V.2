@@ -71,7 +71,7 @@ export function LimpiezaDeLaTablet({
               <li
                 key={t.clave}
                 className={clases(
-                  'flex min-h-[98px] items-center gap-[12px] rounded-[22px] border pr-[17px]',
+                  'flex min-h-[98px] items-center gap-[12px] rounded-[22px] border pr-[17px] max-[479px]:flex-wrap max-[479px]:justify-end max-[479px]:gap-y-0 max-[479px]:pb-[14px]',
                   t.hecha
                     ? 'border-[#2f8f63]/70 bg-[#13271f]'
                     : atrasada
@@ -84,7 +84,7 @@ export function LimpiezaDeLaTablet({
                   onClick={() => {
                     setComo(zona.id);
                   }}
-                  className="flex min-w-0 flex-1 items-center gap-[14px] self-stretch rounded-[22px] py-[12px] pl-[17px] text-left"
+                  className="flex min-w-0 flex-1 items-center gap-[14px] self-stretch max-[479px]:basis-full rounded-[22px] py-[12px] pl-[17px] text-left"
                 >
                   <MosaicoDelControl tipo={t.hecha ? 'bien' : 'limpio'} tamano={52} />
                   <span className="min-w-0 flex-1">
@@ -113,7 +113,7 @@ export function LimpiezaDeLaTablet({
                     onClick={() => {
                       void hecha([zona.id], zona.nombre);
                     }}
-                    className="flex min-h-[64px] shrink-0 items-center gap-[10px] rounded-redondo bg-[linear-gradient(180deg,#1a8552,#126a40)] px-[24px] text-[1.125rem] font-extrabold hover:brightness-110 disabled:opacity-60"
+                    className="flex min-h-[64px] shrink-0 items-center justify-center gap-[10px] rounded-redondo bg-[linear-gradient(180deg,#1a8552,#126a40)] px-[24px] max-[479px]:ml-[17px] max-[479px]:flex-1 text-[1.125rem] font-extrabold hover:brightness-110 disabled:opacity-60"
                   >
                     <IconoHecho size={20} /> Hecho
                   </button>

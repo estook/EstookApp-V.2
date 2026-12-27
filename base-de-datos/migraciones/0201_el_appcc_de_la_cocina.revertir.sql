@@ -73,6 +73,9 @@ alter table estook.impresora add constraint impresora_imprime_conocido
   check (imprime <@ array['cocina', 'barra', 'caja']::text[]);
 
 drop function estook.appcc_las_caras(uuid, date);
+drop trigger terminal_no_en_gestion on estook.terminal;
+create trigger terminal_no_en_gestion before insert on estook.terminal
+  for each row when (new.funcion <> 'fichar') execute function estook.gestion_no_lo_lleva();
 drop policy terminal_del_appcc_se_ve on estook.terminal;
 drop policy terminal_del_appcc_se_pone on estook.terminal;
 drop policy terminal_del_appcc_se_quita on estook.terminal;

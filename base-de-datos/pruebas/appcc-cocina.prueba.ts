@@ -458,6 +458,48 @@ describe('la tablet de cocina', () => {
     expect((await tablet()).hoy.problemas.filter((p) => p.resuelto === null)).toEqual([]);
   });
 
+  it('entra en todos los planes: en Gestión se pone y sigue, y los aparatos del TPV no', async () => {
+    const alta = (funcion: string) =>
+      comoDuena(
+        `insert into estook.terminal (local_id, nombre, funcion, huella, creado_por)
+         select l.id, 'La de Gestión', $1, gen_random_uuid()::text, $2::uuid
+           from estook.terminal t join estook.local l on l.id = t.local_id
+          where t.funcion = 'appcc' and t.retirado_en is null`,
+        [funcion, idDe('rosa')],
+      );
+    const laEmpresa = `(select l.organizacion_id from estook.terminal t join estook.local l on l.id = t.local_id
+                         where t.funcion = 'appcc' and t.retirado_en is null limit 1)`;
+    const poner = async (plan: string, casa: boolean, ejemplo: boolean) => {
+      await comoDuena(
+        `update estook.suscripcion set plan = $1, de_la_casa = $2 where organizacion_id = ${laEmpresa}`,
+        [plan, casa],
+      );
+      await comoDuena(`update estook.organizacion set es_ejemplo = $1 where id = ${laEmpresa}`, [
+        ejemplo,
+      ]);
+    };
+    const [antes] = await comoDuena<{ plan: string; casa: boolean; ejemplo: boolean }>(
+      `select s.plan, s.de_la_casa as casa, o.es_ejemplo as ejemplo
+         from estook.suscripcion s join estook.organizacion o on o.id = s.organizacion_id
+        where o.id = ${laEmpresa}`,
+    );
+    if (antes === undefined) throw new Error('Bar Centro no tiene plan');
+    await poner('gestion', false, false);
+    try {
+      expect((await tablet()).aparato.nombre).toBe('Tablet de cocina');
+      await expect(alta('comandero')).rejects.toThrow(/gestion_no_lo_lleva/);
+      const otra = losDatos<{ llave: string; nombre: string }>(
+        await hacer(rosa, 'poner_el_appcc_en_esta_tablet', {}),
+      );
+      expect(otra.nombre).toBe('Tablet de cocina 2');
+      await comoDuena(`delete from estook.terminal where funcion = 'appcc' and nombre = $1`, [
+        otra.nombre,
+      ]);
+    } finally {
+      await poner(antes.plan, antes.casa, antes.ejemplo);
+    }
+  });
+
   it('su llave solo abre el APPCC, y al quitarla deja de valer', async () => {
     expect(
       elFallo(

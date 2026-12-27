@@ -301,6 +301,8 @@ describe('los avisos al móvil (I · 0070)', () => {
       // El APPCC (0236): una nevera a 9 °C no espera, y a las 24 horas lo sabe quien lleva el local.
       'appcc.problema',
       'appcc.sin_resolver',
+      // Y lo que se enfría o se recalienta, un cuarto de hora antes de que se le pase (0238).
+      'appcc.tiempo',
     ]);
   });
 

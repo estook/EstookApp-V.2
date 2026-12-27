@@ -97,7 +97,10 @@ export function ColumnaDelDia({
       </h2>
       <ol className="flex flex-col gap-[14px] pl-[28px]">
         {pasos.map((p, i) => (
-          <li key={p.clave} className="relative flex min-h-[112px]">
+          <li
+            key={p.clave}
+            className="relative flex min-h-[112px] md:min-h-[clamp(112px,20vh,176px)]"
+          >
             <span
               aria-hidden
               className={clases(
@@ -180,7 +183,7 @@ export function CabeceraDeLaTablet({
 }) {
   return (
     <header
-      className="sticky top-0 z-10 flex min-h-[76px] shrink-0 flex-wrap items-center gap-x-[16px] gap-y-[8px] border-b border-[#243237] px-[20px] py-[10px] pt-[calc(10px+env(safe-area-inset-top))]"
+      className="sticky top-0 z-10 flex min-h-[76px] shrink-0 flex-wrap items-center gap-x-[16px] gap-y-[8px] border-b border-[#243237] px-[20px] max-[479px]:gap-x-[10px] max-[479px]:px-[14px] py-[10px] pt-[calc(10px+env(safe-area-inset-top))]"
       style={{ background: FONDO_DE_LA_TABLET }}
     >
       {alVolver !== undefined ? (
@@ -195,7 +198,15 @@ export function CabeceraDeLaTablet({
       ) : (
         marca
       )}
-      <h1 className="min-w-0 flex-1 text-[1.375rem] font-extrabold leading-tight">{titulo}</h1>
+      <h1
+        className={clases(
+          'min-w-0 flex-1 text-[1.375rem] font-extrabold leading-tight max-[479px]:text-[1.1875rem]',
+          // En una pantalla estrecha, el título en su fila y quién apunta en la de abajo.
+          quien != null && 'max-[479px]:basis-[calc(100%-80px)]',
+        )}
+      >
+        {titulo}
+      </h1>
       {children}
       {cuenta !== undefined && (
         <span className="rounded-redondo bg-[#d9f0ee] px-[13px] py-[6px] text-[0.875rem] font-bold text-[#0a5a5c]">
@@ -213,7 +224,9 @@ export function CabeceraDeLaTablet({
           {quien.nombre.split(' ')[0]}
         </button>
       )}
-      <span className="text-[1.375rem] font-extrabold tabular-nums">{hora}</span>
+      <span className="ml-auto text-[1.375rem] font-extrabold tabular-nums max-[479px]:text-[1.125rem]">
+        {hora}
+      </span>
     </header>
   );
 }

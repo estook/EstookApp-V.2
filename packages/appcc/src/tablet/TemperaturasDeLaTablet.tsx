@@ -147,7 +147,7 @@ export function TemperaturasDeLaTablet({
             </span>
             <span
               className={clases(
-                'text-[4rem] font-extrabold leading-none tracking-[-0.05em] tabular-nums',
+                'text-[4rem] font-extrabold leading-none max-[479px]:text-[2.75rem] tracking-[-0.05em] tabular-nums',
                 alta ? 'text-white' : grados === null ? 'text-white/40' : 'text-[#8ff0bd]',
               )}
             >

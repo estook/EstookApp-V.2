@@ -468,7 +468,13 @@ function LoDeHoy({
             hora={arriba.hora}
             alVolver={alSalir}
             volverA="Volver a las comandas"
-            marca={<img src={IMAGENES_DE_MARCA.simbolo} alt="" className="h-[30px] w-auto" />}
+            marca={
+              <img
+                src={IMAGENES_DE_MARCA.simbolo}
+                alt=""
+                className="h-[30px] w-auto max-[479px]:hidden"
+              />
+            }
           >
             <button
               type="button"

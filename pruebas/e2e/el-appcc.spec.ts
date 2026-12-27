@@ -1,13 +1,7 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { recargarSinQueSeCaiga } from './abrir.ts';
-import {
-  cuentaNueva,
-  pagarEsencial,
-  pagarGestion,
-  pagarPro,
-  sinElAlta,
-  unico,
-} from './cuenta-nueva.ts';
+import { unico } from './cuenta-nueva.ts';
+import { boton, configurar, mirar, teclear, unLocalPropio } from './el-appcc.ts';
 import { consultarEnLaApi, ejecutarEnLaApi, irA } from './en-la-app.ts';
 
 /**
@@ -17,88 +11,6 @@ import { consultarEnLaApi, ejecutarEnLaApi, irA } from './en-la-app.ts';
  * no se cierra sin volver a medir, y un problema **nunca para el cierre del día**. Con una cuenta propia, para
  * que el local de las demás pruebas siga sin APPCC. En el plan de Gestión, que también lo lleva.
  */
-const FOTOS = process.env['FOTOS_DEL_APPCC'];
-const TEMA = process.env['TEMA_DEL_APPCC'];
-
-/** Cada pantalla, medida: nada se sale a lo ancho ni se corta dentro de su botón, en ningún ancho. */
-async function mirar(page: Page, nombre: string) {
-  if (FOTOS !== undefined) {
-    if (TEMA !== undefined) {
-      await page.evaluate((t) => {
-        document.documentElement.setAttribute('data-tema', t);
-      }, TEMA);
-    }
-    await page.waitForTimeout(400);
-    const ancho = String(page.viewportSize()?.width ?? 0);
-    await page.screenshot({ path: `${FOTOS}/${nombre}-${TEMA ?? ''}${ancho}.png` });
-  }
-  const seSale = await page.evaluate(() => {
-    const raiz = document.documentElement;
-    const cortados = Array.from(document.querySelectorAll('main button, dialog[open] button'))
-      .filter((b) => b.scrollWidth > b.clientWidth + 1)
-      .map((b) => b.textContent);
-    return [...(raiz.scrollWidth > raiz.clientWidth ? ['la página'] : []), ...cortados];
-  });
-  expect(seSale, `lo que se sale en «${nombre}»`).toEqual([]);
-}
-
-const elToken = (page: Page) =>
-  page.evaluate(() => window.localStorage.getItem('estook.sesion') ?? '');
-
-/** El local, en Valencia: su guía oficial admite no apuntar las temperaturas (lo investigado, G3). */
-async function unLocalPropio(
-  page: Page,
-  request: APIRequestContext,
-  sufijo: string,
-  plan: 'gestion' | 'esencial' | 'pro',
-) {
-  await cuentaNueva(page, request, `appcc-${sufijo}@ejemplo.estook.com`, 'Bar Norte');
-  await { gestion: pagarGestion, esencial: pagarEsencial, pro: pagarPro }[plan](page);
-  await sinElAlta(page);
-  const token = await elToken(page);
-  await ejecutarEnLaApi(request, token, 'guardar_donde_esta', {
-    nombre: 'Bar Norte',
-    direccion: 'Calle Mayor, 1',
-    codigo_postal: '46001',
-    poblacion: 'Valencia',
-    provincia: 'Valencia',
-    telefono: null,
-  });
-  await ejecutarEnLaApi(request, token, 'ya_he_visto_el_recorrido', {}).catch(() => undefined);
-  return token;
-}
-
-const boton = (page: Page, nombre: string | RegExp) =>
-  page.getByRole('button', {
-    name: nombre,
-    ...(typeof nombre === 'string' ? { exact: true } : {}),
-  });
-
-/** Los cinco pasos, con lo que propone Estook. */
-async function configurar(page: Page) {
-  await boton(page, 'Revisar y empezar').click();
-  await expect(page.getByRole('heading', { name: '¿Qué se hace en el local?' })).toBeVisible();
-  await mirar(page, '12-1-que-se-hace');
-  await boton(page, 'Seguir').click();
-  await expect(page.getByRole('heading', { name: 'Neveras y congeladores' })).toBeVisible();
-  await mirar(page, '12-2-neveras');
-  await boton(page, 'Seguir').click();
-  await expect(page.getByRole('heading', { name: 'Zonas de limpieza' })).toBeVisible();
-  await mirar(page, '12-3-limpieza');
-  await boton(page, 'Seguir').click();
-  await expect(page.getByRole('heading', { name: 'Cómo llevar el control' })).toBeVisible();
-  await mirar(page, '12-4-forma');
-  await boton(page, 'Usar el Sencillo').click();
-  await expect(page.getByRole('heading', { name: 'Quién se encarga' })).toBeVisible();
-  await mirar(page, '12-5-quien');
-  await boton(page, 'Aprobar y empezar').click();
-  await expect(page.getByRole('heading', { name: 'Toca abrir la cocina' })).toBeVisible();
-}
-
-const teclear = async (page: Page, numero: string) => {
-  for (const cifra of numero) await boton(page, cifra).click();
-};
-
 test('un día entero: se prepara, se abre, algo va mal, se resuelve y se cierra', async ({
   page,
   request,

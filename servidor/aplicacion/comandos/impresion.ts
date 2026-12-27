@@ -808,7 +808,7 @@ async function loQueSabeElCentro(
       contexto.sql<{ id: string }[]>`
         select id::text as id from estook.terminal
          where local_id = ${localId}::uuid and retirado_en is null and id <> ${cajaId}::uuid
-           and funcion <> 'fichar'
+           and funcion not in ('fichar', 'appcc')
       `,
       loDelLocalParaImprimir(contexto, localId),
       contexto.sql<

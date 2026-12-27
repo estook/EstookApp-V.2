@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { centimos, conSimbolo } from '@estook/dominio';
+import { LO_QUE_GANAS_CON_PRO, centimos, conSimbolo } from '@estook/dominio';
 import { IconoAtras, IconoHecho } from '@estook/iconos';
 import { Cargando, ErrorEnCristiano, clases } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
@@ -21,11 +21,7 @@ const SE_QUEDA = [
   'Los totales de cada día que ya pusiste',
 ];
 
-const DESDE_HOY = [
-  'Las ventas entran solas al cobrar',
-  'El almacén baja con cada venta',
-  'Se abren Servicio y Negocio enteros',
-];
+const DESDE_HOY = [...LO_QUE_GANAS_CON_PRO, 'Se abren Servicio y Negocio enteros'];
 
 const euros = (importe: number) => conSimbolo(centimos(importe));
 

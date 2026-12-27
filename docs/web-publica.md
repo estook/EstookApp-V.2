@@ -43,6 +43,7 @@ vendedor, y el código viaja en todos los enlaces. Si la API no contesta, no se 
 | El ticket de la mesa 3                           | `apps/web/src/web/ticket.js`                                               |
 | Lo que arranca cada página                       | `apps/web/src/web/inicio.ts`, `pagina.ts`, `comun.ts`, `globales.ts`       |
 | La oferta y el código del vendedor               | `apps/web/src/web/llegada.ts`                                              |
+| Los textos de los planes (0235)                  | `packages/dominio/src/registro.ts`; la tabla de Precios, en su página      |
 | Privacidad y condiciones                         | `apps/web/src/Privacidad.tsx`, `Condiciones.tsx`, `Legal.tsx` (el titular) |
 | Licencias (0220): se leen al construir           | `herramientas/licencias.ts` y `apps/web/src/Licencias.tsx`                 |
 | Las imágenes                                     | `apps/web/public/pantallas/`, `fuego/` (los fotogramas de la intro)        |

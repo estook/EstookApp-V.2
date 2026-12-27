@@ -2,7 +2,14 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { recargarSinQueSeCaiga } from './abrir.ts';
 import { entrarEnLaApp, irA } from './en-la-app.ts';
 import { entrarEnElAdmin } from './entrar-en-el-admin.ts';
-import { cuentaNueva, pagarEsencial, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
+import {
+  cuentaNueva,
+  pagarEsencial,
+  pagarPro,
+  sinElAlta,
+  unico,
+  verElPlan,
+} from './cuenta-nueva.ts';
 
 /**
  * El pago con Stripe (entrega E2 · decisión 0048), desde la pantalla.
@@ -41,11 +48,25 @@ test('sin pago no hay app: se elige plan, se paga y se entra al alta', async ({
   await page.getByText('Cómo funciona el pago').click();
   await expect(page.getByText(/se renueva\s+sola/)).toBeVisible();
 
-  // Gestión y Pro se contratan; Esencial y Pay se ven en una línea, sin botón que no lleve a nada (0232).
-  await expect(page.getByRole('button', { name: /^(Elegir|Probar) / })).toHaveCount(2);
-  const masTarde = page.getByRole('region', { name: 'Llegan más adelante' });
-  await expect(masTarde.getByRole('listitem')).toHaveCount(2);
-  await expect(masTarde.getByRole('button')).toHaveCount(0);
+  // Los cuatro, iguales y a la vista (0235). Se contratan Gestión y Pro; los otros dicen «Próximamente».
+  await expect(page.getByRole('table', { name: 'Qué cambia de un plan a otro' })).toBeVisible();
+  for (const [plan, abierto] of [
+    ['Gestión', true],
+    ['Esencial', false],
+    ['Pay', false],
+    ['Pro', true],
+  ] as const) {
+    await verElPlan(page, plan);
+    const suyo = page
+      .getByRole('list', { name: 'Los planes' })
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { name: new RegExp(`^${plan}`) }) });
+    await expect(suyo).toBeVisible();
+    await expect(suyo.getByRole('button')).toHaveCount(abierto ? 1 : 0);
+    await expect(suyo.getByText('Próximamente', { exact: true }).first()).toBeVisible({
+      visible: !abierto || plan === 'Pro',
+    });
+  }
 
   // En Pro, el NIF es obligatorio, y se dice antes de ir a Stripe.
   await page.getByRole('button', { name: /^(Elegir|Probar) Pro/ }).click();

@@ -1488,6 +1488,8 @@ Todo lo de Pro, y **se cobra con tarjeta sin datáfono**: en el móvil Android d
 
 **Gestión, el plan de entrada** ([0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md), [0227](../decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md) y [0232](../decisiones/0232-gestion-por-fuera-y-encendido.md), decidido por Richi): 14,99 € + IVA por local y mes, o 164,89 € + IVA al año. Lleva el restaurante con fotos, sin límite de personas, y las ventas son el total de cada día. No lleva Estook TPV ni tiene Pausa.
 
+**Cómo se cuentan los planes** ([0235](../decisiones/0235-elegir-plan-rehecha.md), Richi, 27-dic): los textos viven en `packages/dominio/src/registro.ts`, y la app y la web dicen lo mismo. Estook no cobra a los clientes de nadie: en Pro, la tarjeta va por el datáfono que el local tenga contratado fuera, y Estook lo registra. Junto a los planes no se habla de comisiones: las de terceros van en las condiciones.
+
 **Subir y bajar, sin saldo a favor ni reembolsos** ([0229](../decisiones/0229-subir-hoy-y-bajar-al-acabar-lo-pagado.md)). **Subir** —un plan mayor, un local más, de mes a año, volver de la Pausa— entra al momento y ese día se cobra la diferencia, también pagando al mes. **Bajar**, darse de baja y la Pausa entran al acabar lo ya pagado, y hasta ese día se pueden quitar. La pantalla dice antes de confirmar cuánto se cobra hoy, qué día entra y cuánto se paga después. Un cobro repetido o equivocado sí se devuelve.
 
 ## Los créditos de Fogón

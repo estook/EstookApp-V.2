@@ -1,19 +1,46 @@
-import { centimos, conSimbolo, elPrecioPorLocal, type Plan } from '@estook/dominio';
-import { IconoCerrar, IconoHecho } from '@estook/iconos';
+import type { ReactNode } from 'react';
+import {
+  LO_QUE_CAMBIA,
+  PRONTO,
+  elPrecioPorLocal,
+  loQueSaleAlMes,
+  type Plan,
+} from '@estook/dominio';
+import { IconoHecho, IconoReloj } from '@estook/iconos';
 import { clases } from '@estook/ui';
+import { elColorDe, laCifra } from './comoSeVeElPlan.ts';
 
-/** Un plan que se puede elegir (0232, lámina 1): su precio, lo que lleva y lo que no, y su botón. */
-export function TarjetaDePlan({
+/**
+ * **Los cuatro planes, iguales y a la vista** (0235; maqueta `docs/maquetas/elegir-plan.html`). Los textos
+ * son los del dominio, los mismos que lee la web. Aquí, solo cómo se ven.
+ */
+/** El punto de color y qué suma: une a los cuatro. */
+function Paso({ plan }: { readonly plan: Plan }) {
+  return (
+    <div className="paso">
+      <i aria-hidden />
+      <span>{plan.enCorto}</span>
+    </div>
+  );
+}
+
+export function UnPlan({
   plan,
+  visto,
   anual,
   locales,
+  seContrata,
   boton,
   apagado,
   alElegir,
 }: {
   readonly plan: Plan;
+  /** En el móvil se ve uno cada vez. */
+  readonly visto: boolean;
   readonly anual: boolean;
   readonly locales: number;
+  /** Lo dice la API (0232). */
+  readonly seContrata: boolean;
   readonly boton: string;
   readonly apagado: boolean;
   readonly alElegir: () => void;
@@ -24,82 +51,140 @@ export function TarjetaDePlan({
   const cada = alAno ? 'al año' : 'al mes';
   const recomendado = plan.codigo === 'pro';
   return (
-    <li className={clases('cc-tarjeta pl-plan', recomendado && 'recomendado')}>
-      <div>
-        <h2>
-          {plan.nombre}
-          {recomendado && <span>Recomendado</span>}
-        </h2>
-        <p className="precio">
-          <b>{conSimbolo(centimos(precio))}</b>{' '}
-          {precio !== normal && <s>{conSimbolo(centimos(normal))}</s>}+ IVA {cada}, por local
-        </p>
-        <p className="para">{plan.paraQuien}</p>
-        {locales > 1 && (
-          <p className="juntos">
-            Tus {locales} locales: {conSimbolo(centimos(precio * locales))} + IVA {cada}.
-          </p>
+    <li className={clases(`plan ${plan.codigo}`, visto && 'visto')} style={elColorDe(plan.codigo)}>
+      <Paso plan={plan} />
+      <h2>
+        {plan.nombre}
+        {recomendado && <em>Recomendado</em>}
+      </h2>
+      <p className="para">{plan.paraQuien}</p>
+      <p className="precio">
+        <b>{laCifra(precio)}</b> <span>€ {cada}</span>{' '}
+        {precio !== normal && <s>{laCifra(normal)} €</s>}
+      </p>
+      <p className="nota">
+        {locales > 1 ? (
+          <>
+            Tus {locales} locales: <b>{laCifra(precio * locales)} €</b> {cada}
+          </>
+        ) : alAno ? (
+          `Sale a ${laCifra(loQueSaleAlMes(normal))} € al mes`
+        ) : (
+          'Por local, más IVA'
         )}
-      </div>
-      <ul className="pl-lleva">
+      </p>
+      {seContrata ? (
+        <button
+          type="button"
+          className={clases('bt', recomendado ? 'fuego' : 'claro')}
+          disabled={apagado}
+          onClick={alElegir}
+        >
+          {boton}
+        </button>
+      ) : (
+        <p className="bt pronto">
+          <IconoReloj size={17} />
+          {PRONTO}
+        </p>
+      )}
+      <p className="tit">
+        {plan.todoLoDe === undefined
+          ? `Lo que haces con ${plan.nombre}`
+          : `Todo lo de ${plan.todoLoDe}, y además`}
+      </p>
+      <ul className="lleva">
         {plan.loQueLleva.map((cosa) => (
           <li key={cosa}>
             <IconoHecho size={17} />
-            {cosa}
+            <span>{cosa}</span>
           </li>
         ))}
-        {(plan.loQueNoLleva ?? []).map((cosa) => (
-          <li key={cosa} className="no">
-            <IconoCerrar size={17} />
-            {cosa}
+        {(plan.prontoLleva ?? []).map((cosa) => (
+          <li key={cosa} className="luego">
+            <IconoReloj size={17} />
+            <span>
+              {cosa} <em>{PRONTO}</em>
+            </span>
           </li>
         ))}
       </ul>
-      <button
-        type="button"
-        className={clases('cc-boton', recomendado && 'principal')}
-        disabled={apagado}
-        onClick={alElegir}
-      >
-        {boton}
-      </button>
+      <div className="cobra">
+        <b>Los cobros</b>
+        <p>{plan.comoSeCobra}</p>
+      </div>
     </li>
   );
 }
 
-/** Los que se enseñan y todavía no se contratan: una línea cada uno, sin botón que no lleve a nada. */
-export function LleganMasAdelante({
-  planes,
-  anual,
-}: {
-  readonly planes: readonly Plan[];
-  readonly anual: boolean;
-}) {
-  if (planes.length === 0) return null;
+/** Mientras se leen: los mismos cuatro, sin sus cifras. */
+export function UnPlanCargando({ plan, visto }: { readonly plan: Plan; readonly visto: boolean }) {
   return (
-    <section className="cc-tarjeta pl-luego" aria-label="Llegan más adelante">
-      <header>
-        <h2>Llegan más adelante</h2>
-      </header>
-      <ul>
-        {planes.map((plan) => (
-          <li key={plan.codigo} className="cc-fila">
-            <span className="cuerpo">
-              <span className="que">{plan.nombre}</span>
-              <span className="porque">{plan.paraQuien}</span>
-            </span>
-            <span className="cifra">
-              <b>
-                {conSimbolo(
-                  centimos(
-                    anual && plan.alAnoPorLocal !== null ? plan.alAnoPorLocal : plan.alMesPorLocal,
-                  ),
-                )}
-              </b>
-            </span>
-          </li>
+    <li className={clases(`plan ${plan.codigo}`, visto && 'visto')} style={elColorDe(plan.codigo)}>
+      <Paso plan={plan} />
+      <h2>{plan.nombre}</h2>
+      <p className="hueso" style={{ width: '92%' }} />
+      <p className="hueso" style={{ width: '60%' }} />
+      <p className="hueso alto" />
+      <p className="hueso btn" />
+      <div>
+        {[88, 74, 92, 66, 80].map((ancho) => (
+          <p key={ancho} className="hueso" style={{ width: `${String(ancho)}%` }} />
         ))}
-      </ul>
+      </div>
+    </li>
+  );
+}
+
+/** Qué lleva uno que no lleva el otro. */
+export function QueCambia({ planes }: { readonly planes: readonly Plan[] }) {
+  const celda = (valor: boolean | string): ReactNode =>
+    valor === true ? (
+      <>
+        <IconoHecho size={20} />
+        <span className="sr-only">Sí</span>
+      </>
+    ) : valor === false ? (
+      <>
+        <i aria-hidden className="raya" />
+        <span className="sr-only">No</span>
+      </>
+    ) : (
+      <span className={valor === 'Pronto' ? 'luego' : undefined}>{valor}</span>
+    );
+  return (
+    <section className="cmp" aria-labelledby="que-cambia">
+      <h2 id="que-cambia">Qué cambia de un plan a otro</h2>
+      <div role="table" aria-labelledby="que-cambia">
+        <div role="row" className="fl cb">
+          <span role="columnheader">
+            <span className="sr-only">Qué</span>
+          </span>
+          {planes.map((plan) => (
+            <b key={plan.codigo} role="columnheader" style={elColorDe(plan.codigo)}>
+              {plan.nombre}
+            </b>
+          ))}
+        </div>
+        {LO_QUE_CAMBIA.map((fila) => (
+          <div key={fila.que} role="row" className="fl">
+            <span role="rowheader">
+              {fila.que}
+              {fila.nota !== undefined && <small>{fila.nota}</small>}
+            </span>
+            {planes.map((plan) => (
+              <div
+                key={plan.codigo}
+                role="cell"
+                className={clases('cel', plan.codigo)}
+                style={elColorDe(plan.codigo)}
+              >
+                {plan.codigo !== 'pausa' && celda(fila.en[plan.codigo])}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

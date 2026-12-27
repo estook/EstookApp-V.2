@@ -5,6 +5,9 @@ import { Apartado, ElTitular, Lista, PaginaLegal, TITULAR } from './Legal.tsx';
  * funciona Estook: se crea la cuenta y se paga al empezar; con una oferta de prueba,
  * se pone la tarjeta y el primer cobro es al acabar la prueba (0048). La renovación,
  * cancelar y un cobro que falla, dicho aquí como se dice en la app.
+ *
+ * **Las otras empresas y los cobros van aquí** (0235), y no al elegir plan: qué hace cada una, quién cobra
+ * una comisión y de qué responde cada cual. Si cambia, cambia `VERSION_DE_LAS_CONDICIONES`.
  */
 export function Condiciones() {
   return (
@@ -25,6 +28,11 @@ export function Condiciones() {
             la compartas. Da acceso a tu equipo desde Equipo, cada uno con el suyo.
           </li>
           <li>Eres responsable de lo que se haga con tu cuenta y las de tu equipo.</li>
+          <li>
+            Al crear la cuenta marcas que estás de acuerdo con estas condiciones y con la{' '}
+            <a href="/privacidad/">política de privacidad</a>. Guardamos qué versión aceptaste y qué
+            día.
+          </li>
         </Lista>
       </Apartado>
 
@@ -52,6 +60,10 @@ export function Condiciones() {
             <strong>Bajar entra al acabar lo que ya has pagado</strong>: un plan menor, un local
             menos o pasar de pagar al año a pagar al mes. Hasta ese día sigues con todo lo que
             tenías, puedes deshacer el cambio, y no se devuelve ni se guarda saldo por lo pagado.
+          </li>
+          <li>
+            Si cierras un local, dejas de pagarlo al acabar lo que ya has pagado. Lo suyo no se
+            borra: lo puedes ver y descargar, y corregir sus facturas.
           </li>
           <li>
             Antes de confirmar cualquier cambio te decimos cuánto se cobra ese día, cuándo entra y
@@ -96,6 +108,118 @@ export function Condiciones() {
           que acabe, salvo que la ley diga otra cosa. Un cobro repetido o equivocado sí se devuelve:
           escríbenos a info@estook.com.
         </p>
+      </Apartado>
+
+      <Apartado titulo="Los cobros a tus clientes">
+        <p>
+          <strong>Estook no cobra a tus clientes ni tiene nunca tu dinero</strong>: no es un banco
+          ni una entidad de pago. Estook apunta lo que se cobra. Lo que pagas a Estook es tu cuota,
+          y Estook no se lleva nada de tus cobros.
+        </p>
+        <Lista>
+          <li>
+            <strong>En efectivo</strong>, el dinero lo cobras y lo guardas tú. Estook lleva la
+            cuenta de la caja con lo que apunta tu equipo.
+          </li>
+          <li>
+            <strong>Con tarjeta, en Gestión, Esencial y Pro</strong>, se cobra con el datáfono que
+            tengas contratado con tu banco o con otra empresa, fuera de Estook. Ese contrato, sus
+            comisiones, sus averías y las reclamaciones de una tarjeta son entre esa empresa y tú.
+            En Pro, Estook registra el cobro que apunta tu equipo, pero no está conectado al
+            datáfono: antes de dar una cuenta por cobrada, comprueba en él que el pago se ha
+            aceptado.
+          </li>
+          <li>
+            <strong>Con tarjeta, en Pay</strong>, cuando esté disponible, el cobro lo hace Tapaya
+            s.r.o., una empresa que no es Estook. Contratas con ella al activarlo y aceptas{' '}
+            <a href="https://tapaya.com/terms" target="_blank" rel="noreferrer">
+              sus condiciones
+            </a>
+            . Tapaya comprueba tu negocio, como exige la ley, y puede no aceptarlo.{' '}
+            <strong>Tapaya cobra una comisión por cada cobro</strong>, que depende de la tarjeta y
+            se descuenta de lo que te ingresa. Los ingresos en tu banco, las devoluciones y las
+            reclamaciones de una tarjeta van por sus condiciones.
+          </li>
+        </Lista>
+      </Apartado>
+
+      <Apartado titulo="Los servicios de otras empresas">
+        <p>
+          Algunas partes de Estook funcionan con otras empresas. Cada una tiene sus condiciones y
+          puede cambiar su servicio, limitarlo o tener una avería.
+        </p>
+        <Lista>
+          <li>
+            <strong>Stripe</strong>: el cobro de tu cuota de Estook y sus facturas.
+          </li>
+          <li>
+            <strong>Tapaya</strong>: el cobro con tarjeta de Pay.
+          </li>
+          <li>
+            <strong>Verifacti (Bilbabit, S.L.)</strong>: manda a Hacienda los registros de tus
+            tickets y facturas. Si Verifacti o Hacienda no contestan, se mandan después.
+          </li>
+          <li>
+            <strong>Uber Eats y Glovo</strong>, si conectas tu tienda cuando esté disponible: los
+            pedidos y la carta. Tu contrato, sus comisiones y lo que te ingresan son entre la
+            plataforma y tú.
+          </li>
+          <li>
+            <strong>Tu TPV de siempre</strong>, si lo conectas cuando esté disponible: su contrato y
+            su funcionamiento son de quien te lo vendió.
+          </li>
+          <li>
+            <strong>Google</strong>: entrar con tu cuenta de Google y la ficha de tu local, si los
+            usas.
+          </li>
+          <li>
+            <strong>Anthropic</strong>: Fogón, la inteligencia artificial de Estook.
+          </li>
+          <li>
+            <strong>Supabase, Resend, Cloudflare, Sentry y GitHub</strong>: el servidor, los
+            correos, los PDF, el aviso de errores y la publicación de la aplicación.
+          </li>
+        </Lista>
+        <p>
+          Estook responde del servicio que te da, con el límite que dice «El servicio». De lo que
+          hace una empresa con la que contratas tú (tu banco, el datáfono, Tapaya, las plataformas
+          de reparto o tu TPV) responde ella. Los aparatos, las impresoras y tu conexión a internet
+          son cosa tuya. Qué datos recibe cada una está en la{' '}
+          <a href="/privacidad/">política de privacidad</a>.
+        </p>
+      </Apartado>
+
+      <Apartado titulo="Tus tickets, tus facturas y tus impuestos">
+        <Lista>
+          <li>
+            Quien vende y quien factura es tu negocio. Estook hace los tickets y las facturas con
+            tus datos, tus precios y el IVA que pones: comprueba que son correctos.
+          </li>
+          <li>
+            Un ticket o una factura emitidos no se borran ni se cambian: se corrigen con otro
+            documento, como manda la ley. También si has cerrado el local.
+          </li>
+          <li>
+            Presentar tus impuestos y guardar tus facturas sigue siendo cosa tuya o de tu gestoría.
+          </li>
+        </Lista>
+      </Apartado>
+
+      <Apartado titulo="Los alérgenos, los costes y Fogón">
+        <Lista>
+          <li>
+            Estook te ayuda a informar de los alérgenos con lo que tú pones en cada producto y en
+            cada plato. Que sea verdad y esté al día depende de tu local, que es quien informa al
+            cliente.
+          </li>
+          <li>
+            Los costes, los márgenes y las previsiones son cálculos hechos con tus datos: sirven
+            para decidir, no lo garantizan.
+          </li>
+          <li>
+            Fogón puede equivocarse. Revisa lo que lee y lo que propone antes de darlo por bueno.
+          </li>
+        </Lista>
       </Apartado>
 
       <Apartado titulo="Tus datos son tuyos">

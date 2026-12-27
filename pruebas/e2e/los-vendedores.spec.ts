@@ -81,7 +81,7 @@ test('quien llega por el enlace ve el descuento, crea su cuenta con el código, 
   // La portada, con el enlace del vendedor.
   const web = await page.context().newPage();
   await abrirSinQueSeCaiga(web, `${WEB}?ref=${codigo}`);
-  await expect(web.getByText(`Con ${codigo}: 50 % el primer mes`)).toBeVisible();
+  await expect(web.getByText(`Con ${codigo}: 50 % menos el primer mes`)).toBeVisible();
   await expect(
     web
       .getByRole('main')
@@ -112,9 +112,9 @@ test('quien llega por el enlace ve el descuento, crea su cuenta con el código, 
   await app.getByRole('button', { name: 'Crear mi cuenta' }).click();
 
   // Al elegir plan, su descuento.
-  await expect(app.getByText(`Con ${codigo}: 50 % el primer mes`)).toBeVisible();
-  await app.getByRole('radio', { name: /Cada año/ }).click();
-  await expect(app.getByText(/El descuento es para el pago mensual/)).toBeVisible();
+  await expect(app.getByText(`Con ${codigo}: 50 % menos el primer mes`)).toBeVisible();
+  await app.getByRole('radio', { name: /Al año/ }).click();
+  await expect(app.getByText(/es para el pago al mes/)).toBeVisible();
   await app.close();
 
   // Y en el admin: en Clientes, con quién vino; en Vendedores, que lo ha traído.

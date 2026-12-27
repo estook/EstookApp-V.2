@@ -4,6 +4,7 @@ import {
   INTENTOS_DEL_CODIGO_DE_REGISTRO,
   MINUTOS_DEL_CODIGO_DE_REGISTRO,
   SEGUNDOS_ENTRE_CODIGOS,
+  VERSION_DE_LAS_CONDICIONES,
   VUELTAS_DE_GOOGLE,
   codigoDeRegistro,
   comoCodigo,
@@ -565,6 +566,8 @@ async function crearLaCuentaYEntrar(
         con: cuenta.entroCon,
         oferta: oferta.activa ? oferta.dias : null,
         codigo: apuntada?.codigo ?? null,
+        // Sin la casilla no se llega aquí: esto dice qué texto se aceptó, y el registro, cuándo (0235).
+        condiciones: VERSION_DE_LAS_CONDICIONES,
       })}::text::jsonb,
       null
     )

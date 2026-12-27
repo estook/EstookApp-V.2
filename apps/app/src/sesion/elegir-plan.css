@@ -1,0 +1,798 @@
+/*
+ * **Elige tu plan** (0235; maqueta `docs/maquetas/elegir-plan.html`). Es la primera pantalla después de crear
+ * la cuenta: lleva el aspecto de la web, oscura con cualquier tema. Todo cuelga de `.ep`.
+ */
+.ep {
+  --e: var(--escala);
+  min-height: 100dvh;
+  font-family: 'Montserrat de la puerta', 'Montserrat', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+@media (max-width: 639px) {
+  .ep {
+    --e: min(calc(var(--escala) / 0.82), 1.15);
+  }
+}
+.ep svg {
+  display: block;
+  flex: none;
+}
+.ep {
+  --tinta: #f7f3ee;
+  --suave: rgba(247, 243, 238, 0.74);
+  --tenue: rgba(247, 243, 238, 0.58);
+  --raya: rgba(255, 255, 255, 0.1);
+  color: var(--tinta);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  padding: 26px 20px 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background:
+    radial-gradient(900px 520px at 62% 300px, rgba(255, 122, 0, 0.2), transparent 70%),
+    radial-gradient(700px 480px at 6% 240px, rgba(139, 92, 246, 0.17), transparent 70%),
+    radial-gradient(640px 460px at 98% 420px, rgba(34, 197, 94, 0.1), transparent 70%), #060708;
+}
+.ep > * {
+  width: 100%;
+  max-width: 1240px;
+}
+.ep .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ep .top img {
+  height: 24px;
+  width: auto;
+}
+.ep .salir {
+  font-size: calc(14px * var(--e));
+  font-weight: 700;
+  color: var(--suave);
+  min-height: 44px;
+  padding: 0 4px;
+}
+.ep .cab {
+  text-align: center;
+  margin-top: 14px;
+}
+.ep .cab h1 {
+  font-size: calc(38px * var(--e));
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+.ep .cab p {
+  margin-top: 10px;
+  font-size: calc(15.5px * var(--e));
+  color: var(--suave);
+}
+.ep .fuego-t {
+  background: linear-gradient(100deg, #ffd29a 0%, #ff7a00 38%, #ff3d00 80%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.05em;
+}
+.ep .mandos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: stretch;
+  margin-top: 22px;
+}
+.ep .cada {
+  display: flex;
+  padding: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--raya);
+}
+.ep .cada label {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 99px;
+  padding: 0 16px;
+  font-size: calc(14.5px * var(--e));
+  font-weight: 700;
+  color: var(--suave);
+  white-space: nowrap;
+}
+.ep .cada label:has(:checked) {
+  background: #fff;
+  color: #111;
+}
+.ep .cada em {
+  font-style: normal;
+  font-size: calc(11.5px * var(--e));
+  font-weight: 800;
+  margin-left: 10px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+}
+.ep .cada label:has(:checked) em {
+  color: #15803d;
+}
+.ep .loc {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.ep .loc b {
+  display: block;
+  font-size: calc(14.5px * var(--e));
+  font-weight: 700;
+}
+.ep .loc small {
+  display: block;
+  font-size: calc(13px * var(--e));
+  color: var(--suave);
+}
+.ep .cont {
+  display: flex;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.ep .cont button {
+  width: 46px;
+  height: 44px;
+  font-size: calc(20px * var(--e));
+  font-weight: 700;
+}
+.ep .cont button:disabled {
+  opacity: 0.35;
+}
+.ep .cont output {
+  min-width: 28px;
+  text-align: center;
+  font-size: calc(18px * var(--e));
+  font-weight: 800;
+}
+.ep .cod {
+  margin-top: 16px;
+  text-align: center;
+  font-size: calc(14px * var(--e));
+  color: var(--suave);
+}
+.ep .cod b {
+  color: #4ade80;
+}
+
+/* Los cuatro, en una sola pieza: una línea de color los une y dice qué suma cada uno. */
+.ep .planes {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  margin-top: 26px;
+}
+.ep .plan {
+  position: relative;
+  padding: 0 0 30px;
+}
+.ep .paso {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: calc(13px * var(--e));
+  font-weight: 700;
+  color: color-mix(in srgb, var(--c) 62%, #fff);
+  padding-bottom: 16px;
+}
+.ep .paso i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--c) 24%, transparent),
+    0 0 22px var(--c);
+  flex: none;
+  margin-left: 5px;
+}
+.ep .plan h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: calc(29px * var(--e));
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.ep .plan h2 em {
+  font-style: normal;
+  font-size: calc(12px * var(--e));
+  font-weight: 800;
+  letter-spacing: 0;
+  padding: 5px 10px;
+  border-radius: 99px;
+  color: #1a0c00;
+  background: linear-gradient(180deg, #ff9a3c, #ff7a00);
+}
+.ep .para {
+  margin-top: 8px;
+  font-size: calc(14.5px * var(--e));
+  color: var(--suave);
+}
+.ep .precio {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 7px;
+  margin-top: 14px;
+}
+.ep .precio b {
+  font-size: calc(50px * var(--e));
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.ep .precio span {
+  font-size: calc(15px * var(--e));
+  font-weight: 700;
+  color: var(--suave);
+}
+.ep .precio s {
+  font-size: calc(14px * var(--e));
+  color: var(--tenue);
+  margin-top: 5px;
+}
+.ep .nota {
+  margin-top: 6px;
+  font-size: calc(13.5px * var(--e));
+  color: var(--suave);
+}
+.ep .nota b {
+  color: var(--tinta);
+}
+.ep .bt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 16px;
+  border-radius: 99px;
+  font-size: calc(15px * var(--e));
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ep .bt svg {
+  width: 17px;
+  height: 17px;
+}
+.ep .fuego {
+  color: #1a0c00;
+  background: linear-gradient(180deg, #ff9a3c, #ff7a00 55%, #f06400);
+  box-shadow:
+    0 12px 34px -8px rgba(255, 122, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.ep .claro {
+  color: #111;
+  background: #f7f3ee;
+}
+.ep .pronto {
+  color: color-mix(in srgb, var(--c) 45%, #fff);
+  border: 1px dashed color-mix(in srgb, var(--c) 60%, transparent);
+  background: color-mix(in srgb, var(--c) 9%, transparent);
+}
+.ep .cobra {
+  align-self: start;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  font-size: calc(13.5px * var(--e));
+  line-height: 1.45;
+}
+.ep .cobra b {
+  font-weight: 800;
+}
+.ep .cobra p {
+  margin-top: 3px;
+  color: var(--suave);
+}
+.ep .tit {
+  margin-top: 22px;
+  font-size: calc(14px * var(--e));
+  font-weight: 800;
+}
+.ep .lleva {
+  list-style: none;
+  display: grid;
+  align-content: start;
+  gap: 11px;
+  margin-top: 12px;
+  font-size: calc(14px * var(--e));
+  line-height: 1.42;
+}
+.ep .lleva li {
+  display: flex;
+  gap: 10px;
+}
+.ep svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ep .lleva svg {
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  color: var(--c);
+}
+.ep .lleva .luego svg {
+  stroke-width: 2.2;
+  color: var(--suave);
+}
+.ep .lleva .luego {
+  color: var(--suave);
+}
+.ep .lleva em {
+  font-style: normal;
+  display: block;
+  font-size: calc(12.5px * var(--e));
+  font-weight: 700;
+  color: #ffb15c;
+}
+
+/* El móvil: los cuatro arriba, y debajo el que se toca. */
+.ep .pest {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 22px;
+  border-bottom: 1px solid var(--raya);
+}
+.ep .pest button {
+  position: relative;
+  min-height: 62px;
+  padding: 6px 2px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  color: var(--suave);
+}
+.ep .pest i {
+  display: none;
+}
+.ep .pest b {
+  font-size: calc(14.5px * var(--e));
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.ep .pest small {
+  font-size: calc(12.5px * var(--e));
+  font-weight: 600;
+}
+.ep .pest .on {
+  color: var(--tinta);
+}
+.ep .pest .on::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -2px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--c);
+  box-shadow: 0 0 16px var(--c);
+}
+.ep .plan:not(.visto) {
+  display: none;
+}
+
+/* Qué cambia */
+.ep .cmp {
+  margin-top: 36px;
+}
+.ep .cmp h2 {
+  margin-bottom: 16px;
+  font-size: calc(21px * var(--e));
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+.ep .fl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--raya);
+  font-size: calc(12.5px * var(--e));
+}
+.ep .fl > span {
+  grid-column: 1/-1;
+  font-size: calc(14px * var(--e));
+  font-weight: 700;
+  margin-bottom: 9px;
+}
+.ep .fl small {
+  display: block;
+  font-size: calc(12.5px * var(--e));
+  font-weight: 500;
+  color: var(--suave);
+}
+.ep .cel {
+  font-style: normal;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-weight: 600;
+  color: var(--suave);
+  line-height: 1.3;
+  padding: 0 3px;
+  min-height: 22px;
+}
+.ep .cel svg {
+  width: 20px;
+  height: 20px;
+  color: var(--c);
+  stroke-width: 3;
+}
+.ep .raya {
+  width: 9px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(247, 243, 238, 0.35);
+}
+.ep .cel .luego {
+  color: #ffb15c;
+}
+.ep .fl.cb {
+  padding: 0 0 10px;
+}
+.ep .fl.cb > span {
+  display: none;
+}
+.ep .fl.cb b {
+  font-size: calc(14px * var(--e));
+  font-weight: 800;
+  text-align: center;
+  color: color-mix(in srgb, var(--c) 62%, #fff);
+}
+.ep .pie {
+  margin-top: 26px;
+  text-align: center;
+  font-size: calc(13.5px * var(--e));
+  color: var(--suave);
+}
+.ep details {
+  margin-top: 14px;
+  max-width: 620px !important;
+  border: 0;
+  background: none;
+  color: var(--suave);
+}
+.ep summary {
+  justify-content: center;
+  font-size: calc(14px * var(--e));
+  font-weight: 700;
+  color: var(--tinta);
+}
+.ep details strong {
+  color: var(--tinta);
+}
+.ep .hueso {
+  height: 12px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.1);
+  margin-top: 12px;
+}
+.ep .hueso.alto {
+  height: 46px;
+  width: 62%;
+  margin-top: 20px;
+}
+.ep .hueso.btn {
+  height: 50px;
+  border-radius: 99px;
+  margin: 18px 0 26px;
+}
+.ep .fallo {
+  margin-top: 46px;
+  max-width: 460px !important;
+  text-align: center;
+}
+.ep .fallo b {
+  font-size: calc(19px * var(--e));
+  font-weight: 800;
+}
+.ep .fallo p {
+  margin-top: 8px;
+  font-size: calc(15px * var(--e));
+  color: var(--suave);
+}
+@media (min-width: 700px) {
+  .ep .cmp h2 {
+    font-size: calc(28px * var(--e));
+  }
+  .ep {
+    padding: 28px 34px 40px;
+  }
+  .ep .cab h1 {
+    font-size: calc(50px * var(--e));
+  }
+  .ep .mandos {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 20px 40px;
+    flex-wrap: wrap;
+  }
+  .ep .loc {
+    gap: 20px;
+  }
+  .ep .cada label {
+    padding: 0 20px;
+  }
+  .ep .planes {
+    grid-template-columns: 1fr 1fr;
+    gap: 0 40px;
+  }
+  .ep .plan {
+    display: grid;
+    grid-row: span 9;
+    grid-template-rows: subgrid;
+    align-content: start;
+    padding-bottom: 44px;
+  }
+  .ep .pest {
+    display: none !important;
+  }
+  .ep .plan:not(.visto) {
+    display: grid;
+  }
+  .ep .paso::before {
+    content: '';
+    position: absolute;
+    left: 26px;
+    right: -40px;
+    top: 9px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 25%, transparent));
+    display: none;
+  }
+  .ep .fl {
+    grid-template-columns: 1.7fr repeat(4, 1fr);
+    font-size: calc(13.5px * var(--e));
+  }
+  .ep .fl > span {
+    grid-column: auto;
+    margin: 0;
+  }
+  .ep .fl.cb > span {
+    display: block;
+  }
+  .ep .fl.cb b {
+    font-size: calc(16px * var(--e));
+  }
+  .ep .cel.pro {
+    align-self: stretch;
+    margin: -13px 0;
+    padding: 13px 6px;
+    background: rgba(255, 122, 0, 0.07);
+  }
+}
+@media (min-width: 700px) and (max-width: 979px) {
+  .ep .plan.pro,
+  .ep .plan.pay {
+    padding-bottom: 12px;
+  }
+}
+@media (min-width: 980px) {
+  .ep {
+    padding: 30px 34px 48px;
+  }
+  .ep .cab {
+    margin-top: 8px;
+  }
+  .ep .cab h1 {
+    font-size: calc(60px * var(--e));
+  }
+  .ep .cab p {
+    font-size: calc(17px * var(--e));
+  }
+  .ep .mandos {
+    margin-top: 26px;
+  }
+  .ep .planes {
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(9, auto);
+    gap: 0;
+    margin-top: 44px;
+    border-radius: 28px;
+    background: linear-gradient(170deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.025));
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+      0 50px 90px -40px #000;
+  }
+  .ep .plan + .plan:not(.pro):not(.pay) {
+    box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.08);
+  }
+  .ep .plan {
+    display: grid;
+    grid-row: span 9;
+    grid-template-rows: subgrid;
+    padding: 28px 16px 28px;
+    align-content: start;
+  }
+  .ep .plan > * {
+    min-width: 0;
+  }
+  .ep .plan.pro::before {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    inset: -10px 0;
+    border-radius: 26px;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 122, 0, 0.24),
+      rgba(255, 122, 0, 0.05) 62%,
+      rgba(255, 122, 0, 0.02)
+    );
+    border: 1px solid rgba(255, 140, 40, 0.45);
+  }
+  .ep .plan > * {
+    position: relative;
+  }
+  .ep .plan h2 {
+    font-size: calc(27px * var(--e));
+    flex-wrap: wrap;
+    align-self: start;
+  }
+  .ep .plan h2 em {
+    font-size: calc(11.5px * var(--e));
+  }
+  .ep .paso {
+    z-index: 1;
+  }
+  .ep .paso::before {
+    display: block;
+    left: 24px;
+    right: -36px;
+    top: 9px;
+    background: linear-gradient(90deg, var(--c), var(--sig, transparent));
+    opacity: 0.75;
+  }
+  .ep .paso span {
+    margin-top: 0;
+    position: absolute;
+    left: 0;
+    top: 24px;
+    white-space: nowrap;
+  }
+  .ep .paso {
+    padding-bottom: 36px;
+  }
+  .ep .plan.gestion {
+    --sig: #38bdf8;
+  }
+  .ep .plan.esencial {
+    --sig: #ff7a00;
+  }
+  .ep .plan.pro {
+    --sig: #22c55e;
+  }
+  .ep .pay .paso::before {
+    display: none;
+  }
+  .ep .precio b {
+    font-size: calc(44px * var(--e));
+  }
+  .ep .lleva li {
+    gap: 9px;
+  }
+}
+@media (min-width: 1200px) {
+  .ep .plan {
+    padding: 30px 26px 32px;
+  }
+  .ep .plan h2 {
+    font-size: calc(33px * var(--e));
+  }
+  .ep .plan h2 em {
+    font-size: calc(12px * var(--e));
+  }
+  .ep .precio b {
+    font-size: calc(58px * var(--e));
+  }
+  .ep .lleva {
+    font-size: calc(14.5px * var(--e));
+  }
+  .ep .paso::before {
+    right: -56px;
+  }
+  .ep .cmp {
+    margin-top: 56px;
+    max-width: 1080px !important;
+  }
+  .ep .cmp h2 {
+    font-size: calc(34px * var(--e));
+  }
+  .ep .fl {
+    font-size: calc(14px * var(--e));
+  }
+  .ep .fl > span {
+    font-size: calc(15px * var(--e));
+  }
+}
+
+.ep .top {
+  padding-top: env(safe-area-inset-top);
+}
+.ep .cada label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.ep .cada input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.ep .cada label:has(:focus-visible),
+.ep button:focus-visible,
+.ep a:focus-visible,
+.ep summary:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.ep .mas,
+.ep .avisos {
+  margin-top: 16px;
+  text-align: center;
+  font-size: calc(14px * var(--e));
+  color: var(--suave);
+}
+.ep .mas a {
+  color: var(--tinta);
+  text-decoration: underline;
+}
+.ep .avisos {
+  max-width: 620px;
+  text-align: left;
+}
+.ep .bt:disabled {
+  opacity: 0.55;
+}
+.ep button.bt {
+  transition:
+    filter 160ms ease,
+    transform 160ms ease;
+}
+@media (hover: hover) {
+  .ep button.bt:not(:disabled):hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+  .ep .salir:hover {
+    color: var(--tinta);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ep button.bt {
+    transition: none;
+  }
+  .ep button.bt:not(:disabled):hover {
+    transform: none;
+  }
+}

@@ -31,6 +31,10 @@ export function Privacidad() {
             a su código ese día: solo el número, sin saber quién eres ni desde dónde.
           </li>
           <li>
+            <strong>Lo que aceptaste:</strong> qué versión de las condiciones y de esta política, y
+            qué día.
+          </li>
+          <li>
             <strong>Técnicos:</strong> el aparato y el navegador desde el que entras, la dirección
             IP y la hora, para cuidar la seguridad de tu cuenta y para que veas tus sesiones
             abiertas; y los errores de la aplicación, para arreglarlos.
@@ -100,8 +104,7 @@ export function Privacidad() {
             punto está y las cuatro últimas cifras de la cuenta.
           </li>
           <li>
-            Verifacti: el registro de los tickets y las facturas en Hacienda, si cobras con Estook
-            TPV.
+            Verifacti: el registro de los tickets y las facturas en Hacienda, si usas Estook TPV.
           </li>
           <li>
             Uber Eats y Glovo: los pedidos y la carta, si conectas tu tienda. De cada pedido nos

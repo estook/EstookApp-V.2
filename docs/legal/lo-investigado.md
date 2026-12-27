@@ -114,6 +114,8 @@ Leído el 20-dic-2026, para la [0199](../decisiones/0199-la-lista-del-19-dic.md)
 
 **La ley de accesibilidad** (E6, leído el 25-dic-2026). [Ley 11/2023](https://www.boe.es/buscar/act.php?id=BOE-A-2023-11022): entra el «comercio electrónico», que es lo que se presta por internet a un **consumidor** para celebrar un contrato con él. Estook vende a empresas. Una reserva podría entrar, y obligaría al restaurante; **las microempresas de servicios están exentas** (art. 3.3: menos de 10 personas y hasta 2 millones). **INTERPRETACIÓN.**
 
+**De qué responde cada servicio de fuera** (mirado el 27-dic-2026, para la [0235](../decisiones/0235-elegir-plan-rehecha.md)). **INTERPRETACIÓN.** Verifacti dice en sus [términos](https://www.verifacti.com/terminos) que de los datos y de las obligaciones fiscales responde el usuario final. Tapaya contrata con el local y publica [sus condiciones](https://tapaya.com/terms), con versión nueva desde el 29-nov-2026: **sus documentos no se han leído**, así que Estook los enlaza y no dice su tarifa.
+
 Las cuatro (límite de responsabilidad, cláusula de alérgenos, disponibilidad prometida y registro de marca) son **PENDIENTES**: son redacción de contrato y una gestión en la Oficina de Patentes y Marcas, y no frenan nada de lo que se construye ahora.
 
 ## F · Glovo y Just Eat: cómo se conectan y quién factura

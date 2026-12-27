@@ -598,11 +598,10 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 
 ### M26 · Contratar solo
 
-**Hecho.** La web pública ([0174](../decisiones/0174-la-web-nueva.md) a [0178](../decisiones/0178-la-web-clara.md)) · crear la cuenta y pagar con Stripe, al mes o al año, con la Pausa, el portal y el prorrateo ([0048](../decisiones/0048-el-pago-con-stripe.md), [0135](../decisiones/0135-r4-precios-ia-y-papeles.md)) · el impago por pasos, sin cortar en mitad del servicio · los límites de cada plan en el servidor (S1, [0147](../decisiones/0147-s1-cada-plan-lo-suyo.md)) · el admin con sus clientes, sus vendedores y sus ventas.
+**Hecho.** La web pública ([0174](../decisiones/0174-la-web-nueva.md) a [0178](../decisiones/0178-la-web-clara.md)) · crear la cuenta y pagar con Stripe, al mes o al año, con la Pausa, el portal y el prorrateo ([0048](../decisiones/0048-el-pago-con-stripe.md), [0135](../decisiones/0135-r4-precios-ia-y-papeles.md)) · el impago por pasos, sin cortar en mitad del servicio · los límites de cada plan en el servidor (S1, [0147](../decisiones/0147-s1-cada-plan-lo-suyo.md)) · elegir plan, a la altura de la web, y las condiciones que se aceptan al crear la cuenta ([0235](../decisiones/0235-elegir-plan-rehecha.md)) · el admin con sus clientes, sus vendedores y sus ventas.
 
 **Falta.**
 
-- **La pantalla de elegir plan, rehecha** a la altura de la web, con todos los planes iguales y mejor explicados ([0233](../decisiones/0233-cerrar-un-local-y-la-pantalla-de-los-planes.md)). [Su maqueta](../maquetas/elegir-plan.html) está hecha y espera el sí de Richi.
 - **Las facturas de la cuota de Estook a sus clientes, conformes a la ley** desde la fecha que toque a su titular (el Anexo, 1.2). Con el mismo adaptador de M20B y el NIF de Estook, o con un programa ya adaptado: lo decide Richi.
 - **Que nadie encadene pruebas gratis**: por la ficha de Google, el CIF y la dirección.
 - **En el admin**: lo que cuesta cada cliente, y entrar en los datos de uno **con su permiso** ([Roles](Estook-Roles-y-Administracion.md), 4.3 y 4.5 a 4.7).

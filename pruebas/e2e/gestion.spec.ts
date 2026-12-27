@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { cuentaNueva, pagarGestion, sinElAlta, unico } from './cuenta-nueva.ts';
+import { cuentaNueva, verElPlan, pagarGestion, sinElAlta, unico } from './cuenta-nueva.ts';
 import { irA } from './en-la-app.ts';
 import { conLaMaquetaDeGestion } from './gestion-de-la-maqueta.ts';
 
@@ -33,6 +33,7 @@ test('una cuenta de Gestión: se paga, se pone el total, y se pasa a Pro', async
   await cuentaNueva(page, request, `gestion-${unico(info)}@correo-de-prueba.com`, 'Casa Pura');
   await foto(page, info, '01-elegir');
   await nadaSeSale(page);
+  await verElPlan(page, 'Gestión');
   await page.getByRole('button', { name: /^(Elegir|Probar) Gestión/ }).click();
   // El NIF es opcional: apagado, se paga con recibo.
   await expect(page.getByRole('switch', { name: /Necesito factura con NIF/ })).toHaveAttribute(

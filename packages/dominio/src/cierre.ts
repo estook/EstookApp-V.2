@@ -31,7 +31,7 @@ export const QUE_ES_CADA_FORMA_DE_CERRAR: Readonly<Record<ComoSeCierra, string>>
   sin_decidir: 'Elige cómo quieres que entren tus ventas. Se puede cambiar cuando quieras.',
   a_mano:
     'Al cerrar escribes lo que has hecho y qué ha salido. También vale subir el CSV del TPV o una foto del Z.',
-  tpv: 'Estook se conecta a tu programa de caja y las ventas entran solas cada noche.',
+  tpv: 'Estook se conecta a tu programa de caja y trae las ventas cada noche.',
 };
 
 /**

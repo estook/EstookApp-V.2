@@ -852,6 +852,12 @@ export {
   codigoDeRegistro,
   esCodigoDeRegistro,
   losPlanesQueSeContratan,
+  LO_QUE_CAMBIA,
+  VERSION_DE_LAS_CONDICIONES,
+  LO_QUE_GANAS_CON_PRO,
+  loQueSaleAlMes,
+  PRONTO,
+  type UnaDiferencia,
   planPorCodigo,
 } from './registro.ts';
 export type { CodigoDePlan, OfertaDePrueba, Plan, VueltaDeGoogle } from './registro.ts';

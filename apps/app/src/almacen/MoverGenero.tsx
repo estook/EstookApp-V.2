@@ -585,7 +585,7 @@ function ElFormulario({
                   </p>
                   <p className="mt-e1 text-etiqueta text-texto-tenue">
                     Y puedes ahorrártelo entero: conectando el TPV, o subiendo el fichero o la foto
-                    del cierre, las ventas entran solas y descuentan lo suyo.
+                    del cierre, lo vendido se descuenta del almacén sin apuntarlo.
                   </p>
                 </div>
               </div>

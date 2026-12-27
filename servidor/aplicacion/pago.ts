@@ -135,6 +135,8 @@ export interface FilaDeSuscripcion {
   readonly conTarjetaDePrueba: boolean;
   /** Lo que ha pedido para cuando acabe lo pagado (0227), y cuándo entra. */
   readonly pide: (LoQuePaga & { readonly el: string }) | null;
+  /** Hasta cuándo sigue Estook TPV al dejar Pro (0232). Nulo si lo lleva, o antes de la 0198. */
+  readonly tpvHasta: Date | null;
 }
 
 /** Lo pedido, como lo guarda la base. Leído de la fila entera: la API puede ir antes que la 0195. */
@@ -228,6 +230,7 @@ export async function laSuscripcionDe(
       suscripcion: f.stripe_suscripcion,
     }),
     pide: loPedido(f.entera),
+    tpvHasta: typeof f.entera['tpv_hasta'] === 'string' ? new Date(f.entera['tpv_hasta']) : null,
   };
 }
 
@@ -276,17 +279,31 @@ export async function porQueNoPasaElPago(
 
   const { como } = comoEstaAhora(fila, contexto.ahora);
   if (!dejaMirar(como)) return 'cuenta_sin_pagar';
+  // **El servicio de ese día se acaba** (0232): el plan cambia a la hora en que se contrató, también con el
+  // comedor lleno. Y lo cobrado antes sin internet entra aunque suba después.
+  if (enElTpvDelLocal(sesion) && fila.tpvHasta !== null && seHizoAntesDe(contexto, fila.tpvHasta)) {
+    return null;
+  }
   if (para === 'ejecutar' && !dejaEscribir(como)) return 'cuenta_en_solo_lectura';
   // **Estook TPV es de Pro** (0120): lo que se hace en un aparato tras teclear el PIN. Fichar
   // es de Horarios, no del TPV.
-  const aparato = sesion.aparato ?? null;
-  if (aparato !== null && aparato.funcion !== 'fichar' && !llevaEstookTpv(paraElDominio(fila))) {
+  if (enElTpvDelLocal(sesion) && !llevaEstookTpv(paraElDominio(fila))) {
     return 'estook_tpv_es_de_pro';
   }
   // Y lo de Estook TPV que se hace desde Estook, con la sesión de una persona (S1, 0147).
   if (puertas.deEstookTpv && !llevaEstookTpv(paraElDominio(fila))) return 'estook_tpv_es_de_pro';
   if (puertas.noEnGestion && esDeGestion(paraElDominio(fila))) return 'gestion_no_lo_lleva';
   return null;
+}
+
+/** Con el PIN en un aparato de Estook TPV. Fichar es de Horarios: no cuenta. */
+const enElTpvDelLocal = (sesion: NonNullable<Contexto['sesion']>): boolean =>
+  (sesion.aparato ?? null) !== null && sesion.aparato?.funcion !== 'fichar';
+
+/** Si se hizo antes de esa hora, aunque suba ahora. Por la caja, `ahora` ya es cuando se hizo (0123). */
+function seHizoAntesDe(contexto: Contexto, hasta: Date): boolean {
+  const hace = contexto.porLaCaja === true ? 0 : (contexto.hechoHaceMs ?? 0);
+  return contexto.ahora.getTime() - hace <= hasta.getTime();
 }
 
 /**
@@ -314,18 +331,20 @@ export async function laOrganizacionLlevaEstookTpv(
   contexto: Contexto,
   organizacionId: string,
 ): Promise<boolean> {
-  // Por la 0094: sin sesión, la suscripción no se ve, y leída a pelo llegaba vacía.
+  // Por la 0094: sin sesión, la suscripción no se ve, y leída a pelo llegaba vacía. `tpv_hasta` es de la 0198.
   const filas = await contexto.sql<
-    { plan: string | null; de_la_casa: boolean; es_ejemplo: boolean }[]
-  >`select plan, de_la_casa, es_ejemplo from estook.el_plan_de(${organizacionId}::uuid)`;
+    { plan: string | null; de_la_casa: boolean; es_ejemplo: boolean; tpv_hasta?: string | null }[]
+  >`select * from estook.el_plan_de(${organizacionId}::uuid)`;
   const fila = filas[0];
+  if (fila === undefined) return true;
+  const hasta = fila.tpv_hasta ?? null;
   return (
-    fila === undefined ||
     llevaEstookTpv({
       plan: fila.plan as CodigoDePlan | null,
       deLaCasa: fila.de_la_casa,
       esEjemplo: fila.es_ejemplo,
-    })
+    }) ||
+    (hasta !== null && seHizoAntesDe(contexto, new Date(hasta)))
   );
 }
 

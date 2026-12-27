@@ -45,12 +45,17 @@ async function sql<T>(consulta: string, parametros: unknown[] = []): Promise<T[]
   return (await base.bd.query<T>(consulta, parametros)).rows;
 }
 
-const conElPlan = (plan: string) =>
-  sql(
+const conElPlan = async (plan: string) => {
+  await sql(
     `update estook.suscripcion set plan = $1, estado = 'activa', de_la_casa = false
       where organizacion_id = $2`,
     [plan, organizacion],
   );
+  // Ya acabado el servicio del día en que se dejó Pro: hasta entonces, el TPV sigue (0198).
+  await sql('update estook.suscripcion set tpv_hasta = null where organizacion_id = $1', [
+    organizacion,
+  ]);
+};
 
 const lasCuentas = async (periodo = 'mes') =>
   losDatos<LasCuentas>(await api.consultar(rosa, 'las_cuentas', { periodo }));

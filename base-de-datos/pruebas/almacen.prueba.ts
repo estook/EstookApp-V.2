@@ -802,6 +802,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     // **Y la 0197 añade dos (0231)**: `lo_gastado_en_gestion`, como `lo_gastado_en_fogon` pero en fotos y
     // preguntas; y `gestion_no_lo_lleva`, el aviso de tabla que niega guardar lo que ese plan no lleva: lee
     // la suscripción, que quien toma nota no ve. No devuelve nada a nadie.
+    // **Y la 0198 añade una (0232)**: `al_dejar_estook_tpv`, un aviso de tabla que apunta en la suscripción
+    // hasta qué hora sigue el TPV al dejar Pro. Lee la hora de corte de sus locales y no devuelve nada.
     // **Y la 0193 añade dos (0225)**: `locales_donde_ve` y `locales_donde_edita`, los locales donde quien
     // pregunta puede ver o cambiar algo. Son `puede_ver` y `puede_editar`, de una vez para toda la lectura y
     // no una por fila: solo dicen identificadores de locales de sus empresas.
@@ -818,6 +820,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'a_quien_lleva',
       'abrir_demostracion',
       'abrir_sesion',
+      'al_dejar_estook_tpv',
       'anotar_desde_el_admin',
       'anotar_intento_de_contrasena',
       'anotar_intento_de_pin',

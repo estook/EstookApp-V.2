@@ -320,6 +320,7 @@ describe('un cobro que falla', () => {
       laLlevo: true,
       // Paga Pro: con Estook TPV (0120).
       conEstookTpv: true,
+      enGestion: false,
       enPausa: false,
     });
     losDatos(
@@ -452,7 +453,7 @@ describe('Esencial y Pay, próximamente (0160)', () => {
   it('se ven, pero no se contratan ni se cambia a ellos', async () => {
     const para = 'pronto@correo-de-prueba.com';
     const token = await cuentaNueva(para, 'Bar Con Prisa');
-    for (const plan of ['gestion', 'esencial', 'pay']) {
+    for (const plan of ['esencial', 'pay']) {
       expect(
         elFallo(await api.ejecutar(token, 'empezar_a_pagar', { plan, intervalo: 'mes' })),
       ).toBe('plan_proximamente');

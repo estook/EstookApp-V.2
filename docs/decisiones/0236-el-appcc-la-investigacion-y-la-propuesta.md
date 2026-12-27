@@ -1,6 +1,6 @@
 # 0236 · El APPCC: la investigación y la propuesta
 
-**27 de diciembre de 2026.** Lo que ha salido de mirar la ley, lo que Estook ya tiene y lo que hacen las demás apps, y la propuesta con su maqueta. **Es una propuesta: espera el sí de Richi a las láminas y no hay nada construido.** Lo que ya ha decidido, en el apartado 7. La maqueta, con 19 láminas: [`appcc.html`](../maquetas/appcc.html). La ley, con sus enlaces: [lo investigado, G](../legal/lo-investigado.md).
+**27 de diciembre de 2026.** Lo que ha salido de mirar la ley, lo que Estook ya tiene y lo que hacen las demás apps, y la propuesta con su maqueta. **Aprobada por Richi el 27-dic**, con las láminas como están. Se construye en tres entregas (7.2); lo decidido, en el apartado 7. La maqueta, con 19 láminas: [`appcc.html`](../maquetas/appcc.html). La ley, con sus enlaces: [lo investigado, G](../legal/lo-investigado.md).
 
 ## 1 · La idea
 
@@ -72,7 +72,7 @@ De las doce del encargo salen **cuatro vistas**: **Hoy · Alérgenos · Papeles 
 
 La [Auditoría de flujos](../maestros/Estook-Auditoria-de-Flujos.md) dice que un problema sin resolver no deja cerrar el día. A las doce de la noche, con el técnico para mañana, eso obliga a mentir. **La propuesta: el día se cierra siempre; el problema, no.** El cierre lo enseña y pide un motivo de un toque; sigue abierto, sale el primero al día siguiente y avisa al responsable, y a las 24 horas al gerente. Lo que no se hizo queda **No registrado** y no se rellena después.
 
-## 7 · Lo decidido y lo que falta por decidir
+## 7 · Lo decidido
 
 ### 7.1 · Los planes: en todos (decidido por Richi, 27-dic)
 
@@ -80,26 +80,27 @@ La [Auditoría de flujos](../maestros/Estook-Auditoria-de-Flujos.md) dice que un
 
 ### 7.2 · Las entregas: tres (decidido por Richi, 27-dic)
 
-| Entrega              | Qué lleva                                                                                                                                               | Qué deja útil                       |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| **1 · El día a día** | Configurarlo, Hoy, temperaturas, limpieza, algo va mal, los pedidos unidos, sin internet, el historial y el paso del cierre del día                     | Un bar ya lleva su control diario   |
-| **2 · La cocina**    | Enfriar, recalentar, congelar, el aceite, el huevo, las etiquetas, la tablet de cocina y los alérgenos con sus trazas y su cartel                       | La cocina que prepara para otro día |
-| **3 · Sanidad**      | Los papeles, el plan escrito, «Para Sanidad» entero con su PDF, el repaso del mes, de un lote al plato, retirar un producto, varios locales y el widget | Todo listo para una inspección      |
+| Entrega              | Qué lleva                                                                                                                                                       | Qué deja útil                       |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| **1 · El día a día** | Configurarlo, Hoy, temperaturas, limpieza, algo va mal, los pedidos unidos, sin internet, el historial y el paso del cierre del día                             | Un bar ya lleva su control diario   |
+| **2 · La cocina**    | Enfriar, recalentar, congelar, el aceite, el huevo, las etiquetas con su impresora de pegatinas, la tablet de cocina y los alérgenos con sus trazas y su cartel | La cocina que prepara para otro día |
+| **3 · Sanidad**      | Los papeles, el plan escrito, «Para Sanidad» entero con su PDF, el repaso del mes, de un lote al plato, retirar un producto, varios locales y el widget         | Todo listo para una inspección      |
 
 **Hasta la 3 no se dice que Estook lleva el APPCC completo.**
 
-### 7.3 · En la tablet de cocina, tu nombre o tu PIN (falta)
+### 7.3 · En la tablet de cocina, pulsar tu nombre (decidido por Richi, 27-dic)
 
-La tablet es de todos, y hay que saber quién apunta. **Un ejemplo**: Iker va a apuntar el caldo.
+La tablet es de todos, y hay que saber quién apunta: enseña a quien ha fichado, con su nombre y su foto, y cada uno pulsa el suyo con el dedo. **No hay cámara ni reconocimiento de caras.** El PIN, solo para dar por resuelto un problema y aprobar el plan. En su móvil, cada uno ya ha entrado con su cuenta.
 
-- **A · Pulsar tu nombre. La recomendada.** La tablet enseña a quien ha fichado, con su nombre y su foto, y cada uno pulsa el suyo con el dedo. **No hay cámara ni reconocimiento de caras.** El PIN, solo para dar por resuelto un problema y aprobar el plan. Alguien podría pulsar el nombre de otro.
-- **B · PIN siempre.** Más seguro, y cuatro toques más cada vez.
+### 7.4 · «Hoy», en orden (decidido por Richi, 27-dic)
 
-En su móvil, cada uno ya ha entrado con su cuenta.
+La idea **A** de la lámina 18: lo que toca, en su orden, igual en el móvil y en la tablet. La cocina dibujada, no.
 
-### 7.4 · «Hoy» en la tablet (falta)
+### 7.5 · La impresora de pegatinas (decidido por Richi, 27-dic)
 
-La lámina 18 trae dos: **A, el recorrido** (lo que toca, en su orden) y **B, la cocina dibujada**. **La recomendada, la A**: es igual en el móvil, no hay que dibujar la cocina de cada local y se ve qué va después.
+Va en la **entrega 2**, con las etiquetas, y es **opcional** (lámina 5). Se vincula una vez, donde las demás impresoras, con el tamaño de la pegatina y una de prueba; al etiquetar se elige cuántas. **Con Estook TPV sale directa** desde el móvil o la tablet, por la cola de la caja para Windows, que tiene que estar encendida. **En Gestión** se imprime desde un ordenador que la tenga instalada: el navegador no imprime directo.
+
+Se empieza por **Brother QL** y **TSC**, que publican sus órdenes ([Brother](https://support.brother.com/g/s/es/dev/en/command/faq/index.html), [QL](https://download.brother.com/welcome/docp100278/cv_ql800_eng_raster_101.pdf), [TSC](https://fs.tscprinters.com/system/files/31-0000001-00_tspl_tspl2_programming_3_0.pdf)); Brother dice que por la red reciben por el puerto 9100, el que ya usa la caja. **No está probado con ninguna de verdad**: hay que hacerlo antes de darlo por bueno.
 
 ## 8 · Lo que propone la IA y conviene mirar
 
@@ -118,4 +119,4 @@ La lámina 18 trae dos: **A, el recorrido** (lo que toca, en su orden) y **B, la
 
 ## 10 · Con el sí
 
-Se cambian la ficha de M16 del Plan (las vistas y el PIN), la Auditoría de flujos (el cierre) y el camino, que pasa de una fila a tres entregas. Hasta entonces, los maestros no se tocan.
+Cambiados el Plan (M16), el Manifiesto (17), la Auditoría de flujos (el cierre) y el camino, que pasa de una fila a tres entregas.

@@ -481,9 +481,9 @@ function LoDeHoy({
               onClick={() => {
                 alApuntar(true);
               }}
-              className="flex min-h-[48px] items-center gap-[10px] rounded-redondo bg-[linear-gradient(180deg,#ff922b,#ff7a00)] px-[22px] text-[1rem] font-bold text-[#111c1f] hover:brightness-105"
+              className="flex min-h-[48px] items-center gap-[10px] rounded-redondo bg-[linear-gradient(180deg,#ff922b,#ff7a00)] px-[22px] text-[1rem] font-bold text-[#111c1f] hover:brightness-105 max-[379px]:px-[14px]"
             >
-              <IconoAnadir size={20} /> Apuntar
+              <IconoAnadir size={20} /> <span className="max-[379px]:sr-only">Apuntar</span>
             </button>
           </CabeceraDeLaTablet>
           <main className="flex flex-1 flex-col gap-[16px] p-[20px]">

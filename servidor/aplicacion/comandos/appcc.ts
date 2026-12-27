@@ -3,6 +3,7 @@ import {
   CADA_CUANTO,
   DE_QUE_SE_ENCARGA,
   elAceiteEstaBien,
+  elProblemaDelAceite,
   enGrados,
   enumerar,
   estaBien,
@@ -616,7 +617,7 @@ export const apuntarEnElAppcc = comando<EntradaApuntarEnElAppcc, SalidaApuntarEn
             await abrirProblema(contexto, donde, cuando, {
               id: cosa.problema_id ?? crypto.randomUUID(),
               deQue: 'aceite',
-              titulo: `${freidora.nombre}: aceite al ${String(polares).replace('.', ',')} %`,
+              titulo: elProblemaDelAceite(freidora.nombre, polares),
               registroId: filas[0]?.id ?? null,
             }),
           );

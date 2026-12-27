@@ -8,7 +8,7 @@ import {
   cuandoCaduca,
   DIAS_COMO_MUCHO_DESCONGELADO,
   DIAS_DE_LA_MUESTRA,
-  enGrados,
+  elProblemaDelProceso,
   enSuOrden,
   esAlergeno,
   fechaEnElLocal,
@@ -221,13 +221,6 @@ export const entradaAcabarElProceso = z
 
 type EntradaAcabarElProceso = z.infer<typeof entradaAcabarElProceso>;
 
-const COMO_SE_DICE_QUE_FUE_MAL: Readonly<Record<ProcesoDelAppcc, string>> = {
-  enfriar: 'no se enfrió a tiempo',
-  recalentar: 'no llegó a 74 °C a tiempo',
-  descongelar: 'no se descongeló bien',
-  anisakis: 'no cumplió su tiempo en el congelador',
-};
-
 export const acabarElProceso = comando<
   EntradaAcabarElProceso,
   { readonly como: 'bien' | 'mal' | 'quitado'; readonly problemaId: string | null }
@@ -310,7 +303,7 @@ export const acabarElProceso = comando<
       problemaId = await abrirProblema(contexto, { organizacionId, localId }, cuando, {
         id: entrada.problema_id ?? crypto.randomUUID(),
         deQue: 'proceso',
-        titulo: `${proceso.nombre}: ${COMO_SE_DICE_QUE_FUE_MAL[proceso.que]}${grados === null ? '' : ` (${enGrados(grados)})`}`,
+        titulo: elProblemaDelProceso(proceso.que, proceso.nombre, grados),
         procesoId: entrada.proceso_id,
         grados,
         limite,

@@ -167,7 +167,7 @@ export function ImpresorasYCajon() {
   return (
     <div className="flex max-w-[48rem] flex-col gap-e5">
       <div className="flex flex-wrap items-center gap-e3">
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col max-[479px]:basis-full">
           <h1 className="text-cifra-media font-bold">Impresoras y cajón</h1>
           <span className="text-secundario text-texto-tenue">
             {[

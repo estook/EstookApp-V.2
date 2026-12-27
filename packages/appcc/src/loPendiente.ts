@@ -1,6 +1,9 @@
 import {
   COMO_ES_EL_PROCESO,
   comoAcabaElProceso,
+  elAceiteEstaBien,
+  elProblemaDelAceite,
+  elProblemaDelProceso,
   CONTRA_EL_ANISAKIS,
   cuandoCaduca,
   enGrados,
@@ -41,6 +44,7 @@ interface Cosa {
   readonly zona_id?: string;
   readonly freidora_id?: string;
   readonly aceite?: string;
+  readonly polares?: number;
   readonly grados?: number | null;
   readonly bien?: boolean;
   readonly titulo?: string;
@@ -178,6 +182,16 @@ export function conLoPendiente(
     const enElProblema = (id: string, cambia: (suyo: Problema) => Problema) => {
       datos = { ...datos, problemas: datos.problemas.map((x) => (x.id === id ? cambia(x) : x)) };
     };
+    const resuelve = (texto: string) => (suyo: Problema) => ({
+      ...suyo,
+      pasos: [...suyo.pasos, paso('resuelto', texto)],
+      medirEn: null,
+      resuelto: {
+        hora,
+        en: hecho.toISOString(),
+        minutos: Math.max(0, Math.trunc((p.hechoEn - Date.parse(suyo.abiertoEn)) / 60_000)),
+      },
+    });
     const abrir = (nuevo: Pick<Problema, 'id' | 'deQue' | 'titulo'> & Partial<Problema>) => {
       if (datos.problemas.some((x) => x.id === nuevo.id)) return;
       const medir = new Date(p.hechoEn + MINUTOS_PARA_VOLVER_A_MEDIR * 60_000);
@@ -274,6 +288,27 @@ export function conLoPendiente(
                 }),
           };
         }
+        if (cosa.que === 'aceite') {
+          const suya =
+            datos.cocina?.freidoras.find((f) => f.id === cosa.freidora_id)?.nombre ?? 'Freidora';
+          if (cosa.aceite === 'cambiado') {
+            // Con aceite nuevo, el problema del viejo queda resuelto solo, como en Estook.
+            for (const x of datos.problemas) {
+              if (x.deQue !== 'aceite' || x.resuelto !== null) continue;
+              if (x.titulo.startsWith(`${suya}: `)) enElProblema(x.id, resuelve('Aceite cambiado'));
+            }
+          } else if (
+            cosa.polares !== undefined &&
+            cosa.problema_id !== undefined &&
+            !elAceiteEstaBien(cosa.polares)
+          ) {
+            abrir({
+              id: cosa.problema_id,
+              deQue: 'aceite',
+              titulo: elProblemaDelAceite(suya, cosa.polares),
+            });
+          }
+        }
         if (cosa.que === 'vistazo' && cosa.bien === false && cosa.problema_id !== undefined) {
           const titulo = cosa.titulo ?? 'La cocina no está bien';
           abrir({ id: cosa.problema_id, titulo, deQue: 'limpieza' });
@@ -297,7 +332,31 @@ export function conLoPendiente(
         },
       };
     } else if (datos.cocina != null && p.comando === 'acabar_el_proceso_del_appcc') {
-      const e = p.entrada as { proceso_id: string; grados?: number; quitar?: boolean };
+      const e = p.entrada as {
+        proceso_id: string;
+        grados?: number;
+        quitar?: boolean;
+        problema_id?: string;
+      };
+      const era = datos.cocina.procesos.find((x) => x.id === e.proceso_id && x.fin === null);
+      if (
+        era !== undefined &&
+        e.quitar !== true &&
+        e.problema_id !== undefined &&
+        comoAcabaElProceso(
+          { que: era.que, limite: era.limite, hasta: new Date(era.hasta) },
+          e.grados ?? null,
+          hecho,
+        ) === 'mal'
+      ) {
+        abrir({
+          id: e.problema_id,
+          deQue: 'proceso',
+          titulo: elProblemaDelProceso(era.que, era.nombre, e.grados ?? null),
+          grados: e.grados ?? null,
+          limite: era.limite,
+        });
+      }
       datos = {
         ...datos,
         cocina: {

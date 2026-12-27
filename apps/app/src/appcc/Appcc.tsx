@@ -83,7 +83,7 @@ function ElAppcc({ vista }: { readonly vista: string }) {
           />
         )
       ) : vista === 'alergenos' ? (
-        <Alergenos lleva={datos.puede.lleva} />
+        <Alergenos lleva={datos.puede.lleva && datos.puede.apunta} />
       ) : vista === 'historial' ? (
         <Historial datos={datos} />
       ) : (

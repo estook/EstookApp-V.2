@@ -9,7 +9,7 @@ export { AbrirLaCocina } from './AbrirLaCocina.tsx';
 export { ElNumeroMalo, MedirDeNuevo, QueHaPasado } from './AlgoVaMal.tsx';
 export { CerrarElDia, DarPorResuelto, LoDelCierre } from './CerrarElDia.tsx';
 export { ElAceite } from './ElAceite.tsx';
-export { Etiquetar } from './Etiquetar.tsx';
+export { Etiquetar, VerLaEtiqueta } from './Etiquetar.tsx';
 export { LaEtiqueta } from './LaEtiqueta.tsx';
 export { LaLimpieza } from './LaLimpieza.tsx';
 export {

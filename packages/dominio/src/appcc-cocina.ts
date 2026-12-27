@@ -1,6 +1,6 @@
 import { NOMBRE_CORTO_DEL_ALERGENO, type Alergeno } from './referencia.ts';
 import type { LibroDeRecetas, LineaDelEscandallo } from './escandallo.ts';
-import type { DeDondeSale } from './appcc.ts';
+import { enGrados, type DeDondeSale } from './appcc.ts';
 import { enumerar } from './textos.ts';
 import {
   diaDeLaSemana,
@@ -131,6 +131,17 @@ export function comoAcabaElProceso(
   return aTiempo ? 'sigue' : 'mal';
 }
 
+const COMO_SE_DICE_QUE_FUE_MAL: Readonly<Record<ProcesoDelAppcc, string>> = {
+  enfriar: 'no se enfrió a tiempo',
+  recalentar: 'no llegó a 74 °C a tiempo',
+  descongelar: 'no se descongeló bien',
+  anisakis: 'no cumplió su tiempo en el congelador',
+};
+
+/** Cómo se llama el problema de lo que no salió bien: «Fondo: no se enfrió a tiempo (14 °C)». */
+export const elProblemaDelProceso = (que: ProcesoDelAppcc, nombre: string, grados: number | null) =>
+  `${nombre}: ${COMO_SE_DICE_QUE_FUE_MAL[que]}${grados === null ? '' : ` (${enGrados(grados)})`}`;
+
 /** «1 h 21 min», «47 min». */
 export function cuantoTiempo(minutos: number): string {
   const m = Math.max(0, Math.trunc(minutos));
@@ -155,6 +166,10 @@ export const POLARES_COMO_MUCHO = 25;
 export const LA_NORMA_DEL_ACEITE = 'Orden de 26 de enero de 1989';
 
 export const elAceiteEstaBien = (polares: number) => polares <= POLARES_COMO_MUCHO;
+
+/** «Freidora: aceite al 27 %». */
+export const elProblemaDelAceite = (freidora: string, polares: number) =>
+  `${freidora}: aceite al ${String(polares).replace('.', ',')} %`;
 
 // ── Las etiquetas ────────────────────────────────────────────────────────────
 

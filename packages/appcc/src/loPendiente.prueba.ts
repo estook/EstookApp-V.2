@@ -87,3 +87,77 @@ describe('lo apuntado sin internet', () => {
     expect(datos.tareas.every((t) => t.hecha)).toBe(true);
   });
 });
+
+describe('la cocina sin internet', () => {
+  const conCocina = {
+    ...hoyConDosNeveras,
+    cocina: {
+      hace: ['freir'],
+      freidoras: [{ id: 'f1', nombre: 'Freidora', cambiadoEl: null }],
+      procesos: [],
+      etiquetas: [],
+    },
+  };
+  const empezar = pendiente(
+    'empezar_un_proceso_del_appcc',
+    { id: 'e1', que: 'enfriar', nombre: 'Fondo' },
+    '12:00',
+  );
+  const acabar = (grados: number, hora: string) =>
+    pendiente('acabar_el_proceso_del_appcc', { proceso_id: 'e1', grados, problema_id: 'p2' }, hora);
+
+  it('lo que se pone a enfriar cuenta desde que se tocó', () => {
+    const [fondo] = con([empezar], '12:30', conCocina).cocina?.procesos ?? [];
+    expect(fondo).toMatchObject({ nombre: 'Fondo', limite: 10, fin: null, porSubir: true });
+    expect(Date.parse(fondo?.hasta ?? '')).toBe(alas('14:00'));
+  });
+
+  it('si llega a tiempo queda bien, y si no, es un problema desde ya', () => {
+    const bien = con([empezar, acabar(8, '13:30')], '13:31', conCocina);
+    expect(bien.cocina?.procesos[0]?.fin?.como).toBe('bien');
+    expect(bien.problemas).toEqual([]);
+    const mal = con([empezar, acabar(14, '14:20')], '14:21', conCocina);
+    expect(mal.cocina?.procesos[0]?.fin?.como).toBe('mal');
+    expect(mal.problemas[0]).toMatchObject({
+      id: 'p2',
+      titulo: 'Fondo: no se enfrió a tiempo (14 °C)',
+      resuelto: null,
+    });
+  });
+
+  it('el aceite pasado es un problema hasta que se cambia', () => {
+    const aceite = (mas: object, hora: string) =>
+      pendiente(
+        'apuntar_en_el_appcc',
+        { cosas: [{ que: 'aceite', freidora_id: 'f1', ...mas }] },
+        hora,
+      );
+    const medido = aceite({ aceite: 'medido', polares: 27, problema_id: 'p3' }, '12:00');
+    const antes = con([medido], '12:01', conCocina);
+    expect(antes.problemas[0]).toMatchObject({
+      titulo: 'Freidora: aceite al 27 %',
+      resuelto: null,
+    });
+    const despues = con([medido, aceite({ aceite: 'cambiado' }, '12:10')], '12:11', conCocina);
+    expect(despues.problemas[0]?.resuelto).toMatchObject({ hora: '12:10', minutos: 10 });
+    expect(despues.cocina?.freidoras[0]?.cambiadoEl).toBe('2026-12-27');
+  });
+
+  it('una etiqueta sale en el día, con su caducidad', () => {
+    const datos = con(
+      [
+        pendiente('etiquetar_en_el_appcc', {
+          id: 'et1',
+          tipo: 'elaborado',
+          nombre: 'Fondo',
+          codigo: 'FO-2712',
+          dias: 3,
+          pegatinas: 1,
+        }),
+      ],
+      '09:00',
+      conCocina,
+    );
+    expect(datos.cocina?.etiquetas[0]).toMatchObject({ caducaEl: '2026-12-30', porSubir: true });
+  });
+});

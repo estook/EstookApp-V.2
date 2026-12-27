@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { unico } from './cuenta-nueva.ts';
 import { boton, configurar, mirar, teclear, unLocalPropio } from './el-appcc.ts';
-import { API, APP, ejecutarEnLaApi, irA } from './en-la-app.ts';
+import { API, APP, CLAVE_PROPIA, consultarEnLaApi, ejecutarEnLaApi, irA } from './en-la-app.ts';
+import { LA_PUERTA } from './la-puerta-del-tpv.ts';
 
 /**
  * El APPCC, la cocina (0236, entrega 2; 0238), con la pantalla delante: enfriar y etiquetar, el aceite, los
@@ -75,6 +76,11 @@ test('se enfría, se etiqueta y se mira el aceite, y queda en el historial', asy
   await page.getByRole('button', { name: /^1 etiqueta/ }).click();
   await expect(page.getByText(/^Elaborado · hasta el/)).toBeVisible();
   await mirar(page, '11-historial-de-la-cocina');
+  // Cada una se abre entera, para copiarla otra vez o sacarla en una hoja.
+  await page.getByRole('button', { name: /^Fondo de pescado Elaborado/ }).click();
+  await expect(page.getByRole('article', { name: 'Etiqueta de Fondo de pescado' })).toBeVisible();
+  await expect(page.getByText('O en una hoja de pegatinas A4')).toBeVisible();
+  await mirar(page, '11-1-la-etiqueta');
 });
 
 test('los alérgenos los revisa quien lleva el APPCC, con sus trazas', async ({
@@ -215,4 +221,138 @@ test('la tablet de la pared: sin sesión, con las caras, y también sin internet
   await abrirSinQueSeCaiga(page, `${APP}#/tablet-de-cocina`);
   await recargarSinQueSeCaiga(page);
   await expect(page.getByRole('heading', { name: 'Apertura' })).toBeVisible({ timeout: 20_000 });
+});
+
+/** El programa de la caja, de mentira: encuentra una de pegatinas y la prueba sale. */
+function laCajaConUnaDePegatinas() {
+  (window as unknown as Record<string, unknown>)['estookCaja'] = {
+    version: '1.18.0',
+    conectar: () => undefined,
+    desconectar: () => undefined,
+    buscarImpresoras: () =>
+      Promise.resolve([
+        {
+          direccion: 'Brother QL-820NWB',
+          modelo: 'Brother QL-820NWB',
+          yaDadaDeAlta: null,
+          camino: 'windows',
+          idioma: 'brother_ql',
+          clase: 'impresora',
+        },
+      ]),
+    imprimirDirecto: () => Promise.resolve({ salio: true, porque: null }),
+    imprimirCon: () => Promise.resolve({ salio: true, porque: null }),
+    probarLasLetras: () => Promise.resolve({ salio: true, porque: null }),
+    comoVa: () => Promise.resolve({ conectada: true, porSalir: 0, porCable: null }),
+    arrancaConWindows: () => Promise.resolve(false),
+    ponerArrancaConWindows: () => Promise.resolve(),
+  };
+}
+
+test('con Estook TPV: la impresora de pegatinas, y el APPCC en la pantalla de cocina', async ({
+  page,
+  browser,
+  request,
+}, info) => {
+  test.slow();
+  const TPV = 'http://localhost:5178/';
+  const cual = unico(info);
+  const token = await unLocalPropio(page, request, cual, 'pro');
+  await irA(page, 'servicio/appcc/hoy');
+  await configurar(page);
+  const sinSesion = async <T>(nombre: string, data: unknown) => {
+    const respuesta = await request.post(`${API}/v1/comandos/${nombre}`, {
+      headers: { 'x-idempotencia': crypto.randomUUID() },
+      data,
+    });
+    expect(respuesta.status(), await respuesta.text()).toBe(200);
+    return ((await respuesta.json()) as { datos: T }).datos;
+  };
+  const yo = await consultarEnLaApi<{ local: { id: string } }>(request, token, 'quien_soy');
+  // Con otra sesión: la que vincula una caja se cierra, para que no se quede en ella.
+  const paraLaCaja = await sinSesion<{ token: string }>('entrar', {
+    correo: `appcc-${cual}@ejemplo.estook.com`,
+    contrasena: CLAVE_PROPIA,
+  });
+  const caja = await ejecutarEnLaApi<{ llave: string; tuPinNuevo: string }>(
+    request,
+    paraLaCaja.token,
+    'vincular_el_primer_aparato',
+    { local_id: yo.local.id, funcion: 'caja', nombre: 'Caja 1', cajon_nuevo: 'Cajón 1' },
+  );
+
+  // ── La impresora, en Ajustes del TPV: el tamaño del rollo, una de prueba y lista ──
+  const otro = await browser.newContext();
+  const enLaCaja = await otro.newPage();
+  await enLaCaja.addInitScript(laCajaConUnaDePegatinas);
+  await abrirSinQueSeCaiga(enLaCaja, TPV);
+  await enLaCaja.evaluate((llave) => {
+    window.localStorage.setItem('estook.tpv.llave', llave);
+  }, caja.llave);
+  await abrirSinQueSeCaiga(enLaCaja, TPV);
+  await expect(enLaCaja.getByText(LA_PUERTA).first()).toBeVisible({ timeout: 15_000 });
+  await enLaCaja.keyboard.type(caja.tuPinNuevo);
+  await enLaCaja.getByRole('button', { name: 'Entrar sin fichar' }).click({ timeout: 15_000 });
+  await expect(enLaCaja.getByRole('button', { name: 'La sala', exact: true })).toBeVisible();
+  await enLaCaja.evaluate(() => {
+    window.location.hash = '/ajustes/impresoras';
+  });
+  await enLaCaja.getByRole('button', { name: 'Añadir', exact: true }).click();
+  const alta = enLaCaja.getByRole('dialog', { name: 'Añadir una impresora o un cajón' });
+  await alta.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await expect(alta.getByRole('heading', { name: 'Impresora de pegatinas' })).toBeVisible();
+  await expect(alta.getByRole('button', { name: '62 × 40 mm' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await mirar(enLaCaja, '05-3-la-impresora');
+  await alta.getByRole('button', { name: 'Imprimir una de prueba' }).click();
+  await alta.getByRole('button', { name: 'Sí, usarla' }).click();
+  await expect(alta.getByRole('heading', { name: 'Impresora de pegatinas, lista' })).toBeVisible();
+  await alta.getByRole('button', { name: 'Listo', exact: true }).click();
+  await expect(enLaCaja.getByText('Pegatinas').first()).toBeVisible();
+  await mirar(enLaCaja, '05-4-las-impresoras');
+
+  // ── La etiqueta sale por ella, y si se atasca, otra igual sin apuntarla dos veces ──
+  await recargarSinQueSeCaiga(page);
+  await boton(page, 'Apuntar').click();
+  await page.getByRole('button', { name: /^Etiqueta/ }).click();
+  await page.getByLabel('Buscar o escribir qué es').fill('Salsa brava');
+  await page.getByRole('radio', { name: /^Salsa brava/ }).click();
+  await page.getByRole('radio', { name: '3 días' }).click();
+  await boton(page, 'Imprimir 1').click();
+  await expect(page.getByRole('heading', { name: 'Sale una pegatina' })).toBeVisible();
+  await mirar(page, '05-5-sale-una');
+  await boton(page, 'Imprimir otra igual').click();
+  await expect(boton(page, 'Ha salido otra · 1')).toBeVisible();
+  await boton(page, 'Listo').click();
+  await expect(page.getByText('1 etiqueta').filter({ visible: true }).first()).toBeVisible();
+
+  // ── Y en la pantalla de cocina, el botón «APPCC», sin salir de las comandas ──
+  const dentro = await sinSesion<{ turno: string }>('entrar_con_pin', {
+    llave: caja.llave,
+    pin: caja.tuPinNuevo,
+  });
+  const { codigo } = await ejecutarEnLaApi<{ codigo: string }>(
+    request,
+    `tpv.${dentro.turno}.${caja.llave}`,
+    'sacar_codigo_para_vincular',
+    { funcion: 'cocina', nombre: 'Cocina' },
+  );
+  const pantalla = await sinSesion<{ llave: string }>('vincular_con_codigo', { codigo });
+  const enLaCocina = await (await browser.newContext()).newPage();
+  await abrirSinQueSeCaiga(enLaCocina, TPV);
+  await enLaCocina.evaluate((llave) => {
+    window.localStorage.setItem('estook.tpv.llave', llave);
+  }, pantalla.llave);
+  await abrirSinQueSeCaiga(enLaCocina, TPV);
+  await expect(enLaCocina.getByText('Nada que sacar')).toBeVisible({ timeout: 15_000 });
+  await boton(enLaCocina, 'APPCC').click();
+  await expect(enLaCocina.getByRole('heading', { name: 'Apertura' })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(enLaCocina.getByText('1 impresa').or(enLaCocina.getByText('1 hoy'))).toBeVisible();
+  await mirar(enLaCocina, '18-3-en-el-tpv');
+  await boton(enLaCocina, 'Volver a las comandas').click();
+  await expect(enLaCocina.getByText('Nada que sacar')).toBeVisible();
 });

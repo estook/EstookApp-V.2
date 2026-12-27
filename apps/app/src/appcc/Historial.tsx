@@ -11,6 +11,7 @@ import {
   TIPO_DE_LO_APUNTADO,
   TIPO_DEL_PROCESO,
   usarHacerEnElAppcc,
+  VerLaEtiqueta,
   VisorYTeclado,
   type AppccDeHoy,
   type AppccDelDia,
@@ -176,7 +177,12 @@ export function Historial({ datos }: { readonly datos: AppccDeHoy }) {
           </PastillaDelAppcc>
         </div>
       </section>
-      <ElDia key={elegido} dia={elegido} equipos={datos.equipos} />
+      <ElDia
+        key={elegido}
+        dia={elegido}
+        equipos={datos.equipos}
+        zonaHoraria={datos.plan?.zonaHoraria ?? 'Europe/Madrid'}
+      />
     </div>
   );
 }
@@ -208,9 +214,11 @@ function Mover({
 function ElDia({
   dia,
   equipos,
+  zonaHoraria,
 }: {
   readonly dia: string;
   readonly equipos: AppccDeHoy['equipos'];
+  readonly zonaHoraria: string;
 }) {
   const lectura = usarLectura<AppccDelDia>('appcc_del_dia', { dia });
   const [corrigiendo, setCorrigiendo] = useState<RegistroDelDia | null>(null);
@@ -264,7 +272,7 @@ function ElDia({
           {(d.procesos ?? []).map((p) => (
             <UnProcesoDelDia key={p.id} proceso={p} />
           ))}
-          <LasEtiquetas etiquetas={d.etiquetas ?? []} />
+          <LasEtiquetas etiquetas={d.etiquetas ?? []} zonaHoraria={zonaHoraria} />
           {d.faltan.map((f) => (
             <FilaDelControl
               key={f}
@@ -468,7 +476,14 @@ function UnProcesoDelDia({ proceso: p }: { readonly proceso: UnProceso }) {
 }
 
 /** Lo etiquetado ese día: una línea, y cada una al abrirla. */
-function LasEtiquetas({ etiquetas }: { readonly etiquetas: readonly UnaEtiqueta[] }) {
+function LasEtiquetas({
+  etiquetas,
+  zonaHoraria,
+}: {
+  readonly etiquetas: readonly UnaEtiqueta[];
+  readonly zonaHoraria: string;
+}) {
+  const [viendo, setViendo] = useState<UnaEtiqueta | null>(null);
   const [abierto, setAbierto] = useState(false);
   const ultima = etiquetas.at(-1);
   if (ultima === undefined) return null;
@@ -498,21 +513,35 @@ function LasEtiquetas({ etiquetas }: { readonly etiquetas: readonly UnaEtiqueta[
       {abierto && (
         <ul className="bg-fondo/60 px-[14px] pb-[8px]">
           {etiquetas.map((e) => (
-            <li
-              key={e.id}
-              className="flex items-center gap-[10px] border-t border-borde py-[8px] text-secundario"
-            >
-              <span className="min-w-0 flex-1">
-                <b className="block font-semibold">{e.nombre}</b>
-                <span className="text-texto-suave">
-                  {NOMBRE_DE_LA_ETIQUETA[e.tipo]} · hasta el{' '}
-                  {diaDeLaPegatina(fechaOperativa(e.caducaEl))} · lote {e.codigo}
+            <li key={e.id} className="border-t border-borde">
+              <button
+                type="button"
+                onClick={() => {
+                  setViendo(e);
+                }}
+                className="flex min-h-toque w-full items-center gap-[10px] py-[8px] text-left text-secundario"
+              >
+                <span className="min-w-0 flex-1">
+                  <b className="block font-semibold">{e.nombre}</b>
+                  <span className="text-texto-suave">
+                    {NOMBRE_DE_LA_ETIQUETA[e.tipo]} · hasta el{' '}
+                    {diaDeLaPegatina(fechaOperativa(e.caducaEl))} · lote {e.codigo}
+                  </span>
                 </span>
-              </span>
-              <QuienYCuando hizo={{ ...e, tarde: false }} />
+                <QuienYCuando hizo={{ ...e, tarde: false }} />
+              </button>
             </li>
           ))}
         </ul>
+      )}
+      {viendo !== null && (
+        <VerLaEtiqueta
+          etiqueta={viendo}
+          zonaHoraria={zonaHoraria}
+          alCerrar={() => {
+            setViendo(null);
+          }}
+        />
       )}
     </div>
   );

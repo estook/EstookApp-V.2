@@ -314,7 +314,7 @@ const laUltimaRevision = (platos: readonly PlatoConSusAlergenos[], zonaHoraria: 
       };
 };
 
-/** La ve todo el equipo que apunta: sirve para contestar en la mesa. */
+/** La ve todo el equipo que apunta: sirve para contestar en la mesa. Y quien lo lleva, también con el local cerrado. */
 export const appccLosAlergenos = consulta<Record<string, never>, LosAlergenosDelLocal>({
   nombre: 'appcc_los_alergenos',
   entrada: z.object({}).strict(),
@@ -322,7 +322,8 @@ export const appccLosAlergenos = consulta<Record<string, never>, LosAlergenosDel
 
   async ejecutar(contexto) {
     const localId = elLocalDeLaSesion(contexto);
-    await soloQuienApunta(contexto, localId);
+    if (!(await loQuePuedeEnElAppcc(contexto, localId)).lleva)
+      await soloQuienApunta(contexto, localId);
     const plan = await elPlanOFallo(contexto, localId);
     const listo = await hayCocina(contexto);
     const platos = await conSusNombres(

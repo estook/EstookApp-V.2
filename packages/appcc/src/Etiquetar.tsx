@@ -31,6 +31,7 @@ import type {
   LoDeLaCocina,
   PorDondeSale,
   UnaElaboracion,
+  UnaEtiqueta,
   UnProceso,
   UnProductoDeLaCocina,
 } from './contrato.ts';
@@ -168,6 +169,7 @@ export function Etiquetar({
     readonly cambiando?: boolean;
   }>({});
   const [hecha, setHecha] = useState<{
+    readonly id: string;
     readonly escrita: EtiquetaEscrita;
     readonly cuantas: number;
     readonly salePor: PorDondeSale | null;
@@ -250,10 +252,11 @@ export function Etiquetar({
       lote?.codigo ??
       elCodigoDeLoElaborado(elegido.nombre, fechaOperativa(datos.dia), de?.codigosDeHoy ?? []);
     const escrita = laEscrita(new Date(Date.now()), codigo);
+    const id = crypto.randomUUID();
     const salio = await hacer<{ readonly salePor: PorDondeSale | null }>(
       'etiquetar_en_el_appcc',
       {
-        id: crypto.randomUUID(),
+        id,
         tipo,
         nombre: elegido.nombre,
         ...elegido.manda,
@@ -272,7 +275,7 @@ export function Etiquetar({
       puesto.entero === true,
     );
     if (salio !== null) {
-      setHecha({ escrita, cuantas: pegatinas, salePor: salio.datos?.salePor ?? null });
+      setHecha({ id, escrita, cuantas: pegatinas, salePor: salio.datos?.salePor ?? null });
     }
   }
 
@@ -604,20 +607,20 @@ function BotonRedondo({
 
 /** Ya está apuntada: por dónde sale o, sin impresora, en grande para copiarla o en hojas de pegatinas. */
 function YaEsta({
+  id,
   escrita,
   cuantas,
   salePor,
   alCerrar,
   alHacerOtra,
 }: {
+  readonly id: string;
   readonly escrita: EtiquetaEscrita;
   readonly cuantas: number;
   readonly salePor: PorDondeSale | null;
   readonly alCerrar: () => void;
   readonly alHacerOtra: (() => void) | null;
 }) {
-  const [hoja, setHoja] = useState<string | null>(null);
-  const [bloqueada, setBloqueada] = useState(false);
   return (
     <PantallaDeUnTiron
       nombre="Etiqueta guardada"
@@ -628,6 +631,7 @@ function YaEsta({
           <BotonDelAppcc alto tono="verde" icono={<IconoHecho size={26} />} onClick={alCerrar}>
             Listo
           </BotonDelAppcc>
+          {salePor !== null && <ImprimirOtra etiquetaId={id} />}
           {alHacerOtra !== null && (
             <BotonDelAppcc
               medio
@@ -656,22 +660,112 @@ function YaEsta({
         </div>
       )}
       <LaEtiqueta escrita={escrita} grande={salePor === null} />
-      {salePor === null && (
+      {salePor === null && <EnUnaHoja escrita={escrita} cuantas={cuantas} />}
+    </PantallaDeUnTiron>
+  );
+}
+
+/** Sin impresora de pegatinas: en una hoja A4 de las de pegatinas, con la impresora de la oficina. */
+function EnUnaHoja({
+  escrita,
+  cuantas,
+}: {
+  readonly escrita: EtiquetaEscrita;
+  readonly cuantas: number;
+}) {
+  const [hoja, setHoja] = useState<string | null>(null);
+  const [bloqueada, setBloqueada] = useState(false);
+  return (
+    <>
+      <Fichas
+        titulo="O en una hoja de pegatinas A4"
+        icono={<IconoImprimir size={20} />}
+        elegida={hoja}
+        opciones={HOJAS_DE_PEGATINAS.map((h) => ({ id: h.id, nombre: h.nombre }))}
+        alElegir={(id) => {
+          setHoja(id);
+          const cual = HOJAS_DE_PEGATINAS.find((h) => h.id === id);
+          if (cual !== undefined) setBloqueada(!imprimirEnHojas(escrita, cuantas, cual));
+        }}
+      />
+      {bloqueada && (
+        <Nota tono="ambar">El navegador no ha dejado abrir la hoja. Permite las ventanas.</Nota>
+      )}
+    </>
+  );
+}
+
+/** Se atascó el rollo o se despegó: la misma pegatina, sin apuntarla dos veces. */
+function ImprimirOtra({ etiquetaId }: { readonly etiquetaId: string }) {
+  const { hacer, haciendo, error } = usarHacerEnElAppcc();
+  const [salieron, setSalieron] = useState(0);
+  return (
+    <>
+      {error !== null && <ErrorEnCristiano error={error} />}
+      <BotonDelAppcc
+        medio
+        tono="blanco"
+        icono={<IconoImprimir size={20} />}
+        cargando={haciendo}
+        onClick={() => {
+          void (async () => {
+            const salio = await hacer(
+              'volver_a_imprimir_la_etiqueta',
+              { etiqueta_id: etiquetaId, pegatinas: 1 },
+              'APPCC · Otra pegatina',
+            );
+            if (salio !== null) setSalieron((n) => n + 1);
+          })();
+        }}
+      >
+        {salieron === 0 ? 'Imprimir otra igual' : `Ha salido otra · ${String(salieron)}`}
+      </BotonDelAppcc>
+    </>
+  );
+}
+
+/** Una etiqueta ya hecha, entera, y otra pegatina suya: desde el historial. */
+export function VerLaEtiqueta({
+  etiqueta: e,
+  zonaHoraria,
+  alCerrar,
+}: {
+  readonly etiqueta: UnaEtiqueta;
+  readonly zonaHoraria: string;
+  readonly alCerrar: () => void;
+}) {
+  const lectura = usarLeer<LoDeLaCocina>('appcc_para_la_cocina');
+  const conImpresora = lectura.data?.impresora != null;
+  const escrita = laEtiquetaEscrita(
+    {
+      tipo: e.tipo,
+      nombre: e.nombre,
+      local: lectura.data?.nombreDelLocal ?? '',
+      hechoEn: new Date(e.hechoEn),
+      caducaEn: new Date(e.caducaEn),
+      conHora: e.conHora,
+      llegoEl: e.llegoEl === null ? null : fechaOperativa(e.llegoEl),
+      quien: e.quien ?? '',
+      alergenos: e.alergenos,
+      codigo: e.codigo,
+      limite: e.limite,
+    },
+    zonaHoraria,
+  );
+  return (
+    <PantallaDeUnTiron
+      nombre="Etiqueta"
+      paso={[1, 1]}
+      titulo="Etiqueta"
+      alCerrar={alCerrar}
+      pie={conImpresora ? <ImprimirOtra etiquetaId={e.id} /> : undefined}
+    >
+      {lectura.isLoading ? (
+        <Cargando que="la etiqueta" />
+      ) : (
         <>
-          <Fichas
-            titulo="O en una hoja de pegatinas A4"
-            icono={<IconoImprimir size={20} />}
-            elegida={hoja}
-            opciones={HOJAS_DE_PEGATINAS.map((h) => ({ id: h.id, nombre: h.nombre }))}
-            alElegir={(id) => {
-              setHoja(id);
-              const cual = HOJAS_DE_PEGATINAS.find((h) => h.id === id);
-              if (cual !== undefined) setBloqueada(!imprimirEnHojas(escrita, cuantas, cual));
-            }}
-          />
-          {bloqueada && (
-            <Nota tono="ambar">El navegador no ha dejado abrir la hoja. Permite las ventanas.</Nota>
-          )}
+          <LaEtiqueta escrita={escrita} grande={!conImpresora} />
+          {!conImpresora && <EnUnaHoja escrita={escrita} cuantas={e.pegatinas} />}
         </>
       )}
     </PantallaDeUnTiron>

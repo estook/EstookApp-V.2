@@ -3912,6 +3912,10 @@ _25 de diciembre de 2026._ **Para que con miles de restaurantes vaya como con un
 
 _25 de diciembre de 2026._ **Dos cosas que decidió Richi del informe final** ([0226](decisiones/0226-el-datafono-al-cerrar-y-el-movil-perdido.md), con la migración 0194, la API y la caja 1.17.0). Con 500 € cobrados y 20 € devueltos con tarjeta, el datáfono decía 480 y la caja, 500: ahora dice lo mismo, en la pantalla, en el papel, en el historial y con varias cajas. Y si alguien pierde el móvil con Estook abierto, se le cierra desde «Acceso» sin echarlo del equipo.
 
+### M16b · El APPCC, el día a día
+
+_27 de diciembre de 2026._ **La cocina apunta sus controles en segundos** ([0237](decisiones/0237-el-appcc-el-dia-a-dia.md), migración 0200 y la API). «Todo bien» o «Algo va mal»; al registrar una compra se ofrece revisar el género; y el cierre de caja tiene su cuarto paso, el que esperaba desde octubre. Lo que toca no se guarda en ningún sitio: se calcula del plan, así que no hay un trabajo de noche que pueda no correr. Y nada se borra: corregir es apuntar otra vez.
+
 ### M26 · Elegir plan, rehecha, y las condiciones
 
 _27 de diciembre de 2026._ **Los cuatro planes iguales y a la vista, a la altura de la web** ([0235](decisiones/0235-elegir-plan-rehecha.md), con la API y sin migración). Pro es «Versión TPV» y Pay, «Pagos incorporados»; se dice con qué se cobra en cada uno, sin nombrar comisiones. Los textos salen de un solo sitio para la app y la web. Y las condiciones cuentan qué hace cada empresa de fuera: hasta hoy la casilla obligaba a aceptarlas, pero no quedaba guardado cuáles ni cuándo.

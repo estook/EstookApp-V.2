@@ -86,6 +86,9 @@ const ICONO_DEL_AVISO: Readonly<Record<TipoDeAviso, Icono>> = {
   'tarjeta.alta': IconoDinero,
   // 0170
   'caja.otro_dia': IconoAtencion,
+  // El APPCC (0236)
+  'appcc.problema': IconoAtencion,
+  'appcc.sin_resolver': IconoAtencion,
 };
 
 const TRAMOS: readonly TramoDeAvisos[] = ['Hoy', 'Ayer', 'Esta semana', 'Antes'];

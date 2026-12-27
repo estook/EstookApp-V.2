@@ -256,6 +256,40 @@ export async function montarUnServicio(
       lleva: false,
     }),
   );
+  // El APPCC (0237): su plan, una nevera que no está bien y lo que se hizo, para que se ataquen también.
+  losDatos(
+    await api.ejecutar(sesion, 'aprobar_el_appcc', {
+      forma: 'completo',
+      apunta_temperaturas: true,
+      hace: ['freir'],
+      abre_a: '08:00',
+      cierra_a: '23:30',
+      no_abre_los: [],
+      equipos: [
+        { nombre: `Nevera de ${donde.series}`, sitio: 'cocina', guarda: ['carne'], limite: 4 },
+      ],
+      zonas: [{ nombre: `Suelo de ${donde.series}`, cada: 'dia', persona_id: trabajador }],
+      encargados: [{ persona_id: trabajador, que: 'abrir' }],
+    }),
+  );
+  const { equipos } = losDatos<{ equipos: { id: string }[] }>(
+    await api.consultar(sesion, 'appcc_de_hoy'),
+  );
+  const problemaId = crypto.randomUUID();
+  losDatos(
+    await api.ejecutar(sesion, 'apuntar_en_el_appcc', {
+      cosas: [
+        { que: 'temperatura', equipo_id: equipos[0]?.id, grados: 9, problema_id: problemaId },
+      ],
+    }),
+  );
+  losDatos(
+    await api.ejecutar(sesion, 'lo_que_se_hizo_en_el_appcc', {
+      problema_id: problemaId,
+      causa: `La puerta de ${donde.series}`,
+      comida: 'otra_camara',
+    }),
+  );
   // La sala: tres mesas.
   const { zonaId } = losDatos<{ zonaId: string }>(
     await api.ejecutar(gerente, 'crear_zona_de_sala', { nombre: `Salón de ${donde.series}` }),

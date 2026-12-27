@@ -109,6 +109,13 @@ const ICONOS = {
   eye: 'Ver',
   'eye-off': 'NoVer',
 
+  // ── El APPCC (0236) ────────────────────────────────────────────────────────
+  thermometer: 'Termometro',
+  droplets: 'Gotas',
+  bug: 'Plagas',
+  delete: 'BorrarCifra',
+  'paw-print': 'Animales',
+
   // ── Ajustes ────────────────────────────────────────────────────────────────
   type: 'TamanoDeLetra',
   languages: 'Idioma',

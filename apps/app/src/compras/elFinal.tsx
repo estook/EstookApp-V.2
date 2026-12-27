@@ -4,6 +4,7 @@ import { NOMBRE_DE_LA_INCIDENCIA } from '@estook/dominio';
 import { Aviso, ErrorEnCristiano } from '@estook/ui';
 import { IconoDinero, IconoDocumento, IconoHecho, IconoReparto } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { RevisionDelGenero } from '../appcc/RevisionDelGenero.tsx';
 import type { AlbaranYaRegistrado } from '../fogon/contrato.ts';
 import { usarRefrescarCompras } from '../ganchos/usarRefrescarCompras.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
@@ -187,6 +188,8 @@ export function Registrada({
           }}
         />
       )}
+
+      <RevisionDelGenero albaranId={recibido.albaranId} />
 
       {/* Su factura: ya está, o se adjunta cuando llegue. Sin precios no se dice nada de ella. */}
       {recibido.factura?.como === 'guardada' ? (

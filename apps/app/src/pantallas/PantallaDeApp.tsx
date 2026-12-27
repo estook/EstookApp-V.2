@@ -24,6 +24,7 @@ import {
 } from '@estook/ui';
 // Cada pantalla, aparte del paquete inicial y precargada en segundo plano (0084).
 import {
+  Appcc,
   Almacen,
   Calendario,
   CierreDeCaja,
@@ -395,6 +396,10 @@ function Contenido({
     return <Informacion />;
   }
   if (app.id === 'servicio' && destino.id === 'empleados') return <Empleados />;
+  // El APPCC (0236): va en todos los planes, también en el de gestión.
+  if (app.id === 'servicio' && destino.id === 'appcc') {
+    return <Appcc vista={vista?.id ?? 'hoy'} />;
+  }
   // La Ampliación 5 · 2 (0153): las reservas del día y la web de reservas del local.
   if (app.id === 'servicio' && destino.id === 'reservas') return <Reservas />;
   // Negocio › Ventas en tres (0145): los cobros uno a uno, lo emitido con su estado ante Hacienda

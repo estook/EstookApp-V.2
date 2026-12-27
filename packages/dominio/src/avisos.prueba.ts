@@ -298,6 +298,9 @@ describe('los avisos al móvil (I · 0070)', () => {
       'tarjeta.alta',
       // 0170: la caja del sábado sigue abierta; hay que cerrarla contando el cajón.
       'caja.otro_dia',
+      // El APPCC (0236): una nevera a 9 °C no espera, y a las 24 horas lo sabe quien lleva el local.
+      'appcc.problema',
+      'appcc.sin_resolver',
     ]);
   });
 

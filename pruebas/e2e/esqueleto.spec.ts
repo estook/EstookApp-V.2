@@ -248,11 +248,11 @@ test.describe('las siete apps', () => {
     // decir la verdad y con su modulo, no quedarse en blanco.
     await comoGerente(page);
     // Antes eran los Menús, que M10 · 2 ya construyó (0104), y después las Tareas, que se
-    // quitaron en la 0146: ahora, el APPCC.
-    await abrir(page, '/servicio/appcc');
+    // quitaron en la 0146. Después fue el APPCC, que construyó la 0237: ahora, Análisis de Escandallos.
+    await abrir(page, '/escandallos/analisis');
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('APPCC');
-    await expect(page.getByText('M16 · Servicio, APPCC y trazabilidad').first()).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Análisis');
+    await expect(page.getByText('M9 · Escandallos').first()).toBeVisible();
   });
 
   test('siempre hay forma de volver que no es el boton del navegador', async ({ page }) => {

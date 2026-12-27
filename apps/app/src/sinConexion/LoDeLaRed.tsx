@@ -54,7 +54,9 @@ export function LoDeLaRed() {
           </span>
         )}
         {!conRed && pendientes.length === 0 && (
-          <span className="text-texto-suave">Fichar y las mermas se guardan y salen solos.</span>
+          <span className="text-texto-suave">
+            Fichar, las mermas y el APPCC se guardan y salen solos.
+          </span>
         )}
         {(pendientes.length > 0 || noApuntados.length > 0) && (
           <button

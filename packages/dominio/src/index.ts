@@ -1030,6 +1030,8 @@ export {
   esTipoDeAviso,
   etiquetaDeLaCampana,
   etiquetaDelChat,
+  avisoDeAppccSinResolver,
+  avisoDeProblemaDelAppcc,
   laMermaAvisa,
   laNotaBaja,
   laPreferencia,
@@ -2226,3 +2228,5 @@ export {
   losTotalesQueFaltan,
   type UnDiaConTotal,
 } from './total-del-dia.ts';
+
+export * from './appcc.ts';

@@ -98,6 +98,11 @@ export const PERMISOS_DE_ACCION = [
   'accion.cobrar',
   // La Ampliación 4 · 2 (0153): las vacaciones de su gente, sin ver sueldos ni documentos.
   'accion.gestionar_vacaciones',
+  // El APPCC (0236): hacer lo asignado, llevarlo entero y configurarlo. Quien no lleva nada
+  // asignado no recibe el primero (`leerPermisos`), y así no ve el APPCC.
+  'accion.apuntar_appcc',
+  'accion.llevar_appcc',
+  'accion.configurar_appcc',
 ] as const;
 
 export const PERMISOS = [...PERMISOS_DE_APP, ...PERMISOS_DE_DATO, ...PERMISOS_DE_ACCION] as const;
@@ -363,6 +368,9 @@ export const LO_QUE_PIDE_EL_AVISO: Readonly<Record<TipoDeAviso, readonly Permiso
   'tarjeta.alta': ['dato.facturacion'],
   // La caja de otro día (0170): al mismo que el descuadre, el gerente que lleva el TPV y ve las ventas.
   'caja.otro_dia': ['accion.ajustes_del_tpv', 'dato.ventas'],
+  // El APPCC (0236): un problema, a quien lo lleva; si pasa un día sin resolver, a quien lleva el local.
+  'appcc.problema': ['accion.llevar_appcc'],
+  'appcc.sin_resolver': ['accion.configurar_appcc'],
 };
 
 export function puedeRecibirElAviso(

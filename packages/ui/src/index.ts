@@ -20,6 +20,7 @@
 export {
   APPS,
   CUENTAS,
+  EL_APPCC,
   laAppEnGestion,
   laDireccionEnGestion,
   laDireccionFueraDeGestion,

@@ -144,6 +144,8 @@ export function Esqueleto() {
         .flatMap((app) => (enGestion ? (laAppEnGestion(app) ?? []) : app))
         // Sin las pestañas que no son suyas: Compras y Mermas, a la cocina (19-oct).
         .map((app) => laAppParaQuien(app, (permiso) => puedeVer(permisos, permiso)))
+        // En gestión, Servicio es solo el APPCC (0236): a quien no lleva nada de él no le queda nada.
+        .filter((app) => app.destinos.length > 0)
         // Y sin lo que el local dice que no usa: Menús, si no los sirve (0103).
         .map((app) => laAppParaElLocal(app, sirveMenus === false ? ['carta/menus'] : [])),
     [permisos, sirveMenus, enGestion],

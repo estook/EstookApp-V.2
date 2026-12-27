@@ -88,6 +88,8 @@ export const TicketsYFacturas = perezosa(
 export const Delivery = perezosa(async () => (await import('../servicio/Delivery.tsx')).Delivery);
 export const Informes = perezosa(async () => (await import('../negocio/Informes.tsx')).Informes);
 export const Resenas = perezosa(async () => (await import('../negocio/Resenas.tsx')).Resenas);
+/** El APPCC, el día a día (0236). */
+export const Appcc = perezosa(async () => (await import('../appcc/Appcc.tsx')).Appcc);
 export const Ajustes = perezosa(async () => (await import('./Ajustes.tsx')).Ajustes);
 /** El chat (C1 · 0073). */
 export const ElChat = perezosa(async () => (await import('../chat/ElChat.tsx')).ElChat);

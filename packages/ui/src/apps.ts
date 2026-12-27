@@ -7,7 +7,7 @@ import {
   IconoDocumento,
   IconoEquipo,
   IconoEscandallos,
-  IconoHecho,
+  IconoInspeccion,
   IconoAlmacen,
   IconoNegocio,
   IconoOrganizacion,
@@ -207,7 +207,6 @@ export interface App {
 export const MODULOS: Readonly<Record<string, string>> = {
   M6: 'M6 · Almacén',
   M9: 'M9 · Escandallos',
-  M16: 'M16 · Servicio, APPCC y trazabilidad',
   M29: 'M29 · Canales de reparto e integraciones',
 };
 
@@ -621,6 +620,19 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
         vistas: vistas('Información', 'Cierre'),
       },
       {
+        // **El APPCC, entrega 1 (0236)**: el día a día y su historial. Alérgenos y Papeles llegan con las
+        // suyas. Lo ve quien lo lleva y quien tiene algo asignado; en el plan de gestión es una app sola.
+        id: 'appcc',
+        nombre: 'APPCC',
+        icono: IconoInspeccion,
+        queContesta: '¿Qué toca hoy en la cocina, y qué no está bien?',
+        permiso: 'accion.apuntar_appcc',
+        vistas: [
+          { id: 'hoy', nombre: 'Hoy' },
+          { id: 'historial', nombre: 'Historial', permiso: 'accion.llevar_appcc' },
+        ],
+      },
+      {
         // **La pausa del 8-nov, P3 (0142)**: lo que vende cada uno y por hora fichada, con su
         // objetivo. Entre Jornadas y Ventas, como pidió Richi. La lista, solo para quien ve las
         // ventas; cada camarero ve el suyo, si el gerente lo deja. Solo con Estook TPV.
@@ -664,14 +676,6 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
         queContesta: '¿Qué pedidos están entrando, y de qué canal?',
         vistas: [],
         modulo: 'M29',
-      },
-      {
-        id: 'appcc',
-        nombre: 'APPCC',
-        icono: IconoHecho,
-        queContesta: '¿Qué controles toca hoy y cuáles se han salido de rango?',
-        vistas: [],
-        modulo: 'M16',
       },
     ],
   },
@@ -782,12 +786,24 @@ export const CUENTAS: App = {
 };
 
 /**
- * La app como es en el plan de gestión (0232), o nada si no la lleva: sin Servicio, con Cuentas en vez
+ * **El APPCC en el plan de gestión** (0236): va en todos los planes, y ahí Servicio no lleva nada más. Es la
+ * misma app y la misma dirección, con su nombre: «APPCC › APPCC» no se despliega.
+ */
+export const EL_APPCC: App = {
+  ...CATALOGO['app.servicio'],
+  nombre: 'APPCC',
+  icono: IconoInspeccion,
+  queHace: 'Lo que hay que mirar cada día en la cocina',
+  destinos: CATALOGO['app.servicio'].destinos.filter((d) => d.id === 'appcc'),
+};
+
+/**
+ * La app como es en el plan de gestión (0232), o nada si no la lleva: de Servicio, solo el APPCC; con Cuentas en vez
  * de Negocio, y sin lo que sale de cada venta. Lo niega el servidor; esto es no enseñar un botón que
  * va a decir que no.
  */
 export function laAppEnGestion(app: App): App | null {
-  if (app.id === 'servicio') return null;
+  if (app.id === 'servicio') return EL_APPCC;
   if (app.id === 'negocio') return CUENTAS;
   if (app.id === 'carta') {
     return { ...app, destinos: app.destinos.filter((d) => d.id !== 'analisis') };
@@ -811,6 +827,7 @@ export function laDireccionEnGestion(ruta: string): string | null {
   if (/\/tickets-y-facturas\/?$/.test(ruta)) {
     return ruta.startsWith('/cuentas/') ? null : '/cuentas/tickets-y-facturas';
   }
+  if (/^\/servicio\/appcc(\/|$)/.test(ruta)) return null;
   if (/^\/(servicio|negocio)(\/|$)/.test(ruta)) return '/cuentas/resumen';
   if (/^\/carta\/analisis(\/|$)/.test(ruta)) return '/carta/carta/por-secciones';
   if (/^\/almacen\/movimientos\/ventas\/?$/.test(ruta)) return '/almacen/movimientos/historial';

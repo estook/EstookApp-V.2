@@ -7,7 +7,7 @@ import {
   type PreferenciaDeAviso,
   type TipoDeAviso,
 } from '@estook/dominio';
-import { LO_QUE_PIDE_EL_AVISO } from '@estook/permisos';
+import { LO_QUE_PIDE_EL_AVISO, type Permiso } from '@estook/permisos';
 import { tocarLaCampana } from './al-segundo.ts';
 import type { Contexto } from './contrato.ts';
 import { apuntarQueElCorreoNoSale } from './correo-que-no-sale.ts';
@@ -95,6 +95,23 @@ export async function quienesPuedenRecibir(
   localId: string,
   tipo: TipoDeAviso,
 ): Promise<readonly QuienRecibe[]> {
+  return losQueTienen(contexto, localId, LO_QUE_PIDE_EL_AVISO[tipo]);
+}
+
+/** Quién tiene un permiso en ese local, con su puesto: para elegir a quién se le encarga algo (0236). */
+export async function quienesPuedenRecibirConPermiso(
+  contexto: Contexto,
+  localId: string,
+  permiso: Permiso,
+): Promise<readonly QuienRecibe[]> {
+  return losQueTienen(contexto, localId, [permiso]);
+}
+
+async function losQueTienen(
+  contexto: Contexto,
+  localId: string,
+  permisos: readonly Permiso[],
+): Promise<readonly QuienRecibe[]> {
   const filas = await enNombreDelSistema(
     contexto,
     () =>
@@ -108,7 +125,7 @@ export async function quienesPuedenRecibir(
         }[]
       >`
       select persona_id, nombre, correo, amplitud, rol
-        from estook.quien_recibe(${localId}::uuid, ${comoLista(LO_QUE_PIDE_EL_AVISO[tipo])}::text::text[])
+        from estook.quien_recibe(${localId}::uuid, ${comoLista(permisos)}::text::text[])
     `,
   );
   return filas.map((f) => ({

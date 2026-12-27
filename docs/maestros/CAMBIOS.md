@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 27 de diciembre, con el día a día del APPCC** ([0237](../decisiones/0237-el-appcc-el-dia-a-dia.md), **aprobado por Richi**), sin cambiar de versión: el **Plan** (B5 y M16), dónde vive el APPCC, también en Gestión, y qué falta; el **Manifiesto** (17), que el cierre del día ya tiene su paso; y los **Roles**, quién lo ve.
+
 **El 27 de diciembre, con el sí al APPCC** ([0236](../decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md), **aprobado por Richi**), sin cambiar de versión: el **Plan** (M16) y el **Manifiesto** (17), las cuatro vistas y pulsar tu nombre en la tablet; y la **Auditoría de flujos**, que un problema de APPCC abierto no impide cerrar el día.
 
 **El 27 de diciembre, con elegir plan rehecha** ([0235](../decisiones/0235-elegir-plan-rehecha.md), **aprobado por Richi**), sin cambiar de versión: el **Manifiesto** (32), dónde viven los textos de los planes y que junto a ellos no se habla de comisiones; y del **Plan** (M26) sale lo hecho.

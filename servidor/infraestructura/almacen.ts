@@ -161,6 +161,16 @@ export function claveDeLaFotoDeMerma(
   return `${CUBO_DE_LAS_FOTOS}/${localId}/mermas/${movimientoId}-${ahora.getTime()}.${extension}`;
 }
 
+/** La foto de un problema del APPCC, o de la etiqueta del marisco (0236): en el mismo cubo, bajo `appcc/`. */
+export function claveDeLaFotoDelAppcc(
+  localId: string,
+  deQueEs: string,
+  extension: string,
+  ahora: Date,
+): string {
+  return `${CUBO_DE_LAS_FOTOS}/${localId}/appcc/${deQueEs}-${ahora.getTime()}.${extension}`;
+}
+
 /**
  * La foto de una persona (la experiencia, 0083): en el mismo cubo, bajo `personas/`,
  * con su marca de tiempo por lo mismo que las demás. Es una cara de 320 px, recortada

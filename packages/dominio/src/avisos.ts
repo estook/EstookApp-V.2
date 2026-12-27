@@ -83,6 +83,9 @@ export const TIPOS_DE_AVISO = [
   'tarjeta.alta',
   // ── La caja y la sala a fondo (decisión 0170) ───────────────────────────
   'caja.otro_dia',
+  // ── El APPCC, entrega 1 (decisión 0236) ─────────────────────────────────
+  'appcc.problema',
+  'appcc.sin_resolver',
 ] as const;
 
 export type TipoDeAviso = (typeof TIPOS_DE_AVISO)[number];
@@ -104,7 +107,7 @@ export const AVISOS_QUE_NO_SON_DE_GESTION: readonly TipoDeAviso[] = [
 ];
 
 /** Cómo se agrupan en Ajustes → Avisos. */
-export type GrupoDeAvisos = 'Compras' | 'Almacén' | 'Carta' | 'Equipo' | 'Negocio';
+export type GrupoDeAvisos = 'Compras' | 'Almacén' | 'Carta' | 'Equipo' | 'APPCC' | 'Negocio';
 
 export interface ComoEsElAviso {
   /** Lo que se lee en Ajustes → Avisos: «Alguien empieza un pedido». */
@@ -534,6 +537,24 @@ export const COMO_ES_EL_AVISO: Readonly<Record<TipoDeAviso, ComoEsElAviso>> = {
     correoDeFabrica: false,
     movilDeFabrica: true,
   },
+
+  // ── El APPCC (0236) ─────────────────────────────────────────────────────
+  'appcc.problema': {
+    nombre: 'Un problema en el APPCC',
+    explica: 'Una nevera fuera de su temperatura, género en mal estado… A quien lleva el APPCC.',
+    grupo: 'APPCC',
+    deTuEquipo: true,
+    correoDeFabrica: false,
+    movilDeFabrica: true,
+  },
+  'appcc.sin_resolver': {
+    nombre: 'Un problema del APPCC lleva un día abierto',
+    explica: 'A las 24 horas, una sola vez, a quien lleva el local.',
+    grupo: 'APPCC',
+    deTuEquipo: false,
+    correoDeFabrica: false,
+    movilDeFabrica: true,
+  },
 };
 
 /** El orden de los grupos en Ajustes: lo que más se usa, arriba. */
@@ -542,6 +563,7 @@ export const GRUPOS_DE_AVISOS: readonly GrupoDeAvisos[] = [
   'Almacén',
   'Carta',
   'Equipo',
+  'APPCC',
   'Negocio',
 ];
 
@@ -736,6 +758,15 @@ export function avisoDeMerma(
     titulo: `${quien} ha tirado ${cuanto} de ${producto}`,
     detalle: `${conSimbolo(valor)} · ${motivo}`,
   };
+}
+
+/** Un problema del APPCC (0236): qué pasa y quién lo ha apuntado. */
+export function avisoDeProblemaDelAppcc(titulo: string, quien: string): LoQueDiceUnAviso {
+  return { titulo, detalle: `Lo ha apuntado ${quien}. Se resuelve en el APPCC.` };
+}
+
+export function avisoDeAppccSinResolver(titulo: string, desde: string): LoQueDiceUnAviso {
+  return { titulo: `Sin resolver: ${titulo}`, detalle: `Abierto desde ${desde}.` };
 }
 
 export interface OtroProveedorMasBarato {

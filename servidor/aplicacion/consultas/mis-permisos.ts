@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { esPermiso, type Nivel, type PermisosResueltos } from '@estook/permisos';
 import { consulta, FalloDeAplicacion } from '../contrato.ts';
+import { sinElAppccSiNoLeToca } from './quien-soy.ts';
 
 /**
  * Los permisos de quien pregunta, sobre un local (M3).
@@ -74,6 +75,7 @@ export const misPermisos = consulta<{ local_id?: string | undefined }, PermisosR
       if (!esPermiso(fila.codigo)) continue;
       resueltos[fila.codigo] = fila.nivel as Nivel;
     }
+    await sinElAppccSiNoLeToca(sql, local_id, resueltos);
 
     return resueltos;
   },

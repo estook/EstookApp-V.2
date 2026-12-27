@@ -503,5 +503,22 @@ export async function leerPermisos(
     if (!esPermiso(fila.codigo)) continue;
     resueltos[fila.codigo] = fila.nivel as Nivel;
   }
+  await sinElAppccSiNoLeToca(sql, local, resueltos);
   return resueltos;
+}
+
+/**
+ * **Quien no tiene nada del APPCC asignado no lo ve** (0236): el permiso de apuntar lo da el puesto, y aquí se
+ * quita si no lleva el APPCC ni tiene nada a su cargo. Lo que protege es la base (`apunta_en_el_appcc`); esto
+ * es para no enseñar lo que no toca.
+ */
+export async function sinElAppccSiNoLeToca(
+  sql: Sql,
+  local: string,
+  resueltos: Record<string, Nivel>,
+): Promise<void> {
+  if (resueltos['accion.apuntar_appcc'] === undefined) return;
+  if (resueltos['accion.llevar_appcc'] !== undefined) return;
+  const filas = await sql<{ toca: boolean }[]>`select estook.tengo_appcc(${local}::uuid) as toca`;
+  if (filas[0]?.toca !== true) delete resueltos['accion.apuntar_appcc'];
 }

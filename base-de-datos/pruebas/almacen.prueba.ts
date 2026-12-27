@@ -810,6 +810,9 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     // sistema o cuentan sin decir de quién: `poner_los_cierres_al_dia` copia el día de la suscripción,
     // `hasta_cuando_sirve` y `lo_que_queda_abierto` dan una hora y unos números, y `los_que_toca_cerrar` y
     // `las_plataformas_de_los_cerrados` no contestan nada a quien no sea el reloj.
+    // **Y la 0200 añade tres (0236, el APPCC)**: `tengo_appcc` dice sí o no de quien pregunta (la política de
+    // cada tabla la usa, y sin privilegio se llamaría a sí misma); `appcc_llegadas`, los pedidos sin un precio, y
+    // `appcc_dias_sin_abrir`, unas fechas sin sus ventas: las dos, solo a quien apunta en el APPCC de ese local.
     // **Y la 0193 añade dos (0225)**: `locales_donde_ve` y `locales_donde_edita`, los locales donde quien
     // pregunta puede ver o cambiar algo. Son `puede_ver` y `puede_editar`, de una vez para toda la lectura y
     // no una por fila: solo dicen identificadores de locales de sus empresas.
@@ -833,6 +836,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'anotar_intento_de_registro',
       'anotar_intento_en_terminal',
       'aparato_por_llave',
+      'appcc_dias_sin_abrir',
+      'appcc_llegadas',
       'apuntar_como_esta_la_impresora',
       'apuntar_el_alta_en_verifacti',
       'apuntar_la_autorizacion',
@@ -989,6 +994,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       // La cuenta es de la persona (0182): si tiene puesto en otra empresa. Solo dice sí o no.
       'su_cuenta_es_solo_de_aqui',
       'suscripcion_al_crear_organizacion',
+      'tengo_appcc',
       'terminal_por_llave',
       'tiene_como_volver_a_entrar',
       'turno_activo',

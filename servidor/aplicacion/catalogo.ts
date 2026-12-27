@@ -93,6 +93,17 @@ import {
   ajustarStock,
   cerrarRecuento,
 } from './comandos/movimientos.ts';
+import {
+  aprobarElAppcc,
+  apuntarEnElAppcc,
+  cerrarElAppcc,
+  corregirEnElAppcc,
+  loQueSeHizoEnElAppcc,
+  medirDeNuevo,
+  ponerFotoDelAppcc,
+  resolverElProblema,
+  revisarElGenero,
+} from './comandos/appcc.ts';
 import { apuntarMerma, ponerFotoDeMerma } from './comandos/merma.ts';
 import { emparejarConcepto } from './comandos/desviacion.ts';
 import { elFoodCostReal, laDesviacion } from './consultas/desviacion.ts';
@@ -579,6 +590,14 @@ import {
   mirarMiNotaDeGoogle,
 } from './comandos/google.ts';
 import { miInforme, miInformeEnPdf } from './consultas/informes.ts';
+import {
+  appccDeHoy,
+  appccDelDia,
+  appccDelMes,
+  appccDelPedido,
+  appccLoDeDentro,
+  appccParaConfigurar,
+} from './consultas/appcc.ts';
 import { mermaDeHoy, misMermas, productosParaMerma } from './consultas/merma.ts';
 import {
   fichajesDeHoy,
@@ -848,6 +867,13 @@ export const catalogo = {
     [queHaCambiado.nombre]: queHaCambiado,
     // M6½ · la merma, que el libro sabia guardar y no habia forma de apuntar.
     [mermaDeHoy.nombre]: mermaDeHoy,
+    // El APPCC, entrega 1 (0236): hoy, el historial y configurarlo. En todos los planes.
+    [appccDeHoy.nombre]: appccDeHoy,
+    [appccLoDeDentro.nombre]: appccLoDeDentro,
+    [appccDelPedido.nombre]: appccDelPedido,
+    [appccDelMes.nombre]: appccDelMes,
+    [appccDelDia.nombre]: appccDelDia,
+    [appccParaConfigurar.nombre]: appccParaConfigurar,
     [misMermas.nombre]: misMermas,
     [productosParaMerma.nombre]: productosParaMerma,
     // M6½ · los fichajes y la ficha de cada persona. El permiso `accion.fichar`
@@ -1164,6 +1190,16 @@ export const catalogo = {
     // Los tres tapan el mismo tipo de agujero: un permiso que existia desde M1
     // —`accion.registrar_merma`, `accion.fichar`, `accion.conectar_tpv`— sin
     // ninguna pantalla ni ningun comando detras.
+    // El APPCC, entrega 1 (0236).
+    [aprobarElAppcc.nombre]: aprobarElAppcc,
+    [apuntarEnElAppcc.nombre]: apuntarEnElAppcc,
+    [corregirEnElAppcc.nombre]: corregirEnElAppcc,
+    [loQueSeHizoEnElAppcc.nombre]: loQueSeHizoEnElAppcc,
+    [medirDeNuevo.nombre]: medirDeNuevo,
+    [resolverElProblema.nombre]: resolverElProblema,
+    [revisarElGenero.nombre]: revisarElGenero,
+    [cerrarElAppcc.nombre]: cerrarElAppcc,
+    [ponerFotoDelAppcc.nombre]: ponerFotoDelAppcc,
     [apuntarMerma.nombre]: apuntarMerma,
     [ficharEntrada.nombre]: ficharEntrada,
     [ficharSalida.nombre]: ficharSalida,

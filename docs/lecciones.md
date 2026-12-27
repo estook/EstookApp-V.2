@@ -1820,3 +1820,5 @@
      regla se escribe una vez, en el dominio, y la pantalla cuenta lo que esa regla va a hacer** (0228).
 412. **Lo que llega tarde tiene su sitio guardado desde el principio.** Una ventana que crece cuando llega un dato mueve el botón justo bajo el dedo, y el toque se pierde sin dejar rastro. **Se ve con una prueba que hace llegar
      el dato entre bajar el dedo y levantarlo**, no repitiéndola cien veces (0228).
+413. **Preguntar el permiso fila a fila no se nota con un local.** Con veinte, la base preguntaba «¿puedes ver este fichaje?» cincuenta mil veces, y tardaba tres segundos. **El permiso se pregunta una vez por restaurante, y se mide con el grupo más grande que se vaya a vender** (0230).
+414. **Las pantallas que miran un importe se prueban con importes conocidos.** Con los datos de ejemplo, cada foto salía distinta y no se podía poner al lado de su maqueta. Contestando a la app con los restaurantes de la maqueta, lo que no era igual saltó a la vista: el gris, el orden y un aviso estrujado en el móvil (0230).

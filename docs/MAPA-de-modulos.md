@@ -19,12 +19,12 @@ del código.** No se empieza una con un fallo de la anterior. Las que esperan a 
 
 La auditoría a fondo está hecha: [el informe final](auditorias/auditoria-2026-12-25-parte-6-el-informe-final.md) dice qué falta para vender. Lo que contestó Richi, en la [0224](decisiones/0224-lo-que-decidio-richi-del-informe-final.md), **va antes del APPCC**.
 
-Lo pequeño que iba delante ([0227](decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)) está hecho: la contraseña y el PIN, y subir y bajar de plan. **Lo siguiente, el 1 y el 2.**
+Lo pequeño que iba delante ([0227](decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)) está hecho: la contraseña y el PIN, subir y bajar de plan, y el Centro de control. **Lo siguiente, el 2**; el 1 espera el sí de Richi a su maqueta.
 
-| N.º   | Qué                      | Qué deja hecho                                                                                                                                                          | Maqueta  | Dónde está escrito                                                  |
-| ----- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------- |
-| **1** | **El Centro de control** | Quien lleva varios restaurantes ve el resumen de todos, primero el que necesita atención, entra en cada uno y vuelve con un botón. Cerrar un local, y que baje la cuota | Aprobada | Plan, M24, y [la propuesta](centro-de-control-y-plan-de-gestion.md) |
-| **2** | **El plan de gestión**   | Un plan de 14,99 € + IVA sin TPV, para llevar el restaurante con fotos                                                                                                  | Aprobada | Plan, M33, y [la propuesta](centro-de-control-y-plan-de-gestion.md) |
+| N.º   | Qué                    | Qué deja hecho                                                                                                                                                                   | Maqueta            | Dónde está escrito                                                  |
+| ----- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------- |
+| **1** | **Cerrar un local**    | Dejar de pagar un restaurante que cierra, al acabar lo pagado, sin perder nada suyo. Lo demás del Centro de control está hecho ([0230](decisiones/0230-el-centro-de-control.md)) | Hecha, por aprobar | Plan, M24, y [su maqueta](maquetas/cerrar-un-local.html)            |
+| **2** | **El plan de gestión** | Un plan de 14,99 € + IVA sin TPV, para llevar el restaurante con fotos                                                                                                           | Aprobada           | Plan, M33, y [la propuesta](centro-de-control-y-plan-de-gestion.md) |
 
 ### B · APPCC, y acabar la lista del 19-dic
 

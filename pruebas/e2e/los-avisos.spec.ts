@@ -4,6 +4,8 @@ import {
   API,
   APP,
   consultarEnLaApi,
+  elBotonDeVolver,
+  entrarEnElRestaurante,
   ejecutarEnLaApi,
   entrarEnLaApp,
   irA,
@@ -171,18 +173,13 @@ test('quien trabaja en dos locales: cada uno con los suyos, y el del móvil se a
   }
 
   await entrarEnLaApp(page, NURIA);
-  await page.getByRole('button', { name: /Bar Puerto/ }).click();
-  await expect(
-    page.getByRole('heading', { level: 1 }).filter({ hasText: 'Bar Puerto' }),
-  ).toBeVisible({ timeout: 15_000 });
+  await entrarEnElRestaurante(page, 'Bar Puerto');
   let campana = await abrirLaCampana(page);
   await expect(campana.getByText(nota['Bar Puerto'])).toBeVisible();
   await expect(campana.getByText(nota['Bar Playa'])).toHaveCount(0);
   await page.keyboard.press('Escape');
-  // El punto junto al nombre del local dice que en el otro hay algo.
-  await expect(
-    page.getByRole('img', { name: /avisos? en tus otros locales$/ }).filter({ visible: true }),
-  ).toBeVisible();
+  // El botón de volver dice que en el otro hay algo (0230).
+  await expect(elBotonDeVolver(page)).toHaveAccessibleName(/avisos? en tus otros restaurantes$/);
 
   // Toca el aviso del móvil del otro local: Estook se abre allí, con su campana.
   await abrirSinQueSeCaiga(page, `${APP}#/?hacer=avisos&en_local=${elDe('Bar Playa')}`);

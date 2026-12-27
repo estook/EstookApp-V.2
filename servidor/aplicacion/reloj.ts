@@ -18,7 +18,7 @@ import {
   type LoQueHizoElMovil,
 } from './al-movil.ts';
 import { mandarLosCorreosDeLosAvisos } from './avisos.ts';
-import { guardarLasCifrasDeCadaDia } from './cifras-de-noche.ts';
+import { guardarElGeneroDeCadaDia, guardarLasCifrasDeCadaDia } from './cifras-de-noche.ts';
 import { hacerLaFotoDelUso } from './clientes.ts';
 import { MESES_QUE_SE_GUARDA_UN_CLIENTE, limpiarLoDeLasReservas } from './clientes-del-local.ts';
 import { limpiarLoDeGlovo } from './glovo.ts';
@@ -329,6 +329,10 @@ export async function latir(
     // Cada hora, las ventas de los días ya cerrados, sumadas y guardadas (0225): unos segundos por latido.
     await sinPararElReloj(contexto, 'guardar las cifras de cada día', () =>
       guardarLasCifrasDeCadaDia(contexto),
+    );
+    // Y el género gastado de esos días (0230), para comparar locales.
+    await sinPararElReloj(contexto, 'guardar el género de cada día', () =>
+      guardarElGeneroDeCadaDia(contexto),
     );
 
     if (fila.ultimo_diario === hoy || laHoraEnMadrid(contexto.ahora) < HORA_DEL_DIARIO) {

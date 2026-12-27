@@ -45,6 +45,13 @@ export function avisosDeUnLocal(cuantos: number): string {
   return cuantos === 1 ? '1 aviso' : `${String(cuantos)} avisos`;
 }
 
+/** Lo que se lee en el botón de volver al Centro de control (0230), igual en el menú y en la barra. */
+export function comoSeVuelve(nombre: string, enLosOtros: number): string {
+  return enLosOtros === 0
+    ? `Volver a ${nombre}`
+    : `Volver a ${nombre}. ${avisosDeUnLocal(enLosOtros)} en tus otros restaurantes`;
+}
+
 export function losDeLosOtros(
   locales: readonly { readonly id: string; readonly sinLeer?: number }[],
   este: string,

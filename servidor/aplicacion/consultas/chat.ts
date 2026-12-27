@@ -11,9 +11,10 @@ import {
   type TipoDeTarjeta,
 } from '@estook/dominio';
 import { elLocalDelChat, llevaCanales } from '../chat.ts';
-import { consulta, FalloDeAplicacion } from '../contrato.ts';
+import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { comoLista } from '../listas.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
+import { misLocalesDelCentro } from './centro-de-control.ts';
 
 /**
  * El chat del equipo · lo que se ve (C1 · decisiones 0071 y 0073).
@@ -60,71 +61,71 @@ export interface SalidaMisCanales {
   readonly abierto: boolean;
 }
 
-export const misCanales = consulta<Record<string, never>, SalidaMisCanales>({
-  nombre: 'mis_canales',
-  entrada: z.object({}).strict(),
+/** Los canales que ve quien pregunta, de uno o de varios locales, en una lectura. */
+async function losCanalesDe(
+  contexto: Contexto,
+  locales: readonly string[],
+): Promise<(CanalEnLista & { readonly localId: string })[]> {
+  const filas = await contexto.sql<
+    {
+      id: string;
+      local_id: string;
+      tipo: TipoDeCanal;
+      nombre: string | null;
+      otros: string[] | null;
+      ultimo_id: string | null;
+      ultimo_autor: string | null;
+      ultimo_autor_id: string | null;
+      ultimo_texto: string | null;
+      ultimo_adjunto_tipo: TipoDeAdjunto | null;
+      ultimo_adjunto_nombre: string | null;
+      ultimo_adjunto_segundos: number | null;
+      ultimo_tarjeta: TipoDeTarjeta | null;
+      ultimo_borrado: boolean | null;
+      ultimo_en: string | null;
+      sin_leer: number;
+      te_nombran: boolean;
+      silenciado: boolean;
+    }[]
+  >`
+    select c.id, c.local_id::text as local_id, c.tipo::text as tipo, c.nombre,
+           (select array_agg(p.nombre order by p.nombre)
+              from estook.miembro_del_canal mc
+              join estook.persona p on p.id = mc.persona_id
+             where c.tipo = 'privado' and mc.canal_id = c.id
+               and mc.persona_id <> ${contexto.personaId}) as otros,
+           u.id::text as ultimo_id, up.nombre as ultimo_autor, u.autor_id::text as ultimo_autor_id,
+           u.texto as ultimo_texto, u.adjunto_tipo as ultimo_adjunto_tipo,
+           u.adjunto_nombre as ultimo_adjunto_nombre, u.adjunto_segundos as ultimo_adjunto_segundos,
+           u.tarjeta ->> 'tipo' as ultimo_tarjeta,
+           u.borrado_en is not null as ultimo_borrado,
+           to_char(u.creado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as ultimo_en,
+           (select count(*)::int from estook.mensaje m
+             where m.canal_id = c.id and m.id > coalesce(l.leido_hasta, 0)
+               and m.autor_id is distinct from ${contexto.personaId}
+               and m.borrado_en is null) as sin_leer,
+           exists (select 1 from estook.mensaje m
+                    where m.canal_id = c.id and m.id > coalesce(l.leido_hasta, 0)
+                      and ${contexto.personaId}::uuid = any (m.menciones)) as te_nombran,
+           coalesce(l.silenciado, false) as silenciado
+      from estook.canal c
+      left join estook.lectura_del_canal l
+        on l.canal_id = c.id and l.persona_id = ${contexto.personaId}
+      left join lateral (
+        select * from estook.mensaje m where m.canal_id = c.id order by m.id desc limit 1
+      ) u on true
+      left join estook.persona up on up.id = u.autor_id
+     where c.local_id = any (${comoLista(locales)}::text::uuid[]) and c.archivado_en is null
+  `;
 
-  async ejecutar(contexto) {
-    const localId = elLocalDelChat(contexto);
-    const lleva = await llevaCanales(contexto, localId);
-
-    const filas = await contexto.sql<
-      {
-        id: string;
-        tipo: TipoDeCanal;
-        nombre: string | null;
-        otros: string[] | null;
-        ultimo_id: string | null;
-        ultimo_autor: string | null;
-        ultimo_autor_id: string | null;
-        ultimo_texto: string | null;
-        ultimo_adjunto_tipo: TipoDeAdjunto | null;
-        ultimo_adjunto_nombre: string | null;
-        ultimo_adjunto_segundos: number | null;
-        ultimo_tarjeta: TipoDeTarjeta | null;
-        ultimo_borrado: boolean | null;
-        ultimo_en: string | null;
-        sin_leer: number;
-        te_nombran: boolean;
-        silenciado: boolean;
-      }[]
-    >`
-      select c.id, c.tipo::text as tipo, c.nombre,
-             (select array_agg(p.nombre order by p.nombre)
-                from estook.miembro_del_canal mc
-                join estook.persona p on p.id = mc.persona_id
-               where c.tipo = 'privado' and mc.canal_id = c.id
-                 and mc.persona_id <> ${contexto.personaId}) as otros,
-             u.id::text as ultimo_id, up.nombre as ultimo_autor, u.autor_id::text as ultimo_autor_id,
-             u.texto as ultimo_texto, u.adjunto_tipo as ultimo_adjunto_tipo,
-             u.adjunto_nombre as ultimo_adjunto_nombre, u.adjunto_segundos as ultimo_adjunto_segundos,
-             u.tarjeta ->> 'tipo' as ultimo_tarjeta,
-             u.borrado_en is not null as ultimo_borrado,
-             to_char(u.creado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as ultimo_en,
-             (select count(*)::int from estook.mensaje m
-               where m.canal_id = c.id and m.id > coalesce(l.leido_hasta, 0)
-                 and m.autor_id is distinct from ${contexto.personaId}
-                 and m.borrado_en is null) as sin_leer,
-             exists (select 1 from estook.mensaje m
-                      where m.canal_id = c.id and m.id > coalesce(l.leido_hasta, 0)
-                        and ${contexto.personaId}::uuid = any (m.menciones)) as te_nombran,
-             coalesce(l.silenciado, false) as silenciado
-        from estook.canal c
-        left join estook.lectura_del_canal l
-          on l.canal_id = c.id and l.persona_id = ${contexto.personaId}
-        left join lateral (
-          select * from estook.mensaje m where m.canal_id = c.id order by m.id desc limit 1
-        ) u on true
-        left join estook.persona up on up.id = u.autor_id
-       where c.local_id = ${localId} and c.archivado_en is null
-    `;
-
-    const orden = (tipo: TipoDeCanal) => (tipo === 'equipo' ? 0 : 1);
-    const canales: CanalEnLista[] = filas
-      .map((f) => {
+  const orden = (tipo: TipoDeCanal) => (tipo === 'equipo' ? 0 : 1);
+  return (
+    filas
+      .map((f): CanalEnLista & { readonly localId: string } => {
         const otros = f.otros ?? [];
         return {
           id: f.id,
+          localId: f.local_id,
           tipo: f.tipo,
           nombre: nombreDelCanal({ tipo: f.tipo, nombre: f.nombre, otros }),
           otros,
@@ -155,13 +156,72 @@ export const misCanales = consulta<Record<string, never>, SalidaMisCanales>({
         const fabrica = orden(a.tipo) - orden(b.tipo);
         if (fabrica !== 0 && (esCanalDeFabrica(a.tipo) || esCanalDeFabrica(b.tipo))) return fabrica;
         return (b.ultimo?.en ?? '').localeCompare(a.ultimo?.en ?? '');
-      });
+      })
+  );
+}
+
+export const misCanales = consulta<Record<string, never>, SalidaMisCanales>({
+  nombre: 'mis_canales',
+  entrada: z.object({}).strict(),
+
+  async ejecutar(contexto) {
+    const localId = elLocalDelChat(contexto);
+    const lleva = await llevaCanales(contexto, localId);
+
+    const canales = (await losCanalesDe(contexto, [localId])).map(({ localId: _, ...c }) => c);
 
     return {
       canales,
       sinLeer: canales.reduce((n, c) => n + c.sinLeer, 0),
       puedeCrearCanales: lleva,
-      abierto: filas.some((f) => f.tipo === 'equipo'),
+      abierto: canales.some((c) => c.tipo === 'equipo'),
+    };
+  },
+});
+
+// ── Los de todos sus restaurantes ────────────────────────────────────────────
+
+export interface LosChatsDeUnRestaurante {
+  readonly localId: string;
+  readonly restaurante: string;
+  readonly canales: readonly CanalEnLista[];
+}
+
+export interface SalidaMisChats {
+  /** Primero, donde se ha hablado lo último. Los que no tienen nada dicho no salen. */
+  readonly restaurantes: readonly LosChatsDeUnRestaurante[];
+  readonly sinLeer: number;
+}
+
+/**
+ * **El chat sin haber elegido restaurante** (0230): lo que se ha dicho en cada uno, separado. Solo lo que ya
+ * ve en cada chat, con las mismas políticas.
+ */
+export const misChats = consulta<Record<string, never>, SalidaMisChats>({
+  nombre: 'mis_chats',
+  entrada: z.object({}).strict(),
+
+  async ejecutar(contexto) {
+    const locales = await misLocalesDelCentro(contexto);
+    if (locales.length === 0) return { restaurantes: [], sinLeer: 0 };
+    const canales = await losCanalesDe(
+      contexto,
+      locales.map((l) => l.id),
+    );
+    const loUltimo = (r: LosChatsDeUnRestaurante) => r.canales[0]?.ultimo?.en ?? '';
+    return {
+      restaurantes: locales
+        .map((l): LosChatsDeUnRestaurante => ({
+          localId: l.id,
+          restaurante: l.nombre,
+          canales: canales
+            .filter((c) => c.localId === l.id && c.ultimo !== null)
+            .map(({ localId: _, ...c }) => c)
+            .sort((a, b) => (b.ultimo?.en ?? '').localeCompare(a.ultimo?.en ?? '')),
+        }))
+        .filter((r) => r.canales.length > 0)
+        .sort((a, b) => loUltimo(b).localeCompare(loUltimo(a))),
+      sinLeer: canales.reduce((n, c) => n + c.sinLeer, 0),
     };
   },
 });
@@ -275,6 +335,8 @@ export interface LecturaDeOtro {
 export interface SalidaUnCanal {
   readonly canal: {
     readonly id: string;
+    /** De qué restaurante es: sin haber elegido uno, se dice en cuál se escribe (0230). */
+    readonly localId: string;
     readonly tipo: TipoDeCanal;
     readonly nombre: string;
     readonly silenciado: boolean;
@@ -677,6 +739,7 @@ export const unCanal = consulta<EntradaUnCanal, SalidaUnCanal>({
     return {
       canal: {
         id: canal.id,
+        localId: canal.local_id,
         tipo: canal.tipo,
         nombre: nombreDelCanal({ tipo: canal.tipo, nombre: canal.nombre, otros }),
         silenciado: mia?.silenciado ?? false,

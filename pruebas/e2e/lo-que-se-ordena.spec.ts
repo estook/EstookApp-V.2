@@ -1,6 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
-import { ejecutarEnLaApi, entrarEnLaApp, irA, tokenDe } from './en-la-app.ts';
+import {
+  ejecutarEnLaApi,
+  entrarEnElRestaurante,
+  entrarEnLaApp,
+  irA,
+  tokenDe,
+} from './en-la-app.ts';
 
 /**
  * Entrega O · lo que se ordena (decisión 0047), desde la pantalla.
@@ -18,14 +24,14 @@ const CARTA = 'http://localhost:5175/carta/';
 
 /**
  * Entrar como Luis, en su local. `acceso.spec.ts` le da acceso de camarero a otro
- * local de la cadena, así que según el orden de las pruebas llega a «¿Dónde estás
- * hoy?»: elige Bar Puerto, donde es jefe de cocina, como haría él.
+ * local de la cadena, así que según el orden de las pruebas llega al Centro de
+ * control: elige Bar Puerto, donde es jefe de cocina, como haría él.
  */
 async function entrarComoLuis(page: Page): Promise<void> {
   await entrarEnLaApp(page, LUIS);
   const titulo = page.getByRole('heading', { level: 1 });
-  if ((await titulo.textContent())?.includes('¿Dónde estás hoy?') === true) {
-    await page.getByRole('button', { name: 'Bar Puerto' }).click();
+  if (!/Buen(?:os|as) /.test((await titulo.textContent()) ?? '')) {
+    await entrarEnElRestaurante(page, 'Bar Puerto');
   }
   await expect(titulo).toContainText(/Buen(?:os|as) (?:días|tardes|noches)/);
 }

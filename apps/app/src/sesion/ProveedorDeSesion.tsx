@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Boton, Botones, Hoja, usarDeshacer } from '@estook/ui';
 import { crearClienteDeLaApp, guardarToken, hayApi, leerToken } from '../datos/cliente.ts';
+import { esDelCentro } from '../centro/contrato.ts';
 import { olvidarTodosLosRecientes } from '../buscar/recientes.ts';
 import { olvidarLasComprasAMedias } from '../compras/aMedias.ts';
 import { olvidarLosAplazamientos } from '../pantallas/recordatorios.ts';
@@ -197,7 +198,7 @@ export function ProveedorDeSesion({ children }: { readonly children: ReactNode }
   }, [cache]);
 
   const cambiarDeSitio = useCallback(
-    async (a: { readonly local?: string; readonly organizacion?: string }) => {
+    async (a: { readonly local?: string | null; readonly organizacion?: string }) => {
       const respuesta = await cliente.ejecutar('cambiar_de_contexto', {
         ...(a.local === undefined ? {} : { local_id: a.local }),
         ...(a.organizacion === undefined ? {} : { organizacion_id: a.organizacion }),
@@ -205,7 +206,10 @@ export function ProveedorDeSesion({ children }: { readonly children: ReactNode }
       if (!respuesta.ok) {
         avisarDeUnFallo({
           titulo: 'No has cambiado de sitio',
-          texto: `${respuesta.error.quePasa} Sigues donde estabas, así que lo que apuntes va al local de antes.`,
+          texto:
+            a.local === null
+              ? `${respuesta.error.quePasa} Sigues donde estabas.`
+              : `${respuesta.error.quePasa} Sigues donde estabas, así que lo que apuntes va al local de antes.`,
         });
         return false;
       }
@@ -267,7 +271,8 @@ export function ProveedorDeSesion({ children }: { readonly children: ReactNode }
     const yo = consulta.data;
     if (yo === undefined) return;
 
-    const ahora = `${yo.personaId}·${yo.organizacion?.id ?? ''}·${yo.local?.id ?? ''}`;
+    const deQuien = `${yo.personaId}·${yo.organizacion?.id ?? ''}·`;
+    const ahora = `${deQuien}${yo.local?.id ?? ''}`;
     const antes = dondeEstaba.current;
     dondeEstaba.current = ahora;
 
@@ -275,8 +280,12 @@ export function ProveedorDeSesion({ children }: { readonly children: ReactNode }
     // vuelta de consultas nada mas entrar.
     if (antes === null || antes === ahora) return;
 
+    // Lo del Centro de control (0230) es de todos sus restaurantes, no del que se deja: con la misma
+    // persona y la misma empresa se queda, y al volver se ve al momento mientras se pone al día.
+    const sigueEnLaSuya = antes.startsWith(deQuien);
     void cache.resetQueries({
-      predicate: (consultaGuardada) => consultaGuardada.queryKey[0] !== 'quien_soy',
+      predicate: ({ queryKey }) =>
+        queryKey[0] !== 'quien_soy' && !(sigueEnLaSuya && esDelCentro(queryKey)),
     });
   }, [consulta.data, cache]);
 

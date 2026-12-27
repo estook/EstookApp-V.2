@@ -1,7 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { appsVisibles, puedeVer } from '@estook/permisos';
-import { IconoAtras } from '@estook/iconos';
 import {
   ANCHO_DEL_MENU,
   BarraArribaMovil,
@@ -26,7 +25,11 @@ import {
 import { BuscadorUniversal } from './buscar/BuscadorUniversal.tsx';
 import { VentanaDeFogon } from './fogon/Fogon.tsx';
 import { BotonDeHacer, HojaDeHacer } from './acciones/BotonDeHacer.tsx';
-import { EN_QUE_LOCAL, usarQueHacer } from './ganchos/usarQueHacer.ts';
+import { usarComoSeLlama, usarVolverAlCentro } from './ganchos/usarElCentro.ts';
+import { usarElLocalDelAviso } from './ganchos/usarElLocalDelAviso.ts';
+import { usarElMenuAbierto } from './ganchos/usarElMenuAbierto.ts';
+import { usarQueHacer } from './ganchos/usarQueHacer.ts';
+import { BandaDeDemostracion } from './sesion/BandaDeDemostracion.tsx';
 import { AbrirLaRueda } from './ganchos/usarLaRueda.ts';
 import { ContextoDelEsqueleto, type LoQueAbreElEsqueleto } from './ganchos/usarElEsqueleto.tsx';
 import { MiCuenta } from './pantallas/MiCuenta.tsx';
@@ -57,23 +60,10 @@ import { precargarLasPantallas } from './pantallas/lasPantallas.ts';
  * vez aqui, con `appsVisibles()`, para que no haya dos listas que puedan
  * discrepar.
  */
-const DONDE_SE_GUARDA_EL_MENU = 'estook.menu';
-
-function leerElMenu(): boolean {
-  try {
-    const guardado = window.localStorage.getItem(DONDE_SE_GUARDA_EL_MENU);
-    if (guardado === 'abierto') return true;
-    if (guardado === 'plegado') return false;
-  } catch {
-    /* sin almacenamiento, se decide por el ancho */
-  }
-  return window.innerWidth >= 1280;
-}
-
 export function Esqueleto() {
   const navegar = useNavigate();
   const { pathname } = useLocation();
-  const { permisos, yo, salir, cambiarDeSitio } = usarSesion();
+  const { permisos, yo, cambiarDeSitio } = usarSesion();
   const sirveMenus = yo?.local?.sirveMenus ?? null;
   const { sePuedeDeshacer } = usarDeshacer();
   // Mientras se vea la app, cuenta como «en línea» para su equipo (0042).
@@ -83,19 +73,7 @@ export function Esqueleto() {
     precargarLasPantallas();
   }, []);
 
-  /**
-   * El menú del ordenador, abierto o plegado (la experiencia, 0083). Se recuerda en
-   * el aparato; la primera vez, abierto si la pantalla es ancha y plegado en una de
-   * portátil, donde cada centímetro es para el trabajo.
-   */
-  const [menuAbierto, setMenuAbierto] = useState(leerElMenu);
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(DONDE_SE_GUARDA_EL_MENU, menuAbierto ? 'abierto' : 'plegado');
-    } catch {
-      /* en navegación privada no se recuerda, y no pasa nada */
-    }
-  }, [menuAbierto]);
+  const [menuAbierto, setMenuAbierto] = usarElMenuAbierto();
 
   const [ruedaAbierta, setRuedaAbierta] = useState(false);
   const abrirLaRueda = useCallback(() => {
@@ -246,30 +224,7 @@ export function Esqueleto() {
 
   const localDeAhora = yo?.local?.id ?? null;
 
-  /**
-   * **El aviso del móvil, en su local** (0199): la dirección dice de cuál es. Si se está en otro, se
-   * cambia antes de enseñar nada: ese pedido en este local no existe.
-   */
-  const [parametros, ponerParametros] = useSearchParams();
-  const localDelAviso = parametros.get(EN_QUE_LOCAL);
-  const hayQueCambiar =
-    localDelAviso !== null &&
-    localDelAviso !== localDeAhora &&
-    yo?.locales.some((l) => l.id === localDelAviso) === true;
-  useEffect(() => {
-    if (localDelAviso === null) return;
-    const limpios = new URLSearchParams(parametros);
-    limpios.delete(EN_QUE_LOCAL);
-    void (async () => {
-      if (hayQueCambiar && !(await cambiarDeSitio({ local: localDelAviso }))) {
-        void navegar('/', { replace: true });
-        return;
-      }
-      ponerParametros(limpios, { replace: true });
-    })();
-    // Una vez por aviso: lo que decide es el local que trae, no la identidad de lo demás.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [localDelAviso]);
+  const hayQueCambiar = usarElLocalDelAviso();
 
   const cambiarDeLocal = useCallback(
     async (id: string) => {
@@ -309,69 +264,21 @@ export function Esqueleto() {
   );
 
   /**
-   * «Una flecha permanente "← Zona Norte" que devuelve al consolidado desde
-   *  cualquier pantalla, en un toque» (Roles, 2.2).
-   *
-   * Solo sale a quien tiene un conjunto al que volver: quien lleva un solo local
-   * no tiene consolidado, y una flecha que lleva a una pantalla de un elemento es
-   * una promesa vacia.
+   * **Volver al Centro de control** (0230): siempre en el mismo sitio, en todas las pantallas del
+   * restaurante. Solo para quien lleva más de uno: con uno solo no hay a dónde volver.
    */
-  // La condición es **la misma** que la tercera comprobación de `aDondeEntra`, y
-  // por eso el alcance viene del servidor en vez de deducirse aquí: si se
-  // dedujera, la flecha podría salir donde la resolución no manda al consolidado.
-  const tieneConjunto = (yo?.organizacion?.alcance ?? 'local') !== 'local' && susLocales.length > 1;
-  // Sin local, el Panel **es** el conjunto: la flecha volvía a la misma pantalla (26-sep).
-  const enElConjunto = primero === 'cadena' || yo?.local === null || yo?.local === undefined;
-
-  const volverAlConjunto =
-    tieneConjunto && !enElConjunto ? (
-      <button
-        type="button"
-        onClick={() => {
-          void navegar('/cadena');
-        }}
-        className="inline-flex min-h-toque items-center gap-e1 rounded-medio text-secundario text-texto-suave hover:text-texto"
-      >
-        <IconoAtras size={16} />
-        {yo.organizacion?.nombre}
-      </button>
-    ) : null;
-
-  /**
-   * La barra de la demostración (M5).
-   *
-   * «Modo demostración aparte, con un restaurante ficticio entero. **Se entra y
-   *  se sale sin dejar rastro**» (Manifiesto 8).
-   *
-   * ── Por qué esto tiene que verse ─────────────────────────────────────────
-   *
-   * Durante un tiempo la aplicación **no sabía** que estaba en una demostración:
-   * el servidor paraba las escrituras, que es lo que protege de verdad, pero la
-   * pantalla enseñaba los mismos botones de guardar que a cualquiera. Quien
-   * pulsaba uno se llevaba un error en la cara sin que nadie le hubiera avisado
-   * de nada, y eso convierte una demostración en una aplicación rota.
-   *
-   * Va arriba del todo y en toda la pantalla a propósito: es una condición de la
-   * sesión entera, no de la pantalla que se esté mirando. Y lleva su propia
-   * salida, porque quien está mirando un escaparate no busca «cerrar sesión».
-   */
-  const laDemostracion =
-    yo?.esDemostracion !== true ? null : (
-      <div className="flex flex-wrap items-center justify-center gap-e2 bg-texto px-e3 py-e2 text-center">
-        <span className="text-secundario font-medium text-superficie">
-          Estás viendo una demostración. Puedes trastear: no se guarda nada.
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            void salir();
-          }}
-          className="min-h-toque rounded-medio bg-superficie px-e3 text-secundario font-semibold text-texto"
-        >
-          Salir de la demostración
-        </button>
-      </div>
-    );
+  const volverAlCentro = usarVolverAlCentro();
+  const { nombre: comoSeLlama, corto } = usarComoSeLlama();
+  const volver =
+    susLocales.length > 1
+      ? {
+          nombre: comoSeLlama,
+          corto,
+          alPulsar: () => {
+            void volverAlCentro();
+          },
+        }
+      : null;
 
   const loQueAbre = useMemo<LoQueAbreElEsqueleto>(
     () => ({
@@ -433,6 +340,7 @@ export function Esqueleto() {
           alCambiarDeLocal={(id) => {
             void cambiarDeLocal(id);
           }}
+          volver={volver}
           persona={yo?.nombre ?? ''}
           fotoDeLaPersona={yo?.foto ?? null}
         />
@@ -449,7 +357,7 @@ export function Esqueleto() {
             } as CSSProperties
           }
         >
-          {laDemostracion}
+          <BandaDeDemostracion />
           <BarraDeArribaDelOrdenador
             izquierda={dondeEstoy}
             alBuscar={() => {
@@ -512,6 +420,7 @@ export function Esqueleto() {
               setMiCuentaAbierta(true);
             }}
             enPanel={enPanel}
+            volver={volver}
           />
 
           {/*
@@ -537,7 +446,6 @@ export function Esqueleto() {
           En escritorio no hay barra de abajo, pero desde el 23-sep sí hay burbuja.
         */}
           <main className="mx-auto w-full max-w-[112rem] px-e3 pb-[calc(var(--alto-barra-movil)+env(safe-area-inset-bottom)+56px+var(--spacing-e3)*2)] pt-e4 lg:px-e6 lg:pb-[calc(56px+var(--spacing-e5)+var(--spacing-e4))] lg:pt-e5">
-            {volverAlConjunto !== null && <div className="mb-e3">{volverAlConjunto}</div>}
             {/* Sin conexión, y lo hecho sin ella (0070): arriba, en cada pantalla. */}
             <LoDeLaRed />
             {/* Un cobro fallido o solo lectura (0048): arriba de todo, en cada pantalla. */}

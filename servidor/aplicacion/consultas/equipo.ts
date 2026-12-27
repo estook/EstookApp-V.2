@@ -1067,35 +1067,78 @@ export async function lasHorasDelEquipo(
   desde: string,
   hasta: string,
 ): Promise<readonly HorasDeUnDia[]> {
-  const filas = await contexto.sql<{ persona_id: string; fecha: string; segundos: string }[]>`
+  return lasHorasDeVariosEquipos(contexto, [localId], desde, hasta);
+}
+
+let estaLoFichado = false;
+
+/** Si está la función de la 0196. La API puede ir antes que la migración (lección 225). */
+async function hayLoFichado(contexto: Contexto): Promise<boolean> {
+  if (estaLoFichado) return true;
+  const [fila] = await contexto.sql<{ si: boolean }[]>`
+    select to_regprocedure('estook.lo_fichado_del_equipo(uuid[], date, date, timestamptz)') is not null as si
+  `;
+  estaLoFichado = fila?.si === true;
+  return estaLoFichado;
+}
+
+/** Las de varios locales, de una lectura (0230): cada fichaje, con el local en que se hizo. */
+export async function lasHorasDeVariosEquipos(
+  contexto: Contexto,
+  locales: readonly string[],
+  desde: string,
+  hasta: string,
+): Promise<readonly (HorasDeUnDia & { readonly localId: string })[]> {
+  if (await hayLoFichado(contexto)) {
+    // La base pregunta el permiso una vez por local; leyendo la tabla, una por fichaje. Y los días de cada
+    // uno, en un solo texto: un año de veinte locales son cincuenta mil filas, y traerlas costaba más que
+    // sumarlas.
+    const deCadaUno = await contexto.sql<{ local_id: string; persona_id: string; dias: string }[]>`
+      select local_id::text as local_id, persona_id::text as persona_id,
+             string_agg(to_char(fecha, 'YYYY-MM-DD') || ' ' || segundos::text, ',') as dias
+        from estook.lo_fichado_del_equipo(${comoLista(locales)}::text::uuid[], ${desde}::date,
+               ${hasta}::date, ${contexto.ahora.toISOString()}::timestamptz)
+       group by local_id, persona_id
+    `;
+    return deCadaUno.flatMap((f) =>
+      f.dias.split(',').map((d) => ({
+        localId: f.local_id,
+        personaId: f.persona_id,
+        fecha: d.slice(0, 10),
+        segundos: Number(d.slice(11)),
+      })),
+    );
+  }
+  const filas = await contexto.sql<
+    { local_id: string; persona_id: string; fecha: string; segundos: string }[]
+  >`
     with equipo as (
-      select distinct on (p.id) p.id
-        from estook.membresia m
+      select distinct l.id as local_id, p.id
+        from unnest(${comoLista(locales)}::text::uuid[]) as x(id)
+        join estook.local l on l.id = x.id
+        join estook.membresia m on m.organizacion_id = l.organizacion_id
         join estook.persona p on p.id = m.persona_id
-        join estook.rol r on r.codigo = m.rol
-        join estook.local l on l.id = ${localId}::uuid
-       where m.organizacion_id = l.organizacion_id
-         and (
+       where (
            m.alcance = 'organizacion'
            or (m.alcance = 'area' and l.area_id = m.area_id)
            or (m.alcance = 'local' and l.id = m.local_id)
          )
          and p.activa
          and (m.revocada_en is null or m.revocada_en > now())
-         and p.id in (select q.persona_id from estook.a_quien_lleva(${localId}::uuid) q)
-       order by p.id, r.amplitud desc
+         and p.id in (select q.persona_id from estook.a_quien_lleva(l.id) q)
     )
-    select f.persona_id::text as persona_id,
+    select f.local_id::text as local_id, f.persona_id::text as persona_id,
            to_char(f.fecha_operativa, 'YYYY-MM-DD') as fecha,
            -- El turno abierto cuenta hasta ahora, como en el Resumen.
            sum(estook.segundos_trabajados(f, ${contexto.ahora.toISOString()}::timestamptz))::text as segundos
       from estook.fichaje f
-      join equipo e on e.id = f.persona_id
-     where f.local_id = ${localId}
+      join equipo e on e.id = f.persona_id and e.local_id = f.local_id
+     where f.local_id = any (${comoLista(locales)}::text::uuid[])
        and f.fecha_operativa between ${desde}::date and ${hasta}::date
-     group by f.persona_id, f.fecha_operativa
+     group by f.local_id, f.persona_id, f.fecha_operativa
   `;
   return filas.map((f) => ({
+    localId: f.local_id,
     personaId: f.persona_id,
     fecha: f.fecha,
     segundos: Number(f.segundos),
@@ -1113,7 +1156,22 @@ export async function losSueldosDelPeriodo(
   desde: string,
   hasta: string,
 ): Promise<ReadonlyMap<string, readonly SueldoConFechas[]>> {
-  if (personas.length === 0) return new Map();
+  const deTodos = await losSueldosDeVariosLocales(contexto, [localId], personas, desde, hasta);
+  return deTodos.get(localId) ?? new Map();
+}
+
+/** Los de la gente de varios locales, de una lectura (0230): en cada local, el suyo y el de toda la empresa. */
+export async function losSueldosDeVariosLocales(
+  contexto: Contexto,
+  locales: readonly string[],
+  personas: readonly string[],
+  desde: string,
+  hasta: string,
+): Promise<ReadonlyMap<string, ReadonlyMap<string, readonly SueldoConFechas[]>>> {
+  const deCadaLocal = new Map(
+    locales.map((id) => [id, new Map<string, SueldoConFechas[]>()] as const),
+  );
+  if (personas.length === 0) return deCadaLocal;
   const filas = await contexto.sql<
     {
       persona_id: string;
@@ -1122,34 +1180,37 @@ export async function losSueldosDelPeriodo(
       horas_semanales: string | null;
       desde: string;
       hasta: string | null;
-      de_este_local: boolean;
+      local_id: string | null;
     }[]
   >`
     select re.persona_id::text as persona_id, re.forma::text as forma,
            re.importe_centimos::text as importe_centimos,
            re.horas_semanales::text as horas_semanales,
            to_char(re.desde, 'YYYY-MM-DD') as desde, to_char(re.hasta, 'YYYY-MM-DD') as hasta,
-           re.local_id is not null as de_este_local
+           re.local_id::text as local_id
       from estook.retribucion re
      where re.persona_id = any (${comoLista(personas)}::text::uuid[])
        and re.desde <= ${hasta}::date
        and (re.hasta is null or re.hasta >= ${desde}::date)
-       and (re.local_id is null or re.local_id = ${localId})
+       and (re.local_id is null or re.local_id = any (${comoLista(locales)}::text::uuid[]))
   `;
-  const deCadaUno = new Map<string, SueldoConFechas[]>();
   for (const f of filas) {
-    const suyos = deCadaUno.get(f.persona_id) ?? [];
-    suyos.push({
-      forma: f.forma as 'por_hora' | 'mensual',
-      importeCentimos: Number(f.importe_centimos),
-      horasSemanales: f.horas_semanales === null ? null : Number(f.horas_semanales),
-      desde: f.desde,
-      hasta: f.hasta,
-      deEsteLocal: f.de_este_local,
-    });
-    deCadaUno.set(f.persona_id, suyos);
+    for (const [localId, deCadaUno] of deCadaLocal) {
+      if (f.local_id !== null && f.local_id !== localId) continue;
+      deCadaUno.set(f.persona_id, [
+        ...(deCadaUno.get(f.persona_id) ?? []),
+        {
+          forma: f.forma as 'por_hora' | 'mensual',
+          importeCentimos: Number(f.importe_centimos),
+          horasSemanales: f.horas_semanales === null ? null : Number(f.horas_semanales),
+          desde: f.desde,
+          hasta: f.hasta,
+          deEsteLocal: f.local_id !== null,
+        },
+      ]);
+    }
   }
-  return deCadaUno;
+  return deCadaLocal;
 }
 
 /** Las horas de una persona, día a día y en todos sus locales, como las cuenta su ficha. */

@@ -36,6 +36,7 @@ import { NotaDeVoz } from './NotaDeVoz.tsx';
 import { TarjetaDelChat } from './Tarjeta.tsx';
 import { olvidar, reintentar, type PorMandar } from './porMandar.ts';
 import { usarPorMandar } from '../ganchos/usarPorMandar.ts';
+import { RestauranteDelChat } from '../ganchos/usarIrDesdeElChat.ts';
 import { usarUnCanal } from '../ganchos/usarElChat.ts';
 import {
   CLAVE_DE_MIS_CANALES,
@@ -49,6 +50,7 @@ import {
   type PersonaDelCanal,
   type UnCanal,
 } from './contrato.ts';
+import { Marca } from '../centro/Piezas.tsx';
 import { CaraDe } from '../caras/CaraDe.tsx';
 
 /**
@@ -61,7 +63,7 @@ import { CaraDe } from '../caras/CaraDe.tsx';
  */
 export function Conversacion({ canalId }: { readonly canalId: string }) {
   const navegar = useNavigate();
-  const { cliente } = usarSesion();
+  const { cliente, yo } = usarSesion();
   const cache = useQueryClient();
   const consulta = usarUnCanal(canalId);
   // En vivo (0171): «hace un momento», «hace 3 min» cambian solos.
@@ -207,10 +209,19 @@ export function Conversacion({ canalId }: { readonly canalId: string }) {
 
   const { canal, personas, lecturas } = ultima;
   const privadoDeDos = canal.tipo === 'privado' && personas.length === 2;
+  // Sin haber elegido restaurante (0230), siempre se ve en cuál se escribe.
+  const enCual =
+    yo?.local === null ? (yo.locales.find((l) => l.id === canal.localId) ?? null) : null;
+  const cuantas = privadoDeDos
+    ? null
+    : personas.length === 1
+      ? 'Solo tú'
+      : `${String(personas.length)} personas`;
+  const debajo = [enCual?.nombre ?? null, cuantas].filter((x) => x !== null).join(' · ');
   const ahora = new Date(reloj);
 
   return (
-    <>
+    <RestauranteDelChat.Provider value={enCual?.id ?? null}>
       <header className="flex items-center gap-e2 border-b border-borde bg-superficie px-e2 py-e1">
         <button
           type="button"
@@ -222,6 +233,7 @@ export function Conversacion({ canalId }: { readonly canalId: string }) {
         >
           <IconoAtras size={20} />
         </button>
+        {enCual !== null && <Marca id={enCual.id} nombre={enCual.nombre} tamano={34} />}
         <button
           type="button"
           onClick={() => {
@@ -237,10 +249,8 @@ export function Conversacion({ canalId }: { readonly canalId: string }) {
               </span>
             )}
           </span>
-          {!privadoDeDos && (
-            <span className="truncate text-etiqueta text-texto-suave">
-              {personas.length === 1 ? 'Solo tú' : `${String(personas.length)} personas`}
-            </span>
+          {debajo !== '' && (
+            <span className="truncate text-etiqueta text-texto-suave">{debajo}</span>
           )}
         </button>
         <button
@@ -393,6 +403,7 @@ export function Conversacion({ canalId }: { readonly canalId: string }) {
         canalId={canalId}
         personas={personas}
         puedePedirConfirmar={canal.puedeFijar}
+        {...(enCual === null ? {} : { aQuien: `Escribe a ${canal.nombre}, en ${enCual.nombre}` })}
         respondiendo={respondiendo}
         corrigiendo={corrigiendo}
         alTerminar={() => {
@@ -515,7 +526,7 @@ export function Conversacion({ canalId }: { readonly canalId: string }) {
           }}
         />
       )}
-    </>
+    </RestauranteDelChat.Provider>
   );
 }
 

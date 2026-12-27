@@ -66,6 +66,26 @@ export async function entrarEnLaApp(
 }
 
 /**
+ * Desde el Centro de control (0230), entrar en uno de sus restaurantes: por su fila o por su botón, los de la
+ * página y no los del menú.
+ */
+export async function entrarEnElRestaurante(page: Page, nombre: string): Promise<void> {
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: new RegExp(nombre) })
+    .first()
+    .click();
+  await expect(
+    page.getByRole('heading', { level: 1 }).filter({ hasText: nombre }).first(),
+  ).toBeVisible({ timeout: 15_000 });
+}
+
+/** Volver al Centro de control, con el botón que está siempre en el mismo sitio. */
+export function elBotonDeVolver(page: Page) {
+  return page.getByRole('button', { name: /^Volver a / }).filter({ visible: true });
+}
+
+/**
  * **Que la app pida cada consulta suelta** (0085), para las pruebas que contestan una
  * consulta por su cuenta (`page.route` de `/consultas/lo_de_hoy`…): desde la 0085 lo que
  * se pide a la vez viaja junto, en `POST /consultas/varias`, y esas rutas no lo verían.

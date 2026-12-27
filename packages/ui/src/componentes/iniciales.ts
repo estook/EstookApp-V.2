@@ -28,8 +28,51 @@ export function inicialesDe(nombre: string): string {
   return `${primera}${segunda}`.toUpperCase();
 }
 
+/** Las de un restaurante (0230): siempre dos, para que «Grao» y «Goya» no sean la misma letra. */
+export function inicialesDelRestaurante(nombre: string): string {
+  const suyas = inicialesDe(nombre);
+  return suyas.length > 1 ? suyas : nombre.trim().slice(0, 2).toUpperCase() || suyas;
+}
+
 export function colorDe(nombre: string): string {
   let suma = 0;
   for (const letra of nombre) suma = (suma + letra.charCodeAt(0)) % 1024;
   return COLORES[suma % COLORES.length] ?? COLORES[0];
+}
+
+/**
+ * El color de cada restaurante cuando salen varios juntos (0230): **todos distintos** mientras haya colores,
+ * para que se reconozcan de un vistazo. Las iniciales van en blanco encima: todos llegan a 4,5:1.
+ */
+const COLORES_DE_RESTAURANTE = [
+  '#b23a6e',
+  '#0c7a7c',
+  '#8a5a36',
+  '#2c6e9b',
+  '#6b4fbb',
+  '#8e3b9e',
+  '#187648',
+  '#a8431f',
+] as const;
+
+/**
+ * Qué color le toca a cada uno. Sale de su nombre y, si ya está cogido, el siguiente libre: añadir un
+ * restaurante no cambia el color de los que ya estaban si se dan en el orden en que se abrieron.
+ */
+export function coloresDeLosRestaurantes(
+  locales: readonly { readonly id: string; readonly nombre: string }[],
+): ReadonlyMap<string, string> {
+  const total = COLORES_DE_RESTAURANTE.length;
+  const dados = new Map<string, string>();
+  let cogidos = new Set<number>();
+  for (const local of locales) {
+    let suma = 0;
+    for (const letra of local.nombre) suma = (suma * 31 + letra.charCodeAt(0)) % 9973;
+    let cual = suma % total;
+    if (cogidos.size === total) cogidos = new Set();
+    while (cogidos.has(cual)) cual = (cual + 1) % total;
+    cogidos.add(cual);
+    dados.set(local.id, COLORES_DE_RESTAURANTE[cual] ?? COLORES_DE_RESTAURANTE[0]);
+  }
+  return dados;
 }

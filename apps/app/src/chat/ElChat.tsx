@@ -28,6 +28,7 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarQueEspere } from '../ganchos/usarQueEspere.ts';
 import { Conversacion } from './Conversacion.tsx';
 import { usarElChatConElTeclado } from '../ganchos/usarElChatConElTeclado.ts';
+import { LosChatsDeTodos } from './LosChatsDeTodos.tsx';
 import { SiTeSuena } from './SiTeSuena.tsx';
 import { usarMisCanales } from '../ganchos/usarElChat.ts';
 import {
@@ -54,6 +55,10 @@ export function ElChat() {
   // página de debajo, quieta (repaso de C1, `conElTeclado.ts`).
   const caja = useRef<HTMLDivElement>(null);
   const conTeclado = usarElChatConElTeclado(caja);
+  // Sin haber elegido restaurante (0230): los de todos, separados. Y en el móvil, la conversación ocupa
+  // la pantalla entera, con su restaurante arriba.
+  const deTodos = usarSesion().yo?.local === null;
+  const aPantallaEntera = deTodos && canalId !== null;
 
   return (
     <div
@@ -62,7 +67,9 @@ export function ElChat() {
       className={clases(
         'fixed inset-x-0 flex bg-fondo',
         conTeclado === null &&
-          'z-20 top-[calc(var(--alto-barra-movil)+env(safe-area-inset-top))] bottom-[calc(var(--alto-barra-movil)+env(safe-area-inset-bottom)-var(--desfase-abajo,0px))]',
+          (aPantallaEntera
+            ? 'z-[45] top-0 bottom-[calc(0px-var(--desfase-abajo,0px))] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] lg:z-20'
+            : 'z-20 top-[calc(var(--alto-barra-movil)+env(safe-area-inset-top))] bottom-[calc(var(--alto-barra-movil)+env(safe-area-inset-bottom)-var(--desfase-abajo,0px))]'),
         // En el ordenador, a la derecha del menú (0083), que va fijo a la izquierda.
         conTeclado === null &&
           'lg:top-[var(--alto-barra-escritorio)] lg:bottom-0 lg:left-[var(--ancho-del-menu,0px)]',
@@ -85,7 +92,11 @@ export function ElChat() {
           canalId !== null && 'max-lg:hidden',
         )}
       >
-        <ListaDeCanales canalAbierto={canalId} />
+        {deTodos ? (
+          <LosChatsDeTodos canalAbierto={canalId} />
+        ) : (
+          <ListaDeCanales canalAbierto={canalId} />
+        )}
       </section>
       <section
         aria-label="Conversación"

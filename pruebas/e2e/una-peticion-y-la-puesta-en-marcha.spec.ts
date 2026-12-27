@@ -31,7 +31,7 @@ const DEL_PANEL = [
 /**
  * **Un local nuevo para cada prueba que mira el Panel**: los de ejemplo los tocan otras
  * pruebas que corren a la vez —a Rosa le quitan y le ponen widgets, a Luis le dan un
- * segundo local y le sale «¿Dónde estás hoy?»—, y lo cazó la batería entera.
+ * segundo local y le sale el Centro de control—, y lo cazó la batería entera.
  */
 async function enUnLocalNuevo(
   page: Page,

@@ -1,15 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import {
-  Aviso,
-  Boton,
-  Campo,
-  CampoDeClaveNueva,
-  ErrorEnCristiano,
-  EstadoVacio,
-  Logo,
-  clases,
-} from '@estook/ui';
-import { IconoLocal, IconoOrganizacion } from '@estook/iconos';
+import { Aviso, Boton, Campo, CampoDeClaveNueva, ErrorEnCristiano, Logo, clases } from '@estook/ui';
+import { IconoOrganizacion } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { porQueNoValeLaClave } from '@estook/dominio';
 import { usarSesion } from './Sesion.tsx';
@@ -145,49 +136,6 @@ export function ElegirOrganizacion() {
           />
         ))}
       </div>
-    </Marco>
-  );
-}
-
-// ── ¿Dónde estás hoy? ────────────────────────────────────────────────────────
-
-export function ElegirLocal() {
-  const { yo, cambiarDeSitio } = usarSesion();
-
-  if (!yo) return null;
-
-  const suyos = yo.locales.filter((local) => local.organizacionId === yo.organizacion?.id);
-
-  async function elegir(id: string) {
-    await cambiarDeSitio({ local: id });
-  }
-
-  return (
-    <Marco
-      titulo="¿Dónde estás hoy?"
-      // La frase no es decorativa: es la razon de que esta pantalla exista.
-      frase="Para que no acabes apuntando una merma en el local equivocado."
-    >
-      {suyos.length === 0 ? (
-        <EstadoVacio
-          dibujo="local"
-          titulo="Todavía no tienes ningún local"
-          frase="Pídeselo a quien lleva el negocio: en cuanto te dé acceso, aparecerá aquí."
-        />
-      ) : (
-        <div className="flex flex-col gap-e2">
-          {suyos.map((local) => (
-            <Fila
-              key={local.id}
-              icono={<IconoLocal size={22} />}
-              titulo={local.nombre}
-              alPulsar={() => {
-                void elegir(local.id);
-              }}
-            />
-          ))}
-        </div>
-      )}
     </Marco>
   );
 }

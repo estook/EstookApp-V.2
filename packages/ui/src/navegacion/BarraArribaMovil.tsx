@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { usarHaBajado } from '../ganchos/usarHaBajado.ts';
-import { IconoBuscar } from '@estook/iconos';
+import { IconoBuscar, IconoFlechaIzquierda } from '@estook/iconos';
 import { etiquetaDeLaCampana, etiquetaDelChat } from '@estook/dominio';
 import {
   avisosDeUnLocal,
   ElBocadillo,
   EnLosOtros,
+  comoSeVuelve,
   LaCampana,
   losDeLosOtros,
 } from './LaCampana.tsx';
@@ -104,6 +105,15 @@ export interface BarraArribaMovilProps {
    * aparece al bajar, cuando el saludo ya no se ve.
    */
   readonly enPanel?: boolean;
+  /**
+   * Volver al Centro de control (0230), arriba a la izquierda en todas las pantallas. Nulo para quien lleva
+   * un solo restaurante. En el móvil ocupa el sitio de tu cara: tu cuenta está en Ajustes y en el Centro.
+   */
+  readonly volver?: {
+    readonly alPulsar: () => void;
+    readonly nombre: string;
+    readonly corto: string;
+  } | null;
 }
 
 export function BarraArribaMovil({
@@ -120,6 +130,7 @@ export function BarraArribaMovil({
   chatSinLeer = 0,
   alAbrirMiCuenta,
   enPanel = false,
+  volver = null,
 }: BarraArribaMovilProps) {
   // «En el dashboard salen dos logos en el móvil y queda raro» (Richi, 14-oct). En el
   // Panel el local se dice en el saludo, con su logo grande; aquí arriba entra al
@@ -141,6 +152,23 @@ export function BarraArribaMovil({
         'h-[calc(var(--alto-barra-movil)+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] lg:hidden no-imprimir',
       )}
     >
+      {volver !== null && (
+        <button
+          type="button"
+          onClick={volver.alPulsar}
+          aria-label={comoSeVuelve(
+            volver.nombre,
+            local === null ? 0 : losDeLosOtros(locales, local.id),
+          )}
+          className="mr-e1 flex min-h-toque shrink-0 items-center"
+        >
+          <span className="flex min-h-[38px] items-center gap-e1 rounded-medio border border-[#ffc48f] bg-naranja-suave px-e2 text-secundario font-semibold text-texto md:px-e3">
+            <IconoFlechaIzquierda size={16} />
+            <span className="md:hidden">{volver.corto}</span>
+            <span className="hidden md:inline">{volver.nombre}</span>
+          </span>
+        </button>
+      )}
       <DondeEstas
         local={local}
         locales={locales}
@@ -178,7 +206,10 @@ export function BarraArribaMovil({
           type="button"
           onClick={alAbrirMiCuenta}
           aria-label={`Tu cuenta · ${persona}`}
-          className="grid size-toque place-items-center rounded-medio"
+          className={clases(
+            'size-toque place-items-center rounded-medio',
+            volver === null ? 'grid' : 'hidden md:grid',
+          )}
         >
           <Avatar nombre={persona} tamano={30} foto={fotoDeLaPersona} />
         </button>

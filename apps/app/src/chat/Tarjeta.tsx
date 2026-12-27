@@ -1,4 +1,3 @@
-import { useNavigate } from 'react-router-dom';
 import { fechaCorta, fechaOperativa } from '@estook/dominio';
 import { Etiqueta } from '@estook/ui';
 import { IconoAlmacen, IconoCalendario, IconoCarta, IconoNoVer } from '@estook/iconos';
@@ -7,6 +6,7 @@ import {
   TONO_DEL_ESTADO_DEL_PEDIDO,
   type EstadoDePedido,
 } from '../compras/contrato.ts';
+import { usarIrDesdeElChat } from '../ganchos/usarIrDesdeElChat.ts';
 import type { TarjetaDelMensaje } from './contrato.ts';
 
 /**
@@ -21,7 +21,7 @@ function esEstado(estado: string): estado is EstadoDePedido {
 }
 
 export function TarjetaDelChat({ tarjeta }: { readonly tarjeta: TarjetaDelMensaje }) {
-  const navegar = useNavigate();
+  const ir = usarIrDesdeElChat();
   const caja =
     'flex w-64 max-w-full items-center gap-e3 rounded-medio border border-borde bg-superficie px-e3 py-e2 text-left';
 
@@ -30,7 +30,7 @@ export function TarjetaDelChat({ tarjeta }: { readonly tarjeta: TarjetaDelMensaj
       <button
         type="button"
         onClick={() => {
-          void navegar(`/horario?semana=${tarjeta.lunes}`);
+          ir(`/horario?semana=${tarjeta.lunes}`);
         }}
         className={`${caja} min-h-toque hover:bg-fondo`}
       >
@@ -87,7 +87,7 @@ export function TarjetaDelChat({ tarjeta }: { readonly tarjeta: TarjetaDelMensaj
       <button
         type="button"
         onClick={() => {
-          void navegar(`/almacen/compras/pedidos?pedido=${tarjeta.id}`);
+          ir(`/almacen/compras/pedidos?pedido=${tarjeta.id}`);
         }}
         className={`${caja} min-h-toque hover:bg-fondo`}
       >
@@ -117,7 +117,7 @@ export function TarjetaDelChat({ tarjeta }: { readonly tarjeta: TarjetaDelMensaj
       <button
         type="button"
         onClick={() => {
-          void navegar(`/almacen/productos/todo?producto=${tarjeta.id}`);
+          ir(`/almacen/productos/todo?producto=${tarjeta.id}`);
         }}
         className={`${caja} min-h-toque hover:bg-fondo`}
       >

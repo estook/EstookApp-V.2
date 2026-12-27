@@ -796,6 +796,9 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     // cobro, una mesa, un documento, un cierre), también cuando cobra quien no ve las ventas. Solo apuntan
     // un local y un día, y la API no las llama.
     //
+    // **Y la 0196 añade tres (0230)**: las dos que apuntan qué día ha cambiado su género, como las de la 0192,
+    // y `lo_fichado_del_equipo`, las horas de la gente que lleva quien pregunta, con el permiso mirado una vez
+    // por local y no por fichaje: lo comprueba `el-centro-de-control.prueba.ts` contra leer la tabla.
     // **Y la 0193 añade dos (0225)**: `locales_donde_ve` y `locales_donde_edita`, los locales donde quien
     // pregunta puede ver o cambiar algo. Son `puede_ver` y `puede_editar`, de una vez para toda la lectura y
     // no una por fila: solo dicen identificadores de locales de sus empresas.
@@ -847,6 +850,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'el_cliente_de_la_entrega',
       'el_cliente_de_la_reserva',
       'el_cliente_por_su_numero',
+      'el_ejemplo_cambia_su_genero',
+      'el_movimiento_cambia_su_genero',
       'el_plan_de',
       'el_plato_entra_en_la_botonera',
       'el_reloj_del_local_cambia_sus_dias',
@@ -893,6 +898,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       // demás, nada. Lee los pedidos y sus cuentas, que son del servicio.
       'lo_de_las_plataformas',
       'lo_de_una_cuenta_cambia_su_dia',
+      'lo_fichado_del_equipo',
       'lo_gastado_en_fogon',
       // La Ampliación 4 · 3 (0131): lo que avisa el calendario, para el reloj. Solo al sistema.
       'lo_que_avisa_el_calendario',

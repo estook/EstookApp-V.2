@@ -1,6 +1,12 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { recargarSinQueSeCaiga } from './abrir.ts';
-import { ejecutarEnLaApi, entrarEnLaApp, irA, tokenDe } from './en-la-app.ts';
+import {
+  ejecutarEnLaApi,
+  entrarEnElRestaurante,
+  entrarEnLaApp,
+  irA,
+  tokenDe,
+} from './en-la-app.ts';
 
 /**
  * Los dos fallos que vio Richi en el móvil al mirar V (24-sep-2026).
@@ -161,8 +167,8 @@ test('quien tiene dos locales elige uno al entrar, y su Panel carga', async ({ p
   // colgado. Lo cazó una prueba de la entrega O con Luis; se arregla con
   // `resetQueries`, que vuelve a pedir lo que está a la vista (25-sep).
   await entrarEnLaApp(page, 'nuria@ejemplo.estook.com');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('¿Dónde estás hoy?');
-  await page.getByRole('button', { name: /Bar Playa/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Hola, Nuria');
+  await entrarEnElRestaurante(page, 'Bar Playa');
 
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     /Buen(?:os|as) (?:días|tardes|noches)/,

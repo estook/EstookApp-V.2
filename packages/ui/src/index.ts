@@ -70,7 +70,8 @@ export type { SelectorProps, InterruptorProps, Opcion } from './componentes/Sele
 
 export { Tarjeta, EnlaceDeTarjeta, Etiqueta, Avatar } from './componentes/Tarjeta.tsx';
 export { DentroDeUnaHoja } from './componentes/dentroDeUnaHoja.ts';
-export { inicialesDe, colorDe } from './componentes/iniciales.ts';
+export { inicialesDe, colorDe, coloresDeLosRestaurantes } from './componentes/iniciales.ts';
+export { MarcaDelRestaurante } from './componentes/MarcaDelRestaurante.tsx';
 export { enlaceEstable } from './componentes/enlaceEstable.ts';
 export { FotoDeProducto } from './componentes/FotoDeProducto.tsx';
 export type { FotoDeProductoProps } from './componentes/FotoDeProducto.tsx';
@@ -175,7 +176,15 @@ export type { BarraMovilProps, BarraDeAppProps } from './navegacion/BarraMovil.t
 export { BarraArribaMovil } from './navegacion/BarraArribaMovil.tsx';
 export type { BarraArribaMovilProps } from './navegacion/BarraArribaMovil.tsx';
 
-export { MenuDelOrdenador, ANCHO_DEL_MENU } from './navegacion/MenuDelOrdenador.tsx';
+export { MenuDelOrdenador } from './navegacion/MenuDelOrdenador.tsx';
+export { ANCHO_DEL_MENU } from './navegacion/piezasDelMenu.tsx';
+export { MenuDelCentro, IconoDelCentro } from './navegacion/MenuDelCentro.tsx';
+export type { SitioDelCentro, RestauranteDelMenu } from './navegacion/MenuDelCentro.tsx';
+export {
+  BarraArribaDelCentroMovil,
+  BarraDeAbajoDelCentro,
+  BarraDeArribaDelCentro,
+} from './navegacion/BarrasDelCentro.tsx';
 export type { MenuDelOrdenadorProps } from './navegacion/MenuDelOrdenador.tsx';
 export { BarraDeArribaDelOrdenador } from './navegacion/BarraDeArribaDelOrdenador.tsx';
 export type { BarraDeArribaDelOrdenadorProps } from './navegacion/BarraDeArribaDelOrdenador.tsx';

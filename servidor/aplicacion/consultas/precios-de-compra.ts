@@ -585,6 +585,40 @@ export const compararPrecios = consulta<Record<string, never>, SalidaCompararPre
   },
 });
 
+/**
+ * **Lo que más ha subido de precio en un local** y más se nota al mes (0230): «Pulpo, de 14,20 a 17,90 €/kg».
+ * Lo lee el Centro de control cuando el género de un restaurante se dispara. Nulo si no ha subido nada.
+ */
+export async function loQueMasHaSubido(
+  contexto: Contexto,
+  localId: string,
+): Promise<string | null> {
+  const sabe = await loQueSeSabe(contexto, localId, null, (hoy) => masDias(hoy, -DIAS_DEL_CAMBIO));
+  const [primero] = sabe.productos
+    .flatMap((p) => {
+      const lo = loDeUnProducto(sabe, p);
+      return lo.proveedores.flatMap(({ cambio, alMes }) =>
+        cambio === null || cambio.variacion <= 0
+          ? []
+          : [
+              {
+                producto: p,
+                cambio,
+                alMes: diferenciaAlMes(cambio.antesMilesimas, cambio.ahoraMilesimas, alMes),
+              },
+            ],
+      );
+    })
+    .sort((a, b) => porDinero(a.alMes, b.alMes) || b.cambio.variacion - a.cambio.variacion);
+  if (primero === undefined) return null;
+  const { producto, cambio } = primero;
+  return `${producto.nombre}, de ${comoHaPasado(
+    cambio.antesMilesimas,
+    cambio.ahoraMilesimas,
+    producto.unidadDeUso,
+  ).replace(' → ', ' a ')}`;
+}
+
 // ── Un producto ──────────────────────────────────────────────────────────────
 
 /** Las líneas de la gráfica: más de tres no se distinguen ni se leen en un móvil. */

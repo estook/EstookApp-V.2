@@ -212,6 +212,32 @@ export function laJornadaEntera(
   };
 }
 
+const RELOJES = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * **Los minutos que lleva la jornada**, desde la hora de corte del local (0230): con el corte a las 5:00,
+ * las 13:00 son 480 y la 1:00 de la madrugada, 1.200. Así una noche que pasa de medianoche no se parte.
+ */
+export function elMinutoDeLaJornada(
+  instante: Date,
+  zonaHoraria: string,
+  corte: HoraDeCorte,
+): number {
+  // Uno por zona y no uno por llamada: hacerlo es caro, y se pregunta por cada plato vendido.
+  const reloj =
+    RELOJES.get(zonaHoraria) ??
+    new Intl.DateTimeFormat('es-ES', {
+      timeZone: zonaHoraria,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+  RELOJES.set(zonaHoraria, reloj);
+  const [hora = 0, minuto = 0] = reloj.format(instante).split(':').map(Number);
+  const [h = 0, m = 0] = corte.split(':').map(Number);
+  return (hora * 60 + minuto - (h * 60 + m) + 2 * 24 * 60) % (24 * 60);
+}
+
 /**
  * El día de la semana de una fecha, del 1 (lunes) al 7 (domingo) (M7).
  *

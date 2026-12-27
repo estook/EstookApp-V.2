@@ -144,7 +144,8 @@ export interface Sesion {
    * el local de antes y con cara de haber cambiado.
    */
   readonly cambiarDeSitio: (a: {
-    readonly local?: string;
+    /** Nulo, ninguno: el Centro de control (0230). */
+    readonly local?: string | null;
     readonly organizacion?: string;
   }) => Promise<boolean>;
 }

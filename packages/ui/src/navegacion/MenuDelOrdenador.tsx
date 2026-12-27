@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   IconoAjustes,
   IconoCambiar,
   IconoDesplegar,
   IconoFlechaDerecha,
+  IconoFlechaIzquierda,
   IconoInicio,
   IconoPlegar,
 } from '@estook/iconos';
@@ -14,7 +15,16 @@ import { clases } from '../clases.ts';
 import { Logo } from '../componentes/Marca.tsx';
 import { Avatar } from '../componentes/Tarjeta.tsx';
 import { LogoDelLocal } from './LogoDelLocal.tsx';
-import { avisosDeUnLocal, EnLosOtros, losDeLosOtros } from './LaCampana.tsx';
+import { avisosDeUnLocal, comoSeVuelve, losDeLosOtros } from './LaCampana.tsx';
+import {
+  Apartado,
+  Bocadillo,
+  BotonDelMenu,
+  CajaDelMenu,
+  Fila,
+  NumeroRojo,
+  PastillaDeIcono,
+} from './piezasDelMenu.tsx';
 
 /**
  * El menú del ordenador · a la izquierda, y se pliega (la experiencia, 0083).
@@ -71,13 +81,15 @@ export interface MenuDelOrdenadorProps {
     readonly sinLeer?: number;
   }[];
   readonly alCambiarDeLocal: (id: string) => void;
+  /**
+   * Volver al Centro de control (0230), siempre en el mismo sitio. Su número son los avisos sin leer de
+   * los otros restaurantes. Nulo para quien lleva uno solo: no lo ve.
+   */
+  readonly volver?: { readonly alPulsar: () => void; readonly nombre: string } | null;
   readonly persona: string;
   readonly fotoDeLaPersona?: string | null;
   readonly rol?: string;
 }
-
-/** El ancho de cada estado, en una sola parte: el contenido se aparta lo mismo. */
-export const ANCHO_DEL_MENU = { abierto: '16.5rem', plegado: '4.75rem' } as const;
 
 export function MenuDelOrdenador({
   apps,
@@ -95,26 +107,17 @@ export function MenuDelOrdenador({
   organizacion,
   locales,
   alCambiarDeLocal,
+  volver = null,
   persona,
   fotoDeLaPersona = null,
   rol,
 }: MenuDelOrdenadorProps) {
+  const enOtros = local === null ? 0 : losDeLosOtros(locales, local.id);
   const construidas = apps.filter((app) => destinosConstruidos(app).length > 0);
   const queLlegan = apps.filter((app) => destinosConstruidos(app).length === 0);
 
   return (
-    <aside
-      aria-label="Menú"
-      data-menu={abierto ? 'abierto' : 'plegado'}
-      data-recorrido="menu"
-      style={{ width: abierto ? ANCHO_DEL_MENU.abierto : ANCHO_DEL_MENU.plegado }}
-      className={clases(
-        'zona-oscura fixed inset-y-0 left-0 z-40 hidden flex-col lg:flex no-imprimir',
-        'border-r border-white/[0.06] bg-[#0f1215]',
-        '[background-image:radial-gradient(120%_40%_at_0%_0%,rgba(255,122,0,0.10),transparent_60%)]',
-        'transition-[width] duration-[--normal] ease-curva',
-      )}
-    >
+    <CajaDelMenu abierto={abierto}>
       {/* Arriba: el logo de Estook abierto; el del local, plegado. */}
       <div
         className={clases(
@@ -179,6 +182,15 @@ export function MenuDelOrdenador({
           </button>
         )}
       </div>
+
+      {volver !== null && (
+        <VolverAlCentro
+          abierto={abierto}
+          nombre={volver.nombre}
+          cuantos={enOtros}
+          alPulsar={volver.alPulsar}
+        />
+      )}
 
       {abierto && local !== null && (
         <ElLocal
@@ -263,7 +275,61 @@ export function MenuDelOrdenador({
           )}
         </button>
       </div>
-    </aside>
+    </CajaDelMenu>
+  );
+}
+
+// ── Volver al Centro de control ──────────────────────────────────────────────
+
+function VolverAlCentro({
+  abierto,
+  nombre,
+  cuantos,
+  alPulsar,
+}: {
+  readonly abierto: boolean;
+  readonly nombre: string;
+  readonly cuantos: number;
+  readonly alPulsar: () => void;
+}) {
+  const etiqueta = comoSeVuelve(nombre, cuantos);
+  if (!abierto) {
+    return (
+      <div className="group relative mx-auto mb-e2 shrink-0">
+        <button
+          type="button"
+          onClick={alPulsar}
+          aria-label={etiqueta}
+          className="relative grid size-12 place-items-center rounded-grande bg-naranja/10 text-[#ffb066] hover:bg-naranja/20"
+        >
+          <IconoFlechaIzquierda size={18} />
+          {cuantos > 0 && (
+            <span aria-hidden className="absolute -right-[2px] -top-[2px]">
+              <NumeroRojo cuantos={cuantos} />
+            </span>
+          )}
+        </button>
+        <Bocadillo>{nombre}</Bocadillo>
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={alPulsar}
+      aria-label={etiqueta}
+      className="mx-e3 mb-e3 flex min-h-[40px] shrink-0 items-center gap-e2 rounded-medio bg-naranja/10 px-e3 text-left text-secundario font-semibold text-texto hover:bg-naranja/20"
+    >
+      <span aria-hidden className="text-[#ffb066]">
+        <IconoFlechaIzquierda size={16} />
+      </span>
+      <span className="min-w-0 flex-1 truncate">{nombre}</span>
+      {cuantos > 0 && (
+        <span aria-hidden>
+          <NumeroRojo cuantos={cuantos} />
+        </span>
+      )}
+    </button>
   );
 }
 
@@ -333,7 +399,6 @@ function ElLocal({
           className="flex w-full items-center gap-e3 rounded-grande border border-white/[0.07] bg-white/[0.04] px-e3 py-e2 text-left hover:bg-white/[0.07]"
         >
           {dentro}
-          <EnLosOtros cuantos={losDeLosOtros(locales, local.id)} />
           <span className="shrink-0 text-texto-tenue">
             <IconoCambiar size={16} />
           </span>
@@ -675,134 +740,5 @@ function Proximamente({ apps }: { readonly apps: readonly App[] }) {
           </div>
         ))}
     </div>
-  );
-}
-
-// ── Piezas ───────────────────────────────────────────────────────────────────
-
-function Fila({
-  abierto,
-  etiqueta,
-  activa,
-  icono,
-  acento,
-  alPulsar,
-}: {
-  readonly abierto: boolean;
-  readonly etiqueta: string;
-  readonly activa: boolean;
-  readonly icono: ReactNode;
-  readonly acento: string;
-  readonly alPulsar: () => void;
-}) {
-  if (!abierto) {
-    return (
-      <div className="group relative">
-        <button
-          type="button"
-          onClick={alPulsar}
-          aria-label={etiqueta}
-          aria-current={activa ? 'page' : undefined}
-          className={clases(
-            'grid size-12 place-items-center rounded-grande transition-colors duration-[--rapido]',
-            activa ? 'bg-white/[0.08]' : 'hover:bg-white/[0.05]',
-          )}
-        >
-          <PastillaDeIcono acento={acento} viva={activa}>
-            {icono}
-          </PastillaDeIcono>
-        </button>
-        <Bocadillo>{etiqueta}</Bocadillo>
-      </div>
-    );
-  }
-  return (
-    <button
-      type="button"
-      onClick={alPulsar}
-      aria-current={activa ? 'page' : undefined}
-      className={clases(
-        'flex min-h-[42px] w-full items-center gap-e3 rounded-grande px-e2 text-left',
-        'transition-colors duration-[--rapido]',
-        activa
-          ? 'bg-white/[0.07] text-texto'
-          : 'text-texto-suave hover:bg-white/[0.04] hover:text-texto',
-      )}
-    >
-      <PastillaDeIcono acento={acento} viva={activa}>
-        {icono}
-      </PastillaDeIcono>
-      <span className="text-secundario font-medium">{etiqueta}</span>
-    </button>
-  );
-}
-
-/** El icono de una app en su cuadrado: tenue en reposo, encendido si es donde estás. */
-function PastillaDeIcono({
-  acento,
-  viva,
-  children,
-}: {
-  readonly acento: string;
-  readonly viva: boolean;
-  readonly children: ReactNode;
-}) {
-  return (
-    <span
-      aria-hidden
-      className="grid size-8 shrink-0 place-items-center rounded-medio transition-[background,color] duration-[--rapido]"
-      style={{
-        color: viva ? '#ffffff' : acento,
-        background: viva
-          ? `linear-gradient(140deg, color-mix(in srgb, ${acento} 95%, white), color-mix(in srgb, ${acento} 75%, black))`
-          : `color-mix(in srgb, ${acento} 14%, transparent)`,
-        boxShadow: viva ? `0 6px 16px -6px ${acento}` : undefined,
-      }}
-    >
-      {children}
-    </span>
-  );
-}
-
-function Bocadillo({ children }: { readonly children: ReactNode }) {
-  return (
-    <span
-      aria-hidden
-      className={clases(
-        'pointer-events-none absolute left-full top-1/2 z-50 ml-e3 -translate-y-1/2 whitespace-nowrap',
-        'rounded-medio bg-[#1a1e22] px-e3 py-e1 text-secundario font-medium text-texto shadow-s3',
-        'opacity-0 transition-opacity duration-[--rapido] group-hover:opacity-100',
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
-function BotonDelMenu({
-  etiqueta,
-  alPulsar,
-  children,
-}: {
-  readonly etiqueta: string;
-  readonly alPulsar: () => void;
-  readonly children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={alPulsar}
-      aria-label={etiqueta}
-      title={etiqueta}
-      className="grid size-10 place-items-center rounded-medio text-texto-tenue hover:bg-white/[0.06] hover:text-texto"
-    >
-      {children}
-    </button>
-  );
-}
-
-function Apartado({ children }: { readonly children: ReactNode }) {
-  return (
-    <p className="mt-e3 mb-e1 px-e2 text-etiqueta font-semibold text-texto-tenue">{children}</p>
   );
 }

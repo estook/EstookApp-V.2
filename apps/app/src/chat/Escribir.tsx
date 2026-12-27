@@ -59,7 +59,10 @@ export function Escribir({
   alQuitarRespuesta,
   alDejarDeCorregir,
   puedePedirConfirmar = false,
+  aQuien = 'Escribe un mensaje',
 }: {
+  /** Lo que se lee en la caja vacía: en el Centro de control, a quién y en qué restaurante (0230). */
+  readonly aQuien?: string;
   readonly canalId: string;
   readonly personas: readonly PersonaDelCanal[];
   readonly respondiendo: MensajeDelCanal | null;
@@ -509,7 +512,7 @@ export function Escribir({
               ref={caja}
               rows={1}
               value={texto}
-              placeholder={adjunto !== null ? 'Añade un texto, si quieres' : 'Escribe un mensaje'}
+              placeholder={adjunto !== null ? 'Añade un texto, si quieres' : aQuien}
               maxLength={TOPE_DEL_MENSAJE}
               onChange={(e) => {
                 alEscribir(e.currentTarget.value, e.currentTarget.selectionStart);

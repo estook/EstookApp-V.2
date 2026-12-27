@@ -26,10 +26,10 @@ Lo pequeño que iba delante ([0227](decisiones/0227-sin-saldo-la-contrasena-y-el
 Lo que pidió Richi el 19-dic usando la app está en la [0199](decisiones/0199-la-lista-del-19-dic.md). El Almacén, Movimientos y Ventas, y Equipo, que iban delante, están hechos
 ([0202](decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md), [0203](decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md) y [0204](decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md)).
 
-| N.º   | Qué                     | Qué deja hecho                                                                                                                                                               | Maqueta   | Dónde está escrito                |
-| ----- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | --------------------------------- |
-| **1** | **APPCC**               | Los controles de sanidad como tareas rápidas (temperaturas, limpieza, recepción…), la hoja de alérgenos y todo listo para enseñárselo a Sanidad. **Lo más grande que queda** | Por hacer | Plan, M16                         |
-| **2** | **Los menús y el alta** | Descargar el menú con varios diseños y el logo del local; y el código de vendedor en su propio paso al crear la cuenta                                                       | Por hacer | 0199, apartado 7 (puntos 23 y 25) |
+| N.º   | Qué                     | Qué deja hecho                                                                                                                                                               | Maqueta                                                                                            | Dónde está escrito                |
+| ----- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------- |
+| **1** | **APPCC**               | Los controles de sanidad como tareas rápidas (temperaturas, limpieza, recepción…), la hoja de alérgenos y todo listo para enseñárselo a Sanidad. **Lo más grande que queda** | Hecha: espera el sí de Richi ([0236](decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)) | Plan, M16                         |
+| **2** | **Los menús y el alta** | Descargar el menú con varios diseños y el logo del local; y el código de vendedor en su propio paso al crear la cuenta                                                       | Por hacer                                                                                          | 0199, apartado 7 (puntos 23 y 25) |
 
 ### C · Servicio y Negocio
 

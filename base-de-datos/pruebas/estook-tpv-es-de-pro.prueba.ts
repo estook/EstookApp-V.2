@@ -34,6 +34,12 @@ async function conElPlan(plan: string): Promise<void> {
       where l.codigo = 'bar-centro' and s.organizacion_id = l.organizacion_id`,
     [plan],
   );
+  // Ya acabado el servicio del día en que se dejó Pro: hasta entonces, el TPV sigue (0232).
+  await comoDuena(
+    `update estook.suscripcion s set tpv_hasta = null
+       from estook.local l
+      where l.codigo = 'bar-centro' and s.organizacion_id = l.organizacion_id`,
+  );
 }
 
 const late = async () =>

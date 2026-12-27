@@ -93,7 +93,8 @@ test('una cuenta de Gestión: se paga, se pone el total, y se pasa a Pro', async
   await page.getByLabel('Nombre o razón social').fill('Lucía Pérez');
   await page.getByLabel('Dirección fiscal').fill('Calle Mayor, 1, 28013 Madrid');
   await pasar.click();
-  await expect(page.getByText(/69,00 €/).first()).toBeVisible({ timeout: 15_000 });
+  // «69,00 €» ya se lee antes de pagar: lo que dice que se ha cambiado es el plan.
+  await expect(page.getByText('Pro · mensual')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'Ver qué cambia con Pro' })).toHaveCount(0);
   await irA(page, 'negocio/ventas');
   await expect(page.getByRole('heading', { level: 1 }).first()).not.toHaveText('Cuentas');

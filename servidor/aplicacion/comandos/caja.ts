@@ -441,6 +441,7 @@ export interface CajaAbierta {
  */
 export const abrirCaja = comando<EntradaAbrirCaja, CajaAbierta>({
   nombre: 'abrir_caja',
+  empiezaServicio: true,
   entrada: entradaAbrirCaja,
   exige: 'accion.tomar_nota',
   enElTpv: 'solo',

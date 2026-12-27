@@ -634,6 +634,10 @@ describe('las puertas se cierran solas', () => {
         'quitar_el_cambio_pedido',
         'cancelar_la_suscripcion',
         'reanudar_la_suscripcion',
+        // Dejar de pagar un local, que se tiene que poder aunque no pase la tarjeta (0234).
+        'que_pasa_al_cerrar',
+        'cerrar_un_local',
+        'no_cerrar_un_local',
         // Quién soy, a dónde voy e irse.
         'quien_soy',
         'cambiar_de_contexto',

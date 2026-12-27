@@ -77,7 +77,7 @@ test('Ajustes → Suscripción: el plan, la renovación, cancelar y seguir', asy
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: 'Tu suscripción' }) })
     .last();
-  await expect(tarjeta).toContainText('Esencial · mensual');
+  await expect(tarjeta).toContainText('Estook Esencial · 1 restaurante');
   await expect(tarjeta).toContainText('39,00 € + IVA al mes');
   await expect(tarjeta).toContainText(/Se renueva el|Tu prueba acaba el/);
   await expect(tarjeta).toContainText('Visa ···· 4242');
@@ -116,7 +116,7 @@ test('Ajustes → Suscripción: el plan, la renovación, cancelar y seguir', asy
   await expect(deNuevo).toContainText('Hoy se cobran 36,30 €, IVA incluido');
   await expect(deNuevo).toContainText('83,49 € al mes, IVA incluido');
   await deNuevo.getByRole('button', { name: 'Sí, cambiar' }).click();
-  await expect(deNuevo).toContainText('Pro · mensual');
+  await expect(deNuevo).toContainText('Estook Pro · 1 restaurante');
   await expect(deNuevo).toContainText('69,00 € + IVA');
 
   // La Pausa (0135) baja, así que espera a que acabe lo pagado (0227): se ve, y se puede quitar.
@@ -132,7 +132,7 @@ test('Ajustes → Suscripción: el plan, la renovación, cancelar y seguir', asy
     await expect(deNuevo).toContainText('Hoy no se cobra nada. Sigues con todo lo de ahora hasta');
     await deNuevo.getByRole('button', { name: 'Sí, pausar' }).click();
     await expect(deNuevo.getByText(/^El .* empieza tu Pausa$/)).toBeVisible();
-    await expect(deNuevo).toContainText('Pro · mensual');
+    await expect(deNuevo).toContainText('Estook Pro · 1 restaurante');
   };
   await pedirLaPausa();
   await deNuevo.getByRole('button', { name: 'Quitar la Pausa' }).click();
@@ -144,14 +144,14 @@ test('Ajustes → Suscripción: el plan, la renovación, cancelar y seguir', asy
   await cobrar();
   await recargarSinQueSeCaiga(page);
   await expect(deNuevo.getByText(/^En Pausa desde el/)).toBeVisible();
-  await expect(deNuevo).toContainText('Pausa · mensual');
+  await expect(deNuevo).toContainText('Pausa · 1 restaurante');
   await expect(deNuevo.getByRole('button', { name: 'Pagar ahora' })).toHaveCount(0);
 
   await deNuevo.getByRole('button', { name: 'Volver a Pro' }).click();
   await expect(deNuevo.getByText('¿Volver a Pro?')).toBeVisible();
   await expect(deNuevo).toContainText('Hoy se cobran 72,60 €, IVA incluido');
   await deNuevo.getByRole('button', { name: 'Sí, volver' }).click();
-  await expect(deNuevo).toContainText('Pro · mensual');
+  await expect(deNuevo).toContainText('Estook Pro · 1 restaurante');
   await expect(deNuevo.getByText(/^En Pausa desde el/)).toHaveCount(0);
 
   // Una al año: la segunda, con la fecha y sin botón.
@@ -197,11 +197,11 @@ test('a anual: dice cuánto se cobra hoy, y si el banco no lo aprueba no cambia 
   await pedirElAnual();
   await tarjeta.getByRole('button', { name: 'Sí, cambiar' }).click();
   await expect(tarjeta).toContainText('El banco no ha aprobado el pago');
-  await expect(tarjeta).toContainText('Pro · mensual');
+  await expect(tarjeta).toContainText('Estook Pro · 1 restaurante');
 
   await laTarjeta('si');
   await tarjeta.getByRole('button', { name: 'Sí, cambiar' }).click();
-  await expect(tarjeta).toContainText('Pro · anual');
+  await expect(tarjeta).toContainText('Estook Pro · 1 restaurante');
   await expect(tarjeta).toContainText('759,00 € + IVA al año');
   await expect(tarjeta.getByText('El banco no ha aprobado el pago')).toHaveCount(0);
 
@@ -241,7 +241,7 @@ test('quien paga al año y quiere un plan mayor al mes: espera, o sube hoy dentr
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: 'Tu suscripción' }) })
     .last();
-  await expect(tarjeta).toContainText('Esencial · anual');
+  await expect(tarjeta).toContainText('Estook Esencial · 1 restaurante');
   await tarjeta.getByRole('button', { name: 'Cambiar de plan' }).click();
   await tarjeta.getByRole('tab', { name: 'Cada mes' }).click();
   await tarjeta
@@ -256,7 +256,7 @@ test('quien paga al año y quiere un plan mayor al mes: espera, o sube hoy dentr
   await expect(tarjeta).toContainText('Hoy se cobran 399,30 €, IVA incluido');
   await fotoSiSePide(page, info, 'subir-hoy');
   await tarjeta.getByRole('button', { name: 'Sí, cambiar' }).click();
-  await expect(tarjeta).toContainText('Pro · anual');
+  await expect(tarjeta).toContainText('Estook Pro · 1 restaurante');
 });
 
 test('un cobro que falla: arriba, los días que quedan y que no se pierde nada', async ({

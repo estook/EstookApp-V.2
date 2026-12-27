@@ -51,6 +51,8 @@ export async function reunirParaDecidir(
       // Nulo cuando la membresia ya no esta vigente: la organizacion se sigue
       // viendo un rato por `organizaciones_visibles`, pero ya no es suya.
       alcance: string | null;
+      // Tiene un puesto en un local que ya no se ve: se ha cerrado (0234).
+      en_un_local_cerrado: boolean;
     }[]
   >`
     select o.id,
@@ -79,7 +81,15 @@ export async function reunirParaDecidir(
                          else 3
                        end
               limit 1
-           ) as alcance
+           ) as alcance,
+           exists (
+             select 1 from estook.membresia m
+              where m.organizacion_id = o.id and m.persona_id = estook.persona_actual()
+                and m.alcance = 'local' and (m.hasta is null or m.hasta >= current_date)
+                and (m.revocada_en is null or m.revocada_en > now())
+                and m.desde <= current_date
+                and m.local_id not in (select v.local_id from estook.locales_visibles() v)
+           ) as en_un_local_cerrado
       from estook.organizacion o
       left join estook.suscripcion s on s.organizacion_id = o.id
      where o.activa
@@ -95,7 +105,8 @@ export async function reunirParaDecidir(
       onboarding_terminado: boolean;
     }[]
   >`
-    select l.id, l.nombre, l.organizacion_id, l.onboarding_terminado
+    -- Uno cerrado no sigue su alta: se entra a mirar (0234).
+    select l.id, l.nombre, l.organizacion_id, l.onboarding_terminado or not l.activo as onboarding_terminado
       from estook.local l
      where l.id in (select local_id from estook.locales_visibles())
      order by l.nombre
@@ -117,6 +128,7 @@ export async function reunirParaDecidir(
           }),
         }),
         alcance: o.alcance as 'organizacion' | 'area' | 'local',
+        enUnLocalCerrado: o.en_un_local_cerrado,
       })),
     locales: locales.map((l) => ({
       id: l.id,

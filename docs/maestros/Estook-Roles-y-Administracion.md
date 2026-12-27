@@ -253,6 +253,8 @@ Cómo se pasa de ver seis locales a estar dentro de uno.
 
 **Dicho por Richi el 11-nov-2026** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.3; Plan, M24): al contratar varios restaurantes, quien los lleva recibe el rol de area manager. Al entrar ve **la lista de todos sus restaurantes** que usan Estook y, debajo, **un resumen de todos**: un top, los ingresos totales y separados. Puede **entrar en un local y verlo todo como su gerente**. **Solo los que tiene asignados**: lo decide la base, y una prueba lo intenta con uno ajeno.
 
+**Cerrar un restaurante, y volver a abrirlo, solo quien lleva la cuenta de la empresa** ([0234](../decisiones/0234-cerrar-un-local.md)): lo niegan la API y la base. Ya cerrado, lo suyo lo ve y lo descarga quien lleva la empresa, y nadie apunta nada.
+
 ## 2.1 Al entrar
 
 **Un area manager no entra en un local: entra en su [Centro de control](../decisiones/0230-el-centro-de-control.md).** Y lo primero que ve es lo que se sale, no una tabla ordenada alfabéticamente.

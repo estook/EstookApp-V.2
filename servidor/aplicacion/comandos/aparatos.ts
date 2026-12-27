@@ -32,7 +32,8 @@ import {
   type Contexto,
 } from '../contrato.ts';
 import { deUnoEnUno } from '../los-intentos.ts';
-import { enNombreDelSistema, queLleveEstookTpv } from '../pago.ts';
+import { cerrarLosQueTocan, subeLoDelCerrado } from '../cerrar-un-local.ts';
+import { enNombreDelSistema, queLleveEstookTpv, seHizoAntesDe } from '../pago.ts';
 import { leerPermisos } from '../consultas/quien-soy.ts';
 import { lasCuentasAbiertasEnElPlano } from '../consultas/sala.ts';
 import { enUnPuntoDeGuardado } from '../punto-de-guardado.ts';
@@ -120,6 +121,9 @@ interface FilaDelAparato {
   nombre_del_local: string;
   pausas_en_uso: boolean;
   tema_al_segundo: string | null;
+  /** De la 0199: la base de antes no los trae. */
+  local_cerrado?: boolean;
+  local_sirve_hasta?: Date | string | null;
 }
 
 export interface AparatoDelTpv extends ElAparato {
@@ -153,6 +157,8 @@ function comoAparato(fila: FilaDelAparato): AparatoDelTpv {
 export async function elAparatoDeLaLlave(
   contexto: Contexto,
   laLlave: string,
+  /** Firmar lo que falta (0158) se puede con el local ya cerrado: un ticket sin firma no vale. */
+  paraFirmar = false,
 ): Promise<AparatoDelTpv> {
   const filas = await contexto.sql<FilaDelAparato[]>`
     select * from estook.aparato_por_llave(${await huellaDeToken(laLlave)})
@@ -160,8 +166,25 @@ export async function elAparatoDeLaLlave(
   const fila = filas[0];
   if (fila === undefined) throw new FalloDeAplicacion('aparato_retirado');
   if (fila.parado) throw new FalloDeAplicacion('aparato_parado');
+  if (fila.local_cerrado === true) {
+    if (paraFirmar) await subeLoDelCerrado(contexto, fila.local_id);
+    else await soloLoDeAntesDelCierre(contexto, fila);
+  }
   await queLleveEstookTpv(contexto, fila.organizacion_id, fila.funcion);
   return comoAparato(fila);
+}
+
+/**
+ * Un local cerrado no desvincula sus aparatos (0234): dicen que está cerrado y, si se vuelve a abrir, siguen
+ * como estaban. Lo que hicieron antes sin internet sí sube.
+ */
+async function soloLoDeAntesDelCierre(contexto: Contexto, fila: FilaDelAparato): Promise<void> {
+  const hasta = fila.local_sirve_hasta ?? null;
+  if ((contexto.hechoHaceMs ?? null) === null || hasta === null) {
+    throw new FalloDeAplicacion('local_cerrado');
+  }
+  if (!seHizoAntesDe(contexto, new Date(hasta))) throw new FalloDeAplicacion('local_cerrado');
+  await subeLoDelCerrado(contexto, fila.local_id);
 }
 
 /** El aparato desde el que opera quien tecleó su PIN (la sesión de Estook TPV). */
@@ -1840,7 +1863,11 @@ export const ficharEnLaCaja = comando<
       }
     }
     await ficharEnElAparato(contexto, aparato, personaId, entrada.que);
-    return comoEsta(contexto, personaId, aparato.localId);
+    const suyo = await comoEsta(contexto, personaId, aparato.localId);
+    // El último en salir de un local que se cierra ese día (0234): aquí no hay sesión, y no lo ve el
+    // despachador.
+    if (entrada.que === 'salida') await cerrarLosQueTocan(contexto, aparato.localId);
+    return suyo;
   },
 });
 

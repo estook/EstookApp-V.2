@@ -145,6 +145,8 @@ export async function misLocalesDelCentro(
       ) suyo on true
      where l.organizacion_id = ${organizacionId}::uuid
        and l.id in (select v.local_id from estook.locales_visibles() v)
+       -- Uno cerrado no cuenta en las medias, tampoco mientras se mira lo suyo (0234).
+       and l.activo
      order by l.nombre
   `;
   const suscripcion = await laSuscripcionDe(contexto, organizacionId);

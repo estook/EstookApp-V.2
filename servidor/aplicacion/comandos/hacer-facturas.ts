@@ -200,6 +200,7 @@ export const comprobarAlCliente = comando<
   ElClienteComprobado
 >({
   nombre: 'comprobar_al_cliente',
+  deUnaVentaHecha: true,
   entrada: z
     .object({
       clase: z.enum(['empresa', 'particular', 'de_fuera']),
@@ -314,6 +315,7 @@ export const hacerFacturaDeTickets = comando<
   FacturaHecha
 >({
   nombre: 'hacer_factura_de_tickets',
+  deUnaVentaHecha: true,
   entrada: z
     .object({
       ticket_ids: z.array(z.string().uuid()).min(1).max(200),
@@ -501,6 +503,7 @@ export const hacerFacturaAMano = comando<
 
 export const marcarCobrada = comando<{ documento_id: string }, { readonly cobrada: true }>({
   nombre: 'marcar_cobrada',
+  deUnaVentaHecha: true,
   entrada: z.object({ documento_id: z.string().uuid() }).strict(),
   exige: 'accion.factura_a_mano',
   enElTpv: 'tambien',
@@ -604,6 +607,7 @@ export const mandarElDocumento = comando<
   { readonly mandado: true }
 >({
   nombre: 'mandar_el_documento',
+  deUnaVentaHecha: true,
   entrada: z
     .object({ documento_id: z.string().uuid(), para: z.string().trim().email().max(254) })
     .strict(),

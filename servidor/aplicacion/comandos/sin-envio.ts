@@ -69,7 +69,7 @@ const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 /** La caja que habla, por su llave. Solo una caja para Windows firma. */
 async function laCaja(contexto: Contexto, laLlave: string) {
-  const aparato = await elAparatoDeLaLlave(contexto, laLlave);
+  const aparato = await elAparatoDeLaLlave(contexto, laLlave, true);
   if (aparato.funcion !== 'caja') {
     throw new FalloDeAplicacion('sin_permiso', { porque: 'Firma la caja.' });
   }

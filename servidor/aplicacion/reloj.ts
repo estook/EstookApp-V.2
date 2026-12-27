@@ -34,7 +34,8 @@ import { avisarDeLosIntentosFallidos } from './los-intentos-fallidos.ts';
 import { correoDeLaCuenta } from './correos.ts';
 import { losQueLlevanDemasiado } from './emitir.ts';
 import { cambiarLoQueSePaga, volverDeLaPausa } from './lo-que-se-paga.ts';
-import { enNombreDelSistema, hoyEnMadrid, pagoConTarjetaDePrueba } from './pago.ts';
+import { cerrarLosQueTocan, soltarSusPlataformas } from './cerrar-un-local.ts';
+import { conSusCierres, enNombreDelSistema, hoyEnMadrid, pagoConTarjetaDePrueba } from './pago.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import { revisarDeNoche } from './fogon-revisa.ts';
 import { traducirLasCartas } from './la-carta-en-ingles.ts';
@@ -245,6 +246,15 @@ export async function latir(
     }
 
     const hoy = hoyEnMadrid(contexto.ahora);
+
+    // Los locales a los que les ha llegado el día y ya no tienen nada abierto (0234), y sus tiendas de Uber
+    // Eats y de Glovo. Antes que lo demás: a uno cerrado ya no se le avisa de nada.
+    await sinPararElReloj(contexto, 'cerrar los locales que tocan', () =>
+      cerrarLosQueTocan(contexto),
+    );
+    await sinPararElReloj(contexto, 'soltar las plataformas de los cerrados', () =>
+      soltarSusPlataformas(contexto),
+    );
 
     // Cada hora, lo del móvil (0070): lo que toca en la hora siguiente, lo que no salió y
     // la limpieza. Sin claves VAPID se apunta igual: lo que avisa llega a la campana.
@@ -513,7 +523,11 @@ async function elDiario(
           {
             vuelveAPlan: enPausa.vuelveA,
             vuelveAIntervalo: enPausa.intervalo,
-            localesActivos: cuenta.locales_activos,
+            localesQueSiguen: (
+              await conSusCierres(contexto, cuenta.organizacion_id, {
+                localesActivos: cuenta.locales_activos,
+              })
+            ).localesQueSiguen,
             stripeSuscripcion: cuenta.stripe_suscripcion,
           },
           'reloj',
@@ -549,7 +563,17 @@ async function elDiario(
           contexto,
           cuenta.organizacion_id,
           idDeStripe,
-          { plan, intervalo, locales: cuenta.locales_activos, mantieneLoPedido: true },
+          {
+            plan,
+            intervalo,
+            locales: cuenta.locales_activos,
+            quedan: (
+              await conSusCierres(contexto, cuenta.organizacion_id, {
+                localesActivos: cuenta.locales_activos,
+              })
+            ).localesQueSiguen,
+            mantieneLoPedido: true,
+          },
           'reloj',
           'los locales, cuadrados',
         );

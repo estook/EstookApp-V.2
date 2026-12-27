@@ -451,6 +451,9 @@ export interface FichaDeCliente {
     readonly activo: boolean;
     readonly carta: string | null;
     readonly altaTerminada: boolean;
+    /** Cuándo se cierra o se cerró en Estook (0234). La base de antes no lo dice. */
+    readonly cierraEl?: string | null;
+    readonly cerradoEn?: string | null;
   }[];
   readonly personas: readonly {
     readonly id: string;

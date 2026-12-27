@@ -47,6 +47,8 @@ export interface ElLocalDeLaWeb {
   readonly color: string | null;
   readonly zona: string;
   readonly ajustes: AjustesDeReservas;
+  /** El primer día que ya no abre, si se va a cerrar en Estook (0234): desde ese no se reserva. */
+  readonly cierraEl: string | null;
 }
 
 /**
@@ -68,10 +70,13 @@ export async function elLocalDeLaWeb(
       telefono: string | null;
       color: string | null;
       zona_horaria: string;
+      cierra_el: string | null;
     }[]
   >`
     select id::text as id, organizacion_id::text as organizacion_id, nombre, poblacion,
-           coalesce(telefono, google_telefono) as telefono, color_de_marca as color, zona_horaria
+           coalesce(telefono, google_telefono) as telefono, color_de_marca as color, zona_horaria,
+           to_char((to_jsonb(local) ->> 'cierra_el')::timestamptz at time zone zona_horaria,
+                   'YYYY-MM-DD') as cierra_el
       from estook.local
      where direccion_de_la_carta = ${direccion.toLowerCase()} and activo
   `;
@@ -101,6 +106,7 @@ export async function elLocalDeLaWeb(
     color: l.color,
     zona: l.zona_horaria,
     ajustes,
+    cierraEl: l.cierra_el,
   };
 }
 

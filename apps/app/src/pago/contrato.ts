@@ -1,6 +1,8 @@
 import {
   PLANES,
+  planPorCodigo,
   type CodigoDePlan,
+  type ComoEstaElLocal,
   type ComoEstaLaCuenta,
   type EstadoDeSuscripcion,
   type Intervalo,
@@ -45,7 +47,44 @@ export interface MiSuscripcion {
   readonly noPuedePausar: string | null;
   /** Lo pedido para cuando acabe lo pagado (0227). Sin él, la API es de antes de tenerlo. */
   readonly pide?: LoPedido | null;
+  /** Los restaurantes de la cuenta (0234). Nulo o sin él: aquí todavía no se puede cerrar uno. */
+  readonly restaurantes?: readonly UnRestaurante[] | null;
 }
+
+export interface UnRestaurante {
+  readonly id: string;
+  readonly nombre: string;
+  readonly como: ComoEstaElLocal;
+  /** Cuándo se cierra, o cuándo se cerró. */
+  readonly dia: string | null;
+  /** «Quedan 2 mesas y la Caja 1 sin cerrar», si ya es el día. */
+  readonly queda: string | null;
+}
+
+/** Lo que devuelve `que_pasa_al_cerrar` (0234): lo que se dice antes de cerrar uno, sin IVA. */
+export interface QuePasaAlCerrar {
+  readonly noSePuede: string | null;
+  readonly esElUnico: boolean;
+  /** Nulo: hoy, porque no hay nada pagado que esperar. */
+  readonly dia: string | null;
+  readonly enPrueba: boolean;
+  readonly ahora: LoQueSeVaAPagar | null;
+  readonly despues: LoQueSeVaAPagar | null;
+  readonly reservas: number;
+}
+
+export interface LoQueSeVaAPagar {
+  readonly locales: number;
+  readonly cuota: number | null;
+  readonly plan: CodigoDePlan;
+  readonly intervalo: Intervalo;
+}
+
+/** «Estook Pro», que es como se llama en la cuenta. La Pausa no es un plan de Estook: va sola. */
+export const elPlanEntero = (plan: CodigoDePlan): string => {
+  const nombre = planPorCodigo(plan)?.nombre ?? '';
+  return plan === 'pausa' ? nombre : `Estook ${nombre}`;
+};
 
 /**
  * Los que se pueden contratar, según el servidor. **La app se publica sola al fusionar y la API la
@@ -68,6 +107,8 @@ export interface LoPedido {
   readonly el: string;
   /** Lo que se pagará cada vez desde ese día, sin IVA. */
   readonly cuota: number | null;
+  /** Es solo por los restaurantes que se cierran (0234). */
+  readonly soloPorCerrar?: boolean;
 }
 
 /** Lo que devuelve `cuanto_se_cobra` (0223), en céntimos y con el IVA. */

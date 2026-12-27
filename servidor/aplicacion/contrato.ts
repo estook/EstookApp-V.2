@@ -280,6 +280,22 @@ export interface Puertas {
    */
   readonly sinPagar?: true;
   /**
+   * **Se puede hacer desde un local cerrado** (0234). En uno cerrado se mira y no se toca: no pasa ningún
+   * comando que no lo declare, salvo los de `sinPagar`, que son los de la persona y los de pagar.
+   */
+  readonly enUnLocalCerrado?: true;
+  /**
+   * **Es de una venta que ya se hizo** (0234): corregir o devolver un ticket o una factura, hacer la factura
+   * que pide un cliente, mandarla. La ley obliga a hacerlo hasta cuatro años después (RD 1619/2012, art. 15.3),
+   * así que se puede también con el local cerrado, sin volver a abrirlo.
+   */
+  readonly deUnaVentaHecha?: true;
+  /**
+   * **Empieza algo nuevo en el servicio** (0234): abrir la caja o una mesa. En un local al que ya le ha
+   * llegado su día, deja de poderse al acabar ese día de servicio; terminar lo abierto se puede siempre.
+   */
+  readonly empiezaServicio?: true;
+  /**
    * **Solo para el admin** (0041). La operación exige una sesión abierta desde el
    * admin, de una persona con acceso vivo y **con el segundo factor montado**.
    *

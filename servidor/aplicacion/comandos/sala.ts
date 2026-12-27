@@ -239,6 +239,7 @@ export type EntradaAbrirMesa = z.infer<typeof entradaAbrirMesa>;
 
 export const abrirMesa = comando<EntradaAbrirMesa, { cuentaId: string; yaEstaba: boolean }>({
   nombre: 'abrir_mesa',
+  empiezaServicio: true,
   entrada: entradaAbrirMesa,
   exige: 'accion.tomar_nota',
   enElTpv: 'solo',

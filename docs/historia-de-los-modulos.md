@@ -3912,6 +3912,10 @@ _25 de diciembre de 2026._ **Para que con miles de restaurantes vaya como con un
 
 _25 de diciembre de 2026._ **Dos cosas que decidió Richi del informe final** ([0226](decisiones/0226-el-datafono-al-cerrar-y-el-movil-perdido.md), con la migración 0194, la API y la caja 1.17.0). Con 500 € cobrados y 20 € devueltos con tarjeta, el datáfono decía 480 y la caja, 500: ahora dice lo mismo, en la pantalla, en el papel, en el historial y con varias cajas. Y si alguien pierde el móvil con Estook abierto, se le cierra desde «Acceso» sin echarlo del equipo.
 
+### M24 · Cerrar un local
+
+_27 de diciembre de 2026._ **Quien lleva varios restaurantes deja de pagar uno, sin perder nada suyo** ([0234](decisiones/0234-cerrar-un-local.md), migración 0199 y la API). La cuota baja al acabar lo pagado, con la cuenta de verdad: al quedarse en dos se pierde el 5 %. Ese día no se corta un servicio: se cierra con la última mesa, la última caja y la última salida. Lo cobrado sin internet entra después, Hacienda contesta igual y se puede volver a abrir. Contra el Stripe de prueba, 34 de 34. Las pruebas sacaron que una mesa abierta sin internet esa noche se habría perdido con su cobro.
+
 ### M33 · Gestión, por fuera, y encendido
 
 _27 de diciembre de 2026._ **Un bar lo contrata solo por 14,99 €** ([0232](decisiones/0232-gestion-por-fuera-y-encendido.md), migración 0198 y la API). El primer día en cuatro pasos, el total del día a mano o con foto, Cuentas, el Almacén y los Escandallos sin ventas, el Centro de control con lo de ayer, y pasar a Pro y volver sin perder nada. Contra el Stripe de prueba, 27 de 27. [La auditoría](auditorias/auditoria-2026-12-27-los-planes-y-el-dinero.md) sacó cuatro fallos, y el más grave ya estaba de antes: al dejar Pro, Estook TPV se cerraba a la hora a la que se contrató, también con las mesas abiertas. Ahora sigue hasta que acaba ese día.

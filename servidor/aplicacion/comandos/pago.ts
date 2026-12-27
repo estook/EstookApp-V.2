@@ -15,6 +15,7 @@ import {
   aplicarLoDeStripe,
   cambiarLaSuscripcion,
   conStripe,
+  conSusCierres,
   elCatalogo,
   elCuponDe,
   elDescuentoDe,
@@ -32,6 +33,9 @@ import {
   elMomentoQueSeVio,
   losLocalesDelCambio,
   losLocalesQueSePagan,
+  losQueQuedan,
+  losQueSeCierran,
+  queNoPagueUnAnoDeMas,
   pedirLaBaja,
   quitarLoPedido,
   volverDeLaPausa,
@@ -102,17 +106,17 @@ function elAvisoDelPago(diasDePrueba: number | null, descuentoAlAcabar: number |
     : `Hoy no se cobra nada: tu prueba dura ${String(diasDePrueba)} días y el primer cobro es al acabar.${conDescuento} Si cancelas antes, no se te cobra nada. ${renovacion}`;
 }
 
-async function laMia(
+export async function laMia(
   contexto: Contexto,
 ): Promise<{ organizacionId: string; fila: FilaDeSuscripcion }> {
   const organizacionId = laOrganizacionDeLaSesion(contexto);
   const fila = await laSuscripcionDe(contexto, organizacionId);
   if (fila === null) throw new FalloDeAplicacion('no_existe');
-  return { organizacionId, fila };
+  return { organizacionId, fila: await conSusCierres(contexto, organizacionId, fila) };
 }
 
 /** Si la suscripción de Stripe es de este modo (una de prueba no vale con la clave real). */
-function tieneStripe(
+export function tieneStripe(
   fila: FilaDeSuscripcion,
   modo: string,
 ): fila is FilaDeSuscripcion & { stripeSuscripcion: string } {
@@ -416,6 +420,7 @@ export const cambiarDePlan = comando<
       });
     }
     const intervalo: Intervalo = pausar ? 'mes' : entrada.intervalo;
+    queNoPagueUnAnoDeMas(fila, { plan, intervalo });
     const cuando = await cambiarLoQueSePaga(
       contexto,
       organizacionId,
@@ -424,6 +429,7 @@ export const cambiarDePlan = comando<
         plan,
         intervalo,
         locales: losLocalesDelCambio(fila, { plan, intervalo }),
+        quedan: losQueQuedan(fila),
         ...elMomentoQueSeVio(contexto, entrada.momento),
       },
       quien,
@@ -446,12 +452,20 @@ export const quitarElCambioPedido = comando<Record<string, never>, { quitado: tr
     if (!tieneStripe(fila, pagos.modo)) {
       throw new FalloDeAplicacion('no_existe', { porque: 'No hay ningún cambio pedido.' });
     }
-    await quitarLoPedido(
-      contexto,
-      organizacionId,
-      fila.stripeSuscripcion,
-      `persona:${contexto.personaId ?? ''}`,
-    );
+    const quien = `persona:${contexto.personaId ?? ''}`;
+    if (losQueSeCierran(fila) > 0 && fila.plan !== null) {
+      // Un local que se va a cerrar no es un cambio de plan: sigue pedido (0234).
+      await cambiarLoQueSePaga(
+        contexto,
+        organizacionId,
+        fila.stripeSuscripcion,
+        { plan: fila.plan, intervalo: fila.intervalo ?? 'mes', locales: losQueQuedan(fila) },
+        quien,
+        'quita lo que había pedido, y sigue el cierre de un local',
+      );
+      return { quitado: true };
+    }
+    await quitarLoPedido(contexto, organizacionId, fila.stripeSuscripcion, quien);
     return { quitado: true };
   },
 });
@@ -511,12 +525,13 @@ export const reanudarLaSuscripcion = cancelarOReanudar('reanudar_la_suscripcion'
 export async function laCuotaSigueALosLocales(
   contexto: Contexto,
   organizacionId: string,
-  { bajar = false }: { readonly bajar?: boolean } = {},
+  { bajar = false, momento }: { readonly bajar?: boolean; readonly momento?: number } = {},
 ): Promise<void> {
   const pagos = contexto.pagos;
   if (pagos === null) return;
-  const fila = await laSuscripcionDe(contexto, organizacionId);
-  if (fila === null || fila.deLaCasa || fila.esEjemplo || !tieneStripe(fila, pagos.modo)) return;
+  const suya = await laSuscripcionDe(contexto, organizacionId);
+  if (suya === null || suya.deLaCasa || suya.esEjemplo || !tieneStripe(suya, pagos.modo)) return;
+  const fila = await conSusCierres(contexto, organizacionId, suya);
   if (fila.estado !== 'activa' && fila.estado !== 'prueba' && fila.estado !== 'impago') return;
   await losLocalesQueSePagan(
     contexto,
@@ -525,6 +540,7 @@ export async function laCuotaSigueALosLocales(
     bajar,
     `persona:${contexto.personaId ?? ''}`,
     bajar ? 'solo tiene estos locales' : 'un local más',
+    elMomentoQueSeVio(contexto, momento),
   );
 }
 

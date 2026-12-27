@@ -230,6 +230,7 @@ export const aceptarPedidoDeGlovo = comando<
   { cuentaId: string; yaEstaba: boolean }
 >({
   nombre: 'aceptar_pedido_de_glovo',
+  empiezaServicio: true,
   entrada: z.object({ pedido_id: pedidoId }).strict(),
   exige: 'accion.tomar_nota',
   enElTpv: 'solo',

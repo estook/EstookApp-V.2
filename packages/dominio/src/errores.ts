@@ -288,6 +288,20 @@ export const ERRORES = {
     403,
   ),
 
+  // Cerrar un local (0234). No se ha borrado nada, y las cajas siguen vinculadas por si se vuelve a abrir.
+  local_cerrado: error(
+    'local_cerrado',
+    'Este local está cerrado en Estook.',
+    'No se ha borrado nada: quien lleva la suscripción puede ver y descargar lo suyo, o volver a abrirlo, en Estook › Ajustes › Suscripción.',
+    403,
+  ),
+  local_se_cierra: error(
+    'local_se_cierra',
+    'Este local ya ha acabado: no se abren más mesas ni cajas.',
+    'Lo que queda abierto se cobra y se cierra como siempre. Si vais a seguir, quien lleva la suscripción lo puede volver a abrir en Estook › Ajustes › Suscripción.',
+    403,
+  ),
+
   // Desde T1 (0107) los aparatos se vinculan en Estook TPV, y desde allí se desvinculan.
   aparato_retirado: error(
     'aparato_retirado',

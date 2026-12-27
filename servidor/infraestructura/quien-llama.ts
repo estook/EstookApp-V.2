@@ -46,6 +46,17 @@ export interface SesionViva {
    * Nulo, o sin poner, en la app y en el admin. Lo resuelve `quien-llama.ts`.
    */
   readonly aparato?: AparatoDeLaSesion | null;
+  /**
+   * Su local se ha cerrado, o le ha llegado el día y está terminando (0234). Nulo, o sin poner, en todos
+   * los demás.
+   */
+  readonly cierre?: CierreDelLocal | null;
+}
+
+export interface CierreDelLocal {
+  readonly cerrado: boolean;
+  /** El final de ese día de servicio: lo hecho antes entra, aunque suba después. */
+  readonly sirveHasta: Date | null;
 }
 
 /** El aparato de una petición de Estook TPV, con su función (Anexo 11.3). */
@@ -63,16 +74,18 @@ export type ConsultarFilas = (
 ) => Promise<readonly Record<string, unknown>[]>;
 
 const DE_LA_SESION = `
-  select s.*, set_config('estook.persona_id', s.persona_id::text, true) as declarada
+  select s.*, set_config('estook.persona_id', s.persona_id::text, true) as declarada,
+         set_config('estook.local_de_la_sesion', coalesce(s.local_id::text, ''), true) as su_local
     from estook.sesion_activa($1) s`;
 
 const DEL_APARATO = `
-  select s.*, set_config('estook.persona_id', s.persona_id::text, true) as declarada
+  select s.*, set_config('estook.persona_id', s.persona_id::text, true) as declarada,
+         set_config('estook.local_de_la_sesion', coalesce(s.local_id::text, ''), true) as su_local
     from estook.turno_activo($1, $2) s`;
 
 /**
  * La sesión viva detrás del token, **con la identidad ya declarada** en la conexión
- * (`estook.persona_id`), o nula. Se llama después de ponerse el disfraz de `estook_api`
+ * (`estook.persona_id`), y su local (0234: la base deja mirar uno cerrado solo a quien ha entrado en él), o nula. Se llama después de ponerse el disfraz de `estook_api`
  * y antes de nada más (0005).
  */
 export async function resolverLaSesion(
@@ -91,6 +104,8 @@ export async function resolverLaSesion(
   const fila = filas[0];
   if (fila === undefined) return null;
 
+  const sirveHasta = fila['local_sirve_hasta'] ?? null;
+  const cerrado = fila['local_cerrado'] === true;
   const terminalId = typeof fila['terminal_id'] === 'string' ? fila['terminal_id'] : null;
   return {
     id: String(fila['sesion_id']),
@@ -111,5 +126,10 @@ export async function resolverLaSesion(
             funcion: String(fila['funcion']) as FuncionDelAparato,
             esPersonal: fila['es_personal'] === true,
           },
+    // La base de antes de la 0199 no trae estas dos: ningún local está cerrado.
+    cierre:
+      !cerrado && sirveHasta === null
+        ? null
+        : { cerrado, sirveHasta: sirveHasta === null ? null : new Date(sirveHasta as string) },
   };
 }

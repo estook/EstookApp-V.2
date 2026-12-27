@@ -1,6 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { Aviso, Boton } from '@estook/ui';
+import { usarVolverAlCentro } from '../ganchos/usarElCentro.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
+import { elDiaCorto } from './elDia.ts';
 
 /**
  * El aviso de arriba cuando la cuenta no está al día (0048).
@@ -17,7 +19,30 @@ export function AvisoDeLaCuenta({
 }) {
   const { yo } = usarSesion();
   const navegar = useNavigate();
+  const volver = usarVolverAlCentro();
   const cuenta = yo?.cuenta ?? null;
+  const cerradoEn = yo?.local?.cerradoEn ?? null;
+  // Mirando lo de un restaurante cerrado (0234): es lo primero que hay que saber, también si no se ha pagado.
+  if (yo?.local && cerradoEn !== null) {
+    return (
+      <Aviso
+        tono="info"
+        titulo={`${yo.local.nombre} está cerrado desde el ${elDiaCorto(cerradoEn)}`}
+        accion={
+          <Boton
+            tono="secundario"
+            onClick={() => {
+              void volver();
+            }}
+          >
+            Volver a tus restaurantes
+          </Boton>
+        }
+      >
+        Aquí puedes ver y descargar todo lo suyo, y corregir o devolver sus tickets y facturas.
+      </Aviso>
+    );
+  }
   if (cuenta === null || enAjustesDeSuscripcion) return null;
   if (cuenta.como !== 'impago' && cuenta.como !== 'solo_lectura') return null;
 

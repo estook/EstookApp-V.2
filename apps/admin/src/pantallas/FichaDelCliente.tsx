@@ -342,7 +342,11 @@ function Datos({
             <li key={`${l.nombre}-${l.direccion ?? ''}`} className="flex flex-col py-e2">
               <span className="font-medium">
                 {l.nombre}
-                {l.activo ? '' : ' · cerrado'}
+                {!l.activo
+                  ? ` · cerrado${(l.cerradoEn ?? null) === null ? '' : ` el ${fechaCorta(l.cerradoEn ?? '')}`}`
+                  : (l.cierraEl ?? null) === null
+                    ? ''
+                    : ` · se cierra el ${fechaCorta(l.cierraEl ?? '')}`}
               </span>
               <span className="text-secundario text-texto-suave">
                 {[l.poblacion, l.telefono].filter((x) => x !== null && x !== '').join(' · ') ||

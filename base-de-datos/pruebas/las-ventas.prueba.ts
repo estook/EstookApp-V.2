@@ -69,7 +69,7 @@ async function cuentaNueva(
       nombre: 'Marta',
       negocio,
       correo: para,
-      contrasena: 'una frase que me sé',
+      contrasena: 'Una frase que me sé, 1',
       aceptaCondiciones: true,
     }),
   );

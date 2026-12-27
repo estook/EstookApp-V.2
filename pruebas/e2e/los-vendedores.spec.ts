@@ -102,7 +102,7 @@ test('quien llega por el enlace ve el descuento, crea su cuenta con el código, 
   await app.getByRole('checkbox').check();
   await app.getByLabel('Tu nombre').fill('Marta');
   await app.getByRole('textbox', { name: /Tu correo/ }).fill(correo);
-  await app.getByLabel('Una contraseña').fill('una frase que recuerdo');
+  await app.getByLabel('Una contraseña').fill('Una frase que recuerdo, 1');
   await app.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
   await expect(app.getByRole('heading', { level: 1, name: 'Mira tu correo' })).toBeVisible();
   const { asunto } = (await (
@@ -160,7 +160,7 @@ test('se edita, se le pone a un cliente que se olvidó del código, se cierra el
         nombre: 'Luis',
         negocio,
         correo,
-        contrasena: 'una frase que recuerdo',
+        contrasena: 'Una frase que recuerdo, 1',
         aceptaCondiciones: true,
       },
     },

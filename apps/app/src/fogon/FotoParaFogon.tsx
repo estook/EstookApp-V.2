@@ -59,7 +59,7 @@ export function FotoParaFogon({
       listo = await preparar();
     } catch (fallo) {
       setLeyendo(null);
-      setNoSeAbre(fallo instanceof Error ? fallo.message : 'No he podido abrir ese fichero.');
+      setNoSeAbre(fallo instanceof Error ? fallo.message : 'No se ha podido abrir ese fichero.');
       return;
     }
     const fallo = await mandar(listo);

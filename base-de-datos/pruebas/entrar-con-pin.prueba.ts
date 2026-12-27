@@ -10,9 +10,9 @@ import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.
  * Entrar en Estook con el PIN (0200), contra una base de verdad:
  *
  *   · en un aparato nuevo, primero el código del correo: sin él no se prueba ni un PIN
- *   · seis fallos y el PIN deja de abrir Estook, pero sigue valiendo en el TPV
+ *   · diez fallos y el PIN deja de abrir Estook, pero sigue valiendo en el TPV
  *   · un PIN nuevo, lo saque quien lo saque, desbloquea
- *   · quien lleva un local, no; y a quien ascienden, deja de abrirle hoy
+ *   · quien lleva un local, también, con el código cada vez; y a quien ascienden hoy, hoy (0228)
  *   · cerrar la sesión de un móvil perdido olvida ese móvil
  *   · no se dice si un correo existe, tampoco al fallar la contraseña
  *   · si el correo deja de salir, quien administra Estook se entera
@@ -139,8 +139,8 @@ describe('la primera vez en un aparato', () => {
   });
 });
 
-describe('seis intentos', () => {
-  it('al sexto, el PIN bueno ya no abre Estook; y en el TPV sigue igual', async () => {
+describe('diez intentos', () => {
+  it('al décimo, el PIN bueno ya no abre Estook; y en el TPV sigue igual', async () => {
     const llave = await confirmar(SARA);
     for (let quedan = ENTRAR_CON_PIN.intentos - 1; quedan > 0; quedan--) {
       const fallo = await conPin(llave, otroQue(pinDeSara));
@@ -211,30 +211,196 @@ describe('seis intentos', () => {
   });
 });
 
-describe('quién no entra con PIN', () => {
-  it('a Rosa, gerente, le llega que entra con contraseña; la pantalla dice lo mismo', async () => {
-    const suya = await pedirCodigo(ROSA);
-    const deNadie = await pedirCodigo(NADIE);
-    expect(Object.keys(suya)).toEqual(Object.keys(deNadie));
-    expect(suya.minutos).toBe(deNadie.minutos);
-    expect(elUltimoPara(ROSA)?.asunto).toMatch(/con tu contraseña/);
-    expect(elUltimoPara(NADIE)?.asunto).toMatch(/No hay ninguna cuenta/);
-    for (const { peticion } of [suya, deNadie]) {
-      expect(
-        elFallo(
-          await api.ejecutar(null, 'confirmar_codigo_para_entrar', { peticion, codigo: '123456' }),
-        ),
-      ).toBe('codigo_incorrecto');
+describe('quien lleva un local: el código cada vez, y después su PIN (0228)', () => {
+  /** Le pone a Sara estos puestos y, al acabar, la deja como estaba. */
+  async function conOtroPuesto(rol: string, hacer: () => Promise<void>): Promise<void> {
+    const suya = `persona_id = '${await base.personaPorCorreo(SARA)}'`;
+    await base.bd.query(`update estook.membresia set rol = '${rol}' where ${suya}`);
+    try {
+      await hacer();
+    } finally {
+      await base.bd.query(`update estook.membresia set rol = 'camarero' where ${suya}`);
+    }
+  }
+
+  it('Rosa, gerente, entra con el código y su PIN; y la siguiente vez, otro código', async () => {
+    const pinDeRosa = base.pinDe(ROSA, 'bar-centro');
+    const llave = await confirmar(ROSA);
+    expect(elUltimoPara(ROSA)?.texto).toContain('cada vez que entres');
+    const dentro = losDatos<{ token: string; codigoCadaVez: boolean }>(
+      await conPin(llave, pinDeRosa, 'el-movil-de-rosa'),
+    );
+    expect(dentro.codigoCadaVez).toBe(true);
+    expect(losDatos(await api.consultar(dentro.token, 'quien_soy'))).toMatchObject({
+      nombre: 'Rosa',
+    });
+    // La misma llave, otra vez: una app sin actualizar la tiene guardada, y no le vale.
+    expect(elFallo(await conPin(llave, pinDeRosa, 'el-movil-de-rosa'))).toBe(
+      'aparato_sin_confirmar',
+    );
+    losDatos(await conPin(await confirmar(ROSA), pinDeRosa, 'el-movil-de-rosa'));
+  });
+
+  it('si tiene el segundo factor puesto, el PIN no se lo salta', async () => {
+    const rosa = await base.personaPorCorreo(ROSA);
+    await base.bd.query(
+      `insert into estook.doble_factor (persona_id, secreto, confirmado_en) values ($1, $2, now())`,
+      [rosa, 'JBSWY3DPEHPK3PXP'],
+    );
+    try {
+      const dentro = losDatos<{ token: string; faltaDobleFactor: boolean }>(
+        await conPin(await confirmar(ROSA), base.pinDe(ROSA, 'bar-centro')),
+      );
+      expect(dentro.faltaDobleFactor).toBe(true);
+      expect(elFallo(await api.consultar(dentro.token, 'mi_fichaje'))).toBe('falta_doble_factor');
+    } finally {
+      await base.bd.query('delete from estook.doble_factor where persona_id = $1', [rosa]);
     }
   });
 
-  it('si a Sara la hacen gerente, su PIN deja de abrir Estook ese día', async () => {
+  it('el mismo código en dos inicios de sesión a la vez abre uno solo', async () => {
+    const pinDeRosa = base.pinDe(ROSA, 'bar-centro');
+    const llave = await confirmar(ROSA);
+    const salen = await Promise.all([conPin(llave, pinDeRosa), conPin(llave, pinDeRosa)]);
+    expect(salen.filter((r) => r.estado !== 'fallo')).toHaveLength(1);
+    expect(salen.map(elFallo)).toContain('aparato_sin_confirmar');
+  });
+
+  it('un código sin usar no se queda para mañana', async () => {
+    const pinDeRosa = base.pinDe(ROSA, 'bar-centro');
+    const llave = await confirmar(ROSA);
+    pasan(ENTRAR_CON_PIN.minutosDelCodigo + 1);
+    expect(elFallo(await conPin(llave, pinDeRosa))).toBe('aparato_sin_confirmar');
+  });
+
+  it('gerente en un sitio y jefe de sala en otro: entra con cualquiera de sus PIN, con código', async () => {
+    const { rows } = await base.bd.query<{ id: string; org: string }>(
+      `select id, organizacion_id as org from estook.local
+        where codigo <> 'bar-centro' and activo order by nombre limit 1`,
+    );
+    const otro = rows[0];
+    if (otro === undefined) throw new Error('solo hay un local de ejemplo');
+    const sara = await base.personaPorCorreo(SARA);
+    const { rows: puesta } = await base.bd.query<{ id: string }>(
+      `insert into estook.membresia (persona_id, organizacion_id, alcance, local_id, rol)
+       values ($1, $2, 'local', $3, 'gerente') returning id`,
+      [sara, otro.org, otro.id],
+    );
+    try {
+      await base.bd.query(
+        `update estook.membresia set rol = 'jefe_de_sala' where persona_id = $1 and local_id = $2`,
+        [sara, await base.localPorCodigo('bar-centro')],
+      );
+      const llave = await confirmar(SARA);
+      const dentro = losDatos<{ token: string; codigoCadaVez: boolean }>(
+        await conPin(llave, pinDeSara),
+      );
+      expect(dentro.codigoCadaVez).toBe(true);
+      expect(losDatos(await api.consultar(dentro.token, 'quien_soy'))).toMatchObject({
+        nombre: 'Sara',
+      });
+      expect(elFallo(await conPin(llave, pinDeSara))).toBe('aparato_sin_confirmar');
+    } finally {
+      await base.bd.query('delete from estook.membresia where id = $1', [puesta[0]?.id]);
+      await base.bd.query(`update estook.membresia set rol = 'camarero' where persona_id = $1`, [
+        sara,
+      ]);
+    }
+  });
+
+  it('a quien ascienden hoy, hoy se le pide el código aunque su aparato estuviera confirmado', async () => {
     const llave = await confirmar(SARA);
-    const suya = `persona_id = '${await base.personaPorCorreo(SARA)}'`;
-    await base.bd.query(`update estook.membresia set rol = 'gerente' where ${suya}`);
-    expect(elFallo(await conPin(llave, pinDeSara))).toBe('entra_con_contrasena');
-    await base.bd.query(`update estook.membresia set rol = 'camarero' where ${suya}`);
-    losDatos(await conPin(llave, pinDeSara));
+    expect(
+      losDatos<{ codigoCadaVez: boolean }>(await conPin(llave, pinDeSara, 'el-de-sara')),
+    ).toMatchObject({ codigoCadaVez: false });
+    await conOtroPuesto('gerente', async () => {
+      expect(elFallo(await conPin(llave, pinDeSara, 'el-de-sara'))).toBe('aparato_sin_confirmar');
+    });
+    // De camarera otra vez, su aparato sigue siendo suyo.
+    losDatos(await conPin(llave, pinDeSara, 'el-de-sara'));
+  });
+
+  it('diez fallos también la bloquean, aunque pida otro código; y «He olvidado mi PIN» le da uno', async () => {
+    const pinDeRosa = base.pinDe(ROSA, 'bar-centro');
+    const primera = await confirmar(ROSA);
+    for (let i = 0; i < 6; i++) {
+      expect(elFallo(await conPin(primera, otroQue(pinDeRosa)))).toBe('pin_incorrecto');
+    }
+    const segunda = await confirmar(ROSA);
+    for (let i = 0; i < 3; i++) {
+      expect(elFallo(await conPin(segunda, otroQue(pinDeRosa)))).toBe('pin_incorrecto');
+    }
+    expect(elFallo(await conPin(segunda, otroQue(pinDeRosa)))).toBe('pin_bloqueado');
+    expect(elFallo(await conPin(await confirmar(ROSA), pinDeRosa))).toBe('pin_bloqueado');
+
+    pasan(61);
+    losDatos(
+      await api.ejecutarDesde(otraDireccion(), null, 'pedir_pin_para_entrar', { correo: ROSA }),
+    );
+    const enlace = decodeURIComponent(
+      /#\/correo\?pin=(\S+)/.exec(elUltimoPara(ROSA)?.texto ?? '')?.[1] ?? '',
+    );
+    const nuevo = losDatos<{ pin: string; entrar: { llave: string } | null }>(
+      await api.ejecutar(null, 'pin_con_enlace', { enlace }),
+    );
+    // «Entrar ya»: el correo ya ha hecho de código, y sirve una vez.
+    losDatos(await conPin(nuevo.entrar?.llave ?? '', nuevo.pin));
+    expect(elFallo(await conPin(nuevo.entrar?.llave ?? '', nuevo.pin))).toBe(
+      'aparato_sin_confirmar',
+    );
+  });
+
+  it('quien lleva toda la empresa también saca su PIN con el correo, de sus locales', async () => {
+    const { rows } = await base.bd.query<{ correo: string }>(
+      `select p.correo from estook.membresia m join estook.persona p on p.id = m.persona_id
+        where m.alcance = 'organizacion' and m.rol = 'direccion' and p.correo is not null
+          and p.activa and m.revocada_en is null limit 1`,
+    );
+    const direccion = rows[0]?.correo ?? '';
+    pasan(61);
+    losDatos(
+      await api.ejecutarDesde(otraDireccion(), null, 'pedir_pin_para_entrar', {
+        correo: direccion,
+      }),
+    );
+    const enlace = decodeURIComponent(
+      /#\/correo\?pin=(\S+)/.exec(elUltimoPara(direccion)?.texto ?? '')?.[1] ?? '',
+    );
+    const nuevo = losDatos<{ pin: string; entrar: { llave: string } | null }>(
+      await api.ejecutar(null, 'pin_con_enlace', { enlace }),
+    );
+    losDatos(await conPin(nuevo.entrar?.llave ?? '', nuevo.pin));
+  });
+});
+
+describe('quien no tiene PIN en ningún local', () => {
+  it('no recibe un código que no le sirve: su correo le dice cómo entrar, y la pantalla lo mismo', async () => {
+    const sara = await base.personaPorCorreo(SARA);
+    const { rows: suyos } = await base.bd.query<{ todo: string }>(
+      'select to_jsonb(n)::text as todo from estook.pin n where persona_id = $1',
+      [sara],
+    );
+    await base.bd.query('delete from estook.pin where persona_id = $1', [sara]);
+    pasan(61);
+    const suya = await pedirCodigo(SARA);
+    expect(Object.keys(suya)).toEqual(Object.keys(await pedirCodigo(NADIE)));
+    const texto = elUltimoPara(SARA)?.texto ?? '';
+    expect(elUltimoPara(SARA)?.asunto).toBe('Todavía no tienes un PIN en Estook');
+    expect(texto).toContain('contraseña');
+    expect(texto).toContain('He olvidado mi PIN');
+    expect(texto).not.toMatch(/\b\d{6}\b/);
+    for (const { todo } of suyos) {
+      await base.bd.query(
+        'insert into estook.pin select * from jsonb_populate_record(null::estook.pin, $1::jsonb)',
+        [todo],
+      );
+    }
+    losDatos(await conPin(await confirmar(SARA), pinDeSara));
+  });
+
+  it('a nadie le llega ya que entre con su contraseña por su puesto', () => {
+    expect(correo.mandados.filter((c) => /con tu contraseña/.test(c.asunto))).toEqual([]);
+    expect(elUltimoPara(NADIE)?.asunto).toMatch(/No hay ninguna cuenta/);
   });
 });
 

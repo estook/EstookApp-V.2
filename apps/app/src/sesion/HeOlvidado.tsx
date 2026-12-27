@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { ErrorEnCristiano } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { BotonDeLaPuerta, CampoDeLaPuerta, MarcoDeLaPuerta } from './Formas.tsx';
@@ -36,12 +36,14 @@ export function HeOlvidado({
   correoDeAntes,
   alVolver,
   alAcabar,
+  otrasFormas,
 }: {
   readonly que: 'pin' | 'contrasena';
   readonly correoDeAntes: string;
   readonly alVolver: () => void;
   /** Con el correo ya mandado, «Atrás» es volver a empezar. */
   readonly alAcabar: () => void;
+  readonly otrasFormas?: ReactNode;
 }) {
   const { cliente } = usarSesion();
   const [correo, setCorreo] = useState(correoDeAntes);
@@ -61,7 +63,8 @@ export function HeOlvidado({
     else setMandadoA(correo.trim());
   }
 
-  if (mandadoA !== null) return <MiraTuCorreo correo={mandadoA} alVolver={alAcabar} />;
+  if (mandadoA !== null)
+    return <MiraTuCorreo correo={mandadoA} alVolver={alAcabar} otrasFormas={otrasFormas} />;
 
   return (
     <MarcoDeLaPuerta titulo={suyo.titulo} frase={suyo.frase} aspecto="corta" alVolver={alVolver}>
@@ -96,9 +99,12 @@ export function HeOlvidado({
 export function MiraTuCorreo({
   correo,
   alVolver,
+  otrasFormas,
 }: {
   readonly correo: string;
   readonly alVolver: () => void;
+  /** Por si no llega nada: la contraseña y Google. */
+  readonly otrasFormas?: ReactNode;
 }) {
   return (
     <MarcoDeLaPuerta
@@ -114,6 +120,7 @@ export function MiraTuCorreo({
       encima={<Dibujo que="sobre" />}
     >
       <p className="pequeno">¿No llega? Mira en el correo no deseado.</p>
+      {otrasFormas}
     </MarcoDeLaPuerta>
   );
 }

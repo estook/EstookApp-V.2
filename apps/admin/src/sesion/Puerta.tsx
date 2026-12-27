@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Aviso, Boton, Campo, ErrorEnCristiano, Logo } from '@estook/ui';
+import { Aviso, Boton, Campo, CampoDeClaveNueva, ErrorEnCristiano, Logo } from '@estook/ui';
 import { elAparato, type ErrorDeLaApi } from '@estook/cliente-api';
-import { LARGO_MINIMO_DE_CLAVE } from '@estook/dominio';
+import { porQueNoValeLaClave } from '@estook/dominio';
 import { hayApi } from '../datos/cliente.ts';
 import { usarSesion } from './Sesion.tsx';
 
@@ -214,11 +214,13 @@ export function PonerMiContrasena() {
   const [enviando, setEnviando] = useState(false);
 
   const noCuadran = repetida !== '' && nueva !== repetida;
-  const corta = nueva !== '' && nueva.length < LARGO_MINIMO_DE_CLAVE;
+  const [falta, setFalta] = useState<string | null>(null);
 
   async function alEnviar(evento: FormEvent) {
     evento.preventDefault();
-    if (noCuadran || corta) return;
+    const porque = porQueNoValeLaClave(nueva);
+    setFalta(porque);
+    if (noCuadran || porque !== null) return;
     setEnviando(true);
     setError(null);
 
@@ -256,18 +258,14 @@ export function PonerMiContrasena() {
           }}
           obligatorio
         />
-        <Campo
+        <CampoDeClaveNueva
           etiqueta="Tu contraseña nueva"
-          tipo="contrasena"
           name="nueva"
-          autoComplete="new-password"
-          ayuda={`Al menos ${LARGO_MINIMO_DE_CLAVE} caracteres. Una frase que recuerdes vale más que un símbolo raro.`}
-          {...(corta
-            ? { error: `Te faltan caracteres: tiene que tener ${LARGO_MINIMO_DE_CLAVE}.` }
-            : {})}
           value={nueva}
+          falta={falta}
           onChange={(evento) => {
             setNueva(evento.target.value);
+            setFalta(null);
           }}
           obligatorio
         />

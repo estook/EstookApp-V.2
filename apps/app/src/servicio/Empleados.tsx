@@ -114,7 +114,7 @@ export function Empleados() {
   const d = lectura.data;
   if (d === undefined) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer lo que vende el equipo">
+      <Aviso tono="mal" titulo="No se ha podido leer lo que vende el equipo">
         Vuelve a intentarlo en un momento.
       </Aviso>
     );
@@ -379,7 +379,7 @@ function LaFicha({
         ))}
       </div>
       {!sinPlatos && uno.platos.length > 0 && (
-        <Tarjeta titulo="Lo que más vende">
+        <Tarjeta titulo="Sus platos más vendidos">
           <ol className="flex flex-col">
             {uno.platos.map((p, i) => (
               <li

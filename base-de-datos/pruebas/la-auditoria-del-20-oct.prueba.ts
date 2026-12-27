@@ -241,7 +241,7 @@ describe('crear cuenta con una dirección que no se entiende delante', () => {
         nombre: 'Marta',
         negocio: 'La Taberna de la Auditoría',
         correo: `detras-del-proxy-${String(i)}@correo-de-prueba.com`,
-        contrasena: 'una frase que me sé',
+        contrasena: 'Una frase que me sé, 1',
         aceptaCondiciones: true,
       });
     for (let i = 0; i < 10; i++) losDatos(await pedir(i));

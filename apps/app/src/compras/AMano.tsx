@@ -90,7 +90,7 @@ export function AMano({ proveedorId }: { readonly proveedorId: string }) {
         titulo="¿Qué has comprado?"
       >
         {deSiempre.isError || quienes.isError ? (
-          <Aviso tono="mal" titulo="No he podido abrir esta compra">
+          <Aviso tono="mal" titulo="No se ha podido abrir esta compra">
             Vuelve a intentarlo dentro de un momento.
           </Aviso>
         ) : (

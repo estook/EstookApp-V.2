@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { AVISAR_ANTES_DE_ENTRAR, laSalidaSeHaOlvidado, minutosHasta } from '@estook/dominio';
 import { IconoAdelante, IconoCerrar, IconoEntrar, IconoSalir } from '@estook/iconos';
-import { Boton, IconoDeFogon, clases } from '@estook/ui';
+import { puedeEditar } from '@estook/permisos';
+import { Boton, Esqueleto, IconoDeFogon, clases } from '@estook/ui';
 import { comoSeLeeLaHora, comoSeLeenMinutos } from '../equipo/contrato.ts';
 import { usarContextoDeFogon } from '../ganchos/usarContextoDeFogon.ts';
-import { loQueDiceElFichaje, usarFichar } from '../ganchos/usarFichar.ts';
+import { loQueDiceElFichaje, usarFichar, type Fichar } from '../ganchos/usarFichar.ts';
 import { usarSeEscondeAlBajar } from '../ganchos/usarSeEscondeAlBajar.ts';
+import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
  * El botón «+» · lo que más se hace, a un toque desde cualquier pantalla
@@ -196,11 +198,17 @@ export function HojaDeHacer({
  * dentro, cuánto llevas y el botón de salir; fuera, el de entrar, resaltado cuando
  * tu turno empieza en nada o ya ha empezado —como Homebase y 7shifts, que ponen el
  * reloj lo primero cuando toca—.
+ *
+ * **Su sitio está desde que se abre** (0228). La ventana crece hacia arriba, y cuando el
+ * fichaje llegaba después, «Pregúntale a Fogón» se movía justo bajo el dedo: el toque se
+ * perdía. Quién ficha lo dice su permiso, que la app ya tiene sin preguntar nada.
  */
 function FicharAqui() {
   const fichar = usarFichar();
+  const { permisos } = usarSesion();
   const mio = fichar.mio;
-  if (fichar.cargando || mio === undefined || !mio.puedoFichar) return null;
+  if (!puedeEditar(permisos, 'accion.fichar') || mio?.puedoFichar === false) return null;
+  if (mio === undefined) return <ElSitioDeFichar fichar={fichar} />;
 
   const abierto = mio.abierto;
   const dentro = abierto !== null;
@@ -256,5 +264,30 @@ function FicharAqui() {
         </p>
       )}
     </section>
+  );
+}
+
+/** Lo mismo de alto que fichar: mientras llega, o si no se ha podido leer. */
+function ElSitioDeFichar({ fichar }: { readonly fichar: Fichar }) {
+  return (
+    <div className="flex flex-col gap-e2 rounded-grande border border-borde bg-superficie p-e3">
+      {fichar.noSeHaPodidoLeer ? (
+        <>
+          <p className="text-secundario text-texto-suave">No se ha podido leer tu fichaje.</p>
+          <Boton tono="secundario" ancho onClick={fichar.volverALeer}>
+            Volver a intentarlo
+          </Boton>
+        </>
+      ) : (
+        <>
+          <p aria-hidden className="flex h-[1lh] items-center text-secundario">
+            <Esqueleto alto={12} ancho="60%" />
+          </p>
+          <span aria-hidden className="block h-toque">
+            <Esqueleto alto={44} />
+          </span>
+        </>
+      )}
+    </div>
   );
 }

@@ -14,7 +14,7 @@ import type {
  * abierto, y nadie recarga en mitad de un servicio.
  *
  * La web se publica al fusionar y la API se despliega después: en ese rato estas consultas todavía
- * no existen. Cada widget lo lleva con su «No he podido leerlo» y su «Volver a intentarlo». Las lee
+ * no existen. Cada widget lo lleva con su «No se ha podido leerlo» y su «Volver a intentarlo». Las lee
  * `usarLoDelPanel`, que se pone al día sola cada minuto.
  */
 

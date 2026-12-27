@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Aviso, Boton, Selector, Tabla, clases } from '@estook/ui';
-import { Invitar } from '../../pantallas/Invitar.tsx';
+import { EL_CODIGO_ANTES_DEL_PIN, Invitar } from '../../pantallas/Invitar.tsx';
 import type { PropsDeUnPaso } from '../contrato.ts';
 
 /**
@@ -71,7 +71,7 @@ export function ElEquipo({ cliente, alGuardar, alFallar }: PropsDeUnPaso) {
   const [reciente, setReciente] = useState<{
     nombre: string;
     pin: string | null;
-    abreEstook: boolean;
+    sinCorreo: boolean;
   } | null>(null);
 
   async function subir(fichero: File) {
@@ -224,7 +224,7 @@ export function ElEquipo({ cliente, alGuardar, alFallar }: PropsDeUnPaso) {
               // casilla convierte la pantalla de repaso en un muro de texto, y
               // entonces no se repasa nada.
               {...(emparejamiento.columna === null
-                ? { ayuda: 'No he encontrado ninguna columna que encaje. Dímelo tú.' }
+                ? { ayuda: 'No se ha encontrado ninguna columna que encaje. Dímelo tú.' }
                 : emparejamiento.confianza === 1
                   ? {}
                   : { ayuda: 'Esta no estoy seguro: échale un ojo.' })}
@@ -306,12 +306,14 @@ export function ElEquipo({ cliente, alGuardar, alFallar }: PropsDeUnPaso) {
       {reciente !== null && (
         <Aviso tono="bien" titulo={`${reciente.nombre} ya puede entrar`}>
           {reciente.pin === null ? (
-            'Su puesto es de toda la organización: entra en Estook con Google, o con su correo y la contraseña que se pone en «He olvidado mi contraseña».'
+            'Su puesto es de toda la empresa. Entra en Estook con Google, o con su correo: en «He olvidado mi contraseña» se pone una contraseña, y en «He olvidado mi PIN», su PIN.'
           ) : (
             <>
               Su PIN es <strong className="font-mono tracking-widest">{reciente.pin}</strong>.
               Dáselo en mano: <strong>se enseña una sola vez</strong>. Con él ficha y usa Estook TPV
-              {reciente.abreEstook ? ', y con su correo entra en Estook.' : '.'}
+              {reciente.sinCorreo
+                ? '.'
+                : `, y con su correo entra en Estook. ${EL_CODIGO_ANTES_DEL_PIN}`}
             </>
           )}
         </Aviso>
@@ -394,7 +396,7 @@ export function ElEquipo({ cliente, alGuardar, alFallar }: PropsDeUnPaso) {
           }}
           alHecho={(quien) => {
             setInvitando(false);
-            setReciente({ nombre: quien.nombre, pin: quien.pin, abreEstook: quien.abreEstook });
+            setReciente({ nombre: quien.nombre, pin: quien.pin, sinCorreo: quien.sinCorreo });
           }}
         />
       )}

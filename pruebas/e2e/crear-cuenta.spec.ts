@@ -194,7 +194,7 @@ test('se crea la cuenta con el código que llega por correo', async ({ page, req
   // Sin negocio ni condiciones no se pide nada: se dice qué falta.
   await page.getByLabel('Tu nombre').fill('Marta');
   await page.getByRole('textbox', { name: /Tu correo/ }).fill(correo);
-  await page.getByLabel('Una contraseña').fill('una frase que recuerdo');
+  await page.getByLabel('Una contraseña').fill('Una frase que recuerdo, 1');
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
   await expect(page.getByText('Escribe el nombre de tu negocio.')).toBeVisible();
 

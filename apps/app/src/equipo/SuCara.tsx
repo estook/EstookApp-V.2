@@ -61,7 +61,7 @@ export function SuCara({
       }
       await alDia();
     } catch {
-      setFallo('No he podido leer esa foto. Prueba con otra.');
+      setFallo('No se ha podido leer esa foto. Prueba con otra.');
     } finally {
       setSubiendo(false);
     }

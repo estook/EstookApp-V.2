@@ -265,7 +265,7 @@ export function FichaDeProveedor({
     return (
       <PanelLateral abierta alCerrar={alCerrar} titulo="Proveedor">
         {consulta.isError ? (
-          <Aviso tono="mal" titulo="No he podido abrir este proveedor">
+          <Aviso tono="mal" titulo="No se ha podido abrir este proveedor">
             Puede que sea de otro local.
           </Aviso>
         ) : (

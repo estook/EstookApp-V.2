@@ -10,8 +10,8 @@ import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import {
   correoConElEnlaceDeLaContrasena,
   correoConElEnlaceDelPin,
-  correoDeEntraConContrasena,
   correoDeSinCuenta,
+  correoDeSinPin,
   enlaceDeAcceso,
 } from '../correos.ts';
 import { enNombreDelSistema } from '../pago.ts';
@@ -23,17 +23,13 @@ import {
   mandar,
   suNombre,
 } from '../sin-haber-entrado.ts';
-import {
-  confiarEnEsteAparato,
-  entraEnEstookConPin,
-  sePuedeEntrarConPin,
-} from '../aparatos-de-confianza.ts';
+import { confiarEnEsteAparato, sePuedeEntrarConPin } from '../aparatos-de-confianza.ts';
 
 /**
  * **Recuperar el acceso sin esperar a nadie** (0109, Richi, 24-oct).
  *
- * La contraseña abre Estook; el PIN, los aparatos del local y, desde la 0200, también
- * Estook a la plantilla. Cada uno se recupera con un enlace al correo:
+ * La contraseña abre Estook; el PIN, los aparatos del local y también Estook (0200, y para
+ * todos desde la 0228). Cada uno se recupera con un enlace al correo:
  *
  *   pedir_enlace_de_contrasena   «He olvidado mi contraseña» (o ponerse la primera),
  *                                en la puerta de Estook
@@ -410,20 +406,17 @@ export const pedirPinParaEntrar = comando<
       return loMismo;
     }
 
-    const conPin = await entraEnEstookConPin(contexto, persona.persona_id);
     await comoEsaPersona(contexto, persona.persona_id);
     const nombre = await suNombre(contexto, persona.persona_id);
-    const locales = conPin ? await dondeTrabaja(contexto, persona.persona_id) : [];
+    const locales = await dondeTrabaja(contexto, persona.persona_id);
     await comoEsaPersona(contexto, null);
 
     if (locales.length === 0) {
-      // Lleva un local (o ya no trabaja en ninguno): se le dice en su correo.
+      // Ya no trabaja en ninguno: se le dice en su correo.
       await apuntarLaPeticion(contexto, desde, 'pin', null);
-      await mandar(
-        contexto,
-        correoDeEntraConContrasena(entrada.correo, nombre),
-        'de «entra con contraseña»',
-      );
+      if (await leCabeOtroCorreo(contexto, entrada.correo)) {
+        await mandar(contexto, correoDeSinPin(entrada.correo, nombre, false), 'de «sin PIN»');
+      }
       return loMismo;
     }
 
@@ -447,19 +440,35 @@ export const pedirPinParaEntrar = comando<
   },
 });
 
-/** Los locales abiertos donde trabaja hoy, por su nombre. Con su identidad ya puesta. */
+/**
+ * Los locales abiertos donde trabaja hoy (la misma regla que `trabajaEn`), también los de quien
+ * lleva un área o toda la empresa: primero los que ya tienen su PIN. Con su identidad ya puesta.
+ */
 async function dondeTrabaja(
   contexto: Contexto,
   personaId: string,
 ): Promise<{ id: string; nombre: string }[]> {
   return contexto.sql<{ id: string; nombre: string }[]>`
-    select distinct l.id::text as id, l.nombre
-      from estook.membresia m
-      join estook.local l on l.id = m.local_id
-     where m.persona_id = ${personaId}::uuid and l.activo
-       and m.desde <= current_date and (m.hasta is null or m.hasta >= current_date)
-       and (m.revocada_en is null or m.revocada_en > now())
-     order by l.nombre
+    select l.id::text as id, l.nombre
+      from estook.local l
+     where l.activo
+       and l.id in (select v.local_id from estook.locales_visibles() v)
+       and exists (
+         select 1 from estook.membresia m
+          where m.persona_id = ${personaId}::uuid
+            and m.organizacion_id = l.organizacion_id
+            and m.desde <= current_date and (m.hasta is null or m.hasta >= current_date)
+            and (m.revocada_en is null or m.revocada_en > now())
+            and (
+              m.alcance = 'organizacion'
+              or (m.alcance = 'area' and l.area_id = m.area_id)
+              or (m.alcance = 'local' and l.id = m.local_id)
+            )
+       )
+     order by exists (
+                select 1 from estook.pin n
+                 where n.local_id = l.id and n.persona_id = ${personaId}::uuid
+              ) desc, l.nombre
      limit ${LOCALES_EN_EL_CORREO}
   `;
 }
@@ -471,7 +480,7 @@ export const pinConEnlace = comando<
     readonly local: string;
     /**
      * Para entrar ya desde ahí (0200): quien abre el enlace ha demostrado que el correo es
-     * suyo, que es lo que pide un aparato nuevo. Nulo si entra con contraseña.
+     * suyo, que es lo que hace el código. Nulo si aún no se puede entrar con PIN.
      */
     readonly entrar: {
       readonly llave: string;
@@ -515,10 +524,7 @@ export const pinConEnlace = comando<
     `;
     await comoEsaPersona(contexto, null);
     const entra =
-      suya !== undefined &&
-      suya.correo !== null &&
-      (await sePuedeEntrarConPin(contexto)) &&
-      (await entraEnEstookConPin(contexto, personaId));
+      suya !== undefined && suya.correo !== null && (await sePuedeEntrarConPin(contexto));
     return {
       pin,
       local: local?.nombre ?? '',

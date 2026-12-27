@@ -210,7 +210,7 @@ export function HistorialDeFichajes({
       {historial.isPending && <Cargando que="los fichajes" forma="lista" lineas={5} />}
 
       {historial.isError && (
-        <Aviso tono="mal" titulo="No he podido leer los fichajes">
+        <Aviso tono="mal" titulo="No se ha podido leer los fichajes">
           <Boton
             tono="texto"
             onClick={() => {

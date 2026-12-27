@@ -1816,3 +1816,7 @@
 408. **Un dato de mentira con otra forma mide otra cosa.** El año de ventas de laboratorio apuntaba el almacén de una manera que la app no usa, y la consulta más lenta parecía otra. **Antes de medir, se compara una fila de mentira con una hecha por la app** (0225).
 409. **Lo que se compara con un aparato de fuera cuenta como ese aparato.** El datáfono resta lo devuelto el día que se devuelve, aunque se cobrara ayer; restarlo del día en que se cobró habría vuelto a descuadrar. **Antes de hacer la cuenta se mira cómo la hace el otro** (0226).
 410. **Lo que se pinta por adelantado no se guarda como si fuera lo de verdad.** El Panel se dibuja antes de saber lo guardado, y añadir algo en ese rato guardaba solo eso. **Lo que se toca antes de tiempo espera, y se hace encima de lo que había** (0226).
+411. **Lo que promete una pantalla lo decide quien luego lo niega.** Al dar un PIN, la app miraba el puesto que se estaba dando y decía «con esto entra en Estook»; el servidor miraba todos los suyos y decía que no. **La
+     regla se escribe una vez, en el dominio, y la pantalla cuenta lo que esa regla va a hacer** (0228).
+412. **Lo que llega tarde tiene su sitio guardado desde el principio.** Una ventana que crece cuando llega un dato mueve el botón justo bajo el dedo, y el toque se pierde sin dejar rastro. **Se ve con una prueba que hace llegar
+     el dato entre bajar el dedo y levantarlo**, no repitiéndola cien veces (0228).

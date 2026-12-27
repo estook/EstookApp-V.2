@@ -97,7 +97,7 @@ export function Propuestas() {
 
   if (lo.isError) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer las vacaciones del equipo">
+      <Aviso tono="mal" titulo="No se ha podido leer las vacaciones del equipo">
         Vuelve a intentarlo dentro de un momento.
       </Aviso>
     );

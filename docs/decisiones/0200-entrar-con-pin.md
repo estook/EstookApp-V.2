@@ -2,6 +2,7 @@
 
 **Fecha:** 19 y 20 de diciembre de 2026
 **Estado:** la maqueta, **aprobada por Richi** (19-dic), y construido en la rama `entrar-con-pin`, con la migración 0173.
+**La cambia:** la [0228](0228-quien-tiene-pin-entra-con-su-pin.md) (26-dic): entra con PIN todo el que tiene uno, y son diez intentos.
 **Cambia:** la [0109](0109-el-pin-y-la-contrasena.md), que decía que el PIN era solo para los aparatos del local. **Lo demás de la 0109 sigue**: el enlace al correo, el PIN único por local y que no se pueda volver a ver.
 **Viene de:** la [0199](0199-la-lista-del-19-dic.md), la lista del 19-dic. Va delante de su parte 3.
 **Maqueta:** [entrar-con-pin.html](../maquetas/entrar-con-pin.html).

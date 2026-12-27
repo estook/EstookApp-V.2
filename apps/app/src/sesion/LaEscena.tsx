@@ -109,7 +109,7 @@ const LO_QUE_PASA: readonly (readonly Evento[])[] = [
     },
     {
       color: 'var(--p-coste)',
-      titulo: 'El almacén pide',
+      titulo: 'Por pedir',
       detalle: 'Pulpo y bacalao, para el jueves',
       icono: CAJA,
     },

@@ -32,7 +32,7 @@ export async function cuentaNueva(
   await page.getByLabel('Tu nombre').fill('Lucía');
   await page.getByLabel('El nombre de tu negocio').fill(negocio);
   await page.getByRole('textbox', { name: /Tu correo/ }).fill(correo);
-  await page.getByLabel('Una contraseña').fill('una frase que recuerdo');
+  await page.getByLabel('Una contraseña').fill('Una frase que recuerdo, 1');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Mira tu correo' })).toBeVisible();

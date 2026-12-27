@@ -305,16 +305,25 @@ export function correoConElEnlaceDelPin(
 
 // ── Entrar con PIN (0200) ───────────────────────────────────────────────────
 
-/** El código para confirmar un aparato nuevo, la primera vez que se entra con el PIN. */
+/**
+ * El código que se escribe antes del PIN: la primera vez en cada aparato o, a quien lleva algún
+ * local, cada vez que entra (0228). Aquí se le dice cuál de las dos es la suya; la pantalla no
+ * puede, que diría qué correos existen.
+ */
 export function correoConElCodigoParaEntrar(
   para: string,
   nombre: string,
   codigo: string,
   minutos: number,
+  cadaVez: boolean,
 ): CorreoParaMandar {
   const saludo = nombre === '' ? 'Hola:' : `Hola, ${nombre}:`;
-  const frase = 'Tu código para entrar en Estook desde un aparato nuevo es:';
-  const vale = `Vale durante ${String(minutos)} minutos. Después entras con tu PIN.`;
+  const frase = 'Tu código para entrar en Estook es:';
+  const vale =
+    `Vale durante ${String(minutos)} minutos. Escríbelo y después teclea tu PIN. ` +
+    (cadaVez
+      ? 'Por tu puesto, te llegará uno cada vez que entres con tu PIN: desde tu cuenta se ven los datos del local.'
+      : 'En ese aparato no te lo volveremos a pedir: la próxima vez, solo tu PIN.');
   const siNo =
     'Si no has sido tú, no se lo des a nadie: sin este código y sin tu PIN no se puede entrar.';
   return {
@@ -332,19 +341,23 @@ export function correoConElCodigoParaEntrar(
 }
 
 /**
- * A quien ha pedido entrar con PIN (o uno nuevo) y entra con contraseña: lleva un local. La
- * pantalla dice lo mismo que a todos, para no decir qué correos existen; se entera aquí.
+ * A quien ha pedido entrar con PIN y **no tiene ninguno** (0228). La pantalla dice lo mismo que a
+ * todos, para no decir qué correos existen; cómo entrar se lo dice este correo.
  */
-export function correoDeEntraConContrasena(para: string, nombre: string): CorreoParaMandar {
+export function correoDeSinPin(para: string, nombre: string, trabaja: boolean): CorreoParaMandar {
   const saludo = nombre === '' ? 'Hola:' : `Hola, ${nombre}:`;
-  const frase =
-    'Alguien ha pedido entrar en Estook con tu correo y un PIN. Con tu puesto se entra con contraseña o con Google: es más seguro, porque desde tu cuenta se ven los datos del local.';
-  const como =
-    'Entra en https://estook.com/app/ y elige «Contraseña». Si no tienes o no te acuerdas, pulsa «He olvidado mi contraseña».';
+  const frase = trabaja
+    ? 'Has pedido entrar en Estook con tu PIN, pero todavía no tienes ninguno.'
+    : 'Has pedido entrar en Estook con tu PIN, pero ahora mismo no trabajas en ningún local, y el PIN es de cada local.';
+  const como = trabaja
+    ? 'Para tener uno, ve a https://estook.com/app/, elige «PIN» y después «He olvidado mi PIN». También puedes entrar ya con tu contraseña o con Google.'
+    : 'Si crees que es un error, díselo a quien lleva tu local. En https://estook.com/app/ también puedes entrar con tu contraseña o con Google.';
   const siNo = 'Si no has sido tú, no hagas nada: nadie ha entrado.';
   return {
     para,
-    asunto: 'Entra en Estook con tu contraseña',
+    asunto: trabaja
+      ? 'Todavía no tienes un PIN en Estook'
+      : 'Ahora mismo no tienes ningún PIN en Estook',
     texto: [saludo, '', frase, '', como, '', siNo].join('\n'),
     html: envolver([
       escapar(saludo),

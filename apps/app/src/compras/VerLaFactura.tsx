@@ -32,7 +32,7 @@ export function VerLaFactura({
           ))
         ) : noSePueden ? (
           <p className="text-cuerpo text-texto-suave">
-            No he podido enseñarla aquí. Ábrela con el botón de abajo.
+            No se ha podido enseñarla aquí. Ábrela con el botón de abajo.
           </p>
         ) : (
           <Cargando que="la factura" lineas={4} />

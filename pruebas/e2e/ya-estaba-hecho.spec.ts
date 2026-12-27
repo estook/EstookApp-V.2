@@ -229,7 +229,7 @@ test('quitar un plato y anular la mesa: lo que ya estaba hecho va a merma', asyn
   // ── En Almacén › Mermas, con su motivo ──
   // Vincular la caja le cambió el PIN, y con él se cierran sus sesiones: se vuelve a entrar.
   await abrirConTema(page, 'claro');
-  await escribirLaContrasena(page, correo, 'una frase que recuerdo');
+  await escribirLaContrasena(page, correo, 'Una frase que recuerdo, 1');
   await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
   await irA(page, 'almacen/mermas');
   await expect(page.getByRole('heading', { level: 1, name: 'Mermas' })).toBeVisible({

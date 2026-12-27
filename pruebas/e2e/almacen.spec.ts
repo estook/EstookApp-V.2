@@ -1111,7 +1111,7 @@ test('«Resumen» se pinta, y no con el aviso de que se ha roto', async ({ page 
   // El titulo es **el destino**, no la app: es donde estas de verdad.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Resumen');
   // El aviso que salía antes con el 500.
-  await expect(page.getByText('No he podido leer')).toHaveCount(0);
+  await expect(page.getByText('No se ha podido leer')).toHaveCount(0);
 });
 
 // ── 5 · El libro de movimientos, que se guardaba y no se podia leer ──────────
@@ -1165,7 +1165,7 @@ test('el libro se pinta por días, con quién apuntó cada línea', async ({ pag
   await irAAlmacen(page, 'movimientos', 'todo');
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Movimientos');
-  await expect(page.getByText('No he podido leer')).toHaveCount(0);
+  await expect(page.getByText('No se ha podido leer')).toHaveCount(0);
 
   // Lo que hace que el libro sirva: que cada línea lleva el saldo de después. Y
   // **sin** el aviso de cuatro líneas que se leía cada vez que se abría.
@@ -1223,7 +1223,7 @@ test('el libro se acota por tramo, y busca en el servidor', async ({ page, reque
 
   // Y cambiar el tramo vuelve a preguntar al servidor, sin romperse.
   await tramo.selectOption({ label: 'Semana' });
-  await expect(page.getByText('No he podido leer los movimientos')).toHaveCount(0);
+  await expect(page.getByText('No se ha podido leer los movimientos')).toHaveCount(0);
   await expect(page.getByText(/quedaron /).first()).toBeVisible({ timeout: 15_000 });
 });
 
@@ -1269,7 +1269,7 @@ test('las cuatro vistas de Productos se abren, y ninguna se queda muda', async (
   for (const vista of ['todo', 'bajo-minimo', 'sin-precio', 'desactivados']) {
     await irAAlmacen(page, 'productos', vista);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Productos');
-    await expect(page.getByText('No he podido leer')).toHaveCount(0);
+    await expect(page.getByText('No se ha podido leer')).toHaveCount(0);
     // Con dato o sin dato, siempre hay algo escrito: «nunca una pantalla en
     // blanco» (B4).
     await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
@@ -1865,7 +1865,7 @@ test('el recuento cambia lo que hay y dice cuánto bailaba', async ({ page, requ
 
   await page.getByRole('button', { name: /Cerrar el inventario/ }).click();
   await expect(page.getByText('Inventario cerrado')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText('Lo que más bailaba')).toBeVisible();
+  await expect(page.getByText('Las mayores diferencias')).toBeVisible();
 
   const suyo = await consultar<{ producto: { cantidad: number } }>(request, token, 'un_producto', {
     producto_id: creado.datos?.productoId ?? '',

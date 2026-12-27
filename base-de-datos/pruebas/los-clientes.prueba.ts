@@ -77,7 +77,7 @@ async function cuentaNueva(para: string, negocio: string, nombre = 'Lucía'): Pr
       nombre,
       negocio,
       correo: para,
-      contrasena: 'una frase que me sé',
+      contrasena: 'Una frase que me sé, 1',
       aceptaCondiciones: true,
     }),
   );
@@ -486,7 +486,7 @@ describe('cambiar el correo de acceso, con doble confirmación', () => {
     const nuevo = 'ana.nueva@bar-en-prueba.com';
     const org = await organizacionDe(viejo);
     const suya = losDatos<{ token: string }>(
-      await api.ejecutar(null, 'entrar', { correo: viejo, contrasena: 'una frase que me sé' }),
+      await api.ejecutar(null, 'entrar', { correo: viejo, contrasena: 'Una frase que me sé, 1' }),
     ).token;
 
     losDatos(

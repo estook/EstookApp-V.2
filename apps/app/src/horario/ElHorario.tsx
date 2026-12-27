@@ -250,7 +250,7 @@ function VerElHorario({
   if (consulta.isPending) return <Cargando que="el horario" forma="lista-cara" lineas={5} />;
   if (consulta.isError) {
     return (
-      <Aviso tono="atencion" titulo="No he podido leer el horario">
+      <Aviso tono="atencion" titulo="No se ha podido leer el horario">
         Puede ser la conexión. Vuelve a intentarlo en un momento.
       </Aviso>
     );
@@ -531,7 +531,7 @@ function MontarElHorario({
   if (consulta.isPending) return <Cargando que="el horario" forma="lista-cara" lineas={5} />;
   if (consulta.isError) {
     return (
-      <Aviso tono="atencion" titulo="No he podido leer el horario">
+      <Aviso tono="atencion" titulo="No se ha podido leer el horario">
         Puede ser la conexión. Vuelve a intentarlo en un momento.
       </Aviso>
     );

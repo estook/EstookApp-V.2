@@ -86,7 +86,7 @@ export function Menus() {
   const datos = consulta.data;
   if (datos === undefined) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer tus menús">
+      <Aviso tono="mal" titulo="No se ha podido leer tus menús">
         Prueba en un momento.
       </Aviso>
     );

@@ -77,7 +77,7 @@ export function CartaOnline() {
       ) : (
         <>
           <TuCartaYSuQr />
-          {puedeEditar(permisos, 'app.ajustes') && <TuCartaSubida titulo="La que subiste" />}
+          {puedeEditar(permisos, 'app.ajustes') && <TuCartaSubida titulo="Tu carta subida" />}
         </>
       )}
     </div>

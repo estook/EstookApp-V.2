@@ -72,7 +72,7 @@ export function ElEscandalloDelPlato({
     return (
       <PanelLateral abierta alCerrar={alCerrar} titulo="Escandallo">
         {consulta.isError ? (
-          <Aviso tono="mal" titulo="No he podido abrir este escandallo">
+          <Aviso tono="mal" titulo="No se ha podido abrir este escandallo">
             Puede que sea de otro local.
           </Aviso>
         ) : (

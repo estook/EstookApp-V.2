@@ -198,7 +198,7 @@ export function LaCarta({ parte = 'comida' }: { readonly parte?: ParteDeLaCarta 
   }
   if (datos === undefined || entera === undefined) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer tu carta">
+      <Aviso tono="mal" titulo="No se ha podido leer tu carta">
         Prueba en un momento.
       </Aviso>
     );

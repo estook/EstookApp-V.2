@@ -123,7 +123,7 @@ export function Escandallos({
   }
   if (datos === undefined) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer tus escandallos">
+      <Aviso tono="mal" titulo="No se ha podido leer tus escandallos">
         Prueba en un momento.
       </Aviso>
     );
@@ -349,7 +349,7 @@ function Resumen({
     <Mosaico>
       <Pieza entera>
         <Tarjeta
-          titulo="Cómo van tus escandallos"
+          titulo="Estado de los escandallos"
           acento={ACENTO}
           icono={<IconoEscandallos size={18} />}
         >

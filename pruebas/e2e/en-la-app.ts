@@ -12,6 +12,8 @@ import { abrirSinQueSeCaiga } from './abrir.ts';
 export const APP = 'http://localhost:5174/';
 export const API = 'http://localhost:5177/api';
 export const CLAVE = 'estook en desarrollo';
+/** La que se pone una persona nueva: la de los ejemplos es de antes de la regla (0227). */
+export const CLAVE_PROPIA = 'Una frase que recuerdo, 1';
 
 export type TemaDePrueba = 'claro' | 'oscuro';
 
@@ -82,10 +84,14 @@ export async function irA(page: Page, direccion: string): Promise<void> {
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 15_000 });
 }
 
-export async function tokenDe(peticion: APIRequestContext, correo: string): Promise<string> {
+export async function tokenDe(
+  peticion: APIRequestContext,
+  correo: string,
+  contrasena = CLAVE,
+): Promise<string> {
   const respuesta = await peticion.post(`${API}/v1/comandos/entrar`, {
     headers: { 'x-idempotencia': `v-${correo}-${Date.now()}-${Math.random()}` },
-    data: { correo, contrasena: CLAVE },
+    data: { correo, contrasena },
   });
   const cuerpo = (await respuesta.json()) as { datos: { token: string } };
   return cuerpo.datos.token;
@@ -217,8 +223,8 @@ export async function tokenDeAlguienNuevo(
   const enlace = decodeURIComponent(/#\/correo\?contrasena=(\S+)/.exec(mandado.texto)?.[1] ?? '');
   const puesta = await peticion.post(`${API}/v1/comandos/poner_contrasena_con_enlace`, {
     headers: { 'x-idempotencia': `poner-${correo}-${Date.now()}-${Math.random()}` },
-    data: { enlace, contrasena: CLAVE },
+    data: { enlace, contrasena: CLAVE_PROPIA },
   });
   expect(puesta.status(), await puesta.text()).toBe(200);
-  return tokenDe(peticion, correo);
+  return tokenDe(peticion, correo, CLAVE_PROPIA);
 }

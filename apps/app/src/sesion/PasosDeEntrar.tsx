@@ -19,7 +19,7 @@ import { usarSesion } from './Sesion.tsx';
  * bloqueado y la contraseña. La maqueta aprobada es `docs/maquetas/entrar-con-pin.html`.
  */
 
-// ── El código, solo la primera vez en cada aparato ───────────────────────────
+// ── El código, antes del PIN: la primera vez en cada aparato, o cada vez ─────
 
 const ESTE: Record<ReturnType<typeof queClaseDeAparatoEs>, string> = {
   movil: 'este móvil',
@@ -33,12 +33,15 @@ export function ElCodigo({
   alPedirOtro,
   alConfirmar,
   alVolver,
+  otrasFormas,
 }: {
   readonly correo: string;
   readonly peticion: string;
   readonly alPedirOtro: () => Promise<ErrorDeLaApi | null>;
   readonly alConfirmar: () => void;
   readonly alVolver: () => void;
+  /** La contraseña y Google: a quien no tiene PIN no le llega ningún código. */
+  readonly otrasFormas: ReactNode;
 }) {
   const { cliente } = usarSesion();
   const [codigo, setCodigo] = useState('');
@@ -105,7 +108,8 @@ export function ElCodigo({
         </p>
       )}
       <p className="pequeno">
-        Solo la primera vez en {ESTE[queClaseDeAparatoEs()]}. Después, tu PIN y ya.
+        Después, tu PIN. Si llevas un local, recursos humanos o la gestoría, te pediremos un código
+        cada vez que entres. Si no, solo la primera vez en {ESTE[queClaseDeAparatoEs()]}.
       </p>
       <p className="dos-enlaces">
         <EnlaceDeLaPuerta
@@ -125,6 +129,7 @@ export function ElCodigo({
           {espera > 0 ? `Mandarme otro en ${String(espera)} s` : 'Mandarme otro'}
         </EnlaceDeLaPuerta>
       </p>
+      {otrasFormas}
     </MarcoDeLaPuerta>
   );
 }
@@ -136,15 +141,12 @@ export function ElPin({
   correo,
   alBloquearse,
   alFaltarElCodigo,
-  alTocarContrasena,
   alOlvidarlo,
 }: {
   readonly correo: string;
   readonly alBloquearse: () => void;
-  /** La llave de este aparato ya no vale: se pide otro código. */
+  /** La llave de este aparato ya no vale, o ya se ha usado: se pide otro código. */
   readonly alFaltarElCodigo: () => void;
-  /** Ahora lleva un local: con su puesto se entra con contraseña. */
-  readonly alTocarContrasena: (porque: ErrorDeLaApi) => void;
   readonly alOlvidarlo: () => void;
 }) {
   const { cliente, entrar } = usarSesion();
@@ -162,12 +164,17 @@ export function ElPin({
     setOcupado(true);
     setError(null);
     const aparato = elAparato();
-    const respuesta = await cliente.ejecutar<{ token: string }>('entrar_en_estook_con_pin', {
+    const respuesta = await cliente.ejecutar<{
+      token: string;
+      /** Quien lleva un local necesita otro código la próxima vez (0228). */
+      codigoCadaVez?: boolean;
+    }>('entrar_en_estook_con_pin', {
       llave,
       pin: escrito,
       ...(aparato === null ? {} : { aparato }),
     });
     if (respuesta.ok) {
+      if (respuesta.datos.codigoCadaVez === true) olvidarLaLlave(correo);
       recordarComoEntro('pin');
       await entrar(respuesta.datos.token);
       return;
@@ -182,8 +189,6 @@ export function ElPin({
     } else if (fallo.codigo === 'aparato_sin_confirmar') {
       olvidarLaLlave(correo);
       alFaltarElCodigo();
-    } else if (fallo.codigo === 'entra_con_contrasena') {
-      alTocarContrasena(fallo);
     } else {
       setError(fallo);
     }
@@ -223,16 +228,20 @@ export function ElPin({
   );
 }
 
-/** Seis fallos: ese PIN ya no abre Estook, y solo se arregla con uno nuevo. */
+/** Diez fallos: ese PIN ya no abre Estook, y solo se arregla con uno nuevo. */
 export function PinBloqueado({
   correo,
   alPedirlo,
+  alOlvidarLaContrasena,
   alVolver,
+  otrasFormas,
 }: {
   readonly correo: string;
   /** Ya está pedido: la pantalla de «Mira tu correo». */
   readonly alPedirlo: () => void;
+  readonly alOlvidarLaContrasena: () => void;
   readonly alVolver: () => void;
+  readonly otrasFormas: ReactNode;
 }) {
   const { cliente } = usarSesion();
   const [enviando, setEnviando] = useState(false);
@@ -250,7 +259,7 @@ export function PinBloqueado({
   return (
     <MarcoDeLaPuerta
       titulo="PIN bloqueado"
-      frase="Seis intentos fallidos. Por seguridad, ese PIN ya no abre Estook: saca uno nuevo con tu correo."
+      frase="Diez intentos fallidos. Por seguridad, ese PIN ya no abre Estook: saca uno nuevo con tu correo."
       aspecto="corta"
       alVolver={alVolver}
       encima={<Dibujo que="candado" />}
@@ -266,9 +275,13 @@ export function PinBloqueado({
       >
         Sacar un PIN nuevo
       </BotonDeLaPuerta>
+      <BotonSegundo icono={<IconoDelSobre />} onClick={alOlvidarLaContrasena}>
+        He olvidado mi contraseña
+      </BotonSegundo>
       <p className="pequeno">
         En el TPV y para fichar, tu PIN sigue valiendo hasta que saques el nuevo.
       </p>
+      {otrasFormas}
     </MarcoDeLaPuerta>
   );
 }
@@ -280,15 +293,12 @@ export function LaContrasena({
   conCorreo,
   enfocar = false,
   alOlvidarla,
-  aviso,
 }: {
   readonly correo: string;
   /** Sin el correo conectado no hay enlace que mandar: se dice quién lo arregla. */
   readonly conCorreo: boolean;
   readonly enfocar?: boolean;
   readonly alOlvidarla: () => void;
-  /** Por qué se ha llegado aquí, si no es porque lo ha elegido. */
-  readonly aviso?: ReactNode;
 }) {
   const { cliente, entrar } = usarSesion();
   const [contrasena, setContrasena] = useState('');
@@ -343,7 +353,7 @@ export function LaContrasena({
           }}
           obligatorio
         />
-        {error === null ? aviso : <ErrorEnCristiano error={error} />}
+        {error && <ErrorEnCristiano error={error} />}
         <BotonDeLaPuerta type="submit" cargando={enviando} textoCargando="Entrando">
           Entrar
         </BotonDeLaPuerta>

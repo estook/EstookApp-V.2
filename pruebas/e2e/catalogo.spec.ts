@@ -226,7 +226,8 @@ test.describe('el catálogo', () => {
     // con PIN: `pin_incorrecto`, `pin_bloqueado`, `aparato_sin_confirmar`, `entra_con_contrasena` y
     // `correo_no_sale`. Noventa y cuatro. Y la lectura del albarán (0199) añade `ya_registrado`: el
     // mismo papel no entra dos veces. Noventa y cinco. Y la 0223 añade `pago_no_pasa`: la tarjeta no
-    // pasa justo al cambiar de plan. Noventa y seis.
+    // pasa justo al cambiar de plan. Noventa y seis. Y la 0228 quita `entra_con_contrasena`: quien
+    // lleva un local también entra con su PIN. Noventa y cinco.
     await abrir(page);
     await irA(page, 'Avisos y vacíos');
 
@@ -234,7 +235,7 @@ test.describe('el catálogo', () => {
       has: page.getByRole('heading', { name: 'ErrorEnCristiano' }),
     });
     const avisos = seccion.getByRole('alert');
-    await expect(avisos).toHaveCount(96);
+    await expect(avisos).toHaveCount(95);
 
     const texto = (await seccion.innerText()).toLowerCase();
     for (const codigo of [

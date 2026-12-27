@@ -184,7 +184,7 @@ export function TuFacturacion() {
         {consulta.error instanceof FalloDeLaApi ? (
           <ErrorEnCristiano error={consulta.error.error} />
         ) : (
-          <p className="text-secundario text-texto-suave">No he podido leerla.</p>
+          <p className="text-secundario text-texto-suave">No se ha podido leerla.</p>
         )}
       </Tarjeta>
     );

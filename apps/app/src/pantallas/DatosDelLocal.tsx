@@ -31,7 +31,7 @@ export function DatosDelLocal() {
   const alta = lectura.data;
   if (alta === undefined) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer los datos del local">
+      <Aviso tono="mal" titulo="No se ha podido leer los datos del local">
         Vuelve a intentarlo en un momento.
       </Aviso>
     );

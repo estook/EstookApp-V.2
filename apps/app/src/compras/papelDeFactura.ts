@@ -49,7 +49,7 @@ export async function prepararLosFicheros(
     const primera = pdf
       ? (await paginasParaFogon([fichero], 1, LADO_DE_LA_FOTO_PARA_FOGON))[0]
       : await reducirParaLeer(fichero, LADO_DE_LA_FOTO_PARA_FOGON);
-    if (primera === undefined) throw new Error('No he podido abrir ese fichero.');
+    if (primera === undefined) throw new Error('No se ha podido abrir ese fichero.');
     listos.push({
       clave: crypto.randomUUID(),
       fichero,
@@ -110,7 +110,7 @@ function enBase64(fichero: File): Promise<string> {
       bien(direccion.slice(direccion.indexOf(',') + 1));
     };
     lector.onerror = () => {
-      mal(new Error('No he podido leer ese fichero.'));
+      mal(new Error('No se ha podido leer ese fichero.'));
     };
     lector.readAsDataURL(fichero);
   });

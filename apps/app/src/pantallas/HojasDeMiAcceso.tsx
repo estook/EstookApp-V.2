@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Boton, Botones, Campo, ErrorEnCristiano, Hoja } from '@estook/ui';
+import { porQueNoValeLaClave } from '@estook/dominio';
+import { Boton, Botones, Campo, CampoDeClaveNueva, ErrorEnCristiano, Hoja } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
@@ -32,12 +33,15 @@ export function CambiarMiClave({
   const [pin, setPin] = useState('');
   // «Pedir dos veces la contraseña, para estar seguros y que no se falle» (0083).
   const noCoinciden = repetida !== '' && nueva !== repetida;
+  const [falta, setFalta] = useState<string | null>(null);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   async function alEnviar(evento: FormEvent) {
     evento.preventDefault();
-    if (nueva !== repetida) return;
+    const porque = porQueNoValeLaClave(nueva);
+    setFalta(porque);
+    if (nueva !== repetida || porque !== null) return;
     setEnviando(true);
     setError(null);
 
@@ -95,14 +99,13 @@ export function CambiarMiClave({
           />
         )}
 
-        <Campo
+        <CampoDeClaveNueva
           etiqueta="La nueva"
-          tipo="contrasena"
-          autoComplete="new-password"
-          ayuda="Al menos diez caracteres. Una frase que recuerdes vale más que un símbolo raro."
           value={nueva}
+          falta={falta}
           onChange={(evento) => {
             setNueva(evento.target.value);
+            setFalta(null);
           }}
           obligatorio
         />

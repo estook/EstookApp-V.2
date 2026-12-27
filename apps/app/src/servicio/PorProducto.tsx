@@ -74,7 +74,7 @@ export function PorProducto() {
   if (lectura.isPending) return <Cargando que="lo vendido" forma="lista" lineas={6} />;
   if (lectura.isError) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer lo vendido">
+      <Aviso tono="mal" titulo="No se ha podido leer lo vendido">
         Vuelve a intentarlo dentro de un momento.
       </Aviso>
     );

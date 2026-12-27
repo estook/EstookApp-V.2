@@ -244,7 +244,7 @@ export function unaVuelta(nombre: string) {
         nombre: 'Prueba',
         negocio: 'Comprobación de Stripe',
         correo: para,
-        contrasena: 'una frase que me sé',
+        contrasena: 'Una frase que me sé, 1',
         aceptaCondiciones: true,
       }),
     );

@@ -233,6 +233,18 @@ export function crearCliente(opciones: OpcionesDelCliente): ClienteApi {
     guardarLaRegion(raiz, nueva);
   };
 
+  const elTokenDeAhora = () =>
+    typeof opciones.token === 'function' ? opciones.token() : opciones.token;
+
+  /**
+   * El servidor ha dicho que la sesión con la que se preguntó no vale. **Solo cuenta si es la de
+   * ahora** (0228): lo que se pidió antes de salir contesta después, y no puede sacar a quien ya ha
+   * vuelto a entrar, ni vaciar otra vez lo que la pantalla de entrar acaba de pedir.
+   */
+  const laSesionYaNoVale = (conElToken: string | null | undefined) => {
+    if (conElToken === elTokenDeAhora()) opciones.alCaducarLaSesion?.();
+  };
+
   async function llamar<T>(
     metodo: 'GET' | 'POST',
     camino: string,
@@ -251,7 +263,7 @@ export function crearCliente(opciones: OpcionesDelCliente): ClienteApi {
 
     // Desde M4 la identidad no se declara, se demuestra: va el token de sesion en
     // la cabecera estandar, y el servidor lo resuelve contra `estook.sesion`.
-    const token = typeof opciones.token === 'function' ? opciones.token() : opciones.token;
+    const token = elTokenDeAhora();
     if (token) cabeceras['authorization'] = `Bearer ${token}`;
 
     if (cuerpo !== undefined) cabeceras['content-type'] = 'application/json';
@@ -333,7 +345,7 @@ export function crearCliente(opciones: OpcionesDelCliente): ClienteApi {
       // La sesion ha caducado, o se ha cerrado desde otro aparato, o le han
       // retirado el acceso a quien la tenia abierta. Se avisa una vez, arriba, en
       // vez de que cada pantalla tenga que acordarse.
-      if (error.codigo === 'sin_sesion') opciones.alCaducarLaSesion?.();
+      if (error.codigo === 'sin_sesion') laSesionYaNoVale(token);
 
       // **Lo que se nos rompe lleva su código** (Richi, 6-dic: «un número de identificación del
       // error para que lo sepas»): el principio de su hilo, que va en el aviso de Sentry como
@@ -389,6 +401,7 @@ export function crearCliente(opciones: OpcionesDelCliente): ClienteApi {
     }
 
     let estado = 0;
+    const token = elTokenDeAhora();
     const juntas = await llamar<readonly { datos?: unknown; error?: ErrorDeLaApi }[]>(
       'POST',
       '/consultas/varias',
@@ -432,7 +445,7 @@ export function crearCliente(opciones: OpcionesDelCliente): ClienteApi {
       una.contestar({ ok: false, error, correlacionId: juntas.correlacionId });
     }
     // Una vez, aunque lo digan todas: es la misma sesión.
-    if (caducada) opciones.alCaducarLaSesion?.();
+    if (caducada) laSesionYaNoVale(token);
   }
 
   function vaciarLaCola(): void {

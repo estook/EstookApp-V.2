@@ -454,8 +454,15 @@ async function abrirFogon(page: Page): Promise<void> {
   // arriba; la prueba, en milésimas.
   const menu = page.getByRole('dialog', { name: 'Qué quieres hacer' });
   await expect(menu).toBeVisible();
+  // Se espera solo a la hoja: lo que late mientras llega el fichaje no acaba nunca, y Fogón se toca sin
+  // esperarlo (0228).
   await menu.evaluate((hoja) =>
-    Promise.all(hoja.getAnimations({ subtree: true }).map((a) => a.finished)),
+    Promise.all(
+      hoja
+        .getAnimations({ subtree: true })
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    ),
   );
   await menu.getByRole('button', { name: /Pregúntale a Fogón/ }).click();
   await expect(page.getByRole('dialog', { name: 'Fogón' })).toBeVisible();
@@ -505,6 +512,40 @@ test.describe('Fogón', () => {
       const fogon = page.getByRole('dialog', { name: 'Fogón' });
       await expect(fogon.getByText('Fogón sabe que estás en')).toContainText('Almacén');
       await expect(fogon.getByText(/Dictarle una merma/)).toBeVisible();
+    });
+
+    test('se abre al primer toque, aunque el fichaje llegue con el dedo puesto (0228)', async ({
+      page,
+    }) => {
+      /*
+        En el Safari de GitHub, una vez, «Pregúntale a Fogón» no se abrió al tocarlo. La ventana
+        crece hacia arriba: si el fichaje llegaba entre poner el dedo y levantarlo, el botón ya
+        no estaba debajo y el toque se perdía. Aquí el fichaje llega justo en ese momento.
+      */
+      await consultasSueltas(page);
+      let dejarPasar: () => void = () => undefined;
+      const cuandoSeDiga = new Promise<void>((seguir) => {
+        dejarPasar = seguir;
+      });
+      await page.route('**/v1/consultas/mi_fichaje*', async (ruta) => {
+        await cuandoSeDiga;
+        await ruta.continue();
+      });
+      await entrar(page);
+      await page.getByRole('button', { name: 'Qué quieres hacer' }).click();
+      const menu = page.getByRole('dialog', { name: 'Qué quieres hacer' });
+      const fogon = menu.getByRole('button', { name: /Pregúntale a Fogón/ });
+      const antes = await fogon.boundingBox();
+      expect(antes).not.toBeNull();
+      if (antes === null) return;
+
+      await page.mouse.move(antes.x + antes.width / 2, antes.y + antes.height / 2);
+      await page.mouse.down();
+      dejarPasar();
+      await expect(menu.getByRole('button', { name: /Fichar la (entrada|salida)/ })).toBeVisible();
+      expect((await fogon.boundingBox())?.y).toBeCloseTo(antes.y, 0);
+      await page.mouse.up();
+      await expect(page.getByRole('dialog', { name: 'Fogón' })).toBeVisible();
     });
 
     test('dice dónde estás en una línea, sin cifras que nadie pidió', async ({ page }) => {
@@ -910,11 +951,11 @@ test('si el Panel no puede leer, lo dice, y no se inventa un «no puedes» ni un
   );
   await recargarSinQueSeCaiga(page);
 
-  await expect(page.getByText('No he podido leer tu fichaje.', { exact: false })).toBeVisible({
+  await expect(page.getByText('No se ha podido leer tu fichaje.', { exact: false })).toBeVisible({
     timeout: 20_000,
   });
   await expect(page.getByText('Tu acceso no incluye fichar.', { exact: false })).toHaveCount(0);
-  await expect(page.getByText('No he podido leerlo.', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('No se ha podido leerlo.', { exact: false }).first()).toBeVisible();
   await expect(page.getByText('Nada caduca en los próximos siete días.')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Volver a intentarlo' }).first()).toBeVisible();
 });

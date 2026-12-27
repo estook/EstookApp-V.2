@@ -34,7 +34,7 @@ export function FichaDeFactura({
     return (
       <PanelLateral abierta alCerrar={alCerrar} titulo="Factura">
         {lectura.isError ? (
-          <Aviso tono="mal" titulo="No he podido abrir esta factura">
+          <Aviso tono="mal" titulo="No se ha podido abrir esta factura">
             Puede que se haya quitado, o que sea de otro local.
           </Aviso>
         ) : (

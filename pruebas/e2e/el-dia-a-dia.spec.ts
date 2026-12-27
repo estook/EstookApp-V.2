@@ -361,7 +361,7 @@ test('se cierra la caja a mano, y el día sale en Negocio › Ventas', async ({
   await page.getByLabel('Tickets').fill('31');
   // M16a (0105): el cierre del día va en tres pasos —las ventas, las mermas y el repaso—.
   await page.getByRole('button', { name: 'Siguiente' }).click();
-  await expect(page.getByRole('heading', { name: 'Lo que se ha tirado' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mermas del día' })).toBeVisible();
   await page.getByRole('button', { name: 'Siguiente' }).click();
   await expect(page.getByText(/Queda a tu nombre/)).toBeVisible();
   await page.getByRole('button', { name: 'Cerrar el día' }).click();

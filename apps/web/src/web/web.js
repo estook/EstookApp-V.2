@@ -179,6 +179,19 @@
       ? lenis.scrollTo(y, { duration: 1.4 })
       : window.scrollTo({ top: y, behavior: quieto ? 'auto' : 'smooth' });
   ESTOOK.irA = irA;
+  // Quien llega de otra página a un sitio concreto (`/precios/#que-lleva-cada-plan`) cae justo en
+  // él: el carrusel de encima se monta al abrir y empujaba hacia abajo lo que el navegador ya
+  // había dejado en su sitio.
+  const alQueSeLlega = $('[data-llegar]');
+  if (alQueSeLlega && location.hash === `#${alQueSeLlega.id}`) {
+    window.addEventListener('load', () => {
+      void document.fonts.ready.then(() => {
+        const y = alQueSeLlega.getBoundingClientRect().top + window.scrollY;
+        if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+        else window.scrollTo(0, y);
+      });
+    });
+  }
   $$('a[href^="#"], a[href^="/#"]').forEach((a) => {
     a.addEventListener('click', (e) => {
       const id = a.getAttribute('href').split('#')[1];
@@ -1052,7 +1065,7 @@
     ],
     [
       '¿Qué es Fogón?',
-      'La IA de Estook. Lee tus albaranes, prepara el pedido, te ayuda con el cuadrante y responde reseñas. Viene en tu plan: con Pro, 500 preguntas al mes.',
+      'La IA de Estook. Lee tus albaranes, prepara el pedido, te ayuda con el cuadrante y responde reseñas. Viene en tu plan: con Pro, 500 créditos al mes: una pregunta gasta 1 y leer un albarán, 3.',
     ],
     [
       '¿Mis datos son míos?',

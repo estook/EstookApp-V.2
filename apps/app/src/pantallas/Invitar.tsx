@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ALCANCE_DEL_ROL, entraConPin, type Rol } from '@estook/dominio';
+import { ALCANCE_DEL_ROL, type Rol } from '@estook/dominio';
 import { Boton, Botones, Campo, ErrorEnCristiano, Hoja, Selector } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarSesion } from '../sesion/Sesion.tsx';
@@ -30,8 +30,6 @@ export function Invitar({
     pin: string | null;
     yaExistia: boolean;
     sinCorreo: boolean;
-    /** Con su puesto, el PIN abre también Estook (0200). */
-    abreEstook: boolean;
   }) => void;
 }) {
   const { cliente, yo } = usarSesion();
@@ -82,7 +80,6 @@ export function Invitar({
       pin: respuesta.datos.pin,
       yaExistia: respuesta.datos.yaExistia,
       sinCorreo,
-      abreEstook: !sinCorreo && entraConPin([rol]),
     });
   }
 
@@ -162,10 +159,9 @@ export function Invitar({
 
         <p className="text-secundario text-texto-suave">
           Al guardar sale su <strong>PIN, en pantalla y una sola vez</strong>, para dárselo en mano.{' '}
-          {sinCorreo || entraConPin([rol])
-            ? 'Con él ficha y usa Estook TPV' +
-              (sinCorreo ? '.' : ', y con su correo entra en Estook.')
-            : 'Es para Estook TPV y para fichar: en Estook, con su puesto, entra con contraseña o con Google.'}
+          {sinCorreo
+            ? 'Con él ficha y usa Estook TPV.'
+            : 'Con él ficha, usa Estook TPV y, con su correo, entra en Estook.'}
         </p>
 
         <Botones>
@@ -180,3 +176,10 @@ export function Invitar({
     </Hoja>
   );
 }
+
+/**
+ * Cuándo se le pide el código del correo a quien entra con su PIN (0228). Quien da el PIN no sabe
+ * si esa persona lleva otro local en otro sitio, y no se le dice: se cuenta la regla entera.
+ */
+export const EL_CODIGO_ANTES_DEL_PIN =
+  'Antes del PIN, Estook le manda un código a su correo: la primera vez en cada aparato o, si lleva algún local, recursos humanos o la gestoría, cada vez que entra.';

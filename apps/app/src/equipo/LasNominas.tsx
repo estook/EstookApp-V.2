@@ -68,7 +68,7 @@ export function LasNominas() {
 
   if (lo.isError) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer las nóminas">
+      <Aviso tono="mal" titulo="No se ha podido leer las nóminas">
         Vuelve a intentarlo dentro de un momento.
       </Aviso>
     );
@@ -123,7 +123,7 @@ export function LasNominas() {
           dibujo="archivo"
           acento="var(--color-app-equipo)"
           titulo="Todavía no hay equipo"
-          frase="Da de alta a tu gente en Personas y sus nóminas saldrán aquí, mes a mes."
+          frase="Da de alta a tu equipo en Personas y sus nóminas saldrán aquí, mes a mes."
           sinAccionPorque="Se da de alta en Personas."
         />
       ) : (

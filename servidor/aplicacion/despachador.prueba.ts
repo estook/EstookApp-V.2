@@ -390,7 +390,7 @@ describe('con una contraseña que puso otra persona', () => {
     const salida = await despachador.ejecutar(
       quien,
       'cambiar_mi_clave',
-      { nueva: 'la cocina cierra a las once' },
+      { nueva: 'La cocina cierra a las 11!' },
       'clave-de-cambio',
     );
     expect(salida.estado === 'fallo' && salida.codigo).not.toBe('clave_por_cambiar');

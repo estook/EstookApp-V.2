@@ -160,7 +160,7 @@ export function TodoLoComprado({ ver }: { readonly ver: LoQueSeVe }) {
       {lista.isPending ? (
         <Cargando que={sonPedidos ? 'tus pedidos' : 'tus compras'} lineas={4} />
       ) : lista.isError ? (
-        <Aviso tono="mal" titulo="No he podido leer esta lista">
+        <Aviso tono="mal" titulo="No se ha podido leer esta lista">
           Vuelve a intentarlo dentro de un momento.
         </Aviso>
       ) : filas === 0 ? (

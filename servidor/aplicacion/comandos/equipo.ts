@@ -7,7 +7,7 @@ import {
   laJustificacionPideNota,
 } from '@estook/dominio';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
-import { suAmplitud } from '../jerarquia.ts';
+import { exigirQueSeaDeLosTuyos, suAmplitud } from '../jerarquia.ts';
 import { laJornadaDeHoy } from '../sala.ts';
 
 /**
@@ -104,6 +104,14 @@ export const ponerRetribucion = comando<
           'Solo puedes poner la retribución de quien no manda más que tú. La de esa persona la lleva la dirección.',
       });
     }
+
+    // Ni a quien no es de los tuyos: mandar más no basta en una cadena (0228).
+    await exigirQueSeaDeLosTuyos(
+      contexto.sql,
+      organizacionId,
+      entrada.persona_id,
+      'dato.coste_de_personal',
+    );
 
     const ambito = entrada.local_id ?? null;
     // **«Hoy» es la jornada del local** (regla 10; 0212), como los precios de compra (0096): con la fecha

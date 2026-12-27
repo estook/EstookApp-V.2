@@ -346,15 +346,8 @@ export const ERRORES = {
   aparato_sin_confirmar: error(
     'aparato_sin_confirmar',
     'Hay que confirmar este aparato.',
-    'Te mandamos un código al correo. Es solo la primera vez.',
+    'Te mandamos un código al correo.',
     401,
-  ),
-
-  entra_con_contrasena: error(
-    'entra_con_contrasena',
-    'Con tu puesto se entra con contraseña o con Google.',
-    'Si no tienes contraseña, pulsa «He olvidado mi contraseña» y te mandamos un correo para ponerla.',
-    403,
   ),
 
   // Resend ha rechazado el correo por cómo está configurado: reintentar no lo arregla.

@@ -50,7 +50,7 @@ it('al entrar, la contraseña se guarda con las vueltas de hoy, y sigue siendo l
 it('cambiar la contraseña: cinco veces mal la de ahora, y se para', async () => {
   const token = await api.entrar('vera@ejemplo.estook.com');
   const probar = (actual: string) =>
-    api.ejecutar(token, 'cambiar_mi_clave', { actual, nueva: 'una frase nueva de prueba' });
+    api.ejecutar(token, 'cambiar_mi_clave', { actual, nueva: 'Una frase nueva de prueba, 1' });
   for (let i = 0; i < 5; i++) expect(elFallo(await probar('no es esta'))).toBe('no_cuadra');
   expect(elFallo(await probar(CLAVE_DE_EJEMPLO))).toBe('demasiados_intentos');
 });

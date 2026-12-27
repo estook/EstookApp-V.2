@@ -198,6 +198,7 @@ export function CampoDeLaPuerta({
   error,
   obligatorio = false,
   enfocar = false,
+  descritoPor,
 }: {
   readonly etiqueta: string;
   readonly name: string;
@@ -210,6 +211,8 @@ export function CampoDeLaPuerta({
   readonly ayuda?: ReactNode;
   readonly error?: string;
   readonly obligatorio?: boolean;
+  /** Lo que la explica, si va fuera de ella. */
+  readonly descritoPor?: string;
   /** Con el cursor dentro: se acaba de pulsar lo que lleva a esta casilla. */
   readonly enfocar?: boolean;
 }) {
@@ -237,7 +240,7 @@ export function CampoDeLaPuerta({
         placeholder={placeholder}
         required={obligatorio}
         aria-invalid={error !== undefined ? true : undefined}
-        aria-describedby={nota !== undefined ? idDeLaNota : undefined}
+        aria-describedby={nota !== undefined ? idDeLaNota : descritoPor}
       />
       {esClave && (
         <button

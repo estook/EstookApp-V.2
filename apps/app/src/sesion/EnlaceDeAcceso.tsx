@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Boton, Campo, EstadoVacio, ErrorEnCristiano } from '@estook/ui';
+import { porQueNoValeLaClave } from '@estook/dominio';
+import { Boton, Campo, CampoDeClaveNueva, EstadoVacio, ErrorEnCristiano } from '@estook/ui';
 import { crearCliente, type ErrorDeLaApi } from '@estook/cliente-api';
 import { DIRECCION_DE_LA_API, elAparato, guardarToken } from '../datos/cliente.ts';
 import { BotonDeLaPuerta, MarcoDeLaPuerta } from './Formas.tsx';
-import { guardarLaLlave, recordarComoEntro } from './laUltimaVez.ts';
+import { guardarLaLlave, olvidarLaLlave, recordarComoEntro } from './laUltimaVez.ts';
 import { Dibujo, ParaQueSirve } from './PiezasDelPin.tsx';
 
 /**
@@ -47,10 +48,13 @@ function LaContrasena({ token }: { readonly token: string }) {
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [puesta, setPuesta] = useState(false);
   const noCoinciden = repetida !== '' && repetida !== nueva;
+  const [falta, setFalta] = useState<string | null>(null);
 
   async function alEnviar(evento: FormEvent) {
     evento.preventDefault();
-    if (enviando || noCoinciden) return;
+    const porque = porQueNoValeLaClave(nueva);
+    setFalta(porque);
+    if (enviando || noCoinciden || porque !== null) return;
     setEnviando(true);
     setError(null);
     const respuesta = await cliente().ejecutar('poner_contrasena_con_enlace', {
@@ -93,14 +97,13 @@ function LaContrasena({ token }: { readonly token: string }) {
         }}
         className="flex flex-col gap-e4"
       >
-        <Campo
+        <CampoDeClaveNueva
           etiqueta="La nueva"
-          tipo="contrasena"
-          autoComplete="new-password"
-          ayuda="Al menos diez caracteres. Una frase que recuerdes vale más que un símbolo raro."
           value={nueva}
+          falta={falta}
           onChange={(evento) => {
             setNueva(evento.target.value);
+            setFalta(null);
           }}
           obligatorio
         />
@@ -135,8 +138,8 @@ interface PinNuevo {
   readonly pin: string;
   readonly local: string;
   /**
-   * Con qué entrar ya en Estook desde aquí (0200): solo si con su puesto se entra con PIN. Una
-   * API de antes no lo dice.
+   * Con qué entrar ya en Estook desde aquí (0200): el correo que ha abierto vale por el código.
+   * Una API de antes no lo dice.
    */
   readonly entrar?: {
     readonly llave: string;
@@ -171,7 +174,10 @@ function ElPin({ token }: { readonly token: string }) {
     setEnviando(true);
     setError(null);
     const aparato = elAparato();
-    const respuesta = await cliente().ejecutar<{ token: string }>('entrar_en_estook_con_pin', {
+    const respuesta = await cliente().ejecutar<{
+      token: string;
+      codigoCadaVez?: boolean;
+    }>('entrar_en_estook_con_pin', {
       llave: entrada.llave,
       pin: nuevo.pin,
       ...(aparato === null ? {} : { aparato }),
@@ -181,6 +187,8 @@ function ElPin({ token }: { readonly token: string }) {
       setError(respuesta.error);
       return;
     }
+    // Quien lleva un local necesita otro código la próxima vez: su llave ya no vale (0228).
+    if (respuesta.datos.codigoCadaVez === true) olvidarLaLlave(entrada.correo);
     recordarComoEntro('pin', { correo: entrada.correo, nombre: entrada.nombre });
     guardarToken(respuesta.datos.token);
     aEstook();

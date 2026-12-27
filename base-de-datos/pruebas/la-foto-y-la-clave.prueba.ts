@@ -163,7 +163,7 @@ describe('la primera contraseña de quien entró con su PIN (0083)', () => {
 
   it('sin el PIN no la deja poner', async () => {
     const intento = await api.ejecutar(conPin, 'cambiar_mi_clave', {
-      nueva: 'una frase larga de verdad',
+      nueva: 'Una frase larga de verdad, 1',
     });
     expect(elFallo(intento)).toBe('faltan_datos');
   });
@@ -173,7 +173,7 @@ describe('la primera contraseña de quien entró con su PIN (0083)', () => {
     const malo = bueno === '000000' ? '111111' : '000000';
     const intento = await api.ejecutar(conPin, 'cambiar_mi_clave', {
       pin: malo,
-      nueva: 'una frase larga de verdad',
+      nueva: 'Una frase larga de verdad, 1',
     });
     expect(elFallo(intento)).toBe('faltan_datos');
     const fallos = await base.bd.query<{ intentos_fallidos: number }>(
@@ -189,12 +189,12 @@ describe('la primera contraseña de quien entró con su PIN (0083)', () => {
     losDatos(
       await api.ejecutar(conPin, 'cambiar_mi_clave', {
         pin: base.pinDe(correo, 'bar-centro'),
-        nueva: 'una frase larga de verdad',
+        nueva: 'Una frase larga de verdad, 1',
       }),
     );
     const entrada = await api.ejecutar(null, 'entrar', {
       correo,
-      contrasena: 'una frase larga de verdad',
+      contrasena: 'Una frase larga de verdad, 1',
     });
     expect(entrada.estado).toBe('ok');
   });

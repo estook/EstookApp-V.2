@@ -57,7 +57,7 @@ export const leerLaCarta = comando<EntradaLeerLaCarta, LaCartaLeida>({
     if (leida.platos.length === 0) {
       throw new FalloDeAplicacion('faltan_datos', {
         porque:
-          'No he encontrado platos con su precio en esa carta. Si es una foto o un PDF escaneado, prueba con «Leer con Fogón».',
+          'No se han encontrado platos con su precio en esa carta. Si es una foto o un PDF escaneado, prueba con «Leer con Fogón».',
       });
     }
     const carta = await contexto.sql<

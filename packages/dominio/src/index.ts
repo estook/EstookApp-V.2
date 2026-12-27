@@ -376,7 +376,14 @@ export type { Escalon, AppDeLoDeHoy, CosaDeHoy, LoQueHayHoy, MiTurnoDeHoy } from
 // El minimo de la contraseña lo comprueba el servidor, y ahi se queda la
 // decision. Aqui vive el numero, para que el texto de ayuda de la pantalla y la
 // regla que la rechaza no puedan discrepar (regla 6).
-export { LARGO_MINIMO_DE_CLAVE, claveDeUnSoloUso } from './acceso.ts';
+export {
+  LARGO_MINIMO_DE_CLAVE,
+  REQUISITOS_DE_LA_CLAVE,
+  claveDeUnSoloUso,
+  porQueNoValeLaClave,
+  porQueNoValeLaTemporal,
+  type RequisitoDeLaClave,
+} from './acceso.ts';
 
 // ── M5 · parecido por trigramas · el mismo metodo que pg_trgm ────────────────
 //
@@ -1319,7 +1326,7 @@ export type { AjustesDelBloqueo, FuncionDelAparato } from './aparatos.ts';
 
 // ── El PIN y la contraseña (0109) ────────────────────────────────────────────
 export { ENLACE_POR_CORREO } from './enlaces-por-correo.ts';
-export { ENTRAR_CON_PIN, entraConPin } from './entrar-con-pin.ts';
+export { ENTRAR_CON_PIN, pideElCodigoCadaVez } from './entrar-con-pin.ts';
 export type { ParaQueEsElEnlace } from './enlaces-por-correo.ts';
 
 // ── T2 · el plano dibujado en el TPV ─────────────────────────────────────────

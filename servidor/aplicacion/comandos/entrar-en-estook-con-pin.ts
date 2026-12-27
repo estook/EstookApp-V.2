@@ -1,19 +1,20 @@
 import { z } from 'zod';
-import { ENTRAR_CON_PIN, codigoDeRegistro, entraConPin, esCodigoDeRegistro } from '@estook/dominio';
+import {
+  ENTRAR_CON_PIN,
+  codigoDeRegistro,
+  esCodigoDeRegistro,
+  pideElCodigoCadaVez,
+} from '@estook/dominio';
 import {
   confiarEnEsteAparato,
-  entraEnEstookConPin,
   hastaCuando,
   sePuedeEntrarConPin,
+  susPines,
   susPuestos,
 } from '../aparatos-de-confianza.ts';
 import { comprobar, derivar, huellaDeToken, tokenNuevo } from '../../dominio/secretos.ts';
 import { comando, FalloDeAplicacion, falloQueSeGuarda, type Contexto } from '../contrato.ts';
-import {
-  correoConElCodigoParaEntrar,
-  correoDeEntraConContrasena,
-  correoDeSinCuenta,
-} from '../correos.ts';
+import { correoConElCodigoParaEntrar, correoDeSinCuenta, correoDeSinPin } from '../correos.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { abrirLaSesion, CODIGO_DE_MENTIRA, elAparato, type SalidaEntrar } from './entrar.ts';
 import {
@@ -35,24 +36,25 @@ import {
  *
  * Seis cifras se adivinan probando, y además se teclean delante de los compañeros. Con el
  * código delante, quien no abre ese correo no puede probar ni un PIN: ni adivinarlo, ni
- * gastarle los seis intentos a otro desde su casa para dejarle sin entrar.
+ * gastarle los intentos a otro desde su casa para dejarle sin entrar.
  *
- * ── Seis intentos, y aparte de los del local ─────────────────────────────────
+ * ── Diez intentos, y aparte de los del local ─────────────────────────────────
  *
- * Al sexto fallo el PIN deja de abrir Estook hasta sacar uno nuevo. **En Estook TPV y para
+ * Al décimo fallo el PIN deja de abrir Estook hasta sacar uno nuevo. **En Estook TPV y para
  * fichar sigue valiendo**: en servicio no se para a nadie (regla 8). El que se saque,
  * venga de donde venga, desbloquea (lo hace la base, 0173).
  *
- * ── Quién no ─────────────────────────────────────────────────────────────────
+ * ── A quién se le pide el código cada vez (0228) ─────────────────────────────
  *
- * Quien lleva algún local (o ve los datos de todos) entra con contraseña o con Google,
- * aunque en otro sea camarero. Se mira al confirmar y **otra vez al entrar**: a quien
- * ascienden hoy, el PIN deja de abrirle Estook hoy.
+ * A quien lleva algún local (o ve los datos de todos), aunque en otro sea camarero. Su llave
+ * vale **para un inicio de sesión y diez minutos**, y se borra al usarla. Lo decide el
+ * servidor al entrar, con todos sus puestos de ese momento: a quien ascienden hoy, la llave
+ * que ya tenía deja de valerle hoy, y una app sin actualizar no puede saltárselo.
  *
  * ── Lo que no se dice ────────────────────────────────────────────────────────
  *
  * Si un correo existe. Pedir el código contesta lo mismo siempre, y tarda lo mismo: al que
- * no tiene cuenta, y al que entra con contraseña, les llega un correo que lo explica.
+ * no tiene cuenta, y al que no tiene PIN, les llega un correo que lo explica.
  */
 
 const dentroDe = (contexto: Contexto, ms: number) =>
@@ -93,7 +95,9 @@ export const pedirCodigoParaEntrar = comando<
       select persona_id::text as persona_id, activa from estook.persona_por_correo(${entrada.correo})
     `;
     const suya = persona?.activa === true ? persona.persona_id : null;
-    const conPin = suya !== null && (await entraEnEstookConPin(contexto, suya));
+    await comoEsaPersona(contexto, suya);
+    const conPin = suya !== null && (await susPines(contexto, suya, entrada.correo)).length > 0;
+    await comoEsaPersona(contexto, null);
 
     const [yaLeHanLlegado] =
       suya === null
@@ -140,6 +144,7 @@ export const pedirCodigoParaEntrar = comando<
     }
     await comoEsaPersona(contexto, suya);
     const nombre = await suNombre(contexto, suya);
+    const puestos = await susPuestos(contexto, suya);
     await comoEsaPersona(contexto, null);
     await mandar(
       contexto,
@@ -149,8 +154,9 @@ export const pedirCodigoParaEntrar = comando<
             nombre,
             codigo,
             ENTRAR_CON_PIN.minutosDelCodigo,
+            pideElCodigoCadaVez(puestos),
           )
-        : correoDeEntraConContrasena(entrada.correo, nombre),
+        : correoDeSinPin(entrada.correo, nombre, puestos.length > 0),
       'del código para entrar',
     );
     return loMismo;
@@ -236,7 +242,11 @@ export interface EntradaEntrarConPin {
   readonly aparato?: z.infer<typeof elAparato> | undefined;
 }
 
-export const entrarEnEstookConPin = comando<EntradaEntrarConPin, SalidaEntrar>({
+export const entrarEnEstookConPin = comando<
+  EntradaEntrarConPin,
+  /** Si la próxima vez hará falta otro código: la app olvida la llave, que ya no vale. */
+  SalidaEntrar & { readonly codigoCadaVez: boolean }
+>({
   nombre: 'entrar_en_estook_con_pin',
   entrada: z
     .object({
@@ -256,8 +266,13 @@ export const entrarEnEstookConPin = comando<EntradaEntrarConPin, SalidaEntrar>({
     const huella = await huellaDeToken(entrada.llave);
     const [confiado] = await enNombreDelSistema(
       contexto,
-      () => contexto.sql<{ id: string; persona_id: string }[]>`
-        select id::text as id, persona_id::text as persona_id from estook.aparato_de_confianza
+      () => contexto.sql<{ id: string; persona_id: string; sin_estrenar: boolean }[]>`
+        select id::text as id, persona_id::text as persona_id,
+               usado_en is null and creado_en > ${dentroDe(
+                 contexto,
+                 -ENTRAR_CON_PIN.minutosDelCodigo * 60_000,
+               )}::timestamptz as sin_estrenar
+          from estook.aparato_de_confianza
          where huella = ${huella} and caduca_en > ${contexto.ahora.toISOString()}::timestamptz
       `,
     );
@@ -269,15 +284,21 @@ export const entrarEnEstookConPin = comando<EntradaEntrarConPin, SalidaEntrar>({
       select correo, activa from estook.persona where id = ${personaId}::uuid
     `;
     const puestos = await susPuestos(contexto, personaId);
+    const suyos =
+      persona === undefined || persona.correo === null
+        ? []
+        : await susPines(contexto, personaId, persona.correo);
     await comoEsaPersona(contexto, null);
     if (persona === undefined || !persona.activa || persona.correo === null) {
       throw new FalloDeAplicacion('aparato_sin_confirmar');
     }
     if (puestos.length === 0) throw new FalloDeAplicacion('sin_negocio');
-    if (!entraConPin(puestos)) throw new FalloDeAplicacion('entra_con_contrasena');
+    const codigoCadaVez = pideElCodigoCadaVez(puestos);
+    if (codigoCadaVez && !confiado.sin_estrenar)
+      throw new FalloDeAplicacion('aparato_sin_confirmar');
 
     // **La fila se coge antes de mirar el PIN**: mil intentos a la vez pasan de uno en uno,
-    // y al séptimo ya no se compara nada.
+    // y pasado el tope ya no se compara nada.
     const [cuenta] = await enNombreDelSistema(
       contexto,
       () => contexto.sql<{ intentos: number; bloqueada: boolean }[]>`
@@ -288,17 +309,10 @@ export const entrarEnEstookConPin = comando<EntradaEntrarConPin, SalidaEntrar>({
     );
     if (cuenta?.bloqueada !== false) throw new FalloDeAplicacion('pin_bloqueado');
 
-    // El de cualquiera de sus locales vale, y entra en ese. El parado de un rato del TPV no
-    // cuenta aquí, ni el de aquí allí.
-    const suyos = (
-      await contexto.sql<{ persona_id: string; local_id: string; huella: string }[]>`
-        select persona_id::text as persona_id, local_id::text as local_id, huella
-          from estook.pines_para_entrar(${persona.correo})
-      `
-    ).filter((p) => p.persona_id === personaId);
+    // El de cualquiera de sus locales vale, y entra en ese.
     let elLocal: string | null = null;
     for (const suyo of suyos) {
-      if ((await comprobar(entrada.pin, suyo.huella)) && elLocal === null) elLocal = suyo.local_id;
+      if ((await comprobar(entrada.pin, suyo.huella)) && elLocal === null) elLocal = suyo.localId;
     }
 
     if (elLocal === null) {
@@ -328,6 +342,18 @@ export const entrarEnEstookConPin = comando<EntradaEntrarConPin, SalidaEntrar>({
         delete from estook.entrada_con_pin where persona_id = ${personaId}::uuid
       `,
     );
+    // La llave de quien necesita código cada vez se gasta **antes** de abrir la sesión: de dos
+    // a la vez con el mismo código, la segunda ya no la encuentra.
+    if (codigoCadaVez) {
+      const gastada = await enNombreDelSistema(
+        contexto,
+        () => contexto.sql<{ id: string }[]>`
+          delete from estook.aparato_de_confianza where id = ${confiado.id}::uuid
+          returning id::text as id
+        `,
+      );
+      if (gastada.length === 0) throw new FalloDeAplicacion('aparato_sin_confirmar');
+    }
     // Quien entra con PIN puede no tener contraseña, o tener una puesta por otro: no se le
     // pide cambiarla, que no es la que ha usado.
     const salida = await abrirLaSesion(
@@ -352,6 +378,6 @@ export const entrarEnEstookConPin = comando<EntradaEntrarConPin, SalidaEntrar>({
          where c.id = ${confiado.id}::uuid
       `,
     );
-    return salida;
+    return { ...salida, codigoCadaVez };
   },
 });

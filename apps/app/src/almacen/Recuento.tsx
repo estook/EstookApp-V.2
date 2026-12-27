@@ -165,7 +165,7 @@ export function Recuento({
   const datos = lista.data;
   if (datos === undefined) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer tu género">
+      <Aviso tono="mal" titulo="No se ha podido leer tu género">
         Vuelve a intentarlo dentro de un momento.
       </Aviso>
     );
@@ -305,7 +305,7 @@ export function Recuento({
 
         {hecho.loQueMasBaila.length > 0 && (
           <Tarjeta
-            titulo="Lo que más bailaba"
+            titulo="Las mayores diferencias"
             origen="La diferencia entre lo que decía el libro y lo que has contado"
           >
             <ul className="flex flex-col">

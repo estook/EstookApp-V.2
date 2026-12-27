@@ -4,6 +4,7 @@ import {
   ejecutarEnLaApi,
   entrarEnLaApp,
   irA,
+  CLAVE_PROPIA,
   tokenDe,
   tokenDeAlguienNuevo,
 } from './en-la-app.ts';
@@ -59,7 +60,7 @@ test('se cierra en sus aparatos, sin echarle del equipo', async ({ page, request
   // Sigue en el equipo, y vuelve a entrar.
   await hoja.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
   await expect(fila).toBeVisible();
-  await consultarEnLaApi(request, await tokenDe(request, correo), 'quien_soy');
+  await consultarEnLaApi(request, await tokenDe(request, correo, CLAVE_PROPIA), 'quien_soy');
 });
 
 test('a uno mismo no le sale', async ({ page }) => {

@@ -56,6 +56,7 @@ export { Boton, Botones } from './componentes/Boton.tsx';
 export type { BotonProps, TonoDeBoton, TamanoDeBoton } from './componentes/Boton.tsx';
 
 export { Campo, CampoMoneda, Envoltorio, CAJA } from './componentes/Campo.tsx';
+export { CampoDeClaveNueva, RequisitosDeLaClave } from './componentes/ClaveNueva.tsx';
 export { aCentimos } from './componentes/aCentimos.ts';
 export type {
   CampoProps,

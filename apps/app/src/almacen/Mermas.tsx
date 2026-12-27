@@ -115,7 +115,7 @@ export function Mermas({ alAbrirProducto }: { readonly alAbrirProducto: (id: str
 
   if (consulta.isError) {
     return (
-      <Aviso tono="mal" titulo="No he podido leer tus mermas">
+      <Aviso tono="mal" titulo="No se ha podido leer tus mermas">
         Vuelve a intentarlo dentro de un momento.
       </Aviso>
     );
@@ -206,7 +206,7 @@ export function Mermas({ alAbrirProducto }: { readonly alAbrirProducto: (id: str
       {/* ── 1 · Cuánto, partido en las tres partidas ─────────────────────── */}
       <div className="grid items-start gap-e3 lg:grid-cols-2">
         <Tarjeta
-          titulo="Lo que se ha ido"
+          titulo="Total de mermas"
           origen={`Del ${comoSeLeeLaFecha(datos.desde)} al ${comoSeLeeLaFecha(datos.hasta)} · sin contar los ejemplos`}
           acento="var(--color-app-almacen)"
         >

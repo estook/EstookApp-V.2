@@ -24,10 +24,11 @@ import { usarSesion } from './Sesion.tsx';
  * cifras que te dieron en el local, o con contraseña. La próxima vez, este aparato se acuerda:
  * «Hola, Sara», y su teclado delante.
  *
- *   · **PIN**: camareros, cocineros y jefes de sala y de cocina. La primera vez en cada
- *     aparato, antes un código al correo: sin él no se puede probar ni un PIN desde fuera.
- *     A los seis fallos, ese PIN ya no abre Estook y se saca uno nuevo.
- *   · **Contraseña o Google**: quien lleva el local, y quien ya la tenga.
+ *   · **PIN**: todo el que tiene uno (0228). Antes, un código al correo: sin él no se puede
+ *     probar ni un PIN desde fuera. A la plantilla, la primera vez en cada aparato; a quien
+ *     lleva un local, cada vez. A los diez fallos, ese PIN ya no abre Estook y se saca otro.
+ *   · **Contraseña o Google**: quien los tenga. **Están siempre a la vista**: a quien no
+ *     tiene PIN no le llega ningún código, y no puede quedarse esperándolo.
  *
  * ── Lo que no se hace aquí, a propósito ──────────────────────────────────────
  *
@@ -41,8 +42,7 @@ type Paso =
   | { readonly en: 'inicio' }
   | { readonly en: 'vuelve'; readonly ultima: LaUltimaVez }
   | { readonly en: 'codigo'; readonly peticion: string }
-  | { readonly en: 'pin' | 'bloqueado' | 'mira-tu-correo' }
-  | { readonly en: 'contrasena'; readonly porque?: ErrorDeLaApi }
+  | { readonly en: 'pin' | 'bloqueado' | 'mira-tu-correo' | 'contrasena' }
   | { readonly en: 'olvidado'; readonly que: 'pin' | 'contrasena'; readonly desde: Paso };
 
 const INICIO: Paso = { en: 'inicio' };
@@ -140,6 +140,28 @@ export function Entrar({
     }
   }
 
+  const otrasFormas = (
+    <p className="dos-enlaces">
+      <EnlaceDeLaPuerta
+        onClick={() => {
+          ir({ en: 'contrasena' });
+        }}
+      >
+        Entrar con contraseña
+      </EnlaceDeLaPuerta>
+      {como?.google != null && (
+        <EnlaceDeLaPuerta
+          disabled={yendoAGoogle}
+          onClick={() => {
+            void conGoogle();
+          }}
+        >
+          Entrar con Google
+        </EnlaceDeLaPuerta>
+      )}
+    </p>
+  );
+
   const elPin = (
     <ElPin
       correo={correo}
@@ -148,9 +170,6 @@ export function Entrar({
       }}
       alFaltarElCodigo={() => {
         void conPin();
-      }}
-      alTocarContrasena={(porque) => {
-        ir({ en: 'contrasena', porque });
       }}
       alOlvidarlo={olvide('pin')}
     />
@@ -166,11 +185,12 @@ export function Entrar({
             ir(paso.desde);
           }}
           alAcabar={alInicio}
+          otrasFormas={otrasFormas}
         />
       );
 
     case 'mira-tu-correo':
-      return <MiraTuCorreo correo={correo} alVolver={alInicio} />;
+      return <MiraTuCorreo correo={correo} alVolver={alInicio} otrasFormas={otrasFormas} />;
 
     case 'codigo':
       return (
@@ -182,6 +202,7 @@ export function Entrar({
             ir({ en: 'pin' });
           }}
           alVolver={alInicio}
+          otrasFormas={otrasFormas}
         />
       );
 
@@ -192,7 +213,9 @@ export function Entrar({
           alPedirlo={() => {
             ir({ en: 'mira-tu-correo' });
           }}
+          alOlvidarLaContrasena={olvide('contrasena')}
           alVolver={alInicio}
+          otrasFormas={otrasFormas}
         />
       );
 
@@ -201,6 +224,7 @@ export function Entrar({
         <MarcoDeLaPuerta titulo="Teclea tu PIN" centrado aspecto="corta" alVolver={alInicio}>
           <QuienEntra correo={correo} alCambiar={alInicio} />
           {elPin}
+          {otrasFormas}
         </MarcoDeLaPuerta>
       );
 
@@ -213,13 +237,6 @@ export function Entrar({
             conCorreo={conCorreo}
             enfocar
             alOlvidarla={olvide('contrasena')}
-            aviso={
-              paso.porque && (
-                <Aviso tono="atencion" titulo={paso.porque.quePasa}>
-                  {paso.porque.queSePuedeHacer}
-                </Aviso>
-              )
-            }
           />
         </MarcoDeLaPuerta>
       );
@@ -233,7 +250,12 @@ export function Entrar({
           encima={<LaCara nombre={nombre} />}
         >
           {avisoDeGoogle}
-          {comoEntro === 'pin' && elPin}
+          {comoEntro === 'pin' && (
+            <>
+              {elPin}
+              {otrasFormas}
+            </>
+          )}
           {comoEntro === 'contrasena' && (
             <LaContrasena
               correo={correo}
@@ -359,7 +381,7 @@ export function Entrar({
                   <>
                     Las 6 cifras que
                     <br />
-                    te dieron en el local
+                    usas en el local
                   </>
                 }
               />
@@ -374,8 +396,9 @@ export function Entrar({
               }}
               nota={
                 <>
-                  Si llevas el local
-                  <br />o ya tienes una
+                  La que pusiste
+                  <br />
+                  en Estook
                 </>
               }
             />

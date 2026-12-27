@@ -93,7 +93,7 @@ export function TuCartaOnline() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- se pide una vez por lo que falta
   }, [datos?.ingles.faltan, datos?.fogon, idiomas]);
 
-  // Si eliges «La que subiste» y la publicas, el QR pasa a abrirla.
+  // Si eliges «Tu carta subida» y la publicas, el QR pasa a abrirla.
   const tieneSubida = datos?.tieneCartaSubida ?? false;
   useEffect(() => {
     if (ajustes === null || datos?.puedeEditar !== true) return;
@@ -110,7 +110,7 @@ export function TuCartaOnline() {
     return (
       <>
         <TuCartaYSuQr />
-        <TuCartaSubida titulo="La que subiste" />
+        <TuCartaSubida titulo="Tu carta subida" />
       </>
     );
   }
@@ -408,7 +408,7 @@ function ElQrAbre({
       {(
         [
           ['estook', 'La carta de Estook'],
-          ['subida', 'La que subiste'],
+          ['subida', 'Tu carta subida'],
         ] as const
       ).map(([valor, texto]) => (
         <button
@@ -439,7 +439,7 @@ function queSeEnsenaEnCorto(
   ajustes: AjustesDeLaCartaOnline,
   vista: 'estook' | 'subida',
 ): string {
-  if (vista === 'subida') return 'La que subiste';
+  if (vista === 'subida') return 'Tu carta subida';
   const secciones = datos.carta.secciones;
   const ocultas = new Set(ajustes.ocultas);
   const mas = [ajustes.menuDelDia, ajustes.alergenos, ajustes.agotados, ajustes.idiomas];
@@ -468,9 +468,9 @@ function QueSeEnsena({
 }) {
   if (vista === 'subida') {
     return (
-      <section aria-label="La que subiste">
-        <DentroDeUnaHoja.Provider value="La que subiste">
-          <TuCartaSubida titulo="La que subiste" alCambiar={alCambiarLaSubida} />
+      <section aria-label="Tu carta subida">
+        <DentroDeUnaHoja.Provider value="Tu carta subida">
+          <TuCartaSubida titulo="Tu carta subida" alCambiar={alCambiarLaSubida} />
         </DentroDeUnaHoja.Provider>
         {!datos.tieneCartaSubida && (
           <p className="mt-e2 text-etiqueta text-texto-tenue">

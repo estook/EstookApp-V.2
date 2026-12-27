@@ -133,7 +133,7 @@ export const WIDGETS: readonly Widget[] = [
   },
   {
     id: 'cifra-camara',
-    nombre: 'La cámara vale',
+    nombre: 'Valor del almacén',
     queEnsena: 'Lo que vale el género que tienes',
     permiso: 'app.almacen',
     yTambien: 'dato.precio_de_compra',
@@ -182,7 +182,7 @@ export const WIDGETS: readonly Widget[] = [
   },
   {
     id: 'lo-que-mas-sale',
-    nombre: 'Lo que más sale',
+    nombre: 'Los más vendidos',
     queEnsena: 'Los platos que más se venden, con su foto',
     permiso: 'dato.ventas',
     grupo: 'ventas',
@@ -224,7 +224,7 @@ export const WIDGETS: readonly Widget[] = [
   // ── Almacén y cocina ──────────────────────────────────────────────────────
   {
     id: 'almacen-pide',
-    nombre: 'El almacén pide',
+    nombre: 'Por pedir',
     queEnsena: 'Bajo mínimo, lo que caduca, los pedidos de hoy y lo que vale la cámara',
     permiso: 'app.almacen',
     grupo: 'almacen',
@@ -265,7 +265,7 @@ export const WIDGETS: readonly Widget[] = [
   },
   {
     id: 'lo-que-se-escapa',
-    nombre: 'Lo que se escapa',
+    nombre: 'Cambios de coste',
     queEnsena: 'Los platos cuyo coste ha subido, y por qué',
     permiso: 'app.escandallos',
     yTambien: 'dato.coste_de_plato',

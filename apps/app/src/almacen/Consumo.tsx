@@ -43,7 +43,7 @@ import {
  *     género. Por semana, mes o trimestre (la pausa del 8-nov, 0142), o entre los dos
  *     últimos inventarios, frente a tu objetivo, con flechas para ir atrás. Con Estook
  *     TPV, **junto al de tus escandallos** y la diferencia (M20 · 2, 0151).
- *   · **Lo que se escapa**, con Estook TPV: los productos que se salen del margen entre
+ *   · **Género sin explicar**, con Estook TPV: los productos que se salen del margen entre
  *     los dos últimos inventarios, como mucho tres (M20 · 2, 0151).
  *   · **Lo gastado de verdad**, de cada producto contado dos veces. Con lo que se escapa
  *     encima, va plegado: es el detalle, no la respuesta.
@@ -88,7 +88,7 @@ export function Consumo() {
   const datos = lectura.data;
   if (datos === undefined) {
     return (
-      <Aviso tono="mal" titulo="No he podido calcularlo">
+      <Aviso tono="mal" titulo="No se ha podido calcularlo">
         Vuelve a intentarlo en un momento.
       </Aviso>
     );
@@ -211,7 +211,7 @@ function FoodCostReal() {
         {lectura.isPending ? (
           <p className="text-secundario text-texto-suave">Calculando…</p>
         ) : f === undefined ? (
-          <Aviso tono="mal" titulo="No he podido calcularlo">
+          <Aviso tono="mal" titulo="No se ha podido calcularlo">
             Elige otro periodo, o vuelve a intentarlo.
           </Aviso>
         ) : (
@@ -550,13 +550,13 @@ function LoQueSeEscapa({ datos }: { readonly datos: LoQueSeEscapaEnElAlmacen }) 
 
   if (datos.vigilados === 0) {
     return (
-      <Tarjeta titulo="Lo que se escapa">
+      <Tarjeta titulo="Género sin explicar">
         {faltanEscandallos ?? (
           <EstadoVacio
             compacto
             dibujo="libro"
             titulo="Falta un inventario"
-            frase="Con dos inventarios desde que vendes con Estook TPV, aquí sale lo que se escapa."
+            frase="Con dos inventarios desde que vendes con Estook TPV, aquí sale el género que falta sin explicación."
           />
         )}
       </Tarjeta>
@@ -570,7 +570,7 @@ function LoQueSeEscapa({ datos }: { readonly datos: LoQueSeEscapaEnElAlmacen }) 
 
   return (
     <Tarjeta
-      titulo="Lo que se escapa"
+      titulo="Género sin explicar"
       {...(datos.seSalen.length > 0 ? { cuantos: datos.seSalen.length } : {})}
     >
       <div className="flex flex-col gap-e3">

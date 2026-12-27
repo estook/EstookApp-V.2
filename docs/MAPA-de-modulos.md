@@ -26,11 +26,11 @@ Lo pequeño que iba delante ([0227](decisiones/0227-sin-saldo-la-contrasena-y-el
 Lo que pidió Richi el 19-dic usando la app está en la [0199](decisiones/0199-la-lista-del-19-dic.md). El Almacén, Movimientos y Ventas, y Equipo, que iban delante, están hechos
 ([0202](decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md), [0203](decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md) y [0204](decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md)). Del APPCC está hecho el día a día ([0237](decisiones/0237-el-appcc-el-dia-a-dia.md)).
 
-| N.º   | Qué                      | Qué deja hecho                                                                                                                | Maqueta   | Dónde está escrito                |
-| ----- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | --------- | --------------------------------- |
-| **1** | **APPCC · 2, la cocina** | Enfriar, recalentar, congelar, el aceite, el huevo, las etiquetas y su impresora de pegatinas, la tablet y los alérgenos      | Aprobada  | Lo mismo                          |
-| **2** | **APPCC · 3, Sanidad**   | Los papeles, el plan escrito, «Para Sanidad» con su PDF, de un lote al plato, retirar un producto, varios locales y el widget | Aprobada  | Lo mismo                          |
-| **3** | **Los menús y el alta**  | Descargar el menú con varios diseños y el logo del local; y el código de vendedor en su propio paso al crear la cuenta        | Por hacer | 0199, apartado 7 (puntos 23 y 25) |
+| N.º   | Qué                      | Qué deja hecho                                                                                                                | Maqueta   | Dónde está escrito                                                             |
+| ----- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------ |
+| **1** | **APPCC · 2, la cocina** | Enfriar, recalentar, congelar, el aceite, el huevo, las etiquetas y su impresora de pegatinas, la tablet y los alérgenos      | Aprobada  | Plan, M16; [0236](decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md) |
+| **2** | **APPCC · 3, Sanidad**   | Los papeles, el plan escrito, «Para Sanidad» con su PDF, de un lote al plato, retirar un producto, varios locales y el widget | Aprobada  | Lo mismo                                                                       |
+| **3** | **Los menús y el alta**  | Descargar el menú con varios diseños y el logo del local; y el código de vendedor en su propio paso al crear la cuenta        | Por hacer | 0199, apartado 7 (puntos 23 y 25)                                              |
 
 ### C · Servicio y Negocio
 

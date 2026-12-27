@@ -163,7 +163,7 @@ test('un día entero: se prepara, se abre, algo va mal, se resuelve y se cierra'
   await page.getByRole('button', { name: /^Limpieza del cierre/ }).click();
   await mirar(page, '07-limpieza');
   await boton(page, 'Todo limpio').click();
-  await page.reload();
+  await recargarSinQueSeCaiga(page);
   await expect(page.getByRole('heading', { name: 'Todo hecho' })).toBeVisible();
   await mirar(page, '15-5-todo-hecho-sin-cerrar');
   await boton(page, 'Cerrar el día').first().click();
@@ -216,7 +216,7 @@ test('el pedido que llega se revisa al registrarlo, y con solo bebidas no se pre
       { producto_id: mejillon, formatos: 5, precio_centimos: 400 },
     ],
   });
-  await page.reload();
+  await recargarSinQueSeCaiga(page);
   await expect(boton(page, 'Revisar el pedido de Pescados Lonja')).toBeVisible();
   await mirar(page, '06-5-todos-los-pedidos');
   await boton(page, 'Revisar el pedido de Pescados Lonja').click();
@@ -299,7 +299,7 @@ test('al registrar una compra se ofrece revisar el género, y «Más tarde» lo 
   });
 
   // Antes de llegar ya sale en Hoy, sin nada que hacer todavía.
-  await page.reload();
+  await recargarSinQueSeCaiga(page);
   await expect(page.getByText('Pescados Lonja').filter({ visible: true }).first()).toBeVisible();
   await expect(boton(page, 'Revisar el pedido de Pescados Lonja')).toHaveCount(0);
 

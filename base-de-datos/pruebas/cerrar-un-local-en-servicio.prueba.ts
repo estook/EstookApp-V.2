@@ -285,8 +285,12 @@ describe('con el local cerrado', () => {
         mal.push(`${o.nombre}: ${r.codigo}`);
       }
     }
-    // Las señales que se pueden descontar son para hacer una factura, y ahí ya no se hacen.
-    expect(mal).toEqual(['las_senales_del_cliente: sin_permiso']);
+    // Las señales que se pueden descontar son para hacer una factura, y ahí ya no se hacen. Y lo que hay para
+    // tirar es para apuntar en el APPCC (0237); su historial sí se sigue viendo.
+    expect(mal.sort()).toEqual([
+      'appcc_lo_de_dentro: sin_permiso',
+      'las_senales_del_cliente: sin_permiso',
+    ]);
   });
 
   it('y no puede cambiar nada, ni por la API ni en la base', async () => {

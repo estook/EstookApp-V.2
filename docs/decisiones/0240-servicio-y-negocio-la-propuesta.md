@@ -1,6 +1,6 @@
 # 0240 · Servicio y Negocio: el inventario y la propuesta
 
-**28 de diciembre de 2026.** Fases 1 y 2 de M21 ([0191](0191-servicio-y-negocio-por-rehacer.md)): qué enseña hoy cada pantalla, qué se repite, y la propuesta con su maqueta. Richi pidió adelantarlo al acabar el APPCC. **Espera su sí: no se construye nada hasta tenerlo.** La maqueta: [`servicio-y-negocio.html`](../maquetas/servicio-y-negocio.html), navegable, con un botón «Qué cambia aquí» en cada pantalla.
+**28 de diciembre de 2026.** Fases 1 y 2 de M21 ([0191](0191-servicio-y-negocio-por-rehacer.md)): qué enseña hoy cada pantalla, qué se repite, y la propuesta con su maqueta. Richi pidió adelantarlo al acabar el APPCC. **Aprobado por Richi el mismo 28-dic** (apartado 9), con la maqueta: [`servicio-y-negocio.html`](../maquetas/servicio-y-negocio.html), navegable, con un botón «Qué cambia aquí» en cada pantalla.
 
 ## 1 · La idea
 
@@ -77,7 +77,7 @@ Enseña la nota y su evolución, un reloj de satisfacción, de qué se habla bie
 
 **Antes toca una auditoría**: van cinco entregas de código desde la última, y la regla son cuatro (Plan, E5). Se puede hacer mientras Richi mira la maqueta.
 
-## 7 · Lo que decide Richi
+## 7 · Lo que se le preguntó a Richi (contestado en el apartado 9)
 
 1. **La maqueta**: si se construye así o qué cambia.
 2. **Conectar con Google.** Reabre lo del 22-dic. Recomendación: sí.
@@ -88,3 +88,12 @@ Enseña la nota y su evolución, un reloj de satisfacción, de qué se habla bie
 - **La maqueta**, medida en ocho anchos (de 360 a 1920) en claro o en oscuro: nada se sale, ningún texto cortado y ningún contraste por debajo de 4,5. 229 pulsaciones en ordenador y otras tantas en móvil, por todos sus botones, sin un fallo.
 - **Los datos de la maqueta son inventados**, también las reseñas y los nombres.
 - **Sin comprobar**: lo que contestará Google, el formato de los programas de gestoría y cuánto cuesta leer las reseñas de un local (la cuenta da unos 35 céntimos al mes, [el coste por local](../coste-por-local.md)).
+
+## 9 · Lo que decidió Richi (28-dic)
+
+«Está genial, lo confirmo», a la pregunta de si la maqueta se daba por buena con Google y los gastos fijos dentro:
+
+1. **La maqueta, aprobada entera**: se construye igual que ella.
+2. **Conectar con Google, sí.** Cambia lo del 22-dic (0201, apartado 3).
+3. **Los gastos fijos, sí**, opcionales.
+4. **El orden del menú cambia**, de más importante a menos: **Negocio, Servicio, Equipo**, Almacén, Escandallos, Carta y Calendario. El Panel sigue encima, porque es el inicio y no una app. Vale en el menú del ordenador, en la rueda del móvil y en el buscador, y cada persona sigue viendo solo las suyas. En el plan de gestión, el mismo orden: Cuentas, APPCC y Equipo primero.

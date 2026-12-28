@@ -473,7 +473,9 @@ _Idea de Richi del 16 y el 17-dic ([0191](../decisiones/0191-servicio-y-negocio-
 
 **Hecho.** Negocio › Ventas en cuatro vistas ([0145](../decisiones/0145-cobrar-en-la-mesa-y-negocio-ventas.md), [0193](../decisiones/0193-lo-vendido-por-las-plataformas.md)) · Negocio › Informes, por día, semana y mes, con su PDF · Servicio › Empleados, con lo vendido por cada uno y por hora fichada · la nota de Google con su evolución · Jornadas, Reservas y el cierre del día · el correo de los lunes.
 
-**Falta.** Por fases, y **sin saltarse la primera**:
+**La propuesta y su maqueta están aprobadas** (28-dic, [0240](../decisiones/0240-servicio-y-negocio-la-propuesta.md)): **manda ella** en qué va en cada pantalla y en qué entregas se construye, y también en leer las reseñas de la ficha de Google del dueño, con su permiso.
+
+**Falta.** Por fases, y **sin saltarse la primera** (la 1 y la 2, hechas):
 
 1. **El inventario de cada dato** que enseñan hoy el Panel, Servicio, Negocio, Informes y el correo de los lunes: dónde se repite, qué falta y cómo lo ordenan los del sector. Con una propuesta de pestañas.
 2. **Las maquetas**, pestaña a pestaña, aprobadas por Richi.

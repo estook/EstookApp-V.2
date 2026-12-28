@@ -241,6 +241,34 @@ export interface ZonaDelAppcc {
   readonly hasta: FechaOperativa | null;
 }
 
+export interface FreidoraDelAppcc {
+  readonly id: string;
+  readonly nombre: string;
+  readonly desde: FechaOperativa;
+  readonly hasta: FechaOperativa | null;
+}
+
+/** De qué se encarga cada uno. Quien lleva el APPCC lo ve todo sin que haga falta decirlo. */
+/** El puesto, en una palabra, como sale debajo de cada cara. */
+const PUESTOS: Readonly<Record<string, string>> = {
+  direccion: 'Dirección',
+  administrador_de_cuenta: 'Administración',
+  chef_corporativo: 'Chef',
+  compras_central: 'Compras',
+  rrhh: 'Recursos humanos',
+  gestoria: 'Gestoría',
+  area_manager: 'Responsable de zona',
+  gerente: 'Gerente',
+  jefe_de_cocina: 'Jefe de cocina',
+  jefe_de_sala: 'Jefe de sala',
+  cocinero: 'Cocina',
+  camarero: 'Sala',
+};
+export const elPuestoEnCorto = (rol: string) => PUESTOS[rol] ?? 'Equipo';
+
+export const DE_QUE_SE_ENCARGA = ['abrir', 'cerrar', 'genero', 'cocina'] as const;
+export type DeQueSeEncarga = (typeof DE_QUE_SE_ENCARGA)[number];
+
 /** Lo que se propone el primer día. Cada cuánto es **consejo nuestro**: la ley no lo dice. */
 export const LAS_ZONAS_QUE_SE_PROPONEN: readonly {
   readonly nombre: string;
@@ -288,6 +316,7 @@ export const QUE_SE_APUNTA = [
   'sin_revisar',
   'no_se_abre',
   'cierre',
+  'aceite',
 ] as const;
 export type QueSeApunta = (typeof QUE_SE_APUNTA)[number];
 
@@ -298,6 +327,7 @@ export interface RegistroDelAppcc {
   readonly equipoId: string | null;
   readonly zonaId: string | null;
   readonly albaranId: string | null;
+  readonly freidoraId?: string | null;
   readonly bien: boolean;
   readonly tarde: boolean;
   /** El que corrige, si corrige alguno: ese deja de contar, y se sigue viendo. */
@@ -328,6 +358,12 @@ export type TareaDelAppcc =
       /** El día que tocaba. Si no es hoy, viene de antes. */
       readonly tocaba: FechaOperativa;
       readonly hecha: boolean;
+    }
+  | {
+      readonly tipo: 'aceite';
+      readonly clave: string;
+      readonly freidoraId: string;
+      readonly hecha: boolean;
     };
 
 /**
@@ -338,7 +374,11 @@ export type TareaDelAppcc =
  * `registros` son los de ese día y, de las zonas, los de antes que hagan falta (45 días bastan).
  */
 export function loQueToca(
-  plan: { readonly equipos: readonly EquipoDelAppcc[]; readonly zonas: readonly ZonaDelAppcc[] },
+  plan: {
+    readonly equipos: readonly EquipoDelAppcc[];
+    readonly zonas: readonly ZonaDelAppcc[];
+    readonly freidoras?: readonly FreidoraDelAppcc[];
+  },
   dia: FechaOperativa,
   registros: readonly RegistroDelAppcc[],
   /** Mirando un día que ya pasó: solo lo que tocaba ese día, sin lo que venía de antes. */
@@ -381,6 +421,16 @@ export function loQueToca(
       zonaId: zona.id,
       tocaba,
       hecha: hechaHoy,
+    });
+  }
+  // Mirar el aceite cada día es consejo nuestro: sale entre lo de hoy, y **no deja un día sin registrar**.
+  for (const freidora of soloLoDeEseDia ? [] : (plan.freidoras ?? [])) {
+    if (!vigente(freidora, dia)) continue;
+    tareas.push({
+      tipo: 'aceite',
+      clave: `aceite:${freidora.id}`,
+      freidoraId: freidora.id,
+      hecha: deHoy.some((r) => r.que === 'aceite' && r.freidoraId === freidora.id),
     });
   }
   return tareas;
@@ -451,7 +501,14 @@ export function esTardeParaAbrir(
 
 // ── Algo va mal ──────────────────────────────────────────────────────────────
 
-export const DE_QUE_ES_EL_PROBLEMA = ['equipo', 'limpieza', 'genero', 'otro'] as const;
+export const DE_QUE_ES_EL_PROBLEMA = [
+  'equipo',
+  'limpieza',
+  'genero',
+  'otro',
+  'proceso',
+  'aceite',
+] as const;
 export type DeQueEsElProblema = (typeof DE_QUE_ES_EL_PROBLEMA)[number];
 
 export const LAS_CAUSAS: Readonly<Record<DeQueEsElProblema, readonly string[]>> = {
@@ -459,6 +516,8 @@ export const LAS_CAUSAS: Readonly<Record<DeQueEsElProblema, readonly string[]>> 
   limpieza: ['Estaba sucio', 'Hay señales de plagas', 'Falta jabón o papel', 'Algo está roto'],
   genero: ['Llega caliente', 'El envase viene roto o sucio', 'Caducado o sin etiqueta'],
   otro: ['Se ha roto algo', 'Comida en mal estado', 'Una persona está enferma'],
+  proceso: ['Era demasiada cantidad', 'Se quedó fuera', 'El equipo no va bien'],
+  aceite: ['No había aceite nuevo', 'Se ha usado mucho'],
 };
 export const OTRA_CAUSA = 'Otra cosa';
 

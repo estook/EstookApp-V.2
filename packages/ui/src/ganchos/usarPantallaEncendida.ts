@@ -1,11 +1,9 @@
 import { useEffect } from 'react';
 
 /**
- * Los ganchos de la pantalla de cocina (T4 · 1, decisión 0116): que la pantalla no se apague
- * sola, y la hora del aparato para pintar lo que se pliega en Acabados.
+ * Que la pantalla no se apague sola mientras está abierta (y volver a pedirlo al volver): la de cocina de
+ * Estook TPV (T4 · 1, 0116) y la tablet del APPCC (0238).
  */
-
-/** Que la pantalla no se apague sola mientras está abierta (y volver a pedirlo al volver). */
 export function usarPantallaEncendida(): void {
   useEffect(() => {
     let cerrojo: WakeLockSentinel | null = null;

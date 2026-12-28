@@ -21,7 +21,7 @@ import {
   Porque,
   TarjetaDeFilas,
 } from './piezas.tsx';
-import { usarHacerEnElAppcc } from '../ganchos/usarHacerEnElAppcc.ts';
+import { usarHacerEnElAppcc } from './puerta.tsx';
 
 /**
  * Cerrar el día (0236, lámina 15). **El día se cierra siempre; el problema, no**: sigue abierto con su
@@ -50,7 +50,9 @@ export function LoDelCierre({
         ? t.sitio === 'barra'
           ? 'Temperaturas de la barra'
           : 'Temperaturas'
-        : (datos.zonas.find((z) => z.id === t.zonaId)?.nombre ?? 'Limpieza');
+        : t.tipo === 'aceite'
+          ? `Aceite: ${datos.cocina?.freidoras.find((f) => f.id === t.freidoraId)?.nombre ?? 'freidora'}`
+          : (datos.zonas.find((z) => z.id === t.zonaId)?.nombre ?? 'Limpieza');
   return (
     <>
       {abiertos.map((p) => (
@@ -93,7 +95,7 @@ export function LoDelCierre({
           {porHacer.map((t) => (
             <FilaDelControl
               key={t.clave}
-              tipo={t.tipo === 'temperaturas' ? 'frio' : 'limpio'}
+              tipo={t.tipo === 'temperaturas' ? 'frio' : t.tipo === 'aceite' ? 'aceite' : 'limpio'}
               titulo={nombreDe(t)}
               debajo="Sin hacer. Queda «No registrado»"
             />

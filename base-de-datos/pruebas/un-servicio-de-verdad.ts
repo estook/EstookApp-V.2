@@ -269,6 +269,7 @@ export async function montarUnServicio(
         { nombre: `Nevera de ${donde.series}`, sitio: 'cocina', guarda: ['carne'], limite: 4 },
       ],
       zonas: [{ nombre: `Suelo de ${donde.series}`, cada: 'dia', persona_id: trabajador }],
+      freidoras: [{ nombre: `Freidora de ${donde.series}` }],
       encargados: [{ persona_id: trabajador, que: 'abrir' }],
     }),
   );
@@ -290,6 +291,33 @@ export async function montarUnServicio(
       comida: 'otra_camara',
     }),
   );
+  // Y la cocina (0238): su freidora, algo enfriando y una etiqueta.
+  const { cocina } = losDatos<{ cocina: { freidoras: { id: string }[] } | null }>(
+    await api.consultar(sesion, 'appcc_de_hoy'),
+  );
+  losDatos(
+    await api.ejecutar(sesion, 'apuntar_en_el_appcc', {
+      cosas: [{ que: 'aceite', freidora_id: cocina?.freidoras[0]?.id, aceite: 'cambiado' }],
+    }),
+  );
+  losDatos(
+    await api.ejecutar(sesion, 'empezar_un_proceso_del_appcc', {
+      id: crypto.randomUUID(),
+      que: 'enfriar',
+      nombre: `Fondo de ${donde.series}`,
+    }),
+  );
+  losDatos(
+    await api.ejecutar(sesion, 'etiquetar_en_el_appcc', {
+      id: crypto.randomUUID(),
+      tipo: 'elaborado',
+      nombre: `Croquetas de ${donde.series}`,
+      codigo: 'CR-1',
+      dias: 2,
+      pegatinas: 1,
+    }),
+  );
+  losDatos(await api.ejecutar(sesion, 'poner_el_appcc_en_esta_tablet', {}));
   // La sala: tres mesas.
   const { zonaId } = losDatos<{ zonaId: string }>(
     await api.ejecutar(gerente, 'crear_zona_de_sala', { nombre: `Salón de ${donde.series}` }),

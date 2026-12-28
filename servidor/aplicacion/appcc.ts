@@ -13,14 +13,19 @@ import {
   loQueToca,
   masDias,
   MINUTOS_PARA_VOLVER_A_MEDIR,
+  type DeQueEsElProblema,
+  type DeQueSeEncarga,
   type EquipoDelAppcc,
   type EstadoDelDia,
   type FechaOperativa,
   type FormaDelAppcc,
+  type FreidoraDelAppcc,
   type LoQueSeGuarda,
+  type QueSeHaceConElAceite,
   type RegistroDelAppcc,
   type ZonaDelAppcc,
 } from '@estook/dominio';
+import { lasFreidoras } from './appcc-cocina.ts';
 import { avisar, quienesPuedenRecibir } from './avisos.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { comoLista } from './listas.ts';
@@ -84,7 +89,7 @@ export interface ZonaConLoSuyo extends ZonaDelAppcc {
 
 export interface UnEncargado {
   readonly personaId: string;
-  readonly que: 'abrir' | 'cerrar' | 'genero';
+  readonly que: DeQueSeEncarga;
 }
 
 export interface ElPlan {
@@ -99,6 +104,8 @@ export interface ElPlan {
   readonly equipos: readonly EquipoConLoSuyo[];
   readonly zonas: readonly ZonaConLoSuyo[];
   readonly encargados: readonly UnEncargado[];
+  /** Vacío mientras la base no las tiene (la migración 0201). */
+  readonly freidoras: readonly FreidoraDelAppcc[];
   readonly zonaHoraria: string;
   readonly corte: string;
 }
@@ -167,9 +174,7 @@ export async function elPlanDe(contexto: Contexto, localId: string): Promise<ElP
       from estook.appcc_zona where local_id = ${localId}::uuid
      order by orden, desde, id
   `;
-  const encargados = await contexto.sql<
-    { persona_id: string; que: 'abrir' | 'cerrar' | 'genero' }[]
-  >`
+  const encargados = await contexto.sql<{ persona_id: string; que: DeQueSeEncarga }[]>`
     select persona_id::text as persona_id, que from estook.appcc_encargado
      where local_id = ${localId}::uuid order by que, persona_id
   `;
@@ -208,6 +213,7 @@ export async function elPlanDe(contexto: Contexto, localId: string): Promise<ElP
       hasta: z.hasta === null ? null : fechaOperativa(z.hasta),
     })),
     encargados: encargados.map((e) => ({ personaId: e.persona_id, que: e.que })),
+    freidoras: await lasFreidoras(contexto, localId),
   };
 }
 
@@ -255,6 +261,10 @@ export function cuandoSeHizo(contexto: Contexto, plan: ElPlan): CuandoSeHizo {
 // ── Lo apuntado ──────────────────────────────────────────────────────────────
 
 export interface UnRegistro extends RegistroDelAppcc {
+  readonly freidoraId: string | null;
+  readonly aceite: QueSeHaceConElAceite | null;
+  /** Los compuestos polares que dijo la tira, en tanto por ciento. */
+  readonly polares: number | null;
   readonly grados: number | null;
   readonly limite: number | null;
   readonly nota: string | null;
@@ -279,6 +289,9 @@ export async function losRegistros(
       equipo_id: string | null;
       zona_id: string | null;
       albaran_id: string | null;
+      freidora_id: string | null;
+      aceite: QueSeHaceConElAceite | null;
+      polares: string | null;
       bien: boolean;
       grados: string | null;
       limite: string | null;
@@ -292,6 +305,9 @@ export async function losRegistros(
   >`
     select r.id::text as id, r.dia::text as dia, r.que, r.equipo_id::text as equipo_id,
            r.zona_id::text as zona_id, r.albaran_id::text as albaran_id, r.bien,
+           -- Estas tres son de la 0201: sin ella, nulas.
+           to_jsonb(r) ->> 'freidora_id' as freidora_id, to_jsonb(r) ->> 'aceite' as aceite,
+           to_jsonb(r) ->> 'polares' as polares,
            r.grados::text as grados, r.limite::text as limite, r.nota, r.corrige::text as corrige,
            r.tarde, r.persona_id::text as persona_id, p.nombre as quien,
            to_char(r.hecho_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as hecho_en
@@ -307,6 +323,9 @@ export async function losRegistros(
     equipoId: f.equipo_id,
     zonaId: f.zona_id,
     albaranId: f.albaran_id,
+    freidoraId: f.freidora_id,
+    aceite: f.aceite,
+    polares: f.polares === null ? null : Number(f.polares),
     bien: f.bien,
     grados: f.grados === null ? null : Number(f.grados),
     limite: f.limite === null ? null : Number(f.limite),
@@ -333,7 +352,7 @@ export interface UnPaso {
 export interface UnProblema {
   readonly id: string;
   readonly dia: FechaOperativa;
-  readonly deQue: 'equipo' | 'limpieza' | 'genero' | 'otro';
+  readonly deQue: DeQueEsElProblema;
   readonly titulo: string;
   readonly equipoId: string | null;
   readonly albaranId: string | null;
@@ -476,6 +495,7 @@ export interface ProblemaNuevo {
   readonly equipoId?: string | null;
   readonly zonaId?: string | null;
   readonly albaranId?: string | null;
+  readonly procesoId?: string | null;
   readonly grados?: number | null;
   readonly limite?: number | null;
 }
@@ -487,19 +507,37 @@ export async function abrirProblema(
   cuando: CuandoSeHizo,
   problema: ProblemaNuevo,
 ): Promise<string> {
-  await contexto.sql`
-    insert into estook.appcc_problema (
-      id, local_id, dia, de_que, registro_id, equipo_id, zona_id, albaran_id, titulo, grados, limite,
-      abierto_por, abierto_en
-    ) values (
-      ${problema.id}::uuid, ${quien.localId}::uuid, ${cuando.dia}::date, ${problema.deQue},
-      ${problema.registroId ?? null}::uuid, ${problema.equipoId ?? null}::uuid,
-      ${problema.zonaId ?? null}::uuid, ${problema.albaranId ?? null}::uuid,
-      ${problema.titulo.slice(0, 120)}, ${problema.grados ?? null}::numeric,
-      ${problema.limite ?? null}::numeric, ${contexto.personaId}::uuid,
-      ${cuando.hechoEn.toISOString()}::timestamptz
-    )
-  `;
+  // `proceso_id` es de la 0201: solo se nombra cuando el problema es de un proceso.
+  if (typeof problema.procesoId === 'string') {
+    await contexto.sql`
+      insert into estook.appcc_problema (
+        id, local_id, dia, de_que, registro_id, equipo_id, zona_id, albaran_id, titulo, grados, limite,
+        abierto_por, abierto_en, proceso_id
+      ) values (
+        ${problema.id}::uuid, ${quien.localId}::uuid, ${cuando.dia}::date, ${problema.deQue},
+        ${problema.registroId ?? null}::uuid, ${problema.equipoId ?? null}::uuid,
+        ${problema.zonaId ?? null}::uuid, ${problema.albaranId ?? null}::uuid,
+        ${problema.titulo.slice(0, 120)}, ${problema.grados ?? null}::numeric,
+        ${problema.limite ?? null}::numeric, ${contexto.personaId}::uuid,
+        ${cuando.hechoEn.toISOString()}::timestamptz,
+        ${problema.procesoId}::uuid
+      )
+    `;
+  } else {
+    await contexto.sql`
+      insert into estook.appcc_problema (
+        id, local_id, dia, de_que, registro_id, equipo_id, zona_id, albaran_id, titulo, grados, limite,
+        abierto_por, abierto_en
+      ) values (
+        ${problema.id}::uuid, ${quien.localId}::uuid, ${cuando.dia}::date, ${problema.deQue},
+        ${problema.registroId ?? null}::uuid, ${problema.equipoId ?? null}::uuid,
+        ${problema.zonaId ?? null}::uuid, ${problema.albaranId ?? null}::uuid,
+        ${problema.titulo.slice(0, 120)}, ${problema.grados ?? null}::numeric,
+        ${problema.limite ?? null}::numeric, ${contexto.personaId}::uuid,
+        ${cuando.hechoEn.toISOString()}::timestamptz
+      )
+    `;
+  }
   const nombres = await contexto.sql<{ nombre: string }[]>`
     select nombre from estook.persona where id = ${contexto.personaId}::uuid
   `;

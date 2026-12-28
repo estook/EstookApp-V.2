@@ -1,3 +1,5 @@
+import { valeEseTamano, type TamanoDePegatina } from './appcc-cocina.ts';
+
 /**
  * **Cómo se le habla a cada impresora** (la caja para Windows 1.10.0, decisión 0179; lo investigado en
  * `docs/impresoras-y-cajones.md`).
@@ -46,14 +48,21 @@ export const CAMINOS_EN_WINDOWS: readonly CaminoDeLaImpresora[] = [
  *   · `star_linea`    las Star de siempre (TSP650II, TSP700II, TSP800II, SP700, mC-Print3)
  *   · `star_grafico`  las Star TSP100 (TSP143): solo imágenes
  *   · `controlador`   lo que imprime Windows con su controlador, como una página (una de oficina)
+ *   · `brother_ql`    las de pegatinas Brother QL, por filas de puntos (0238)
+ *   · `tspl`          las de pegatinas que hablan TSPL: TSC y casi todas las chinas (0238)
  */
 export const IDIOMAS_DE_LA_IMPRESORA = [
   'escpos',
   'star_linea',
   'star_grafico',
   'controlador',
+  'brother_ql',
+  'tspl',
 ] as const;
 export type IdiomaDeLaImpresora = (typeof IDIOMAS_DE_LA_IMPRESORA)[number];
+
+/** Las que solo sacan pegatinas: por ellas no sale ni una comanda ni un ticket. */
+export const IDIOMAS_DE_PEGATINAS = ['brother_ql', 'tspl'] as const;
 
 /** En letra de la impresora (rápido) o dibujado como imagen (se ve igual en todas). */
 export type LetrasDeLaImpresora = 'texto' | 'imagen';
@@ -95,6 +104,8 @@ export interface ComoSeLeHabla {
    * sabe (las de antes de la 1.10.0), y lo que hay que tachar le va escrito («ANTES: poco hecho»).
    */
   readonly imagenes?: true;
+  /** El tamaño de sus pegatinas, si las saca (0238). */
+  readonly pegatina?: TamanoDePegatina;
 }
 
 /** **Lo de antes de la 1.10.0**: toda impresora era ESC/POS, en letra, con la 858 y las dos patillas. */
@@ -118,6 +129,14 @@ export function laMacLimpia(mac: string): string | null {
   return MAC.test(limpia) && limpia !== '00:00:00:00:00:00' && limpia !== 'ff:ff:ff:ff:ff:ff'
     ? limpia
     : null;
+}
+
+/** El tamaño guardado, si es uno que se puede imprimir. */
+function laPegatinaDe(valor: unknown): { readonly pegatina?: TamanoDePegatina } {
+  if (typeof valor !== 'object' || valor === null) return {};
+  const { anchoMm, altoMm } = valor as { anchoMm?: unknown; altoMm?: unknown };
+  if (typeof anchoMm !== 'number' || typeof altoMm !== 'number') return {};
+  return valeEseTamano({ anchoMm, altoMm }) ? { pegatina: { anchoMm, altoMm } } : {};
 }
 
 /**
@@ -172,6 +191,7 @@ export function leerElComo(valor: unknown): ComoSeLeHabla {
     ...(v['imagenes'] === true || typeof v['letras'] === 'string'
       ? { imagenes: true as const }
       : {}),
+    ...laPegatinaDe(v['pegatina']),
   };
 }
 
@@ -212,6 +232,10 @@ export function elIdiomaPorElNombre(nombre: string | null): {
   const n = (nombre ?? '').toLowerCase();
   // Las de impacto de cocina: TM-U220/U230/U295, SP700, SRP-275/270, CBM-910.
   const impacto = /tm-?u\d{3}|\bsp7\d\d|srp-?27\d|cbm-?9\d\d/.test(n);
+  if (/\bql-?\d{3,4}/.test(n)) return { idioma: 'brother_ql', conocida: true, impacto: false };
+  if (/\btsc\b|\btspl\b|\b(te|tdp|ttp|da|dh)-?2\d\d\b|\bxp-?(3[56]\d|4\d\d)b?\b/.test(n)) {
+    return { idioma: 'tspl', conocida: true, impacto: false };
+  }
   if (/tsp-?1\d\d|tsp143|futureprnt/.test(n)) {
     return { idioma: 'star_grafico', conocida: true, impacto: false };
   }
@@ -226,6 +250,17 @@ export function elIdiomaPorElNombre(nombre: string | null): {
     return { idioma: 'escpos', conocida: true, impacto };
   }
   return { idioma: 'escpos', conocida: false, impacto };
+}
+
+/** Si por su nombre es de las que solo sacan pegatinas, hable el idioma que hable. */
+export function pareceDePegatinas(nombre: string | null): boolean {
+  const n = (nombre ?? '').toLowerCase();
+  return (
+    (IDIOMAS_DE_PEGATINAS as readonly string[]).includes(elIdiomaPorElNombre(nombre).idioma) ||
+    /\bdymo\b|labelwriter|\blabel\b|etiqueta|\bzebra\b|\bz[dt]\d{3}\b|\bgk\d{3}|munbyn|\bgodex\b/.test(
+      n,
+    )
+  );
 }
 
 /** Los idiomas que se prueban, en orden, cuando en la prueba «no ha salido nada». */

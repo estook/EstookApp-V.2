@@ -401,6 +401,7 @@ export {
   ALERGENOS,
   NOMBRE_DEL_ALERGENO,
   NOMBRE_CORTO_DEL_ALERGENO,
+  COLOR_DEL_ALERGENO,
   esAlergeno,
   comoSaleElCoste,
 } from './referencia.ts';
@@ -1031,6 +1032,7 @@ export {
   etiquetaDeLaCampana,
   etiquetaDelChat,
   avisoDeAppccSinResolver,
+  avisoDelTiempoDelAppcc,
   avisoDeProblemaDelAppcc,
   laMermaAvisa,
   laNotaBaja,
@@ -1345,6 +1347,7 @@ export {
   dondeCae,
   elCodigoDeLaDireccion,
   esCodigoConForma,
+  esDeEstookTpv,
   esFuncionDelAparato,
   esPinFacil,
   inicialesDe,
@@ -1487,6 +1490,9 @@ export {
   PRUEBA_SIN_VALIDEZ,
   VERSION_DEL_PAPEL,
   VERSION_DEL_PAPEL_CON_QR,
+  VERSION_DEL_PAPEL_CON_PEGATINA,
+  laEtiquetaEnPapel,
+  lasPegatinasEnPapel,
   abrirElCajonEnPapel,
   elJustificanteEnPapel,
   laFacturaEnPapel,
@@ -1511,6 +1517,7 @@ export type {
   LaEmpresaEnElPapel,
   LineaDelTicket,
   VersionDelPapel,
+  LaPegatinaQueSeImprime,
   LaComandaQueSeImprime,
   LaCuentaQueSeImprime,
   LaCajaEnElPapel,
@@ -1943,9 +1950,11 @@ export {
   CAMINOS_EN_WINDOWS,
   COMO_DE_SIEMPRE,
   IDIOMAS_DE_LA_IMPRESORA,
+  IDIOMAS_DE_PEGATINAS,
   TABLAS_DE_LETRAS,
   elAncho,
   elIdiomaPorElNombre,
+  pareceDePegatinas,
   elIdiomaSiguiente,
   laMacLimpia,
   lasColumnas,
@@ -2230,3 +2239,4 @@ export {
 } from './total-del-dia.ts';
 
 export * from './appcc.ts';
+export * from './appcc-cocina.ts';

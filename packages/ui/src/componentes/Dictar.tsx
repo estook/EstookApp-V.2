@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconoMicrofono } from '@estook/iconos';
-import { Boton } from '@estook/ui';
+import { Boton } from './Boton.tsx';
 
 /**
  * Dictar en vez de escribir (Fogón 1 · 2, decisión 0098): **gratis**.

@@ -27,7 +27,7 @@ import {
   CAMINOS_EN_WINDOWS,
   IDIOMAS_DE_LA_IMPRESORA,
   TABLAS_DE_LETRAS,
-  VERSION_DEL_PAPEL_CON_QR,
+  VERSION_DEL_PAPEL_CON_PEGATINA,
   elIdiomaPorElNombre,
   esPapelCompuesto,
   laHuellaDeLaLlave,
@@ -361,7 +361,7 @@ function conectar(datos: LoQueNecesitaLaCaja): void {
         const respuesta = await cliente.ejecutar<LaColaQueDaLaApi>('la_cola_de_la_caja', {
           llave: datos.llave,
           // Desde la 1.3.0 (T6 · 2 · 1, 0136) sabe imprimir el papel con el QR tributario.
-          papeles: VERSION_DEL_PAPEL_CON_QR,
+          papeles: VERSION_DEL_PAPEL_CON_PEGATINA,
         });
         if (!respuesta.ok) {
           // No es una caja, o la desvincularon: no hay nada que imprimir aquí.

@@ -11,6 +11,7 @@
     "tipos": "tsc --noEmit"
   },
   "dependencies": {
+    "@estook/appcc": "workspace:*",
     "@estook/cliente-api": "workspace:*",
     "@estook/dominio": "workspace:*",
     "@estook/iconos": "workspace:*",

@@ -2,9 +2,7 @@ import { useRef, useState } from 'react';
 import { enGrados, enumerar, LAS_CAUSAS, OTRA_CAUSA } from '@estook/dominio';
 import { Cargando, ErrorEnCristiano } from '@estook/ui';
 import { IconoAtencion, IconoCamara, IconoHecho } from '@estook/iconos';
-import { reducirFoto, type FotoReducida } from '../almacen/reducirFoto.ts';
-import { usarLectura } from '../ganchos/usarLectura.ts';
-import { usarSesion } from '../sesion/Sesion.tsx';
+import { reducirFoto, type FotoReducida } from '@estook/ui/foto';
 import type { LaRevision } from './contrato.ts';
 import { ElNumeroMalo } from './AlgoVaMal.tsx';
 import { losGrados } from './losGrados.ts';
@@ -17,7 +15,7 @@ import {
   TarjetaDeFilas,
   VisorYTeclado,
 } from './piezas.tsx';
-import { usarHacerEnElAppcc } from '../ganchos/usarHacerEnElAppcc.ts';
+import { usarHacerEnElAppcc, usarLaPuerta, usarLeer } from './puerta.tsx';
 
 /** Revisar un pedido que ha llegado (0236, lámina 6): temperatura y envases, y qué se hace si llega mal. */
 
@@ -35,8 +33,8 @@ export function RevisarElGenero({
   readonly pideNumero: boolean;
   readonly alAcabar: () => void;
 }) {
-  const { cliente } = usarSesion();
-  const lectura = usarLectura<{ readonly revision: LaRevision | null }>('appcc_del_pedido', {
+  const { apuntar } = usarLaPuerta();
+  const lectura = usarLeer<{ readonly revision: LaRevision | null }>('appcc_del_pedido', {
     albaran_id: albaranId,
   });
   const { hacer, haciendo, error } = usarHacerEnElAppcc();
@@ -76,11 +74,11 @@ export function RevisarElGenero({
     );
     if (hecho === null) return;
     if (etiqueta !== null && hecho.datos !== null) {
-      await cliente.ejecutar('poner_foto_del_appcc', {
-        registro_id: hecho.datos.registroId,
-        tipo: etiqueta.tipo,
-        foto: etiqueta.foto,
-      });
+      await apuntar(
+        'poner_foto_del_appcc',
+        { registro_id: hecho.datos.registroId, tipo: etiqueta.tipo, foto: etiqueta.foto },
+        'APPCC · Foto de la etiqueta',
+      );
     }
     alAcabar();
   }

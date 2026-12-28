@@ -5,6 +5,7 @@ import {
   abrirElCajonEnPapel,
   elIdiomaSiguiente,
   laPruebaEnPapel,
+  pareceDePegatinas,
   porDondeVa,
   type AnchoDelPapel,
   type ComoSeLeHabla,
@@ -18,8 +19,9 @@ import {
   type ImpresoraEncontrada,
 } from '@estook/impresion';
 import { ErrorEnCristiano } from '@estook/ui';
+import { LaDePegatinas } from './LaDePegatinas.tsx';
 import { IconoEnSuColor, type Dibujo } from '../iconos.tsx';
-import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
+import { esDeLaVersion, laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
 import { mirarElCajonYa } from '../ganchos/usarElCajon.ts';
 
 /**
@@ -37,7 +39,7 @@ import { mirarElCajonYa } from '../ganchos/usarElCajon.ts';
  * Una caja para Windows de antes de la 1.10.0 solo encuentra las de la red, y la prueba es la de antes.
  */
 
-type Imprime = 'cocina' | 'barra' | 'caja';
+type Imprime = 'cocina' | 'barra' | 'caja' | 'etiquetas';
 
 const DE_QUE_ES: readonly { readonly x: Imprime; readonly texto: string }[] = [
   { x: 'cocina', texto: 'Comandas de cocina' },
@@ -59,6 +61,7 @@ type Paso =
       readonly otraVez: boolean;
     }
   | { readonly paso: 3 }
+  | { readonly paso: 'pegatinas' }
   | { readonly paso: 4; readonly cajon: 'probar' | 'preguntar' | 'no' | 'listo' };
 
 function suDibujo(e: ImpresoraEncontrada): Dibujo {
@@ -193,6 +196,17 @@ export function AnadirUnaImpresora({
     const suIdioma = laQueEs.idioma ?? 'escpos';
     setIdioma(suIdioma);
     setLetras(suIdioma === 'star_grafico' ? 'imagen' : 'texto');
+    if (laQueEs.clase !== 'cajon' && pareceDePegatinas(laQueEs.modelo)) {
+      // Una de pegatinas no saca comandas ni tickets: se le pregunta el tamaño, y nada más (0238).
+      if (!esDeLaVersion(caja.version, '1.18.0')) {
+        setPorque(
+          'Es una impresora de pegatinas. Hace falta la versión 1.18 de la caja para Windows: se pone sola en cuanto sale, o desde Ajustes del TPV › Aparatos.',
+        );
+        return;
+      }
+      setPaso({ paso: 'pegatinas' });
+      return;
+    }
     if (laQueEs.impacto === true) setAncho(76);
     if (laQueEs.clase === 'cajon') {
       setNombre('El cajón');
@@ -262,7 +276,7 @@ export function AnadirUnaImpresora({
     await guardar(aprendido, true);
   }
 
-  const numero = paso.paso;
+  const numero = paso.paso === 'pegatinas' ? 3 : paso.paso;
   return (
     <div className="flex flex-col gap-e4">
       <div aria-hidden className="flex gap-[6px]">
@@ -340,6 +354,18 @@ export function AnadirUnaImpresora({
             </>
           )}
         </>
+      )}
+
+      {paso.paso === 'pegatinas' && elegida !== null && (
+        <LaDePegatinas
+          elegida={elegida}
+          idioma={idioma}
+          local={local}
+          otros={lasDelLocal.map((i) => i.nombre)}
+          alGuardar={alGuardar}
+          alAcabar={alAcabar}
+          alAyuda={alAyuda}
+        />
       )}
 
       {paso.paso === 2 && elegida !== null && (

@@ -16,6 +16,8 @@ import {
   laImagenEn,
   laLinea2ParaDibujar,
   laPruebaDeLasLetras,
+  lasPegatinasEnBrother,
+  lasPegatinasEnTspl,
   type ComoEstaElPapel,
   type ComoSalio,
 } from '@estook/impresion';
@@ -51,7 +53,7 @@ export interface ImpresoraParaMandar {
 export interface LosCaminosDeFuera {
   readonly ayudante: Pick<
     ElAyudante,
-    'crudo' | 'estado' | 'dibujar' | 'pagina' | 'serie' | 'opos'
+    'crudo' | 'estado' | 'dibujar' | 'pagina' | 'pegatina' | 'pegatinaPagina' | 'serie' | 'opos'
   > | null;
   mandarPorLaRed(direccion: string, bytes: Uint8Array): Promise<ComoSalio>;
   papelPorLaRed(direccion: string): Promise<ComoEstaElPapel | 'no_responde'>;
@@ -100,7 +102,22 @@ export class LosCaminos {
     const manda = comoSeManda(papel, como, elAncho(impresora.anchoMm), impresora.camino ?? 'red');
     switch (manda.como) {
       case 'nada':
-        return { salio: false, porque: 'Esta impresora no tiene cajón' };
+        return { salio: false, porque: manda.porque };
+      case 'pegatina_pagina':
+        if (ayudante === null) return SIN_AYUDANTE;
+        return ayudante.pegatinaPagina(
+          impresora.direccion,
+          manda.escrita,
+          manda.tamano,
+          manda.cuantas,
+        );
+      case 'pegatina': {
+        if (ayudante === null) return SIN_AYUDANTE;
+        const dibujo = await ayudante.pegatina(manda.pegatina);
+        if (dibujo === null) return { salio: false, porque: 'No se pudo dibujar' };
+        const envolver = como.idioma === 'brother_ql' ? lasPegatinasEnBrother : lasPegatinasEnTspl;
+        return this.enviar(impresora, envolver(dibujo, manda.tamano, manda.cuantas));
+      }
       case 'bytes':
         return this.enviar(impresora, manda.bytes);
       case 'pagina':

@@ -155,6 +155,8 @@ async function codigoDeLasApps(): Promise<string> {
   }
   // Lo que comparten Estook y Estook TPV: Tickets y facturas y Quién hace qué (0137).
   await recorrer(join(RAIZ, 'packages', 'ui', 'src'));
+  // Y las pantallas del APPCC, que son las mismas en Gestión y en la tablet de cocina (0238).
+  await recorrer(join(RAIZ, 'packages', 'appcc', 'src'));
 
   return trozos.join('\n');
 }

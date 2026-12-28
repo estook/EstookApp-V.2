@@ -1,5 +1,9 @@
 import { useRef, useState } from 'react';
 import {
+  cantidad,
+  centimos,
+  conSimbolo,
+  conUnidad,
   enGrados,
   LAS_CAUSAS,
   loQueCuestaTirar,
@@ -18,12 +22,9 @@ import {
   IconoHecho,
   IconoPausa,
 } from '@estook/iconos';
-import { comoDinero, conUnidadDeUso } from '../almacen/contrato.ts';
-import { reducirFoto, type FotoReducida } from '../almacen/reducirFoto.ts';
-import { Dictar } from '../fogon/Dictar.tsx';
-import { usarLectura } from '../ganchos/usarLectura.ts';
-import { usarSesion } from '../sesion/Sesion.tsx';
-import type { ProductoDeDentro } from './contrato.ts';
+import { reducirFoto, type FotoReducida } from '@estook/ui/foto';
+import { Dictar } from '@estook/ui/dictar';
+import type { ElProblemaDeAhora, ProductoDeDentro } from './contrato.ts';
 import { losGrados } from './losGrados.ts';
 import {
   BotonDelAppcc,
@@ -35,7 +36,7 @@ import {
   Porque,
   VisorYTeclado,
 } from './piezas.tsx';
-import { usarHacerEnElAppcc } from '../ganchos/usarHacerEnElAppcc.ts';
+import { usarHacerEnElAppcc, usarLaPuerta, usarLeer } from './puerta.tsx';
 
 /**
  * Algo va mal (0236, lámina 3): qué ha pasado, qué se hace con la comida y volver a medir.
@@ -43,17 +44,6 @@ import { usarHacerEnElAppcc } from '../ganchos/usarHacerEnElAppcc.ts';
  * El problema **ya está apuntado** cuando se llega aquí: si alguien cierra a medias porque entra un pedido,
  * no se pierde nada, y «Hoy» lo enseña abierto con lo que falta por contar.
  */
-
-export interface ElProblemaDeAhora {
-  readonly id: string;
-  readonly deQue: DeQueEsElProblema;
-  /** «Mesa fría», o lo que sea que está mal. */
-  readonly nombre: string;
-  readonly hora: string | null;
-  readonly grados: number | null;
-  readonly limite: number | null;
-  readonly equipoId: string | null;
-}
 
 /** El número en rojo, grande, para que se vea de qué se habla en cada paso. */
 export function ElNumeroMalo({
@@ -97,7 +87,9 @@ const LO_QUE_SE_PUEDE_HACER = [
 
 /** Si por esa causa hay comida de la que decir algo. Una persona enferma no la tiene. */
 const hayComida = (deQue: DeQueEsElProblema, causa: string) =>
-  deQue === 'equipo' || (deQue === 'otro' && causa !== 'Una persona está enferma');
+  deQue === 'equipo' ||
+  deQue === 'proceso' ||
+  (deQue === 'otro' && causa !== 'Una persona está enferma');
 
 export function QueHaPasado({
   problema,
@@ -109,7 +101,7 @@ export function QueHaPasado({
   readonly antes?: (causa: string) => Promise<boolean>;
   readonly alAcabar: () => void;
 }) {
-  const { cliente } = usarSesion();
+  const { apuntar } = usarLaPuerta();
   const { hacer, haciendo, error } = usarHacerEnElAppcc();
   const [causa, setCausa] = useState<string | null>(null);
   const [nota, setNota] = useState('');
@@ -121,7 +113,7 @@ export function QueHaPasado({
   const [yaApuntado, setYaApuntado] = useState(false);
   const elFichero = useRef<HTMLInputElement>(null);
 
-  const dentro = usarLectura<{ readonly productos: readonly ProductoDeDentro[] }>(
+  const dentro = usarLeer<{ readonly productos: readonly ProductoDeDentro[] }>(
     'appcc_lo_de_dentro',
     problema.equipoId === null ? {} : { equipo_id: problema.equipoId },
     hayComida(problema.deQue, '') || problema.deQue === 'otro',
@@ -172,11 +164,11 @@ export function QueHaPasado({
     if (hecho === null) return;
     if (foto !== null) {
       // La foto va después y por su lado: lo apuntado ya está, suba o no.
-      await cliente.ejecutar('poner_foto_del_appcc', {
-        problema_id: problema.id,
-        tipo: foto.tipo,
-        foto: foto.foto,
-      });
+      await apuntar(
+        'poner_foto_del_appcc',
+        { problema_id: problema.id, tipo: foto.tipo, foto: foto.foto },
+        'APPCC · Foto',
+      );
     }
     alAcabar();
   }
@@ -374,7 +366,9 @@ export function QueHaPasado({
         <Nota tono="ambar" icono={<IconoAlmacen size={18} />}>
           Lo que se tira baja del Almacén como merma
           {loQueCuesta === null ? '.' : ': '}
-          {loQueCuesta !== null && <b className="font-extrabold">{comoDinero(loQueCuesta)}</b>}
+          {loQueCuesta !== null && (
+            <b className="font-extrabold">{conSimbolo(centimos(Math.trunc(loQueCuesta)))}</b>
+          )}
         </Nota>
       )}
     </PantallaDeUnTiron>
@@ -426,7 +420,7 @@ function LoQueSeTira({
               <span className="min-w-0 flex-1">
                 <b className="block text-[0.96875rem] font-semibold leading-tight">{p.nombre}</b>
                 <small className="text-[0.8125rem] text-texto-suave">
-                  {conUnidadDeUso(p.cantidad, p.unidadDeUso)}
+                  {conUnidad(cantidad(p.cantidad), p.unidadDeUso)}
                 </small>
               </span>
               {marcado && (

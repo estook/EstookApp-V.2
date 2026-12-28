@@ -1,6 +1,6 @@
 import type { ClienteApi, ErrorDeLaApi } from '@estook/cliente-api';
 import { HOJAS_POR_LECTURA, LADO_DE_LA_FOTO_PARA_FOGON } from '@estook/dominio';
-import { reducirParaLeer, type FotoParaLeer } from '../almacen/reducirFoto.ts';
+import { reducirParaLeer, type FotoParaLeer } from '@estook/ui/foto';
 import { cuantasPaginas, esPdf, paginasParaFogon } from '../carta/paginasDeLaCarta.ts';
 
 /**

@@ -14,6 +14,17 @@ export function esUnPcConWindows(): boolean {
   return /Windows NT/i.test(navigator.userAgent);
 }
 
+/** Si la caja es de esa versión o de después: «1.18.0». */
+export function esDeLaVersion(version: string, desde: string): boolean {
+  const partes = (v: string) => v.split('.').map((n) => Number.parseInt(n, 10) || 0);
+  const [suya, pedida] = [partes(version), partes(desde)];
+  for (let i = 0; i < 3; i++) {
+    const quita = (suya[i] ?? 0) - (pedida[i] ?? 0);
+    if (quita !== 0) return quita > 0;
+  }
+  return true;
+}
+
 export { DONDE_SE_DESCARGA };
 
 const CERRADA = 'estook.tpv.caja-para-windows.ahora-no';

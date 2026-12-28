@@ -4,6 +4,7 @@
  */
 @import '@estook/ui/estilos';
 @source "./";
+@source "../../../packages/appcc/src";
 
 /*
  * **La zona segura del teléfono** (28-oct). Instalada, Estook TPV se pinta debajo del reloj y

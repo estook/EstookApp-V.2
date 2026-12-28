@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { porDondeVa, type AnchoDelPapel, type CaminoDeLaImpresora } from '@estook/dominio';
+import {
+  porDondeVa,
+  type AnchoDelPapel,
+  type CaminoDeLaImpresora,
+  type TamanoDePegatina,
+} from '@estook/dominio';
 import { IconoAnadir, IconoAyuda } from '@estook/iconos';
 import { puedeEditar } from '@estook/permisos';
 import { Boton, Cargando, ErrorEnCristiano, Hoja } from '@estook/ui';
@@ -14,6 +19,8 @@ import { LaVentanaDeCobrar } from '../caja/LaVentanaDeCobrar.tsx';
 import { AbrirElCajon } from '../caja/AbrirElCajon.tsx';
 import { AnadirUnaImpresora } from './AnadirUnaImpresora.tsx';
 import { AyudaParaConectar } from './AyudaParaConectar.tsx';
+import { ElTamanoDeLaPegatina } from './LaDePegatinas.tsx';
+import { elTamanoSeDice } from '../logica/elTamanoSeDice.ts';
 
 /**
  * **Ajustes del TPV › Impresoras y cajón** (T5 · 1, decisión 0119; maquetas de T5, 2; Anexo 6.5 y
@@ -31,7 +38,7 @@ import { AyudaParaConectar } from './AyudaParaConectar.tsx';
  * encontrar solas**: si el router le cambia la dirección a una, la caja la reconoce por su huella.
  */
 
-type Imprime = 'cocina' | 'barra' | 'caja';
+type Imprime = 'cocina' | 'barra' | 'caja' | 'etiquetas';
 
 interface Impresora {
   readonly id: string;
@@ -45,6 +52,8 @@ interface Impresora {
   readonly direccionCambiadaEn?: string | null;
   readonly imprime: readonly Imprime[];
   readonly tieneCajon: boolean;
+  /** El tamaño de sus pegatinas, si las saca (0238). */
+  readonly pegatina?: TamanoDePegatina | null;
   readonly reservaId: string | null;
   readonly estado: 'sin_saber' | 'lista' | 'poco_papel' | 'sin_papel' | 'no_responde';
   readonly vistoEn: string | null;
@@ -70,13 +79,20 @@ const LO_QUE_IMPRIME: Readonly<Record<Imprime, string>> = {
   cocina: 'Cocina',
   barra: 'Barra',
   caja: 'Caja',
+  etiquetas: 'Etiquetas',
 };
 const DE_QUE_ES: Readonly<Record<Imprime, string>> = {
   cocina: 'comandas de cocina',
   barra: 'lo de la barra',
   caja: 'la cuenta y el ticket',
+  etiquetas: 'las etiquetas de cocina',
 };
-const TONO: Readonly<Record<Imprime, Tono>> = { cocina: 'verde', barra: 'ambar', caja: 'naranja' };
+const TONO: Readonly<Record<Imprime, Tono>> = {
+  cocina: 'verde',
+  barra: 'ambar',
+  caja: 'naranja',
+  etiquetas: 'azul',
+};
 
 const COMO_ESTA: Readonly<Record<Impresora['estado'], { texto: string; color: string }>> = {
   sin_saber: { texto: 'Sin saber aún', color: 'text-texto-tenue' },
@@ -151,7 +167,7 @@ export function ImpresorasYCajon() {
   return (
     <div className="flex max-w-[48rem] flex-col gap-e5">
       <div className="flex flex-wrap items-center gap-e3">
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col max-[479px]:basis-full">
           <h1 className="text-cifra-media font-bold">Impresoras y cajón</h1>
           <span className="text-secundario text-texto-tenue">
             {[
@@ -217,13 +233,17 @@ export function ImpresorasYCajon() {
               key={i.id}
               className="flex flex-wrap items-center gap-e3 border-b border-borde p-e4 last:border-b-0"
             >
-              <IconoEnSuColor dibujo="impresora" tono={TONO[principal]} />
+              <IconoEnSuColor
+                dibujo={i.pegatina == null ? 'impresora' : 'producto'}
+                tono={TONO[principal]}
+              />
               <div className="flex min-w-0 flex-[1_1_14rem] flex-col">
                 <span className="font-bold">{i.nombre}</span>
                 <span className="text-secundario text-texto-tenue">
                   {[
                     i.modelo ?? 'Impresora',
                     porDondeVa(i.camino ?? 'red'),
+                    i.pegatina == null ? null : elTamanoSeDice(i.pegatina),
                     i.imprime.length === 0
                       ? 'no imprime nada aún'
                       : i.imprime.map((x) => DE_QUE_ES[x]).join(', '),
@@ -326,7 +346,7 @@ export function ImpresorasYCajon() {
 
       <DondeSaleCadaCosa datos={datos} alGuardar={volverALeer} />
 
-      <LosPapelesDeCadaAparato impresoras={impresoras} />
+      <LosPapelesDeCadaAparato impresoras={impresoras.filter((i) => i.pegatina == null)} />
 
       {editando !== null && (
         <Hoja
@@ -338,7 +358,7 @@ export function ImpresorasYCajon() {
         >
           <ElEditor
             impresora={editando}
-            lasDemas={impresoras.filter((x) => x.id !== editando.id)}
+            lasDemas={impresoras.filter((x) => x.id !== editando.id && x.pegatina == null)}
             alGuardar={async (entrada, hecho) => {
               const bien = await hacer('guardar_impresora', entrada, hecho);
               if (bien) setEditando(null);
@@ -470,6 +490,8 @@ function ElEditor({
   const [reservaId, setReservaId] = useState<string | null>(impresora.reservaId);
   const [anchoMm, setAnchoMm] = useState<AnchoDelPapel>(impresora.anchoMm);
   const esCajon = impresora.clase === 'cajon';
+  const [pegatina, setPegatina] = useState<TamanoDePegatina | null>(impresora.pegatina ?? null);
+  const dePegatinas = impresora.pegatina != null;
   const [ocupado, setOcupado] = useState(false);
   const [seguro, setSeguro] = useState(false);
 
@@ -481,7 +503,9 @@ function ElEditor({
         nombre: nombre.trim(),
         ...(esCajon
           ? { clase: 'cajon', imprime: [], tiene_cajon: true }
-          : { ancho_mm: anchoMm, imprime, tiene_cajon: tieneCajon, reserva_id: reservaId }),
+          : dePegatinas
+            ? { imprime: ['etiquetas'], ...(pegatina === null ? {} : { pegatina }) }
+            : { ancho_mm: anchoMm, imprime, tiene_cajon: tieneCajon, reserva_id: reservaId }),
       },
       'Guardado.',
     );
@@ -502,7 +526,11 @@ function ElEditor({
         />
       </label>
 
-      {!esCajon && (
+      {dePegatinas && (
+        <ElTamanoDeLaPegatina idioma={null} elegido={pegatina} alElegir={setPegatina} />
+      )}
+
+      {!esCajon && !dePegatinas && (
         <>
           <fieldset className="flex flex-col gap-e2">
             <legend className="mb-e2 text-secundario font-semibold text-texto-tenue">
@@ -596,7 +624,7 @@ function ElEditor({
           tamano="l"
           cargando={ocupado}
           textoCargando="Guardando"
-          disabled={nombre.trim() === ''}
+          disabled={nombre.trim() === '' || (dePegatinas && pegatina === null)}
           onClick={() => void guardar()}
         >
           Guardar

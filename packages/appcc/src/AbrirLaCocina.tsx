@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { COMO_SE_GUARDA, elLimiteDe, enGrados, type ElLimite } from '@estook/dominio';
 import { ErrorEnCristiano } from '@estook/ui';
 import { IconoAdelante, IconoAtencion, IconoHecho } from '@estook/iconos';
-import type { AppccDeHoy, EquipoDeFrio, TareaDeHoy } from './contrato.ts';
+import type { AppccDeHoy, EquipoDeFrio, TareaDeHoy, ElProblemaDeAhora } from './contrato.ts';
 import { losEquiposDe, oMenos, tipoDelEquipo } from './comoSeDice.ts';
 import { losGrados } from './losGrados.ts';
-import { QueHaPasado, type ElProblemaDeAhora } from './AlgoVaMal.tsx';
+import { QueHaPasado } from './AlgoVaMal.tsx';
 import {
   BotonDelAppcc,
   DeDonde,
@@ -16,7 +16,7 @@ import {
   TarjetaDeFilas,
   VisorYTeclado,
 } from './piezas.tsx';
-import { usarHacerEnElAppcc } from '../ganchos/usarHacerEnElAppcc.ts';
+import { usarHacerEnElAppcc } from './puerta.tsx';
 
 /**
  * Abrir la cocina (0236, lámina 1): las neveras y un vistazo, de un tirón. «Todo bien» o «Algo va mal».

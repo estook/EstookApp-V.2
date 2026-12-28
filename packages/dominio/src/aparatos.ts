@@ -14,8 +14,24 @@
  * Lo que es cada aparato, elegido al vincularlo: **nunca se adivina** (Anexo 11.3). Lo
  * que separa la caja del comandero es el cajón: una caja siempre tiene el suyo.
  */
-export const FUNCIONES_DEL_APARATO = ['caja', 'comandero', 'cocina', 'barra', 'fichar'] as const;
+export const FUNCIONES_DEL_APARATO = [
+  'caja',
+  'comandero',
+  'cocina',
+  'barra',
+  'fichar',
+  // La tablet de cocina con el APPCC (0238). Se pone desde Estook, y va en todos los planes.
+  'appcc',
+] as const;
 export type FuncionDelAparato = (typeof FUNCIONES_DEL_APARATO)[number];
+
+/**
+ * Lo que es de Estook TPV y habla con la caja. El de fichar y la tablet del APPCC van a lo suyo: ni cuentan
+ * para seguir sin internet, ni se vuelven a vincular con un código.
+ */
+export function esDeEstookTpv(funcion: FuncionDelAparato): boolean {
+  return funcion !== 'fichar' && funcion !== 'appcc';
+}
 
 export const NOMBRE_DE_LA_FUNCION: Readonly<Record<FuncionDelAparato, string>> = {
   caja: 'Caja',
@@ -23,6 +39,7 @@ export const NOMBRE_DE_LA_FUNCION: Readonly<Record<FuncionDelAparato, string>> =
   cocina: 'Pantalla de cocina',
   barra: 'Pantalla de barra',
   fichar: 'Fichar',
+  appcc: 'Tablet de cocina',
 };
 
 /**
@@ -193,7 +210,7 @@ export const LIMITES_DEL_BLOQUEO = {
 
 /**
  * A los cuántos minutos sin tocar se bloquea un aparato, o nulo si no se bloquea nunca:
- * las pantallas de cocina y de barra no tienen operador. El aparato para fichar vuelve
+ * las pantallas de cocina y de barra y la tablet del APPCC no tienen operador. El aparato para fichar vuelve
  * al teclado después de cada fichaje, que es otra cosa.
  */
 export function minutosDelBloqueo(
@@ -201,7 +218,7 @@ export function minutosDelBloqueo(
   esPersonal: boolean,
   ajustes: AjustesDelBloqueo,
 ): number | null {
-  if (funcion === 'cocina' || funcion === 'barra' || funcion === 'fichar') return null;
+  if (funcion !== 'caja' && funcion !== 'comandero') return null;
   if (funcion === 'comandero' && esPersonal) return ajustes.personalMinutos;
   return ajustes.minutos;
 }

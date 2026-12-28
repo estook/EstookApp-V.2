@@ -262,13 +262,13 @@ _La historia —lo que pidió Richi el 11-nov y el 24-nov, y cómo se construyó
 
 **M16a · La jornada** (**en producción desde el 22-oct**, [0105](decisiones/0105-m16a-la-jornada.md): lo reabre quien puede cerrar la caja, sin PIN en el propio móvil, y el cierre va en tres pasos hasta que M16b traiga el APPCC). Apertura automática de jornada · **fecha operativa en el servidor**, incluida la noche del cambio de hora · panel en vivo (desde la pausa del 8-nov, [0142](decisiones/0142-la-pausa-del-8-nov.md), «En marcha» es **Información**: lo que se vende, con lo de hoy en una línea arriba) · cierre del día en cuatro pasos y sesenta segundos · reapertura con motivo. **Terminado cuando** un cierre real se completa en menos de sesenta segundos, y la jornada de la noche del cambio de hora dura lo que tiene que durar, probada con `pnpm prueba:semana`.
 
-### M16b · El APPCC, el día a día
+### M16b · El APPCC: el día a día y la cocina
 
-**De dónde sale.** La entrega 1 de tres ([0237](decisiones/0237-el-appcc-el-dia-a-dia.md)); la investigación de la ley y la maqueta, en la [0236](decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md).
+**De dónde sale.** Las entregas 1 ([0237](decisiones/0237-el-appcc-el-dia-a-dia.md)) y 2 ([0238](decisiones/0238-el-appcc-la-cocina.md)) de tres; la investigación de la ley y la maqueta, en la [0236](decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md).
 
-**Hecho.** Prepararlo, Hoy, las neveras, la limpieza, «Algo va mal», los pedidos unidos a Compras, el historial, sin internet y su paso en el cierre de caja. En todos los planes.
+**Hecho.** Prepararlo, Hoy, las neveras, la limpieza, «Algo va mal», los pedidos unidos a Compras, el historial, sin internet y su paso en el cierre de caja. Y la cocina: enfriar, recalentar, descongelar, el anisakis, el aceite, las etiquetas con su impresora de pegatinas, los alérgenos revisados y la tablet. En todos los planes; la impresora, con Estook TPV.
 
-**Falta.** La cocina y Sanidad, las entregas 2 y 3: su ficha, en el [Plan](maestros/Estook-Plan-de-Desarrollo.md), M16.
+**Falta.** Sanidad, la entrega 3: su ficha, en el [Plan](maestros/Estook-Plan-de-Desarrollo.md), M16.
 
 **Reglas.**
 
@@ -277,10 +277,14 @@ _La historia —lo que pidió Richi el 11-nov y el 24-nov, y cómo se construyó
 - **Un límite no se inventa**: sale de la ley o de una guía oficial, con su cita, y lo nuestro dice que es un consejo. Subirlo pide decir por qué.
 - **Un problema de una nevera se cierra midiendo**, y el día se cierra siempre. **Nunca para la caja.**
 - **Quien no tiene nada asignado no lo ve.**
+- **Etiquetar es registrar**, y cuánto dura una elaboración lo pone el local: solo el huevo crudo y la muestra de un encargo tienen plazo por ley.
+- **La llave de la tablet solo abre el APPCC**, con una lista cerrada; lo apuntado queda a nombre de quien toca su cara, y dar por resuelto pide su PIN.
+- **Un alérgeno no se escribe en el APPCC**: sale de la ficha. Aquí se revisa, y un cambio en la receta pide mirarlo otra vez.
+- **Las pantallas del APPCC son las mismas** en Gestión, en la tablet y en Estook TPV: viven en `packages/appcc`.
 - **Un plan cambiado no cambia los días de antes**: se cierra la fila y se abre otra.
 - **Hasta la entrega 3 no se dice que Estook lleva el APPCC completo.**
 
-**Terminado cuando.** Un bar abre la cocina con tres toques, una nevera a 9 °C no se puede dejar por buena sin volver a medirla, y un camarero sin nada asignado no sabe que existe (**hecho**; falta que Richi lo pruebe, la 121).
+**Terminado cuando.** Un bar abre la cocina con tres toques, una nevera a 9 °C no se puede dejar por buena sin volver a medirla, y un camarero sin nada asignado no sabe que existe. Y algo que no baja de 10 °C en dos horas es un problema, y en la tablet cada cosa sale a nombre de quien la hizo (**hecho**; falta que Richi lo pruebe, la 121 y la 122).
 
 ### M23 · El chat
 

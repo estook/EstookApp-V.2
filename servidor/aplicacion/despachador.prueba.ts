@@ -409,6 +409,10 @@ describe('las puertas se cierran solas', () => {
 
     expect(abiertas).toEqual(
       [
+        // 0238 · la tablet de cocina: vale por su llave, y cada uno apunta con sus permisos.
+        'la_tablet_del_appcc',
+        'hacer_en_la_tablet_del_appcc',
+        'ver_en_la_tablet_del_appcc',
         'entrar',
         'entrar_en_demostracion',
         // 0041 · la puerta del admin, que abre otra clase de sesión.
@@ -787,6 +791,8 @@ describe('los secretos no se guardan para repetirlos', () => {
 
     expect(conSecreto).toEqual(
       [
+        // La llave de la tablet de cocina (0238).
+        'poner_el_appcc_en_esta_tablet',
         // El token de sesión.
         'entrar',
         // El PIN, en claro y una sola vez.
@@ -883,6 +889,7 @@ describe('los secretos no se guardan para repetirlos', () => {
     // id, confirmar y cancelar los para el estado, y «Avísame» no apunta dos veces el mismo correo.
     // La Auditoría 3 (6.3) · buscar al cliente por su teléfono y buscar en el chat, en el cuerpo:
     // preguntarlo dos veces es lo mismo, y no hay por qué guardar lo buscado en ningún sitio.
+    // 0238 · la tablet de cocina del APPCC: el día y lo que se lee en ella, que no cambian nada.
     expect(sinRecordar).toEqual([
       'abrir_pide_tu_factura',
       'apuntar_la_direccion_nueva',
@@ -904,6 +911,7 @@ describe('los secretos no se guardan para repetirlos', () => {
       'fichar_en_la_caja',
       'la_cola_de_la_caja',
       'la_pantalla_de_cocina',
+      'la_tablet_del_appcc',
       'las_firmas_del_periodo',
       'latir_el_aparato',
       'leer_el_canal',
@@ -920,6 +928,7 @@ describe('los secretos no se guardan para repetirlos', () => {
       'reservar_en_la_web',
       'sigo_aqui',
       'tachar_en_la_pantalla',
+      'ver_en_la_tablet_del_appcc',
       'visto_el_pedido_cancelado_en_la_pantalla',
       'ya_me_ha_llegado',
       'ya_voy',

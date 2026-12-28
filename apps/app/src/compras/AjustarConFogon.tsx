@@ -5,7 +5,7 @@ import { ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
 import { type CambioDelPedido, type PedidoAjustado } from '../fogon/contrato.ts';
-import { Dictar } from '../fogon/Dictar.tsx';
+import { Dictar } from '@estook/ui/dictar';
 import { BotonRedondo } from './piezas.tsx';
 
 /**

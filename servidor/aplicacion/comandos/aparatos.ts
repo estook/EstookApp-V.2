@@ -8,6 +8,7 @@ import {
   dondeCae,
   esCodigoConForma,
   cuantoPideLaSala,
+  esDeEstookTpv,
   esDireccionDelLocal,
   horaDeCorte,
   inicialesDe,
@@ -159,12 +160,15 @@ export async function elAparatoDeLaLlave(
   laLlave: string,
   /** Firmar lo que falta (0158) se puede con el local ya cerrado: un ticket sin firma no vale. */
   paraFirmar = false,
+  /** La tablet del APPCC solo abre el APPCC (0238): su llave no vale para nada más. */
+  paraElAppcc = false,
 ): Promise<AparatoDelTpv> {
   const filas = await contexto.sql<FilaDelAparato[]>`
     select * from estook.aparato_por_llave(${await huellaDeToken(laLlave)})
   `;
   const fila = filas[0];
   if (fila === undefined) throw new FalloDeAplicacion('aparato_retirado');
+  if (fila.funcion === 'appcc' && !paraElAppcc) throw new FalloDeAplicacion('sin_permiso');
   if (fila.parado) throw new FalloDeAplicacion('aparato_parado');
   if (fila.local_cerrado === true) {
     if (paraFirmar) await subeLoDelCerrado(contexto, fila.local_id);
@@ -576,7 +580,7 @@ async function deUnVistazo(
           select count(*) filter (where ultimo_latido_en > ${haceUnRato}::timestamptz)::int as estan,
                  count(*)::int as de
             from estook.terminal
-           where local_id = ${localId}::uuid and retirado_en is null
+           where local_id = ${localId}::uuid and retirado_en is null and funcion <> 'appcc'
         `;
         const impresoras = await aparte.sql<{ nombre: string; estado: string }[]>`
           select nombre, estado from estook.impresora
@@ -825,6 +829,11 @@ async function elAparatoDelLocal(
       porque: 'Ese aparato ya no está vinculado a este local: vincula uno nuevo.',
     });
   }
+  if (fila.funcion === 'appcc') {
+    throw new FalloDeAplicacion('faltan_datos', {
+      porque: 'La tablet de cocina se pone desde Estook: APPCC › Apuntar › Tablet de cocina.',
+    });
+  }
   if (fila.funcion === 'fichar') {
     throw new FalloDeAplicacion('faltan_datos', {
       porque: 'Los aparatos para fichar ya no se vinculan: se ficha en la caja (0115).',
@@ -889,8 +898,8 @@ export const dondePuedoVincular = consulta<Record<string, never>, DondeSePuedeVi
             ...l,
             cajones,
             aparatos: aparatos.map((a) => a.nombre),
-            // Los de fichar de antes (0115) ya no se vinculan: tampoco se vuelven a vincular.
-            deAntes: aparatos.filter((a) => a.funcion !== 'fichar'),
+            // Los de fichar de antes (0115) ya no se vinculan, y la tablet del APPCC se pone desde Estook.
+            deAntes: aparatos.filter((a) => esDeEstookTpv(a.funcion)),
             personas,
           };
         }),
@@ -2061,7 +2070,7 @@ export const losAparatos = consulta<Record<string, never>, LosAparatos>({
           left join estook.cajon c on c.id = t.cajon_id
          where t.local_id = ${aparato.localId}::uuid and t.retirado_en is null
          order by (t.id = ${aparato.terminalId}::uuid) desc,
-                  array_position(array['caja', 'comandero', 'cocina', 'barra', 'fichar'], t.funcion),
+                  array_position(array['caja', 'comandero', 'cocina', 'barra', 'fichar', 'appcc'], t.funcion),
                   t.nombre
       `,
       contexto.sql<{ id: string; nombre: string }[]>`

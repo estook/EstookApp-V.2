@@ -108,6 +108,9 @@ importers:
 
   apps/app:
     dependencies:
+      '@estook/appcc':
+        specifier: workspace:*
+        version: link:../../packages/appcc
       '@estook/cliente-api':
         specifier: workspace:*
         version: link:../../packages/cliente-api
@@ -267,6 +270,9 @@ importers:
 
   apps/tpv:
     dependencies:
+      '@estook/appcc':
+        specifier: workspace:*
+        version: link:../../packages/appcc
       '@estook/cliente-api':
         specifier: workspace:*
         version: link:../../packages/cliente-api
@@ -390,6 +396,43 @@ importers:
       node-forge:
         specifier: 1.4.5
         version: 1.4.5
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
+  packages/appcc:
+    dependencies:
+      '@estook/cliente-api':
+        specifier: workspace:*
+        version: link:../cliente-api
+      '@estook/dominio':
+        specifier: workspace:*
+        version: link:../dominio
+      '@estook/iconos':
+        specifier: workspace:*
+        version: link:../iconos
+      '@estook/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@estook/utiles':
+        specifier: workspace:*
+        version: link:../utiles
+      '@tanstack/react-query':
+        specifier: ^5
+        version: 5.102.8(react@18.3.1)
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.3.1
+        version: 18.3.1(react@18.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^18.3.18
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ^18.3.5
+        version: 18.3.7(@types/react@18.3.31)
       typescript:
         specifier: ^5.7.2
         version: 5.9.3

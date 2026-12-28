@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { fechaEnElLocal } from '@estook/dominio';
 import { PORQUE_ES_EL_UNICO } from '../../servidor/aplicacion/comandos/cerrar-un-local.ts';
 import { correoEnMemoria } from '../../servidor/infraestructura/correo.ts';
 import { pagosDeMentira } from '../../servidor/infraestructura/pagos-de-mentira.ts';
@@ -452,14 +453,18 @@ describe('con un local cerrado, los demás siguen igual', () => {
       api.consultar(null, 'la_web_de_reservas', { direccion: local?.direccion ?? '' });
     expect((await web()).estado).toBe('ok');
     losDatos(await cerrar(token, id('Dos')));
-    const dia = (await laMia(token)).restaurantes?.find((r) => r.nombre === 'Dos')?.dia ?? '';
+    // El día es el del local: de madrugada, en UTC todavía es el de antes.
+    const dia = fechaEnElLocal(
+      new Date((await laMia(token)).restaurantes?.find((r) => r.nombre === 'Dos')?.dia ?? ''),
+      'Europe/Madrid',
+    );
     const { ultimoDia } = losDatos<{ ultimoDia: string }>(await web());
-    expect(ultimoDia < dia.slice(0, 10)).toBe(true);
+    expect(ultimoDia < dia).toBe(true);
     expect(
       losDatos(
         await api.consultar(null, 'horas_en_la_web', {
           direccion: local?.direccion ?? '',
-          dia: dia.slice(0, 10),
+          dia,
           comensales: '2',
         }),
       ),

@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- El APPCC, la cocina (28-dic), en la [0238](decisiones/0238-el-appcc-la-cocina.md), apartados 3 y 4: la cara en cada cosa y sin PIN, la hoja A4 de pegatinas, el botón «APPCC» en la pantalla de cocina y que un producto nuevo pida revisar el plato.
 - El APPCC, el día a día (27-dic), en la [0237](decisiones/0237-el-appcc-el-dia-a-dia.md), apartados 4 y 6: las tres tarjetas del ordenador, cuándo toca cerrar la cocina, que un problema se apunte antes de contarlo y lo que se añade a las condiciones.
 - Elegir plan, rehecha (27-dic), en la [0235](decisiones/0235-elegir-plan-rehecha.md), apartado 5: «Los cobros» en los cuatro planes, «20 % menos el primer mes» y «Pronto» en la tabla.
 - Cerrar un local (27-dic), en la [0234](decisiones/0234-cerrar-un-local.md), apartado 6: los siete días si alguien se olvida de cerrar la caja, que la tarjeta de arriba conserve sus botones, y las cuatro pantallas que la maqueta no tenía.

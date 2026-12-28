@@ -345,14 +345,14 @@ export function seHizoAntesDe(contexto: Contexto, hasta: Date): boolean {
 /**
  * **Estook TPV es de Pro** (0120), para lo que entra con la llave del aparato y sin sesión
  * —el latido, el PIN, la pantalla de cocina— y para vincular uno nuevo. Fichar es de
- * Horarios: no se cierra.
+ * Horarios y la tablet del APPCC va en todos los planes (0236): no se cierran.
  */
 export async function queLleveEstookTpv(
   contexto: Contexto,
   organizacionId: string,
   funcion: string,
 ): Promise<void> {
-  if (funcion === 'fichar') return;
+  if (funcion === 'fichar' || funcion === 'appcc') return;
   if (!(await laOrganizacionLlevaEstookTpv(contexto, organizacionId))) {
     throw new FalloDeAplicacion('estook_tpv_es_de_pro');
   }

@@ -12,7 +12,7 @@ import {
   QuienYCuando,
   TarjetaDeFilas,
 } from './piezas.tsx';
-import { usarHacerEnElAppcc } from '../ganchos/usarHacerEnElAppcc.ts';
+import { usarHacerEnElAppcc } from './puerta.tsx';
 
 /** La limpieza (0236, lámina 7): las zonas de hoy, cada una con su «Hecho», o todas de una vez. */
 
@@ -175,7 +175,7 @@ export function LaLimpieza({
   );
 }
 
-function ComoSeLimpia({
+export function ComoSeLimpia({
   zona,
   hecha,
   haciendo,

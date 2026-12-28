@@ -1,4 +1,4 @@
-import type { FotoReducida } from '../almacen/reducirFoto.ts';
+import type { FotoReducida } from '@estook/ui/foto';
 
 /**
  * Nuestras fotos se sirven con la app (`public/nuestras-fotos/`): **la grande** (la que se guarda en el

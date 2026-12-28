@@ -30,6 +30,7 @@ import { EnlaceDeAcceso } from './sesion/EnlaceDeAcceso.tsx';
 import { elEnlaceDelCorreo } from './sesion/enlaceDelCorreo.ts';
 import { esLaPantallaDelAparato } from './aparato/llaveDelAparato.ts';
 import { PantallaDelAparato } from './aparato/PantallaDelAparato.tsx';
+import { esLaTabletDeCocina } from './appcc/laTabletDeCocina.ts';
 import {
   CuentaParada,
   ElegirOrganizacion,
@@ -46,6 +47,11 @@ import { ElArranque } from './sesion/ElArranque.tsx';
  */
 const ElCentro = lazy(async () => ({
   default: (await import('./centro/ElCentro.tsx')).ElCentro,
+}));
+
+/** La tablet de la pared, aparte: solo la baja ella. */
+const PantallaDeLaTablet = lazy(async () => ({
+  default: (await import('./appcc/PantallaDeLaTablet.tsx')).PantallaDeLaTablet,
 }));
 
 /**
@@ -135,6 +141,8 @@ export function Aplicacion() {
   // El aparato del local para fichar (0068), también antes que todo: **no es
   // nadie**, y no tiene que pasar por la puerta de quien entra.
   const [esElAparato] = useState(() => esLaPantallaDelAparato(window.location.hash));
+  // Y la tablet de la cocina con el APPCC (0238), que tampoco es nadie.
+  const [esLaTablet] = useState(() => esLaTabletDeCocina(window.location.hash));
   if (enlaceDelCorreo !== null) {
     const { que, token } = enlaceDelCorreo;
     // Los de recuperar el acceso (0109) y los del cambio de correo (A2).
@@ -145,6 +153,13 @@ export function Aplicacion() {
     );
   }
   if (esElAparato) return <PantallaDelAparato />;
+  if (esLaTablet) {
+    return (
+      <Suspense fallback={null}>
+        <PantallaDeLaTablet />
+      </Suspense>
+    );
+  }
 
   return (
     <QueryClientProvider client={cache}>

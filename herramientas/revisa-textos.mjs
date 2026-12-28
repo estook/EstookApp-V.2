@@ -42,7 +42,7 @@ import { SIEMPRE_CON_TILDE } from '../packages/dominio/src/textos.ts';
 const RAIZ = fileURLToPath(new URL('../', import.meta.url));
 
 /** Donde vive lo que lee una persona. */
-const DONDE_MIRAR = ['apps', 'packages/ui/src', 'packages/dominio/src'];
+const DONDE_MIRAR = ['apps', 'packages/ui/src', 'packages/appcc/src', 'packages/dominio/src'];
 
 const SIN_MIRAR = ['node_modules', 'dist', '.turbo', 'coverage'];
 

@@ -24,44 +24,43 @@ Lo pequeño que iba delante ([0227](decisiones/0227-sin-saldo-la-contrasena-y-el
 ### B · APPCC, y acabar la lista del 19-dic
 
 Lo que pidió Richi el 19-dic usando la app está en la [0199](decisiones/0199-la-lista-del-19-dic.md). El Almacén, Movimientos y Ventas, y Equipo, que iban delante, están hechos
-([0202](decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md), [0203](decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md) y [0204](decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md)). Del APPCC está hecho el día a día ([0237](decisiones/0237-el-appcc-el-dia-a-dia.md)).
+([0202](decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md), [0203](decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md) y [0204](decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md)). Del APPCC están hechos el día a día ([0237](decisiones/0237-el-appcc-el-dia-a-dia.md)) y la cocina ([0238](decisiones/0238-el-appcc-la-cocina.md)).
 
-| N.º   | Qué                      | Qué deja hecho                                                                                                                | Maqueta   | Dónde está escrito                                                             |
-| ----- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------ |
-| **1** | **APPCC · 2, la cocina** | Enfriar, recalentar, congelar, el aceite, el huevo, las etiquetas y su impresora de pegatinas, la tablet y los alérgenos      | Aprobada  | Plan, M16; [0236](decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md) |
-| **2** | **APPCC · 3, Sanidad**   | Los papeles, el plan escrito, «Para Sanidad» con su PDF, de un lote al plato, retirar un producto, varios locales y el widget | Aprobada  | Lo mismo                                                                       |
-| **3** | **Los menús y el alta**  | Descargar el menú con varios diseños y el logo del local; y el código de vendedor en su propio paso al crear la cuenta        | Por hacer | 0199, apartado 7 (puntos 23 y 25)                                              |
+| N.º   | Qué                     | Qué deja hecho                                                                                                                | Maqueta   | Dónde está escrito                                                             |
+| ----- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------ |
+| **1** | **APPCC · 3, Sanidad**  | Los papeles, el plan escrito, «Para Sanidad» con su PDF, de un lote al plato, retirar un producto, varios locales y el widget | Aprobada  | Plan, M16; [0236](decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md) |
+| **2** | **Los menús y el alta** | Descargar el menú con varios diseños y el logo del local; y el código de vendedor en su propio paso al crear la cuenta        | Por hacer | 0199, apartado 7 (puntos 23 y 25)                                              |
 
 ### C · Servicio y Negocio
 
 | N.º   | Qué                                 | Qué deja hecho                                                                                                                                                                                                                                                                                                      | Maqueta   | Dónde está escrito                                                   |
 | ----- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------- |
-| **4** | **Servicio y Negocio, por rehacer** | Entender el negocio entero sin repetir nada: el dinero, los platos, los trabajadores y **las reseñas que Fogón busca en internet** (el día 1 y cada semana, sin contestar). Y **la exportación para la gestoría**. Por fases: primero el inventario de cada dato, después las maquetas, y se construye por entregas | Por hacer | Plan, M21; [0191](decisiones/0191-servicio-y-negocio-por-rehacer.md) |
+| **3** | **Servicio y Negocio, por rehacer** | Entender el negocio entero sin repetir nada: el dinero, los platos, los trabajadores y **las reseñas que Fogón busca en internet** (el día 1 y cada semana, sin contestar). Y **la exportación para la gestoría**. Por fases: primero el inventario de cada dato, después las maquetas, y se construye por entregas | Por hacer | Plan, M21; [0191](decisiones/0191-servicio-y-negocio-por-rehacer.md) |
 
 ### D · Cobrar con tarjeta y Android
 
 | N.º   | Qué                                         | Qué deja hecho                                                                                                                                      | Maqueta   | Dónde está escrito                                                                    |
 | ----- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------- |
-| **5** | **Estook Pay · 2 · 2 · Vincular y cobrar**  | La primera app de Android de Estook TPV, con el cobro de Tapaya dentro: vincular el teléfono y cobrar desde la caja y desde el propio aparato       | Aprobada  | Plan, «Estook Pay»; [0161](decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md)        |
-| **6** | **Estook Pay · 2 · 3 · Devolver y cuadrar** | Devolver a la tarjeta y que el cierre de caja cuadre la tarjeta cobro a cobro                                                                       | Aprobada  | Lo mismo                                                                              |
-| **7** | **T8 · Estook TPV para Android, entero**    | El TPV portátil que imprime en el propio aparato, el cajón, el lector, en Google Play; y una caja Android que haga de centro del local sin internet | Por hacer | Plan, M20D; [0134](decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md) |
-| **8** | **AUDITORÍA 2**                             | Todo lo que cobra: la caja, sin internet, las apps y la facturación en sus dos formas, con Estook Pay dentro                                        | —         | Plan, E5                                                                              |
+| **4** | **Estook Pay · 2 · 2 · Vincular y cobrar**  | La primera app de Android de Estook TPV, con el cobro de Tapaya dentro: vincular el teléfono y cobrar desde la caja y desde el propio aparato       | Aprobada  | Plan, «Estook Pay»; [0161](decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md)        |
+| **5** | **Estook Pay · 2 · 3 · Devolver y cuadrar** | Devolver a la tarjeta y que el cierre de caja cuadre la tarjeta cobro a cobro                                                                       | Aprobada  | Lo mismo                                                                              |
+| **6** | **T8 · Estook TPV para Android, entero**    | El TPV portátil que imprime en el propio aparato, el cajón, el lector, en Google Play; y una caja Android que haga de centro del local sin internet | Por hacer | Plan, M20D; [0134](decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md) |
+| **7** | **AUDITORÍA 2**                             | Todo lo que cobra: la caja, sin internet, las apps y la facturación en sus dos formas, con Estook Pay dentro                                        | —         | Plan, E5                                                                              |
 
 ### E · Lo que le falta a un restaurante
 
-| N.º    | Qué                        | Qué deja hecho                                                      | Maqueta   | Dónde está escrito |
-| ------ | -------------------------- | ------------------------------------------------------------------- | --------- | ------------------ |
-| **9**  | **La carta para imprimir** | La carta en PDF de imprenta, en cinco diseños, y el QR para la mesa | Por hacer | Plan, M11          |
-| **10** | **AUDITORÍA 4, la última** | Entera, antes de vender                                             | —         | Plan, E5           |
+| N.º   | Qué                        | Qué deja hecho                                                      | Maqueta   | Dónde está escrito |
+| ----- | -------------------------- | ------------------------------------------------------------------- | --------- | ------------------ |
+| **8** | **La carta para imprimir** | La carta en PDF de imprenta, en cinco diseños, y el QR para la mesa | Por hacer | Plan, M11          |
+| **9** | **AUDITORÍA 4, la última** | Entera, antes de vender                                             | —         | Plan, E5           |
 
 ### F · Vender
 
 | N.º    | Qué                                | Qué deja hecho                                                                                                                                                                                                | Dónde está escrito                              |
 | ------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| **11** | **Contratar solo**                 | Las facturas de la cuota de Estook, como manda la ley; que nadie encadene pruebas gratis; lo que cuesta cada cliente, en el admin; y las páginas de la web que falten                                         | Plan, M26; [la web](web-publica.md)             |
-| **12** | **La mudanza y el endurecimiento** | Cloudflare y Supabase Pro, cada app en su dirección, **el repositorio en privado**, borrar solo lo que la ley manda borrar, llevarse los datos al irse, la prueba de carga y lo que cuesta de verdad un local | Plan, M27                                       |
-| **13** | **Medir y mejorar con lo de pago** | Con el Supabase de pago y Cloudflare ya puestos, la prueba de carga de miles de restaurantes, y arreglar lo que salga                                                                                         | Plan, M34                                       |
-| **14** | **El visto bueno del amigo**       | Su restaurante trabajando con Estook y Estook TPV, sin pagar. **Cuando diga que sí, se vende**                                                                                                                | Plan, M28; [las pruebas](pruebas-pendientes.md) |
+| **10** | **Contratar solo**                 | Las facturas de la cuota de Estook, como manda la ley; que nadie encadene pruebas gratis; lo que cuesta cada cliente, en el admin; y las páginas de la web que falten                                         | Plan, M26; [la web](web-publica.md)             |
+| **11** | **La mudanza y el endurecimiento** | Cloudflare y Supabase Pro, cada app en su dirección, **el repositorio en privado**, borrar solo lo que la ley manda borrar, llevarse los datos al irse, la prueba de carga y lo que cuesta de verdad un local | Plan, M27                                       |
+| **12** | **Medir y mejorar con lo de pago** | Con el Supabase de pago y Cloudflare ya puestos, la prueba de carga de miles de restaurantes, y arreglar lo que salga                                                                                         | Plan, M34                                       |
+| **13** | **El visto bueno del amigo**       | Su restaurante trabajando con Estook y Estook TPV, sin pagar. **Cuando diga que sí, se vende**                                                                                                                | Plan, M28; [las pruebas](pruebas-pendientes.md) |
 
 ---
 

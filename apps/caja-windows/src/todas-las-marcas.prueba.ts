@@ -82,6 +82,19 @@ function deMentira(sabeDibujar = true) {
       visto.push({ que: 'pagina', donde: cola });
       return Promise.resolve({ salio: true, porque: null });
     },
+    pegatina: (p) => {
+      visto.push({ que: 'pegatina', donde: `${String(p.ancho)}x${String(p.alto)}` });
+      return Promise.resolve(
+        sabeDibujar ? { anchoEnBytes: 1, filas: Uint8Array.from([0x80]) } : null,
+      );
+    },
+    pegatinaPagina: (cola, _escrita, tamano, cuantas) => {
+      visto.push({
+        que: 'pegatina_pagina',
+        donde: `${cola} ${String(tamano.anchoMm)}x${String(tamano.altoMm)} x${String(cuantas)}`,
+      });
+      return Promise.resolve({ salio: true, porque: null });
+    },
     serie: (puerto, bytes) => {
       visto.push({ que: 'serie', donde: puerto, bytes });
       return Promise.resolve({ salio: true, porque: null, leido: Uint8Array.from([0x14]) });

@@ -286,9 +286,11 @@ describe('con el local cerrado', () => {
       }
     }
     // Las señales que se pueden descontar son para hacer una factura, y ahí ya no se hacen. Y lo que hay para
-    // tirar es para apuntar en el APPCC (0237); su historial sí se sigue viendo.
+    // tirar o para etiquetar es para apuntar en el APPCC (0237 y 0238); su historial y sus alérgenos sí se
+    // siguen viendo.
     expect(mal.sort()).toEqual([
       'appcc_lo_de_dentro: sin_permiso',
+      'appcc_para_la_cocina: sin_permiso',
       'las_senales_del_cliente: sin_permiso',
     ]);
   });

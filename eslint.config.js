@@ -92,7 +92,11 @@ export default tseslint.config(
 
   // Las cuatro aplicaciones y el sistema de diseno: React en el navegador.
   {
-    files: ['apps/**/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
+    files: [
+      'apps/**/src/**/*.{ts,tsx}',
+      'packages/ui/src/**/*.{ts,tsx}',
+      'packages/appcc/src/**/*.{ts,tsx}',
+    ],
     plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     languageOptions: { globals: globals.browser },
     rules: {
@@ -123,6 +127,9 @@ export default tseslint.config(
       '**/ganchos/**/*.{ts,tsx}',
       'apps/**/src/sesion/*.tsx',
       'packages/ui/src/componentes/bebidas/{AnadirBebida,Elaborada}.tsx',
+      // La puerta del APPCC (0238): lo que cada sitio presta a sus pantallas, y la tablet de cocina.
+      'packages/appcc/src/puerta.tsx',
+      'packages/appcc/src/tablet/usarLaTablet.ts',
     ],
     rules: { 'react-hooks/rules-of-hooks': 'off' },
   },

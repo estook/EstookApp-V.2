@@ -1,3 +1,4 @@
+import type { EtiquetaEscrita } from './appcc-cocina.ts';
 import { centimos, enEuros } from './dinero.ts';
 import type { DeUnMenu } from './fiscal/iva-de-cada-linea.ts';
 import { comoSeDiceLoConsumido, loQueSumaLoConsumido, type LoConsumido } from './lo-consumido.ts';
@@ -28,7 +29,16 @@ export const VERSION_DEL_PAPEL = 1;
  */
 export const VERSION_DEL_PAPEL_CON_QR = 2;
 
-export type VersionDelPapel = typeof VERSION_DEL_PAPEL | typeof VERSION_DEL_PAPEL_CON_QR;
+/**
+ * **La versión que lleva una pegatina** (0238): un tamaño fijo, dibujada entera. Una caja para Windows de
+ * antes de la 1.18.0 dice que no sabe, en vez de sacar un ticket por la impresora de pegatinas.
+ */
+export const VERSION_DEL_PAPEL_CON_PEGATINA = 3;
+
+export type VersionDelPapel =
+  | typeof VERSION_DEL_PAPEL
+  | typeof VERSION_DEL_PAPEL_CON_QR
+  | typeof VERSION_DEL_PAPEL_CON_PEGATINA;
 
 export type Alineacion = 'izquierda' | 'centro' | 'derecha';
 
@@ -93,6 +103,15 @@ export type PiezaDelPapel =
 export interface PapelCompuesto {
   readonly version: VersionDelPapel;
   readonly piezas: readonly PiezaDelPapel[];
+  /** Una pegatina: lo que lleva escrito, su tamaño y cuántas. Entonces no lleva piezas. */
+  readonly pegatina?: LaPegatinaQueSeImprime;
+}
+
+export interface LaPegatinaQueSeImprime {
+  readonly escrita: EtiquetaEscrita;
+  readonly anchoMm: number;
+  readonly altoMm: number;
+  readonly cuantas: number;
 }
 
 function papel(piezas: readonly PiezaDelPapel[]): PapelCompuesto {
@@ -607,6 +626,33 @@ export function laPruebaEnPapel(p: LaPruebaQueSeImprime): PapelCompuesto {
   ]);
 }
 
+/** Las pegatinas de una etiqueta, para la impresora de pegatinas (0238). */
+export function lasPegatinasEnPapel(p: LaPegatinaQueSeImprime): PapelCompuesto {
+  return { version: VERSION_DEL_PAPEL_CON_PEGATINA, piezas: [], pegatina: p };
+}
+
+/** La misma etiqueta por la impresora de tickets: una detrás de otra, cada una con su corte. */
+export function laEtiquetaEnPapel(e: EtiquetaEscrita, cuantas: number): PapelCompuesto {
+  const una: readonly PiezaDelPapel[] = [
+    texto(` ${e.tipo.toLocaleUpperCase('es')} `, {
+      negativo: true,
+      negrita: true,
+      tamano: 'doble',
+    }),
+    texto(e.nombre, { tamano: 'doble', negrita: true }),
+    ...e.filas.flatMap((f): PiezaDelPapel[] =>
+      f.grande
+        ? [texto(`${f.que}:`), texto(f.valor, { tamano: 'doble', negrita: true })]
+        : [{ tipo: 'dos_columnas', izquierda: f.que, derecha: f.valor }],
+    ),
+    RAYA,
+    ...e.pie.map((p) => texto(p)),
+    texto(e.local),
+    CORTAR,
+  ];
+  return papel(Array.from({ length: Math.max(1, cuantas) }, () => una).flat());
+}
+
 /** Abrir el cajón, sin papel: solo la orden (Anexo 10.6). */
 export function abrirElCajonEnPapel(): PapelCompuesto {
   return papel([{ tipo: 'cajon' }]);
@@ -615,7 +661,10 @@ export function abrirElCajonEnPapel(): PapelCompuesto {
 /** Si lo que llega de la base es un papel que se sabe imprimir. */
 export function esPapelCompuesto(valor: unknown): valor is PapelCompuesto {
   if (typeof valor !== 'object' || valor === null) return false;
-  const v = valor as { version?: unknown; piezas?: unknown };
+  const v = valor as { version?: unknown; piezas?: unknown; pegatina?: unknown };
+  if (v.version === VERSION_DEL_PAPEL_CON_PEGATINA) {
+    return typeof v.pegatina === 'object' && v.pegatina !== null;
+  }
   return (
     (v.version === VERSION_DEL_PAPEL || v.version === VERSION_DEL_PAPEL_CON_QR) &&
     Array.isArray(v.piezas)

@@ -331,11 +331,11 @@ Y sus vistas, donde las hay:
 | Calendario · Calendario   | Equipo · Personal · Propuestas                                      |
 | Equipo · Personas         | Con acceso · Sin entrar todavía · Retirados                         |
 | Servicio · Jornadas       | Información · Cierre                                                |
-| Servicio · APPCC          | Hoy · Historial                                                     |
+| Servicio · APPCC          | Hoy · Alérgenos · Historial                                         |
 | Negocio · Ventas          | Resumen · Cobros · Por producto · Tickets y facturas                |
 | Negocio · Informes        | Día · Semana · Mes                                                  |
 
-> **El APPCC va en todos los planes** ([0236](../decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)). En el de gestión, Servicio es solo él y se llama APPCC. **Alérgenos y Papeles**, sus otras dos vistas, entran con sus entregas. Y Servicio y Negocio se rehacen enteros (M21): **las tablas de arriba cambian el día que cambie el código, no antes.**
+> **El APPCC va en todos los planes** ([0236](../decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)). En el de gestión, Servicio es solo él y se llama APPCC. **Papeles**, la vista que falta, entra con su entrega. Y Servicio y Negocio se rehacen enteros (M21): **las tablas de arriba cambian el día que cambie el código, no antes.**
 
 **Movimientos no va en la barra** (la experiencia, [0083](../decisiones/0083-la-experiencia.md)): es un destino construido y con su dirección, pero se llega por «Revisar movimientos», debajo de las cifras del Resumen de Almacén, por «Hacer inventario» de Productos y por el buscador. Así Almacén cabe en cuatro en la barra de abajo del móvil. Y **Compras son cuatro**: lo que se pide y lo que llega, en Pedidos; los precios, las facturas y los proveedores.
 
@@ -539,7 +539,7 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 
 ### M16 · Servicio, APPCC y trazabilidad
 
-**Lo que falta es M16b · APPCC y trazabilidad**, lo más grande que queda. **La maqueta y cómo se hace, aprobados** (27-dic, [0236](../decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)): tres entregas, dos formas de llevarlo y cuatro vistas. Donde esta ficha diga otra cosa, manda la 0236. **La primera, el día a día, está [hecha](../modulos-hechos.md)** ([0237](../decisiones/0237-el-appcc-el-dia-a-dia.md)), como M16a · La jornada. **Faltan la 2, la cocina, y la 3, Sanidad.**
+**Lo que falta es M16b · APPCC y trazabilidad**, lo más grande que queda. **La maqueta y cómo se hace, aprobados** (27-dic, [0236](../decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)): tres entregas, dos formas de llevarlo y cuatro vistas. Donde esta ficha diga otra cosa, manda la 0236. **Las dos primeras, el día a día ([0237](../decisiones/0237-el-appcc-el-dia-a-dia.md)) y la cocina ([0238](../decisiones/0238-el-appcc-la-cocina.md)), están [hechas](../modulos-hechos.md)**, como M16a · La jornada. **Falta la 3, Sanidad.**
 
 **Lo que pidió Richi** (11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 3.4; **con su maqueta aprobada antes de construir**). **Vive en Servicio, debajo de Jornadas**, con cuatro vistas: **Hoy · Alérgenos · Papeles · Historial**. Completo, fácil e intuitivo, y **no un formulario enorme: un sistema inteligente de tareas**.
 

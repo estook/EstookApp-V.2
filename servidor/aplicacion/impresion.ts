@@ -137,7 +137,15 @@ export async function dejarEnLaCola(
   contexto: Contexto,
   localId: string,
   impresoraId: string,
-  tipo: 'comanda' | 'precuenta' | 'prueba' | 'cajon' | 'ticket' | 'justificante' | 'informe',
+  tipo:
+    | 'comanda'
+    | 'precuenta'
+    | 'prueba'
+    | 'cajon'
+    | 'ticket'
+    | 'justificante'
+    | 'informe'
+    | 'etiqueta',
   papel: PapelCompuesto,
   cuentaId: string | null,
 ): Promise<string> {

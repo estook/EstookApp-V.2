@@ -3,7 +3,7 @@ import { LADO_DE_LA_FOTO_PARA_FOGON } from '@estook/dominio';
 import { IconoCamara, IconoDocumento } from '@estook/iconos';
 import { Boton, ErrorEnCristiano, IconoDeFogon, clases } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { reducirParaLeer, type FotoParaLeer } from '../almacen/reducirFoto.ts';
+import { reducirParaLeer, type FotoParaLeer } from '@estook/ui/foto';
 import type { QueSeLePide } from '@estook/dominio';
 import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
 import { hojasParaLeer } from './hojasParaLeer.ts';

@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { IconoCamara, IconoQuitar } from '@estook/iconos';
 import { Avatar, clases } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import { reducirCara } from '../almacen/reducirFoto.ts';
+import { reducirCara } from '@estook/ui/foto';
 
 /**
  * La cara de una persona, que se cambia tocándola (la experiencia, 0083).

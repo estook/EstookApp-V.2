@@ -1,5 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import type { ComoSalio, Dibujo, PapelParaDibujar } from '@estook/impresion';
+import type { EtiquetaEscrita, TamanoDePegatina } from '@estook/dominio';
+import type { ComoSalio, Dibujo, PapelParaDibujar, PegatinaParaDibujar } from '@estook/impresion';
 
 /**
  * **Hablar con el ayudante** (la caja 1.10.0, decisión 0179; `ayudante/Ayudante.cs`): el programa
@@ -158,6 +159,32 @@ export class ElAyudante {
 
   async pagina(cola: string, papel: PapelParaDibujar): Promise<ComoSalio> {
     const r = await this.pedir({ que: 'pagina', cola, papel }, 60_000);
+    return r.ok
+      ? { salio: true, porque: null }
+      : { salio: false, porque: r.porque ?? 'No responde' };
+  }
+
+  /** Una pegatina entera, dibujada (0238). */
+  async pegatina(p: PegatinaParaDibujar): Promise<Dibujo | null> {
+    const r = await this.pedir({ que: 'pegatina', pegatina: p });
+    if (!r.ok || typeof r['filas'] !== 'string' || typeof r['anchoEnBytes'] !== 'number')
+      return null;
+    return {
+      anchoEnBytes: r['anchoEnBytes'],
+      filas: new Uint8Array(Buffer.from(r['filas'], 'base64')),
+    };
+  }
+
+  async pegatinaPagina(
+    cola: string,
+    escrita: EtiquetaEscrita,
+    tamano: TamanoDePegatina,
+    cuantas: number,
+  ): Promise<ComoSalio> {
+    const r = await this.pedir(
+      { que: 'pegatina_pagina', cola, pegatina: { escrita }, ...tamano, cuantas },
+      60_000,
+    );
     return r.ok
       ? { salio: true, porque: null }
       : { salio: false, porque: r.porque ?? 'No responde' };

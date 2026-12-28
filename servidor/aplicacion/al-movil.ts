@@ -11,6 +11,7 @@ import {
   vistaPrevia,
   avisoDeCaducidad,
   avisoDeEntrasEnUnRato,
+  avisoDelTiempoDelAppcc,
   avisoDeTuNota,
   avisoDeRecordatorio,
   leToca,
@@ -83,6 +84,8 @@ const HORA = 60 * MINUTO;
  */
 function cuantoVale(tipo: TipoDeAviso): number {
   if (tipo === 'turno.entras') return 15 * MINUTO;
+  // Después de su hora ya no evita nada: lo dice la pantalla.
+  if (tipo === 'appcc.tiempo') return 30 * MINUTO;
   if (tipo === 'pedido.no_llega') return 4 * HORA;
   if (tipo === 'lote.caduca') return 18 * HORA;
   return 7 * 24 * HORA;
@@ -91,6 +94,7 @@ function cuantoVale(tipo: TipoDeAviso): number {
 /** Lo que no puede esperar a que el móvil salga del ahorro de batería. */
 const URGENTES: ReadonlySet<TipoDeAviso> = new Set([
   'turno.entras',
+  'appcc.tiempo',
   'pedido.invitacion',
   'pedido.no_llega',
 ]);
@@ -1093,7 +1097,8 @@ interface Programado {
     | 'calendario.recordatorio'
     | 'calendario.nota'
     | 'reserva.sin_confirmar'
-    | 'reserva.recordatorio';
+    | 'reserva.recordatorio'
+    | 'appcc.tiempo';
   readonly clave: string;
   readonly cuando: Date;
   readonly organizacion_id: string;
@@ -1148,6 +1153,36 @@ async function entrasEnUnRato(contexto: Contexto, p: Programado): Promise<number
       como: 'de_nuevo',
     },
     quien,
+  );
+}
+
+/** Lo que se está enfriando, recalentando o congelando, a quien lo empezó y solo si sigue en marcha (0238). */
+async function elTiempoDelAppcc(contexto: Contexto, p: Programado): Promise<number> {
+  const filas = await contexto.sql<
+    { que: 'enfriar' | 'recalentar' | 'anisakis'; nombre: string; hasta: Date | string }[]
+  >`
+    select a.que, a.nombre, a.hasta from estook.appcc_proceso a
+     where a.id = ${p.clave}::uuid and a.local_id = ${p.local_id}::uuid and a.que <> 'descongelar'
+       and not exists (select 1 from estook.appcc_proceso_fin f where f.proceso_id = a.id)
+  `;
+  const proceso = filas[0];
+  if (proceso === undefined) return 0;
+  const hora = horaEnElLocal(new Date(proceso.hasta), p.zona_horaria);
+  return avisar(
+    contexto,
+    {
+      tipo: 'appcc.tiempo',
+      organizacionId: p.organizacion_id,
+      localId: p.local_id,
+      clave: p.clave,
+      texto: () => avisoDelTiempoDelAppcc(proceso.que, proceso.nombre, hora),
+      ir: `/appcc?proceso=${p.clave}`,
+      quien: null,
+      como: 'de_nuevo',
+    },
+    (await aQuien(contexto, p.local_id, 'appcc.tiempo')).filter(
+      (q) => q.personaId === p.persona_id,
+    ),
   );
 }
 
@@ -1296,7 +1331,7 @@ export async function hacerLoProgramado(contexto: Contexto): Promise<number> {
     const programado = { ...p, cuando: new Date(p.cuando) };
     // Lo que se pasó de largo (el reloj estuvo parado) no se avisa tarde: se da por
     // hecho. «Entras en cinco minutos» a los diez ya no sirve; lo demás aguanta más.
-    const margen = p.tipo === 'turno.entras' ? 10 * MINUTO : 2 * HORA;
+    const margen = p.tipo === 'turno.entras' || p.tipo === 'appcc.tiempo' ? 10 * MINUTO : 2 * HORA;
     const tarde = contexto.ahora.getTime() - programado.cuando.getTime() > margen;
     if (!tarde) {
       // Cada uno con el contexto de su punto de guardado (lección 225).
@@ -1313,7 +1348,9 @@ export async function hacerLoProgramado(contexto: Contexto): Promise<number> {
                   ? (c: Contexto) => cancelarSiNoConfirmo(c, programado.clave)
                   : p.tipo === 'reserva.recordatorio'
                     ? (c: Contexto) => recordarLaReserva(c, programado.clave)
-                    : (c: Contexto) => elPedidoQueNoLlega(c, programado);
+                    : p.tipo === 'appcc.tiempo'
+                      ? (c: Contexto) => elTiempoDelAppcc(c, programado)
+                      : (c: Contexto) => elPedidoQueNoLlega(c, programado);
       const hecho = await aparte(contexto, `avisar al móvil (${p.tipo})`, hacer);
       if (hecho !== null) hechos += hecho;
     }

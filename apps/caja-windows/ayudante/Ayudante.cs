@@ -12,6 +12,8 @@
 //   dibujar      el papel como imagen de puntos, con la letra de Windows (las chinas sin tabla, las
 //                Star TSP100)
 //   pagina       el papel por el controlador de Windows, como una página (una de oficina)
+//   pegatina     una pegatina entera, dibujada al tamaño que se pida (0238)
+//   pegatina_pagina  esa misma pegatina por el controlador de Windows, en papel de su tamaño
 //   puertos      los puertos serie (COM), también los de Bluetooth y los cajones USB
 //   serie        mandar bytes a un COM, y leer lo que conteste (el papel, el sensor del cajón)
 //   opos_lista   los cajones OPOS (los de los TPV todo en uno), por su nombre
@@ -85,6 +87,10 @@ namespace Estook
                 case "estado": return Estado(Texto(orden, "cola"));
                 case "dibujar": return DibujarPapel(orden["papel"] as Dictionary<string, object>);
                 case "pagina": return Pagina(Texto(orden, "cola"), orden["papel"] as Dictionary<string, object>);
+                case "pegatina": return DibujarPegatina(orden["pegatina"] as Dictionary<string, object>);
+                case "pegatina_pagina":
+                    return PegatinaPagina(Texto(orden, "cola"), orden["pegatina"] as Dictionary<string, object>,
+                        Numero(orden, "anchoMm", 62), Numero(orden, "altoMm", 40), Numero(orden, "cuantas", 1));
                 case "puertos": return Puertos();
                 case "serie":
                     return Serie(Texto(orden, "puerto"), Numero(orden, "baudios", 9600),
@@ -606,6 +612,149 @@ namespace Estook
             finally
             {
                 foreach (var i in imagenes) i.Dispose();
+            }
+            return Bien();
+        }
+
+        // ── Las pegatinas (0238) ────────────────────────────────────────────────
+
+        // Un renglón de la pegatina: lo que dice, su alto en unidades y cómo va.
+        class RenglonDePegatina
+        {
+            public string Izquierda = "", Derecha = "";
+            public float Alto = 1;
+            public bool Negrita, Banda, Raya;
+        }
+
+        static List<RenglonDePegatina> LosRenglones(Dictionary<string, object> escrita, float ancho, float unidad)
+        {
+            var r = new List<RenglonDePegatina>();
+            r.Add(new RenglonDePegatina { Izquierda = Texto(escrita, "tipo").ToUpper(), Derecha = Texto(escrita, "local"), Alto = 1.35f, Negrita = true, Banda = true });
+            r.Add(new RenglonDePegatina { Izquierda = Texto(escrita, "nombre"), Alto = 1.75f, Negrita = true });
+            foreach (var f in Lista(Valor(escrita, "filas")))
+            {
+                bool grande = Si(f, "grande");
+                r.Add(new RenglonDePegatina { Izquierda = Texto(f, "que"), Derecha = Texto(f, "valor"), Alto = grande ? 1.7f : 1.1f, Negrita = grande });
+            }
+            r.Add(new RenglonDePegatina { Raya = true, Alto = 0.35f });
+            var pie = new List<string>();
+            foreach (object p in Lista2(Valor(escrita, "pie"))) pie.Add(Convert.ToString(p));
+            // El lote, siempre; lo demás (los alérgenos, los grados), delante y en dos renglones si no cabe.
+            for (int i = 0; i < pie.Count - 1; i++)
+                foreach (string trozo in EnDos(pie[i], ancho, unidad))
+                    r.Add(new RenglonDePegatina { Izquierda = trozo, Negrita = true, Alto = 1.05f });
+            if (pie.Count > 0) r.Add(new RenglonDePegatina { Izquierda = pie[pie.Count - 1], Alto = 1.05f });
+            return r;
+        }
+
+        static IEnumerable<string> EnDos(string texto, float ancho, float unidad)
+        {
+            string[] partes = texto.Split(new[] { " · " }, StringSplitOptions.None);
+            if (partes.Length < 2 || AnchoDelRotulo(texto, unidad * 0.78f) <= ancho) { yield return texto; yield break; }
+            int corte = (partes.Length + 1) / 2;
+            yield return string.Join(" · ", partes, 0, corte);
+            yield return string.Join(" · ", partes, corte, partes.Length - corte);
+        }
+
+        static void EscribirAjustado(Graphics g, string texto, float x, float y, float ancho, float alto, bool negrita, Brush pincel, bool derecha)
+        {
+            if (texto.Length == 0 || ancho <= 4) return;
+            float tamano = alto * 0.78f;
+            using (var prueba = LetraDelRotulo(tamano, negrita))
+            {
+                float mide = g.MeasureString(texto, prueba, PointF.Empty, StringFormat.GenericTypographic).Width;
+                if (mide > ancho) tamano = tamano * ancho / mide;
+            }
+            using (var letra = LetraDelRotulo(tamano, negrita))
+            {
+                var mide = g.MeasureString(texto, letra, PointF.Empty, StringFormat.GenericTypographic);
+                float donde = derecha ? x + ancho - mide.Width : x;
+                g.DrawString(texto, letra, pincel, donde, y + (alto - mide.Height) / 2, StringFormat.GenericTypographic);
+            }
+        }
+
+        static void PintarPegatina(Graphics g, Dictionary<string, object> escrita, float ancho, float alto)
+        {
+            float margen = ancho * 0.025f, util = ancho - 2 * margen;
+            float unidad = alto / 8f;
+            float total = 0;
+            var renglones = new List<RenglonDePegatina>();
+            // El alto de un renglón depende de cuántos salen, y eso, del ancho: con tres vueltas se asienta.
+            for (int vuelta = 0; vuelta < 3; vuelta++)
+            {
+                renglones = LosRenglones(escrita, util, unidad);
+                total = 0;
+                foreach (var r in renglones) total += r.Alto;
+                unidad = Math.Min(alto / (total + 0.15f), ancho / 11f);
+            }
+            float y = 0;
+            // Si sobra alto, se reparte: la pegatina se ve llena y no arrinconada.
+            float aire = renglones.Count > 1 ? Math.Max(0, alto - unidad * (total + 0.15f)) / (renglones.Count - 1) : 0;
+            foreach (var r in renglones)
+            {
+                float h = unidad * r.Alto;
+                if (r.Raya) g.FillRectangle(Brushes.Black, margen, y + h / 2, util, Math.Max(2, unidad * 0.06f));
+                else if (r.Banda)
+                {
+                    g.FillRectangle(Brushes.Black, 0, y, ancho, h);
+                    float mitad = Math.Min(util * 0.55f, AnchoDelRotulo(r.Izquierda, h * 0.7f));
+                    EscribirAjustado(g, r.Izquierda, margen, y, mitad, h * 0.9f, true, Brushes.White, false);
+                    EscribirAjustado(g, r.Derecha, margen + mitad + unidad * 0.6f, y, util - mitad - unidad * 0.6f, h * 0.75f, false, Brushes.White, true);
+                }
+                else if (r.Derecha.Length == 0) EscribirAjustado(g, r.Izquierda, margen, y, util, h, r.Negrita, Brushes.Black, false);
+                else
+                {
+                    EscribirAjustado(g, r.Izquierda, margen, y + (h - Math.Min(h, unidad * 1.1f)) / 2, util * 0.3f, Math.Min(h, unidad * 1.1f), false, Brushes.Black, false);
+                    EscribirAjustado(g, r.Derecha, margen + util * 0.32f, y, util * 0.68f, h, true, Brushes.Black, true);
+                }
+                y += h + aire;
+            }
+        }
+
+        static Dictionary<string, object> DibujarPegatina(Dictionary<string, object> pegatina)
+        {
+            int ancho = Math.Max(80, Math.Min(1296, Numero(pegatina, "ancho", 496))) / 8 * 8;
+            int alto = Math.Max(80, Math.Min(4000, Numero(pegatina, "alto", 320)));
+            using (var imagen = new Bitmap(ancho, alto, PixelFormat.Format32bppArgb))
+            {
+                using (var g = Graphics.FromImage(imagen))
+                {
+                    g.Clear(Color.White);
+                    g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
+                    PintarPegatina(g, Valor(pegatina, "escrita") as Dictionary<string, object>, ancho, alto);
+                }
+                var r = Bien();
+                r["anchoEnBytes"] = ancho / 8;
+                r["filas"] = Convert.ToBase64String(ABits(imagen));
+                return r;
+            }
+        }
+
+        static Dictionary<string, object> PegatinaPagina(string cola, Dictionary<string, object> pegatina, int anchoMm, int altoMm, int cuantas)
+        {
+            using (var documento = new PrintDocument())
+            {
+                documento.PrinterSettings.PrinterName = cola;
+                if (!documento.PrinterSettings.IsValid) return Fallo("No está");
+                documento.DocumentName = "Estook · Etiquetas";
+                documento.PrintController = new StandardPrintController();
+                // En centésimas de pulgada, como las pide Windows.
+                int ancho = (int)Math.Round(anchoMm / 25.4 * 100), alto = (int)Math.Round(altoMm / 25.4 * 100);
+                documento.DefaultPageSettings.PaperSize = new PaperSize("Estook", ancho, alto);
+                documento.DefaultPageSettings.Margins = new Margins(0, 0, 0, 0);
+                documento.DefaultPageSettings.Landscape = false;
+                int van = 0;
+                documento.PrintPage += (s, e) =>
+                {
+                    // Dentro de lo que esa impresora puede pintar: el resto lo recorta ella.
+                    var cabe = e.PageSettings.PrintableArea;
+                    float w = Math.Min(ancho, cabe.Width), h = Math.Min(alto, cabe.Height);
+                    if (w <= 0 || h <= 0) { w = ancho; h = alto; }
+                    PintarPegatina(e.Graphics, Valor(pegatina, "escrita") as Dictionary<string, object>, w, h);
+                    van++;
+                    e.HasMorePages = van < Math.Min(60, cuantas);
+                };
+                documento.Print();
             }
             return Bien();
         }

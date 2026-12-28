@@ -19,7 +19,7 @@ import {
 } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import { reducirParaElChat } from '../almacen/reducirFoto.ts';
+import { reducirParaElChat } from '@estook/ui/foto';
 import { aBase64, empezarAGrabar, sabeGrabar, type Grabacion } from './grabarVoz.ts';
 import { mandarCuandoSePueda, type AdjuntoPorMandar } from './porMandar.ts';
 import {

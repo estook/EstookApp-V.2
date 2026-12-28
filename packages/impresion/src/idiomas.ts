@@ -13,6 +13,8 @@ import {
   type SensorDelCajon,
   type TablaDeLetras,
   type TamanoDeLetra,
+  type TamanoDePegatina,
+  IDIOMAS_DE_PEGATINAS,
 } from '@estook/dominio';
 import {
   aEscPos,
@@ -26,6 +28,10 @@ import {
 } from './escpos.ts';
 import { aStarLinea, elCajonEnStarGrafico, elCajonEnStarLinea, laImagenEnStar } from './star.ts';
 import { enLaTabla } from './letras.ts';
+import type { Dibujo } from './dibujo.ts';
+import { losPuntosDeLaPegatina, type PegatinaParaDibujar } from './pegatinas.ts';
+
+export type { Dibujo } from './dibujo.ts';
 
 /**
  * **Cada impresora en su idioma** (la caja 1.10.0, decisión 0179; `docs/impresoras-y-cajones.md`).
@@ -210,15 +216,6 @@ export function paraDibujar(papel: PapelCompuesto, ancho: AnchoDelPapel): PapelP
 
 // ── La imagen, en cada idioma ─────────────────────────────────────────────────
 
-/**
- * **Lo dibujado**: filas de puntos, `anchoEnBytes` bytes cada una (el bit más alto es el de la
- * izquierda; 1 es negro). Un dibujo por trozo, en su orden.
- */
-export interface Dibujo {
-  readonly filas: Uint8Array;
-  readonly anchoEnBytes: number;
-}
-
 /** Filas por cada `GS v 0`: las chinas con poca memoria no aguantan una imagen entera de golpe. */
 const FILAS_POR_TANDA = 128;
 const CORTAR_EN_ESCPOS = [ESC, 0x64, 4, GS, 0x56, 0x42, 0x00];
@@ -268,7 +265,10 @@ export function laImagenEn(
  *   · `imagen`  la caja lo dibuja y lo envuelve con `laImagenEn`; `siNoSeDibuja`, lo mismo en letra
  *              por si no se pudiera (0218)
  *   · `pagina`  la caja lo dibuja y lo imprime por el controlador de Windows
- *   · `nada`    no hay nada que hacer (abrir el cajón de una de oficina, que no tiene)
+ *   · `pegatina`         la caja la dibuja entera y la envuelve en el idioma de la impresora (0238)
+ *   · `pegatina_pagina`  la caja la imprime por el controlador de Windows, en papel de su tamaño
+ *   · `nada`    no hay nada que hacer: abrir el cajón de una de oficina, que no tiene, o un papel que
+ *              esa impresora no saca
  */
 export type ComoSeManda =
   | { readonly como: 'bytes'; readonly bytes: Uint8Array }
@@ -278,7 +278,19 @@ export type ComoSeManda =
       readonly siNoSeDibuja?: Uint8Array;
     }
   | { readonly como: 'pagina'; readonly papel: PapelParaDibujar }
-  | { readonly como: 'nada' };
+  | {
+      readonly como: 'pegatina';
+      readonly pegatina: PegatinaParaDibujar;
+      readonly tamano: TamanoDePegatina;
+      readonly cuantas: number;
+    }
+  | {
+      readonly como: 'pegatina_pagina';
+      readonly escrita: PegatinaParaDibujar['escrita'];
+      readonly tamano: TamanoDePegatina;
+      readonly cuantas: number;
+    }
+  | { readonly como: 'nada'; readonly porque: string };
 
 /** Si el papel es solo abrir el cajón (`abrirElCajonEnPapel`). */
 export function esSoloElCajon(papel: PapelCompuesto): boolean {
@@ -306,6 +318,22 @@ export function comoSeManda(
   camino: CaminoDeLaImpresora = 'red',
 ): ComoSeManda {
   const patilla = como.cajon.patilla;
+  if (papel.pegatina !== undefined) {
+    // El tamaño de ahora, y no el de cuando se pidió: puede haber cambiado de rollo.
+    const { escrita, cuantas } = papel.pegatina;
+    const tamano = como.pegatina;
+    if (tamano === undefined) return { como: 'nada', porque: 'Esta impresora no saca pegatinas' };
+    if (como.idioma === 'controlador') return { como: 'pegatina_pagina', escrita, tamano, cuantas };
+    const puntos = losPuntosDeLaPegatina(como.idioma, tamano);
+    if (puntos === null) return { como: 'nada', porque: 'No hay rollo de ese ancho' };
+    return { como: 'pegatina', pegatina: { escrita, ...puntos }, tamano, cuantas };
+  }
+  if (
+    como.pegatina !== undefined ||
+    (IDIOMAS_DE_PEGATINAS as readonly IdiomaDeLaImpresora[]).includes(como.idioma)
+  ) {
+    return { como: 'nada', porque: 'Esta impresora solo saca pegatinas' };
+  }
   // Solo el cajón no se dibuja: es una orden.
   if (esSoloElCajon(papel)) {
     switch (como.idioma) {
@@ -323,7 +351,9 @@ export function comoSeManda(
           ]),
         };
       case 'controlador':
-        return { como: 'nada' };
+      case 'brother_ql':
+      case 'tspl':
+        return { como: 'nada', porque: 'Esta impresora no tiene cajón' };
     }
   }
   if (como.idioma === 'controlador') return { como: 'pagina', papel: paraDibujar(papel, ancho) };
@@ -389,6 +419,10 @@ export function laPruebaDeLasLetras(
     case 'star_grafico':
     case 'controlador':
       return laImagenEnStar([trozo]);
+    // A las de pegatinas no se les prueba la letra: se les imprime una pegatina.
+    case 'brother_ql':
+    case 'tspl':
+      return new Uint8Array();
   }
 }
 

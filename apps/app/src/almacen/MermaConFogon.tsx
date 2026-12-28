@@ -4,7 +4,7 @@ import { Boton, CAJA, ErrorEnCristiano, IconoDeFogon } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLoQueGasta } from '../ganchos/usarLoQueGasta.ts';
-import { Dictar } from '../fogon/Dictar.tsx';
+import { Dictar } from '@estook/ui/dictar';
 import { FotoParaFogon } from '../fogon/FotoParaFogon.tsx';
 import { type MermaLeida, type MermasLeidas } from '../fogon/contrato.ts';
 import { conUnidadDeUso } from './contrato.ts';

@@ -588,6 +588,7 @@ describe('las apps en el plan de gestión (0232)', () => {
       'appcc',
       'appcc/hoy',
       'appcc/alergenos',
+      'appcc/papeles',
       'appcc/historial',
     ]);
     expect(EL_APPCC.nombre).toBe('APPCC');

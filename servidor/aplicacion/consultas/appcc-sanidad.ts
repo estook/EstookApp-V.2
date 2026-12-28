@@ -68,6 +68,7 @@ import {
   type UnLote,
   type UnPapel,
 } from '../appcc-sanidad.ts';
+import type { losProblemas } from '../appcc.ts';
 import {
   elPlanDe,
   elPlanOFallo,
@@ -78,7 +79,6 @@ import {
   losDias,
   losDiasDe,
   losPlanesDe,
-  losProblemas,
   losProblemasDe,
   losRegistros,
   losRegistrosDe,
@@ -87,7 +87,7 @@ import {
   type UnDiaDelMes,
 } from '../appcc.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
-import { hacerElPdf, hechoEl, laMarcaDelLocal, type UnPdf } from '../documentos.ts';
+import { enBase64, hacerElPdf, hechoEl, laMarcaDelLocal, type UnPdf } from '../documentos.ts';
 import { diaEnLargo } from '../como-se-dice-el-appcc.ts';
 import { laOrganizacionEsDeGestion } from '../pago.ts';
 import { elAppccDeHoy, type AppccDeHoy } from './appcc.ts';
@@ -645,9 +645,13 @@ async function esDeGestionEsteLocal(contexto: Contexto): Promise<boolean> {
   return organizacionId !== null && (await laOrganizacionEsDeGestion(contexto, organizacionId));
 }
 
-const losLotes = z.array(z.string().uuid()).min(1).max(60);
+/** Uno o varios, separados por comas: una consulta viaja en la dirección, y ahí todo es texto. */
+const UN_LOTE = '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}';
+const losLotes = z
+  .string()
+  .regex(new RegExp(`^${UN_LOTE}(?:,${UN_LOTE}){0,59}$`), 'Los lotes van separados por comas.');
 
-export const appccElLote = consulta<{ lotes: string[] }, ElLoteEntero>({
+export const appccElLote = consulta<{ lotes: string }, ElLoteEntero>({
   nombre: 'appcc_el_lote',
   entrada: z.object({ lotes: losLotes }).strict(),
   exige: 'accion.llevar_appcc',
@@ -655,7 +659,12 @@ export const appccElLote = consulta<{ lotes: string[] }, ElLoteEntero>({
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaSesion(contexto);
     await queYaEste(contexto);
-    return elLoteEntero(contexto, localId, await elPlanOFallo(contexto, localId), entrada.lotes);
+    return elLoteEntero(
+      contexto,
+      localId,
+      await elPlanOFallo(contexto, localId),
+      entrada.lotes.split(','),
+    );
   },
 });
 
@@ -776,7 +785,7 @@ async function elTextoParaSanidad(
 
 /** La hoja de un lote, o el expediente de una retirada: todo en un papel. */
 export const appccHojaEnPdf = consulta<
-  { lotes?: string[] | undefined; retirada_id?: string | undefined },
+  { lotes?: string | undefined; retirada_id?: string | undefined },
   UnPdf
 >({
   nombre: 'appcc_hoja_en_pdf',
@@ -806,7 +815,7 @@ export const appccHojaEnPdf = consulta<
       contexto,
       localId,
       plan,
-      retirada === null ? (entrada.lotes ?? []) : retirada.lotes,
+      retirada === null ? (entrada.lotes ?? '').split(',') : retirada.lotes,
     );
     // El expediente dice lo que se sabía al retirarlo, no lo que queda hoy.
     const sabia = retirada?.contenido ?? null;
@@ -1038,12 +1047,12 @@ const EN_EL_PDF: readonly {
 ];
 
 export const appccParaSanidadEnPdf = consulta<
-  { desde: string; hasta: string; solo_el_plan?: boolean | undefined },
+  { desde: string; hasta: string; solo_el_plan?: 'si' | undefined },
   UnPdf
 >({
   nombre: 'appcc_para_sanidad_en_pdf',
   entrada: z
-    .object({ ...lasFechas, solo_el_plan: z.boolean().optional() })
+    .object({ ...lasFechas, solo_el_plan: z.literal('si').optional() })
     .strict()
     .refine(bienPuestas, MAL_PUESTAS),
   exige: 'accion.llevar_appcc',
@@ -1056,7 +1065,7 @@ export const appccParaSanidadEnPdf = consulta<
     const hasta = fechaOperativa(entrada.hasta);
     const apartados = await losApartados(contexto, localId, plan, desde, hasta);
     const marca = await laMarcaDelLocal(contexto, localId);
-    const soloElPlan = entrada.solo_el_plan === true;
+    const soloElPlan = entrada.solo_el_plan === 'si';
     const enElPapel = (soloElPlan ? EN_EL_PDF.slice(0, 3) : EN_EL_PDF).map(
       ({ titulo, de, bloques }): ApartadoEnPapel => ({
         titulo,
@@ -1095,7 +1104,7 @@ export const appccParaSanidadEnPdf = consulta<
 export interface UnaHojaDeCalculo {
   readonly nombre: string;
   readonly tipo: 'text/csv';
-  readonly texto: string;
+  readonly base64: string;
 }
 
 export const appccParaSanidadEnHoja = consulta<{ desde: string; hasta: string }, UnaHojaDeCalculo>({
@@ -1148,7 +1157,11 @@ export const appccParaSanidadEnHoja = consulta<{ desde: string; hasta: string },
       nombre: `para-sanidad-${entrada.desde}-a-${entrada.hasta}.csv`,
       tipo: 'text/csv',
       // Con la marca del principio y punto y coma, que es como lo abre bien una hoja de cálculo española.
-      texto: `\uFEFF${filas.map((f) => f.map(celdaDeCsv).join(';')).join('\r\n')}`,
+      base64: enBase64(
+        new TextEncoder().encode(
+          `\uFEFF${filas.map((f) => f.map(celdaDeCsv).join(';')).join('\r\n')}`,
+        ),
+      ),
     };
   },
 });

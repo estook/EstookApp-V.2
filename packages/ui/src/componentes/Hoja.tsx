@@ -44,6 +44,8 @@ interface DeLaHoja extends Comunes {
    * detrás que distraiga. En el ordenador, la ventana de siempre.
    */
   readonly entera?: boolean;
+  /** La pantalla entera también en el ordenador: lo que se le enseña a una inspección (0239). */
+  readonly todaLaPantalla?: boolean;
   /** Unos pocos botones en fila (enviar un pedido, 0199): en el ordenador, 520 px y no 640. */
   readonly estrecha?: boolean;
   /** Lo que va junto al título, antes de la «X»: los iconos de la mesa del TPV (0131). */
@@ -141,7 +143,8 @@ export function Hoja({
   amplia = false,
   ajustada = false,
   estrecha = false,
-  entera = false,
+  todaLaPantalla = false,
+  entera = todaLaPantalla,
   acciones,
   enMedio = false,
   alVolver,
@@ -168,7 +171,8 @@ export function Hoja({
           empieza debajo de la muesca, no detrás. */}
       <div
         className={clases(
-          'relative flex h-full w-full flex-col md:items-center md:justify-center md:p-e6',
+          'relative flex h-full w-full flex-col md:items-center md:justify-center',
+          !todaLaPantalla && 'md:p-e6',
           entera ? 'max-md:pt-0' : 'pt-[env(safe-area-inset-top)]',
           enMedio ? 'items-center justify-center px-e4' : 'justify-end',
         )}
@@ -181,6 +185,7 @@ export function Hoja({
           aria-label="Cerrar"
           className={clases(
             'w-full cursor-default md:absolute md:inset-0 md:h-full',
+            todaLaPantalla && 'hidden',
             entera
               ? 'max-md:hidden'
               : enMedio
@@ -202,16 +207,18 @@ export function Hoja({
                 : ajustada
                   ? 'max-h-[92%] rounded-t-mayor'
                   : 'h-[92%] rounded-t-mayor',
-            'md:h-auto md:max-h-[85vh] md:w-full md:rounded-mayor',
-            enMedio
-              ? amplia
-                ? 'md:max-w-[53.75rem]'
-                : 'md:max-w-[30rem]'
-              : amplia
-                ? 'md:max-w-[58rem]'
-                : estrecha
-                  ? 'md:max-w-[32.5rem]'
-                  : 'md:max-w-[40rem]',
+            todaLaPantalla ? 'md:w-full' : 'md:h-auto md:max-h-[85vh] md:w-full md:rounded-mayor',
+            todaLaPantalla
+              ? undefined
+              : enMedio
+                ? amplia
+                  ? 'md:max-w-[53.75rem]'
+                  : 'md:max-w-[30rem]'
+                : amplia
+                  ? 'md:max-w-[58rem]'
+                  : estrecha
+                    ? 'md:max-w-[32.5rem]'
+                    : 'md:max-w-[40rem]',
             'anima-sube',
             // Con su cabecera: la foto se recorta en las esquinas, y el fondo puede llevar su luz.
             cabecera !== undefined && 'overflow-hidden bg-[image:var(--fondo-de-la-hoja,none)]',

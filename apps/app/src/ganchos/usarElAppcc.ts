@@ -26,6 +26,15 @@ const LO_QUE_CAMBIA = [
   'appcc_lo_de_dentro',
   'appcc_para_la_cocina',
   'appcc_los_alergenos',
+  // Para Sanidad (0239).
+  'appcc_en_el_panel',
+  'appcc_los_papeles',
+  'appcc_las_instrucciones',
+  'appcc_el_plan',
+  'appcc_el_repaso',
+  'appcc_el_lote',
+  'appcc_la_retirada',
+  'appcc_para_sanidad',
 ];
 const DEL_ALMACEN = ['mis_productos', 'almacen_hoy', 'mis_mermas', 'merma_de_hoy', 'mis_albaranes'];
 

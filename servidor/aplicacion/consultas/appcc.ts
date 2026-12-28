@@ -24,6 +24,8 @@ import {
   type SitioDelEquipo,
   type TareaDelAppcc,
   elPuestoEnCorto,
+  INSTRUCCIONES_DEL_APPCC,
+  type InstruccionDelAppcc,
 } from '@estook/dominio';
 import { elLocalDeLaSesion } from '../alta.ts';
 import {
@@ -58,6 +60,7 @@ import {
   type UnaEtiqueta,
   type UnProceso,
 } from '../appcc-cocina.ts';
+import { hacenAlgo, haySanidad, lasRetiradas, loLeido } from '../appcc-sanidad.ts';
 import { quienesPuedenRecibirConPermiso } from '../avisos.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { firmarLasFotos, laFirmada } from '../fotos-firmadas.ts';
@@ -120,6 +123,10 @@ export interface AppccDeHoy {
   readonly cierre: QuienLoHizo | null;
   /** Lo de la cocina (0238). Nulo mientras la base no lo tiene, o si no le toca. */
   readonly cocina: LaCocinaDeHoy | null;
+  /** Las instrucciones de higiene que a esta persona le falta leer (0239). */
+  readonly porLeer: readonly InstruccionDelAppcc[];
+  /** Los productos que se están retirando, para quien lo lleva. */
+  readonly retiradas: readonly { readonly id: string; readonly nombre: string }[];
 }
 
 export interface LaCocinaDeHoy {
@@ -215,6 +222,8 @@ async function loDeHoy(
       noSeAbre: false,
       cierre: null,
       cocina: null,
+      porLeer: [],
+      retiradas: [],
     };
   }
 
@@ -307,6 +316,35 @@ async function loDeHoy(
     noSeAbre: cuentan.some((r) => r.que === 'no_se_abre'),
     cierre: cierre === undefined ? null : quienHizo(cierre),
     cocina: await laCocina(contexto, localId, plan, dia, puede.lleva || mias.cocina, puede.lleva),
+    // En la tablet no hay nadie dentro: ni lo que uno ha leído ni lo que se está retirando.
+    ...(yaSabido === undefined
+      ? await deSanidad(contexto, localId, plan, puede.lleva)
+      : { porLeer: [], retiradas: [] }),
+  };
+}
+
+async function deSanidad(
+  contexto: Contexto,
+  localId: string,
+  plan: ElPlan,
+  lleva: boolean,
+): Promise<Pick<AppccDeHoy, 'porLeer' | 'retiradas'>> {
+  const { personaId } = contexto;
+  if (personaId === null || !(await haySanidad(contexto))) return { porLeer: [], retiradas: [] };
+  const leTocan = hacenAlgo(plan, new Set(lleva ? [personaId] : [])).has(personaId);
+  const leido = leTocan ? await loLeido(contexto, localId) : [];
+  return {
+    porLeer: leTocan
+      ? INSTRUCCIONES_DEL_APPCC.filter(
+          (i) => !leido.some((l) => l.instruccion === i && l.personaId === personaId),
+        )
+      : [],
+    retiradas: lleva
+      ? (await lasRetiradas(contexto, localId, { abiertas: true })).map((r) => ({
+          id: r.id,
+          nombre: r.codigo === null ? r.nombre : `${r.nombre} ${r.codigo}`,
+        }))
+      : [],
   };
 }
 

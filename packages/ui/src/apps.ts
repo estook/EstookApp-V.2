@@ -620,7 +620,7 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
         vistas: vistas('Información', 'Cierre'),
       },
       {
-        // **El APPCC (0236)**: el día a día, los alérgenos (0238) y su historial. Papeles llega con la suya. Lo ve quien lo lleva y quien tiene algo asignado; en el plan de gestión es una app sola.
+        // **El APPCC (0236)**: el día a día, los alérgenos (0238), los papeles (0239) y su historial. Lo ve quien lo lleva y quien tiene algo asignado; en el plan de gestión es una app sola.
         id: 'appcc',
         nombre: 'APPCC',
         icono: IconoInspeccion,
@@ -629,6 +629,7 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
         vistas: [
           { id: 'hoy', nombre: 'Hoy' },
           { id: 'alergenos', nombre: 'Alérgenos' },
+          { id: 'papeles', nombre: 'Papeles', permiso: 'accion.llevar_appcc' },
           { id: 'historial', nombre: 'Historial', permiso: 'accion.llevar_appcc' },
         ],
       },

@@ -926,6 +926,12 @@ export const IconoVino = crearIcono(
   '<path d="M8 22h8" /><path d="M7 10h10" /><path d="M12 15v7" /><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z" />',
 );
 
+/** Lucide `wrench` */
+export const IconoReparar = crearIcono(
+  'wrench',
+  '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />',
+);
+
 /** Lucide `x` */
 export const IconoCerrar = crearIcono('x', '<path d="M18 6 6 18" /><path d="m6 6 12 12" />');
 

@@ -278,6 +278,7 @@ const ICONOS = {
   sparkles: 'Limpieza',
   'shield-check': 'Inspeccion',
   'graduation-cap': 'Formacion',
+  wrench: 'Reparar',
   'sticky-note': 'Nota',
   // La caja 1.10.0 (0179): el cajón (Richi, 10-dic: «el botón de abrir el cajón, con el símbolo de la
   // caja»), y por dónde va cada impresora en «Añadir» y en «Ayuda para conectar».

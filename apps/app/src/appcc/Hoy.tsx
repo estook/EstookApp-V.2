@@ -1,12 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { COMO_ES_EL_PROCESO, enGrados, type ProcesoDelAppcc } from '@estook/dominio';
+import {
+  COMO_ES_EL_PROCESO,
+  enGrados,
+  LAS_INSTRUCCIONES,
+  type InstruccionDelAppcc,
+  type ProcesoDelAppcc,
+} from '@estook/dominio';
 import { clases, ErrorEnCristiano, Hoja, usarElReloj } from '@estook/ui';
 import {
   IconoAdelante,
   IconoAtencion,
   IconoCubiertos,
   IconoHecho,
+  IconoLeido,
   IconoLuna,
   IconoReintentar,
   IconoReloj,
@@ -78,6 +85,8 @@ import {
 } from '@estook/appcc';
 import { usarHayRed } from '../ganchos/usarLaRed.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
+import { LaRetiradaEntera } from './sanidad/Retirada.tsx';
+import { UnaInstruccion } from './sanidad/UnaInstruccion.tsx';
 import { TabletDeCocina } from './TabletDeCocina.tsx';
 
 /** Hoy (0236, láminas 1, 3, 6, 15 y 17): lo que toca, en su orden, con lo primero arriba y en grande. */
@@ -96,6 +105,8 @@ type LoAbierto =
   | { readonly que: 'etiquetar'; readonly proceso: UnProceso | null }
   | { readonly que: 'aceite'; readonly freidora: UnaFreidora }
   | { readonly que: 'tablet' }
+  | { readonly que: 'leer'; readonly instruccion: InstruccionDelAppcc }
+  | { readonly que: 'retirada'; readonly id: string }
   | { readonly que: 'algo_va_mal'; readonly id: string };
 
 export function Hoy({
@@ -402,6 +413,23 @@ export function Hoy({
         alResolver={resolver}
       />
 
+      {(datos.retiradas ?? []).length > 0 && (
+        <TarjetaDeFilas>
+          {(datos.retiradas ?? []).map((r) => (
+            <FilaDelControl
+              key={r.id}
+              tipo="mal"
+              titulo={`Retirar ${r.nombre}`}
+              debajo="Quedan pasos por hacer"
+              aLaDerecha={<FlechaDeSeguir />}
+              alPulsar={() => {
+                setAbierto({ que: 'retirada', id: r.id });
+              }}
+            />
+          ))}
+        </TarjetaDeFilas>
+      )}
+
       <div className="flex flex-col gap-[14px] lg:grid lg:grid-cols-3 lg:items-start lg:gap-e5">
         {deLaManana.length > 0 && (
           <Columna icono={<IconoSol size={20} />} titulo="Apertura">
@@ -534,6 +562,25 @@ export function Hoy({
               ),
             }))}
           />
+        </Columna>
+      )}
+
+      {(datos.porLeer ?? []).length > 0 && (
+        <Columna icono={<IconoLeido size={20} />} titulo="Para leer" junto="menos de un minuto">
+          <TarjetaDeFilas>
+            {(datos.porLeer ?? []).map((i) => (
+              <FilaDelControl
+                key={i}
+                tipo="papel"
+                titulo={LAS_INSTRUCCIONES[i].nombre}
+                debajo={`${String(LAS_INSTRUCCIONES[i].segundos)} segundos, y una sola vez`}
+                aLaDerecha={<FlechaDeSeguir />}
+                alPulsar={() => {
+                  setAbierto({ que: 'leer', instruccion: i });
+                }}
+              />
+            ))}
+          </TarjetaDeFilas>
         </Columna>
       )}
 
@@ -721,6 +768,12 @@ export function Hoy({
         <ElAceite freidora={abierto.freidora} hoy={datos.dia} alCerrar={cerrar} />
       )}
       {abierto?.que === 'tablet' && <TabletDeCocina alCerrar={cerrar} />}
+      {abierto?.que === 'leer' && (
+        <UnaInstruccion instruccion={abierto.instruccion} alCerrar={cerrar} />
+      )}
+      {abierto?.que === 'retirada' && (
+        <LaRetiradaEntera id={abierto.id} hoy={datos.dia} alCerrar={cerrar} />
+      )}
       {abierto?.que === 'algo_va_mal' && (
         <QueHaPasado
           problema={{

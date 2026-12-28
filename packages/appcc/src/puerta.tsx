@@ -45,6 +45,14 @@ export const SOLO_CON_INTERNET: ReadonlySet<string> = new Set([
   'revisar_los_alergenos',
   'volver_a_imprimir_la_etiqueta',
   'poner_foto_del_appcc',
+  // Para Sanidad (0239): se decide viéndolo al día.
+  'guardar_papel_del_appcc',
+  'quitar_papel_del_appcc',
+  'leer_papel_del_appcc_con_fogon',
+  'aprobar_los_cambios_del_appcc',
+  'repasar_el_mes_del_appcc',
+  'retirar_un_producto',
+  'paso_de_la_retirada',
 ]);
 
 const LaPuerta = createContext<LaPuertaDelAppcc | null>(null);

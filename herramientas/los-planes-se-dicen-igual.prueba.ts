@@ -56,6 +56,14 @@ describe('los planes', () => {
     expect(planPorCodigo('pay')?.enCorto).toBe('Pagos incorporados');
   });
 
+  it('el APPCC se dice en los cuatro, y en la tabla de Precios (0239)', () => {
+    const frase = 'APPCC digital: registros, trazabilidad e informe para Sanidad';
+    for (const plan of DE_CUOTA) expect(plan.loQueLleva, plan.nombre).toContain(frase);
+    expect(seguido(PRECIOS)).toContain(
+      'APPCC digital Registros, trazabilidad e informe para Sanidad Sí Sí Sí Sí',
+    );
+  });
+
   it('lo que aún no existe dice «próximamente», y no va entre lo que lleva', () => {
     for (const plan of DE_CUOTA) {
       expect(plan.loQueLleva.join(' ')).not.toMatch(/Uber|Glovo|gestoría/);

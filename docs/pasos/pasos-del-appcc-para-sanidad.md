@@ -76,6 +76,11 @@ git pull
 
 Si tienes más de un restaurante, en el **Centro de control** sale **APPCC**: arriba, el que tiene un problema.
 
+## 9 · Las fichas de los planes
+
+1. Abre **estook.com** en el móvil y baja hasta los precios.
+   - **Debe salir:** en los cuatro planes, «APPCC digital: registros, trazabilidad e informe para Sanidad».
+
 ## Qué decirme
 
 «La 123, bien», o en qué paso falla y qué sale.

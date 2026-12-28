@@ -66,3 +66,18 @@ Con veinte restaurantes, el APPCC del Centro tardaba **más de siete segundos**.
 - **Se hacía un reloj nuevo por cada registro** para saber su hora. Ahora hay uno por zona horaria, y lo aprovecha toda la app.
 
 Y **buscar los lotes de un local leía los de todos**: llevan su índice. Lo vigilan `veinte-restaurantes.prueba.ts` y `cada-consulta-lee-lo-suyo.prueba.ts`.
+
+## 8 · En las fichas de los planes
+
+Richi, 28-dic: «agrega lo de APPCC a las fichas de la web, en todos». La frase es **«APPCC digital: registros, trazabilidad e informe para Sanidad»**; la primera propuesta («con todo listo para Sanidad») no le pareció profesional.
+
+- Sale en Gestión, Esencial, Pro y Pay, **en la web y al elegir plan**: el texto es el mismo, y vive en `packages/dominio/src/registro.ts` (0235). En Esencial, Pro y Pay se repite aunque ya lleven «todo lo de Gestión», porque así lo pidió.
+- La tabla de Precios de la web tiene su fila. La de «Qué cambia de un plan a otro», no: el APPCC no cambia.
+- La Pausa no lo dice: es solo lectura.
+
+Lo vigila `los-planes-se-dicen-igual.prueba.ts`.
+
+## 9 · Lo que paró GitHub
+
+- **Un fallo de la app, de antes de esta entrega.** Una respuesta que ya venía de camino al irse la señal se tomaba por «ha vuelto», y el Centro de control enseñaba lo último que sabía sin avisar. Ahora se pregunta a la API antes de darlo por bueno (`red.ts`, lección 421). El TPV se corrige solo en unos segundos, con la petición siguiente, y no se ha tocado.
+- **«Calidad» se cortaba a los 25 minutos.** Va en trozos a la vez: «Estilo y reglas» y «Pruebas», 1 a 3. «Calidad» los junta y sigue siendo la obligatoria (lección 422).

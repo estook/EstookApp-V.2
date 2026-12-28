@@ -28,6 +28,7 @@ Viven en `packages/dominio/src/registro.ts` (`PLANES` y `LO_QUE_CAMBIA`). Los le
 - «Las ventas entran solas» ya no se dice en ningún sitio.
 - Lo que no existe todavía (Uber Eats y Glovo en venta, el acceso de la gestoría) dice «Próximamente».
 - El carrusel de la web no cambia de aspecto ni de movimiento: solo sus frases.
+- Desde el 28-dic, los cuatro dicen también el APPCC ([0239](0239-el-appcc-para-sanidad.md), apartado 8).
 
 ## 4 · Las condiciones
 

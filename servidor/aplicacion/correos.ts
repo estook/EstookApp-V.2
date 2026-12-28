@@ -568,6 +568,36 @@ export function correoDeLaFacturaNoAceptada(
   };
 }
 
+/**
+ * Lo del trimestre, a la gestoría (0243). Dice de quién es y a quién contestar: el correo sale de Estook, y la
+ * gestoría tiene que saber que es de su cliente.
+ */
+export function correoParaLaGestoria(
+  para: string,
+  que: {
+    readonly local: string;
+    /** «4.º trimestre de 2026». */
+    readonly trimestre: string;
+    readonly quien: string;
+    readonly suCorreo: string | null;
+    readonly adjunto: { readonly nombre: string; readonly base64: string };
+  },
+): CorreoParaMandar {
+  const responder =
+    que.suCorreo === null
+      ? `Si tienes cualquier duda, pregunta a ${que.quien}, de ${que.local}.`
+      : `Si tienes cualquier duda, escribe a ${que.quien}: ${que.suCorreo}.`;
+  const loQueVa = `Van adjuntos los datos del ${que.trimestre} de ${que.local}, preparados con Estook.`;
+  const revisar = 'Si hay algo que revisar, está dicho dentro.';
+  return {
+    para,
+    asunto: `${que.local} · ${que.trimestre}`,
+    texto: ['Hola:', '', loQueVa, revisar, '', responder].join('\n'),
+    html: envolver(['Hola:', escapar(loQueVa), revisar, escapar(responder)]),
+    adjuntos: [que.adjunto],
+  };
+}
+
 export function correoConElDocumento(
   para: string,
   local: string,

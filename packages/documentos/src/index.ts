@@ -33,6 +33,8 @@ export {
   type FilaDelRegistro,
   type TotalDelRegistro,
 } from './registro-de-jornada.ts';
+export { documentoDeLaGestoria, type DatosDeLaGestoria } from './la-gestoria.ts';
+export { unCalc, unExcel, unZip, type UnFichero } from './hojas-de-calculo.ts';
 export {
   documentoDeLasHoras,
   type DatosDeLasHoras,

@@ -43,6 +43,7 @@ import {
   QuienTieneAcceso,
   Resenas,
   Fichajes,
+  Gestoria,
   TicketsYFacturas,
   LosCobros,
   Reservas,
@@ -416,6 +417,7 @@ function Contenido({
   if (app.id === 'negocio' && destino.id === 'dinero') {
     if (vista?.id === 'cobros') return <LosCobros />;
     if (vista?.id === 'tickets-y-facturas') return <TicketsYFacturas />;
+    if (vista?.id === 'gestoria') return <Gestoria />;
     return <Dinero vista={vista?.id === 'ventas' ? 'ventas' : 'lo-que-queda'} />;
   }
   // El plan de gestión (0232): de lo que se vende, cuánto se va; y lo emitido con un plan de antes.

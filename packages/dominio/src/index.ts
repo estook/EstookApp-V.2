@@ -2271,6 +2271,38 @@ export {
   type UnGastoGuardado,
 } from './lo-que-queda.ts';
 
+// ── La gestoría (0243) · el trimestre, el IVA de cada factura y el formato de cada programa ──
+export {
+  CUENTAS_DE_FABRICA,
+  FORMATOS_DE_LA_GESTORIA,
+  LO_DE_LA_GESTORIA,
+  elFicheroDeA3,
+  elIvaDeLaCompra,
+  elTrimestre,
+  elTrimestreDe,
+  esDeUnPrograma,
+  esTrimestre,
+  esUnaCuenta,
+  esUnaEmpresaDeA3,
+  laHojaDeHolded,
+  laHojaDeSage,
+  lasHojasDeContasol,
+  loQueSuma,
+  otroTrimestre,
+  porTipos,
+  type Casilla,
+  type CompraParaLaGestoria,
+  type CuentasDeLaGestoria,
+  type FormatoDeLaGestoria,
+  type LoDeLaGestoria,
+  type LoQueVaAlPrograma,
+  type ProgramaDeLaGestoria,
+  type UnaBase,
+  type UnaHoja,
+  type UnTrimestre,
+  type VentaParaLaGestoria,
+} from './la-gestoria.ts';
+
 // ── Servicio y Negocio, rehechos (0240) · el periodo, lo normal de un día y su ritmo ──
 export {
   CON_QUE_SE_COMPARA,

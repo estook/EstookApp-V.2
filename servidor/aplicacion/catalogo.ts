@@ -617,6 +617,12 @@ import {
 } from './consultas/el-negocio.ts';
 import { elPersonal } from './consultas/el-personal.ts';
 import { loQueNecesitaAtencion } from './consultas/lo-que-necesita-atencion.ts';
+import {
+  elTrimestreEnUnFichero,
+  enviarAMiGestoria,
+  guardarMiGestoria,
+  laGestoria,
+} from './consultas/la-gestoria.ts';
 import { losGastosFijosDelLocal, ponerLosGastosFijos } from './consultas/los-gastos-fijos.ts';
 import { laFichaDeUnPlato, losPlatosDelNegocio } from './consultas/los-platos.ts';
 import {
@@ -854,6 +860,8 @@ export const catalogo = {
     [deQueSeCompone.nombre]: deQueSeCompone,
     [lasHorasFuertesDelLocal.nombre]: lasHorasFuertesDelLocal,
     [losGastosFijosDelLocal.nombre]: losGastosFijosDelLocal,
+    [laGestoria.nombre]: laGestoria,
+    [elTrimestreEnUnFichero.nombre]: elTrimestreEnUnFichero,
     [losPlatosDelNegocio.nombre]: losPlatosDelNegocio,
     [laFichaDeUnPlato.nombre]: laFichaDeUnPlato,
     [losObjetivosDelEquipo.nombre]: losObjetivosDelEquipo,
@@ -1144,6 +1152,8 @@ export const catalogo = {
     // P3 (0142): los objetivos de venta, general y por persona.
     [ponerElObjetivoDeTodos.nombre]: ponerElObjetivoDeTodos,
     [ponerLosGastosFijos.nombre]: ponerLosGastosFijos,
+    [guardarMiGestoria.nombre]: guardarMiGestoria,
+    [enviarAMiGestoria.nombre]: enviarAMiGestoria,
     [ponerElObjetivoDeAlguien.nombre]: ponerElObjetivoDeAlguien,
     [empezarAPagar.nombre]: empezarAPagar,
     [ajustarMiCuotaAMisLocales.nombre]: ajustarMiCuotaAMisLocales,

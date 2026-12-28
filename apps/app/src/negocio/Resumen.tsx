@@ -552,7 +552,18 @@ function ElMosaico({ d }: { readonly d: ElResumen }) {
         />
       )}
       {veAppcc && <ElAppccDeHoy />}
-      {puedeVer(permisos, 'accion.factura_de_un_ticket') && (
+      {/* A quien lleva la empresa, lo de su gestoría (0243); a los demás, lo emitido, como antes. */}
+      {puedeVer(permisos, 'accion.exportar_contabilidad') ? (
+        <Losa
+          orden={10}
+          color="#1a6fd0"
+          icono={<IconoDocumento size={18} />}
+          titulo="Gestoría"
+          ir="/negocio/dinero/gestoria"
+          dato={`Trimestre ${String(Math.ceil(Number(d.hoy.slice(5, 7)) / 3))}`}
+          fin="IVA, cobros, compras y horas"
+        />
+      ) : puedeVer(permisos, 'accion.factura_de_un_ticket') ? (
         <Losa
           orden={10}
           color="#1a6fd0"
@@ -562,7 +573,7 @@ function ElMosaico({ d }: { readonly d: ElResumen }) {
           dato="Lo emitido"
           fin="Buscar uno, hacer una factura o corregirla"
         />
-      )}
+      ) : null}
     </div>
   );
 }

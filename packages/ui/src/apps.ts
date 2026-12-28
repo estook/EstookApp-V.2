@@ -694,6 +694,8 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
             nombre: 'Tickets y facturas',
             permiso: 'accion.factura_de_un_ticket',
           },
+          // Lo del trimestre, preparado para la gestoría (0243). La propia gestoría lo ve al entrar.
+          { id: 'gestoria', nombre: 'Gestoría', permiso: 'accion.exportar_contabilidad' },
         ],
       },
       {

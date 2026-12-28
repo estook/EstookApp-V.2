@@ -72,8 +72,13 @@ async function laHoja(nombre: string, trimestre?: string): Promise<string[][]> {
   expect(cual, `${nombre}, en ${nombres.join(' | ')}`).toBeGreaterThanOrEqual(0);
   const xml = libro.get(`xl/worksheets/sheet${String(cual + 1)}.xml`)?.toString('utf8') ?? '';
   return [...xml.matchAll(/<row[^>]*>(.*?)<\/row>/gs)].map((fila) =>
-    [...(fila[1] ?? '').matchAll(/<c [^>]*?(?:\/>|>(.*?)<\/c>)/gs)].map((c) =>
-      (c[1] ?? '').replace(/<[^>]*>/g, ''),
+    // Una casilla vacía no se escribe: cada una va en su columna, por su letra.
+    [...(fila[1] ?? '').matchAll(/<c r="([A-Z]+)\d+"[^>]*?(?:\/>|>(.*?)<\/c>)/gs)].reduce<string[]>(
+      (casillas, c) => {
+        casillas[(c[1] ?? 'A').charCodeAt(0) - 65] = (c[2] ?? '').replace(/<[^>]*>/g, '');
+        return casillas;
+      },
+      [],
     ),
   );
 }
@@ -173,10 +178,20 @@ describe('el IVA de las ventas', () => {
       documento_id: anulado.documentoId,
       motivo: 'duplicado',
     });
-    expect(await delIva('IVA repercutido')).toEqual([
+    const conSuAnulado = [
       [38, 3.8],
       [10, 2.1],
-    ]);
+    ];
+    expect(await delIva('IVA repercutido')).toEqual(conSuAnulado);
+    // Y sigue igual cuando Hacienda lo confirma.
+    const suAnulacion = bar.verifacti.registros.findLast((x) => x.operacion !== 'Alta');
+    bar.verifacti.decirHacienda(suAnulacion?.uuid ?? '', 'Anulado');
+    bar.adelantar(3);
+    await bar.api.despachador.repasarDocumentos(
+      { tokenDeSesion: null, correlacionId: crypto.randomUUID() },
+      'el-reloj-de-las-pruebas',
+    );
+    expect(await delIva('IVA repercutido')).toEqual(conSuAnulado);
   });
 
   it('cuadra con lo vendido en el Resumen, y los cobros con lo que ha entrado', async () => {
@@ -275,7 +290,7 @@ describe('las compras', () => {
     const deCada = (await laHoja('Compras por proveedor')).find((f) =>
       f[0]?.startsWith('Carnes de la'),
     );
-    expect(deCada?.slice(1, 4)).toEqual(['B00000042', '2', '250']);
+    expect(deCada?.slice(1, 4)).toEqual(['B00000042', '2', '250.00']);
     const avisos = (await laGestoria()).avisos.compras.join(' ');
     expect(avisos).toContain('1 factura de compra no tiene claro su IVA');
     expect(avisos).toContain('sin factura. Sin ella no se puede deducir su IVA');
@@ -360,8 +375,17 @@ describe('enviarlo', () => {
 describe('quién lo ve', () => {
   it('la gestoría lo mira y lo descarga, pero no lo manda ni cambia nada', async () => {
     const token = await bar.api.entrar(ASESORIA);
-    const cambiada = await bar.api.ejecutar(token, 'cambiar_de_contexto', { local_id: bar.local });
-    expect(cambiada.estado).toBe('ok');
+    // También lleva los papeles de otro negocio: elige este.
+    const [suya] = await bar.comoDuena<{ id: string }>(
+      'select organizacion_id::text as id from estook.local where id = $1',
+      [bar.local],
+    );
+    losDatos(
+      await bar.api.ejecutar(token, 'cambiar_de_contexto', {
+        organizacion_id: suya?.id,
+        local_id: bar.local,
+      }),
+    );
     const g = losDatos<LaGestoria>(await bar.api.consultar(token, 'la_gestoria'));
     expect(g.puedeEnviar).toBe(false);
     expect(g.hay).toMatchObject({ iva: true, cobros: true, compras: true });
@@ -418,20 +442,28 @@ describe('quién lo ve', () => {
 });
 
 describe('un ticket de un trimestre y su factura en el siguiente', () => {
-  it('el trimestre cerrado no cambia, y la factura no suma otra vez: se dice', async () => {
+  it('ni el trimestre cerrado ni el nuevo cambian: la factura es de cuando se comió', async () => {
     const deAntes = (await laGestoria()).trimestre.id;
     const ticket = await unTicket();
     const cerrado = await delIva('IVA repercutido', deAntes);
     bar.adelantar(93 * 24 * 60);
     await bar.enEstook();
-    await bar.hacer('hacer_factura_de_tickets', {
-      ticket_ids: [ticket.documentoId],
-      cliente: EMPRESA,
-    });
+    const factura = await bar.hacer<{ documentoId: string; numero: string }>(
+      'hacer_factura_de_tickets',
+      { ticket_ids: [ticket.documentoId], cliente: EMPRESA },
+    );
     const g = await laGestoria();
     expect(g.trimestre.anterior).toBe(deAntes);
     expect(await delIva('IVA repercutido', deAntes)).toEqual(cerrado);
+    expect((await laHoja('Ventas emitidas', deAntes)).map((f) => f[2])).toContain(factura.numero);
     expect(await delIva('IVA repercutido')).toEqual([]);
-    expect(g.avisos.iva.join(' ')).toContain('de un trimestre anterior, que ya se contó');
+
+    // Corregirle los datos, igual: lo vendido es lo mismo.
+    await bar.hacer('corregir_los_datos', {
+      documento_id: factura.documentoId,
+      cliente: { ...EMPRESA, domicilio: 'Otra calle 5, Bilbao' },
+    });
+    expect(await delIva('IVA repercutido', deAntes)).toEqual(cerrado);
+    expect(await delIva('IVA repercutido')).toEqual([]);
   });
 });

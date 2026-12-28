@@ -27,10 +27,10 @@ export function LaVistaDeLaGestoria() {
     <div className="min-h-dvh bg-fondo">
       <BandaDeDemostracion />
       <header className="border-b border-borde bg-superficie">
-        <div className="mx-auto flex w-full max-w-[82rem] flex-wrap items-center gap-x-e4 gap-y-e2 px-e4 py-e3">
+        <div className="mx-auto flex w-full max-w-[82rem] flex-wrap items-center gap-x-e4 gap-y-e2 px-e4 py-e3 max-[479px]:gap-x-e2">
           <Logo alto={24} />
           {local !== null && (
-            <div className="flex min-w-0 items-center gap-e2">
+            <div className="flex min-w-[88px] flex-1 items-center gap-e2">
               <LogoDelLocal
                 nombre={local.nombre}
                 logo={local.logo}
@@ -41,7 +41,10 @@ export function LaVistaDeLaGestoria() {
               <h1 className="truncate font-semibold text-texto">{local.nombre}</h1>
             </div>
           )}
-          <nav className="ml-auto flex flex-wrap items-center gap-e2" aria-label="Tu cuenta">
+          <nav
+            className="ml-auto flex items-center gap-e2 max-[479px]:gap-0"
+            aria-label="Tu cuenta"
+          >
             {varios && (
               <Boton
                 tono="secundario"
@@ -50,7 +53,7 @@ export function LaVistaDeLaGestoria() {
                   void volver();
                 }}
               >
-                Otro local
+                <Palabra>Otro local</Palabra>
               </Boton>
             )}
             <Boton
@@ -60,7 +63,7 @@ export function LaVistaDeLaGestoria() {
                 void navegar('/ajustes');
               }}
             >
-              Ajustes
+              <Palabra>Ajustes</Palabra>
             </Boton>
             <Boton
               tono="texto"
@@ -69,7 +72,7 @@ export function LaVistaDeLaGestoria() {
                 void salir();
               }}
             >
-              Salir
+              <Palabra>Salir</Palabra>
             </Boton>
           </nav>
         </div>
@@ -93,6 +96,11 @@ export function LaVistaDeLaGestoria() {
     </div>
   );
 }
+
+/** En el móvil quedan los dibujos; el lector de pantalla sigue diciendo la palabra. */
+const Palabra = ({ children }: { readonly children: string }) => (
+  <span className="max-[479px]:sr-only">{children}</span>
+);
 
 function ConVuelta() {
   const navegar = useNavigate();

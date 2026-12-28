@@ -84,7 +84,7 @@ test('el trimestre: elegirlo, descargarlo, enviarlo, y lo que ve la gestoría', 
   await expect(page.getByRole('button', { name: 'Descargar', exact: true })).toBeDisabled();
   for (const uno of await loQueVa.getByRole('switch').all()) await uno.click();
 
-  // A3 necesita el código de la empresa: se pide una vez, y ya se descarga.
+  // A3 necesita el código de la empresa: se pide una vez.
   await page.getByRole('radio', { name: 'A3' }).click();
   await page.getByRole('button', { name: 'Descargar', exact: true }).click();
   const cuentas = page.getByRole('dialog', { name: 'Las cuentas de tu gestoría' });
@@ -94,7 +94,11 @@ test('el trimestre: elegirlo, descargarlo, enviarlo, y lo que ve la gestoría', 
   await enTodosLosAnchos(page, 'sus cuentas');
   await cuentas.getByRole('button', { name: 'Guardar' }).click();
   await expect(cuentas).toHaveCount(0);
-  await expect.poll(async () => descarga(page)).toMatch(/-a3\.zip$/);
+  // Con el código ya puesto, un local que no ha vendido nada no se lleva un fichero vacío: se dice.
+  await page.getByRole('button', { name: 'Descargar', exact: true }).click();
+  await expect(
+    page.getByText('no tiene ventas ni facturas de compra que pasar a A3').first(),
+  ).toBeVisible();
 
   // Se envía, con copia, y al volver dice cuándo.
   await page.getByRole('radio', { name: 'Excel' }).click();

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { Vista } from '../apps.ts';
 import { clases } from '../clases.ts';
 
@@ -43,16 +44,25 @@ export interface VistasProps {
 }
 
 export function Vistas({ vistas, activa, alElegir, de }: VistasProps) {
+  const carril = useRef<HTMLDivElement>(null);
+  // En el móvil no caben todas: la elegida se trae a la vista. Se mueve solo el carril, nunca la página.
+  useEffect(() => {
+    const suyo = carril.current;
+    const elegida = suyo?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (suyo === null || elegida === null || elegida === undefined) return;
+    suyo.scrollLeft = elegida.offsetLeft - (suyo.clientWidth - elegida.offsetWidth) / 2;
+  }, [activa, vistas.length]);
   if (vistas.length === 0) return null;
 
   return (
     <div
+      ref={carril}
       role="tablist"
       aria-label={`Vistas de ${de}`}
       className={clases(
         // Un carril redondo con la elegida como una pastilla que sobresale (0083), el
         // mismo control que el periodo de las cifras.
-        'inline-flex max-w-full min-w-0 items-center gap-[2px] overflow-x-auto rounded-redondo bg-superficie p-[4px]',
+        'relative inline-flex max-w-full min-w-0 items-center gap-[2px] overflow-x-auto rounded-redondo bg-superficie p-[4px]',
         'shadow-[inset_0_0_0_1px_var(--color-borde)]',
         // La barra de desplazamiento dentro de un control de cuatro pastillas es
         // ruido; el gesto sigue funcionando con el dedo y con la rueda.

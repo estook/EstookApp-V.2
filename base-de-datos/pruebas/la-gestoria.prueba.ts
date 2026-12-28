@@ -125,6 +125,15 @@ describe('sin nada todavía', () => {
     expect(g.mia).toEqual({ correo: null, cuentas: CUENTAS_DE_FABRICA, enviado: null });
     expect(g.puedeEnviar).toBe(true);
     expect(g.formatos).toEqual(['excel', 'pdf', 'a3', 'sage', 'contasol', 'holded']);
+    // Para un programa no sale un fichero vacío: se dice.
+    expect(
+      elFallo(
+        await bar.api.consultar(await bar.enEstook(), 'el_trimestre_en_un_fichero', {
+          formato: 'sage',
+          que: 'iva,compras',
+        }),
+      ),
+    ).toBe('faltan_datos');
     const antes = await laGestoria(g.trimestre.anterior);
     expect(antes.trimestre).toMatchObject({ enCurso: false, siguiente: g.trimestre.id });
     // Un trimestre que no ha empezado, o mal escrito, no.
@@ -372,7 +381,40 @@ describe('enviarlo', () => {
   });
 });
 
+describe('un día cerrado a mano', () => {
+  it('está en los cobros, y se dice que no está en el IVA, aunque se sepa su tarjeta y su efectivo', async () => {
+    const { trimestre } = await laGestoria();
+    const { desde } = elTrimestreDe(bar.ahora().toISOString().slice(0, 10));
+    // Uno en el trimestre de antes, que no tiene ni un ticket, y otro en este, que sí.
+    await bar.comoDuena(
+      `insert into estook.cierre_de_caja (local_id, fecha_operativa, total_centimos, tarjeta_centimos, efectivo_centimos)
+       values ($1, $2::date - 1, 50000, 30000, 20000), ($1, $2::date + 1, 50000, 30000, 20000)`,
+      [bar.local, desde],
+    );
+    expect((await laGestoria(trimestre.anterior)).avisos.iva.join(' ')).toContain(
+      'No hay tickets de Estook TPV',
+    );
+    expect((await laGestoria()).avisos.iva).toContain(
+      '1 día se cerró a mano: sus ventas están en los cobros, sin su IVA por tipos.',
+    );
+  });
+});
+
 describe('quién lo ve', () => {
+  beforeAll(async () => {
+    // Seis horas fichadas de Sara, y el código de la empresa en A3.
+    await bar.comoDuena(
+      `insert into estook.fichaje (local_id, persona_id, fecha_operativa, entro_en, salio_en, entro_sin_donde, salio_sin_donde)
+       select $1, $2, ($3::timestamptz at time zone 'Europe/Madrid')::date,
+              $3::timestamptz - interval '6 hours', $3::timestamptz, 'no_la_da', 'no_la_da'`,
+      [bar.local, await bar.base.personaPorCorreo(SARA), bar.ahora().toISOString()],
+    );
+    await bar.comoDuena(
+      "update estook.gestoria_del_local set empresa = '00123' where local_id = $1",
+      [bar.local],
+    );
+  });
+
   it('la gestoría lo mira y lo descarga, pero no lo manda ni cambia nada', async () => {
     const token = await bar.api.entrar(ASESORIA);
     // También lleva los papeles de otro negocio: elige este.
@@ -388,13 +430,26 @@ describe('quién lo ve', () => {
     );
     const g = losDatos<LaGestoria>(await bar.api.consultar(token, 'la_gestoria'));
     expect(g.puedeEnviar).toBe(false);
-    expect(g.hay).toMatchObject({ iva: true, cobros: true, compras: true });
-    losDatos(
-      await bar.api.consultar(token, 'el_trimestre_en_un_fichero', {
-        formato: 'excel',
-        que: 'iva,cobros,compras,horas',
-      }),
-    );
+    // Ve **lo mismo** que quien lleva la empresa: si la base le tapara algo, saldría un trimestre a medias.
+    const deRosa = await laGestoria();
+    expect(g.hay).toEqual({ iva: true, cobros: true, compras: true, horas: true });
+    expect(g.avisos).toEqual(deRosa.avisos);
+    for (const formato of ['excel', 'a3', 'sage', 'contasol', 'holded']) {
+      const que = 'iva,cobros,compras,horas';
+      const suyo = losDatos<{ base64: string }>(
+        await bar.api.consultar(token, 'el_trimestre_en_un_fichero', { formato, que }),
+      );
+      const [ella, rosa] = [abrir(suyo.base64), abrir((await bajar(formato, que)).base64)];
+      expect([...ella.keys()], formato).toEqual([...rosa.keys()]);
+      for (const [nombre, dentro] of rosa) {
+        expect(ella.get(nombre)?.equals(dentro), `${formato} · ${nombre}`).toBe(true);
+      }
+    }
+    // De un fichaje solo le llegan las horas: ni la fila ni dónde se fichó.
+    await bar.base.comoPersona(await bar.base.personaPorCorreo(ASESORIA), async () => {
+      const { rows } = await bar.base.bd.query('select * from estook.fichaje');
+      expect(rows).toEqual([]);
+    });
     for (const [comando, datos] of [
       ['guardar_mi_gestoria', { correo: null, cuentas: CUENTAS_DE_FABRICA }],
       ['enviar_a_mi_gestoria', { formato: 'excel', que: ['iva'] }],

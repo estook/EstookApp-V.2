@@ -16,7 +16,7 @@ import {
   type UnTrimestre,
 } from '@estook/dominio';
 import { documentoDeLaGestoria, unCalc, unExcel, unZip, type UnFichero } from '@estook/documentos';
-import type { Contexto } from './contrato.ts';
+import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { enBase64, hacerElPdf, hechoEl, laMarcaDelLocal } from './documentos.ts';
 import type { LoDelTrimestre } from './la-gestoria.ts';
 
@@ -66,10 +66,10 @@ export function loQueHayQueMirar(d: LoDelTrimestre, que: readonly LoDeLaGestoria
     }
     if (cobrado.some((c) => c.plataformas !== 0)) {
       avisos.push(
-        'Lo vendido por Uber Eats y Glovo no está en el IVA: sus facturas las da cada plataforma.',
+        'Lo vendido por Uber Eats y Glovo está en los cobros, pero no en el IVA por tipos: hay que añadirlo con lo que manda cada plataforma.',
       );
     }
-    const deOtraCaja = cobrado.filter((c) => c.otros !== 0).length;
+    const deOtraCaja = cobrado.filter((c) => c.aMano).length;
     if (emitido.documentos === 0 && cobrado.length > 0) {
       avisos.push(
         'No hay tickets de Estook TPV: el IVA de las ventas lo tiene la caja con la que se cobró.',
@@ -144,7 +144,7 @@ export function lasHojas(
         importe(b.base + b.cuota),
       ]),
       [
-        `Total de ${nombre.toLocaleLowerCase('es-ES')}`,
+        `Total del ${nombre}`,
         null,
         total(bases.map((b) => b.base)),
         total(bases.map((b) => b.cuota)),
@@ -336,7 +336,7 @@ const DONDE_SE_IMPORTA: Readonly<Record<ProgramaDeLaGestoria, string>> = {
   a3: 'SUENLACE.DAT se importa en a3asesor eco o con: Utilidades › Importar/Exportar › Enlace contable. El botón «Chequeo» lo revisa antes de importarlo.',
   sage: 'facturas.xlsx se importa en Sage 50 con su complemento «Importador Excel de facturas en asientos». El tipo de IVA lo pone Sage con las equivalencias de su configuración.',
   contasol:
-    'IVR.ods (ventas) e IVS.ods (compras) se importan en Contasol con la importación de Excel y Calc. Los datos empiezan en la primera fila, sin cabecera.',
+    'IVR.ods lleva las ventas e IVS.ods, las compras, si las hay. Se importan en Contasol con la importación de Excel y Calc. Los datos empiezan en la primera fila, sin cabecera.',
   holded:
     'libro-diario.xlsx se importa en Holded: Menú › Importar › Libro diario. Son asientos: si las facturas ya están en Holded, se duplicarían.',
 };
@@ -352,6 +352,13 @@ function losDelPrograma(
     compras: que.includes('compras') ? d.comprado.facturas : [],
     cuentas,
   };
+  // Un fichero sin nada dentro da error al importarlo, y no diría por qué.
+  if (lo.ventas.length === 0 && lo.compras.every((c) => c.bases === null)) {
+    throw new FalloDeAplicacion('faltan_datos', {
+      campos: ['formato'],
+      porque: `Este trimestre no tiene ventas ni facturas de compra que pasar a ${NOMBRE_DEL_PROGRAMA[programa]}. Elige Excel: lleva lo demás.`,
+    });
+  }
   switch (programa) {
     case 'a3':
       return [{ nombre: 'SUENLACE.DAT', contenido: new TextEncoder().encode(elFicheroDeA3(lo)) }];
@@ -360,9 +367,11 @@ function losDelPrograma(
     case 'contasol': {
       const { repercutido, soportado } = lasHojasDeContasol(lo);
       return [
-        { nombre: 'IVR.ods', contenido: unCalc([repercutido]) },
-        { nombre: 'IVS.ods', contenido: unCalc([soportado]) },
-      ];
+        { nombre: 'IVR.ods', hoja: repercutido },
+        { nombre: 'IVS.ods', hoja: soportado },
+      ]
+        .filter(({ hoja }) => hoja.filas.length > 0)
+        .map(({ nombre, hoja }) => ({ nombre, contenido: unCalc([hoja]) }));
     }
     case 'holded':
       return [{ nombre: 'libro-diario.xlsx', contenido: unExcel([laHojaDeHolded(lo)]) }];
@@ -414,7 +423,12 @@ export async function elFicheroDeLaGestoria(
         hojas,
         avisos,
       }),
-      { nombre: `${nombre}.pdf`, pie: `${marca.nombreDelLocal} · ${comoSeDiceElTrimestre(t)}` },
+      // Once columnas en las ventas: tumbado caben sin partirse.
+      {
+        nombre: `${nombre}.pdf`,
+        apaisado: true,
+        pie: `${marca.nombreDelLocal} · ${comoSeDiceElTrimestre(t)}`,
+      },
     );
   }
 

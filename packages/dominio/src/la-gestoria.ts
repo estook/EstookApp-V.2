@@ -91,6 +91,10 @@ export interface UnaBase {
 export function porTipos(bases: readonly UnaBase[]): readonly UnaBase[] {
   const juntas = new Map<number, { base: number; cuota: number }>();
   for (const b of bases) {
+    // Antes sin fichero que con uno roto: Excel no abre una hoja con un importe que no es un número.
+    if (![b.tipo, b.base, b.cuota].every(Number.isFinite)) {
+      throw new TypeError('Un importe del trimestre no es un número.');
+    }
     const ya = juntas.get(b.tipo) ?? { base: 0, cuota: 0 };
     juntas.set(b.tipo, { base: ya.base + b.base, cuota: ya.cuota + b.cuota });
   }

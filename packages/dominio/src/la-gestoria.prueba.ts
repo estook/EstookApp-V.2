@@ -143,6 +143,10 @@ describe('el IVA de una factura de compra', () => {
 });
 
 // Las posiciones, de «Enlace de entrada en a3asesor eco y a3asesor con» (Wolters Kluwer, 16-ene-2024).
+it('un importe que no es un número no llega a ningún fichero', () => {
+  expect(() => porTipos([{ tipo: 0.1, base: Number.NaN, cuota: 0 }])).toThrow(TypeError);
+});
+
 describe('el fichero de A3', () => {
   const registros = elFicheroDeA3(TRIMESTRE).split('\r\n').slice(0, -1);
   const en = (r: string | undefined, desde: number, largo: number) =>

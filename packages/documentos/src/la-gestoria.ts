@@ -34,7 +34,8 @@ const NUMERO = new Intl.NumberFormat('es-ES', {
 
 function comoSeLee(c: Casilla | undefined): string {
   if (c === null || c === undefined) return '';
-  if (typeof c === 'string') return c;
+  // «10 %» no se parte en dos líneas.
+  if (typeof c === 'string') return c.replace(/(\d) %/g, '$1\u00a0%');
   if (typeof c === 'number') return String(c).replace('.', ',');
   return 'centimos' in c ? NUMERO.format(c.centimos / 100) : c.fecha.split('-').reverse().join('/');
 }

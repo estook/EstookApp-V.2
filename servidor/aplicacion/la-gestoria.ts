@@ -212,21 +212,20 @@ async function loComprado(
   localId: string,
   t: UnTrimestre,
 ): Promise<LoComprado> {
-  const [facturas, lineas, albaranes] = await enNombreDelSistema(contexto, () =>
-    Promise.all([
-      contexto.sql<
-        {
-          id: string;
-          tipo: 'factura' | 'abono';
-          numero: string;
-          fecha: string;
-          base: string;
-          total: string | null;
-          cargos: string;
-          proveedor: string;
-          cif: string | null;
-        }[]
-      >`
+  const [facturas, lineas, albaranes] = await Promise.all([
+    contexto.sql<
+      {
+        id: string;
+        tipo: 'factura' | 'abono';
+        numero: string;
+        fecha: string;
+        base: string;
+        total: string | null;
+        cargos: string;
+        proveedor: string;
+        cif: string | null;
+      }[]
+    >`
         select f.id::text as id, f.tipo::text as tipo, f.numero, to_char(f.fecha, 'YYYY-MM-DD') as fecha,
                f.base_centimos::text as base, f.total_centimos::text as total,
                f.cargos_centimos::text as cargos, v.nombre as proveedor, v.cif
@@ -236,8 +235,8 @@ async function loComprado(
            and f.fecha between ${t.desde}::date and ${t.hasta}::date
          order by f.fecha, v.nombre, f.numero
       `,
-      // Lo que cubre cada una, por el tipo de IVA de su producto. Lo devuelto en su albarán, restando.
-      contexto.sql<{ factura_id: string; tipo: string | null; importe: string | null }[]>`
+    // Lo que cubre cada una, por el tipo de IVA de su producto. Lo devuelto en su albarán, restando.
+    contexto.sql<{ factura_id: string; tipo: string | null; importe: string | null }[]>`
         select a.factura_id::text as factura_id, p.iva_de_compra::text as tipo,
                sum((case when a.tipo = 'devolucion' then -1 else 1 end)
                    * coalesce(l.importe_facturado_centimos, l.importe_centimos))::text as importe
@@ -251,9 +250,9 @@ async function loComprado(
                     and f.fecha between ${t.desde}::date and ${t.hasta}::date))
          group by a.factura_id, p.iva_de_compra
       `,
-      contexto.sql<
-        { fecha: string; proveedor: string; numero: string | null; base: string | null }[]
-      >`
+    contexto.sql<
+      { fecha: string; proveedor: string; numero: string | null; base: string | null }[]
+    >`
         select to_char(a.fecha, 'YYYY-MM-DD') as fecha, v.nombre as proveedor, a.numero,
                ((case when a.tipo = 'devolucion' then -1 else 1 end)
                  * (select sum(l.importe_centimos) from estook.linea_de_albaran l
@@ -264,8 +263,7 @@ async function loComprado(
            and a.fecha between ${t.desde}::date and ${t.hasta}::date
          order by a.fecha, v.nombre
       `,
-    ]),
-  );
+  ]);
   const compras = facturas.map((f): CompraParaLaGestoria => {
     const signo = f.tipo === 'abono' ? -1 : 1;
     const suyas = lineas.filter((l) => l.factura_id === f.id);
@@ -316,6 +314,8 @@ export interface CobradoEnUnDia extends Readonly<Record<FormaDePago, number>> {
   readonly plataformas: number;
   /** De un cierre a mano: lo que no era ni tarjeta ni efectivo, o que no se dijo. */
   readonly otros: number;
+  /** Se cerró a mano, sin tickets de Estook TPV: de ese día no se sabe su IVA por tipos. */
+  readonly aMano: boolean;
 }
 
 /** Con IVA: es el dinero que ha entrado. Los mismos números que Dinero › Cobros. */
@@ -382,8 +382,10 @@ async function loCobradoCadaDia(
   }
   // Un día con cobros de Estook TPV ya está contado, uno a uno: su cierre a mano no suma otra vez.
   const conCobros = new Set(cobros.map((c) => c.fecha));
+  const aMano = new Set<string>();
   for (const c of cierres) {
     if (conCobros.has(c.fecha)) continue;
+    if (Number(c.total) !== 0) aMano.add(c.fecha);
     const dia = elDia(c.fecha);
     const tarjeta = Number(c.tarjeta ?? 0);
     const efectivo = Number(c.efectivo ?? 0);
@@ -392,7 +394,7 @@ async function loCobradoCadaDia(
     dia.otros += Number(c.total) - tarjeta - efectivo;
   }
   return [...dias]
-    .map(([fecha, d]) => ({ fecha, ...d }))
+    .map(([fecha, d]) => ({ fecha, ...d, aMano: aMano.has(fecha) }))
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
@@ -406,29 +408,22 @@ export interface HorasParaLaGestoria {
   readonly sinCerrar: number;
 }
 
-/** Lo fichado por cada persona en cada mes. Solo su nombre y sus horas: nada más de ella. */
+/**
+ * Lo fichado por cada persona en cada mes. Solo su nombre y sus horas: nada más de ella, y por eso las da una
+ * función de la base y no la tabla (0205). Mientras no está, no hay horas.
+ */
 async function lasHoras(
   contexto: Contexto,
   localId: string,
   t: UnTrimestre,
 ): Promise<readonly HorasParaLaGestoria[]> {
-  const filas = await enNombreDelSistema(
-    contexto,
-    () => contexto.sql<
-      { persona_id: string; persona: string; mes: number; segundos: string; sin_cerrar: number }[]
-    >`
-      select f.persona_id::text as persona_id, concat_ws(' ', p.nombre, p.apellidos) as persona,
-             extract(month from f.fecha_operativa)::int as mes,
-             coalesce(sum(estook.segundos_trabajados(f, f.salio_en))
-                        filter (where f.salio_en is not null), 0)::text as segundos,
-             (count(*) filter (where f.salio_en is null))::int as sin_cerrar
-        from estook.fichaje f
-        join estook.persona p on p.id = f.persona_id
-       where f.local_id = ${localId}::uuid
-         and f.fecha_operativa between ${t.desde}::date and ${t.hasta}::date
-       group by f.persona_id, p.nombre, p.apellidos, mes
-    `,
-  );
+  if (!(await hayDondeApuntarLaGestoria(contexto))) return [];
+  const filas = await contexto.sql<
+    { persona_id: string; persona: string; mes: number; segundos: string; sin_cerrar: number }[]
+  >`
+    select persona_id::text as persona_id, persona, mes, segundos::text as segundos, sin_cerrar
+      from estook.lo_fichado_para_la_gestoria(${localId}::uuid, ${t.desde}::date, ${t.hasta}::date)
+  `;
   const primerMes = t.numero * 3 - 2;
   const personas = new Map<string, { persona: string; meses: number[]; sinCerrar: number }>();
   for (const f of filas) {

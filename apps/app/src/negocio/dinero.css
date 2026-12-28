@@ -1161,6 +1161,7 @@
 }
 .syn .lo-que-se-prepara .interruptor {
   min-height: 66px;
+  padding-bottom: 8px;
 }
 .syn .por-revisar {
   margin: 0 22px 22px;
@@ -1181,13 +1182,16 @@
   font-size: 13px;
   color: var(--suave);
 }
-.syn .a-la-gestoria {
+.syn .relleno.a-la-gestoria {
   display: grid;
   gap: 16px;
   padding-top: 0;
 }
 .syn .a-la-gestoria .propuestas {
   margin: 4px 0 0;
+}
+.syn .a-la-gestoria .propuestas button {
+  padding-inline: 6px;
 }
 .syn .a-la-gestoria .propuestas .elegido {
   background: var(--texto);

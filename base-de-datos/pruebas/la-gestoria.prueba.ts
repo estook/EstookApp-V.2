@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CUENTAS_DE_FABRICA, elTrimestreDe, otroTrimestre } from '@estook/dominio';
+import { CUENTAS_DE_FABRICA, elTrimestreDe, fechaEnElLocal, otroTrimestre } from '@estook/dominio';
 import { elFallo, losDatos } from './despachador.ts';
 import { levantarUnBar, ROSA, SARA, type UnBar } from './un-bar-que-cobra.ts';
 
@@ -34,6 +34,8 @@ interface LaGestoria {
 }
 
 let bar: UnBar;
+/** El día del local, y no el de Greenwich: la última noche de un trimestre no son el mismo. */
+const hoy = () => fechaEnElLocal(bar.ahora(), 'Europe/Madrid');
 const laGestoria = (trimestre?: string) =>
   bar.leer<LaGestoria>('la_gestoria', trimestre === undefined ? {} : { trimestre });
 
@@ -117,7 +119,7 @@ describe('sin nada todavía', () => {
   it('lo dice, y se puede mirar el trimestre de antes', async () => {
     const g = await laGestoria();
     expect(g.trimestre).toMatchObject({
-      id: elTrimestreDe(bar.ahora().toISOString().slice(0, 10)).id,
+      id: elTrimestreDe(hoy()).id,
       enCurso: true,
       siguiente: null,
     });
@@ -262,7 +264,7 @@ describe('las compras', () => {
       nombre: 'Carnes de la Gestoría',
       cif: 'B00000042',
     });
-    const fecha = bar.ahora().toISOString().slice(0, 10);
+    const fecha = hoy();
     const factura = async (numero: string, base: number, total: number | null) => {
       const { albaranId } = await bar.hacer<{ albaranId: string }>('recibir_albaran', {
         proveedor_id: proveedorId,
@@ -384,7 +386,7 @@ describe('enviarlo', () => {
 describe('un día cerrado a mano', () => {
   it('está en los cobros, y se dice que no está en el IVA, aunque se sepa su tarjeta y su efectivo', async () => {
     const { trimestre } = await laGestoria();
-    const { desde } = elTrimestreDe(bar.ahora().toISOString().slice(0, 10));
+    const { desde } = elTrimestreDe(hoy());
     // Uno en el trimestre de antes, que no tiene ni un ticket, y otro en este, que sí.
     await bar.comoDuena(
       `insert into estook.cierre_de_caja (local_id, fecha_operativa, total_centimos, tarjeta_centimos, efectivo_centimos)
@@ -501,7 +503,9 @@ describe('un ticket de un trimestre y su factura en el siguiente', () => {
     const deAntes = (await laGestoria()).trimestre.id;
     const ticket = await unTicket();
     const cerrado = await delIva('IVA repercutido', deAntes);
-    bar.adelantar(93 * 24 * 60);
+    // Al décimo día del siguiente, se pase la prueba el día que se pase.
+    const suDesde = Date.parse(`${otroTrimestre(deAntes, 1).desde}T12:00:00Z`);
+    bar.adelantar(Math.ceil((suDesde - bar.ahora().getTime()) / 60_000) + 10 * 24 * 60);
     await bar.enEstook();
     const factura = await bar.hacer<{ documentoId: string; numero: string }>(
       'hacer_factura_de_tickets',

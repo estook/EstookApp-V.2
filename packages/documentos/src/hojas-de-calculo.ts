@@ -87,7 +87,7 @@ export function unZip(ficheros: readonly UnFichero[]): Uint8Array {
 // ── Lo común ─────────────────────────────────────────────────────────────────
 
 const enXml = (texto: string) =>
-  [...texto]
+  Array.from(texto)
     // XML no admite las letras de control; una sola deja la hoja sin abrir.
     .filter((l) => l >= ' ' || l === '\n' || l === '\t')
     .join('')

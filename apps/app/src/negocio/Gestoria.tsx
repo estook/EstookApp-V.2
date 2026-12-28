@@ -353,12 +353,14 @@ function TuGestoria({
       },
     });
     if (!guardada.ok || !enviar) {
-      setHaciendo(false);
       if (!guardada.ok) {
+        setHaciendo(false);
         setError(guardada.error);
         return;
       }
-      void cache.invalidateQueries({ queryKey: ['la_gestoria'] });
+      // Se cierra con lo guardado ya leído: si no, al descargar a continuación lo volvía a pedir.
+      await cache.invalidateQueries({ queryKey: ['la_gestoria'] });
+      setHaciendo(false);
       alCerrar();
       return;
     }

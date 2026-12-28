@@ -110,8 +110,9 @@ export const loQueSuma = (bases: readonly UnaBase[]) =>
 /** Lo que puede bailar un céntimo por tipo al redondear, entre el papel y la cuenta. */
 const REDONDEO_POR_TIPO = 2;
 
-const cuotaDe = (base: number, tipo: number) =>
-  base < 0 ? -porFraccion(centimos(-base), tipo) : porFraccion(centimos(base), tipo);
+/** Un abono, con su cuota en negativo: se redondea igual que la de una compra. */
+const cuotaDe = (base: number, tipo: number): number =>
+  Math.sign(base) * porFraccion(centimos(Math.abs(base)), tipo);
 
 /**
  * **El IVA por tipos de una factura de compra.** El papel dice la base y el total; el tipo de cada cosa lo dice
@@ -134,7 +135,7 @@ export function elIvaDeLaCompra(factura: {
   if (conTipo.length > 0 && conTipo.every((l) => l.tipo !== null)) {
     const juntas = porTipos(
       conTipo.map((l) => ({ tipo: l.tipo ?? 0, base: l.importe, cuota: 0 })),
-    ).map((b) => ({ ...b, cuota: cuotaDe(b.base, b.tipo) as number }));
+    ).map((b) => ({ ...b, cuota: cuotaDe(b.base, b.tipo) }));
     const suBase = juntas.reduce((s, b) => s + b.base, 0);
     const suCuota = juntas.reduce((s, b) => s + b.cuota, 0);
     const baila = REDONDEO_POR_TIPO * juntas.length;
@@ -407,7 +408,7 @@ const TIPOS_POR_REGISTRO = 3;
 
 /** La columna de una letra: A es la 0, AA la 26. */
 const columna = (letras: string) =>
-  [...letras].reduce((n, l) => n * 26 + l.charCodeAt(0) - 64, 0) - 1;
+  Array.from(letras).reduce((n, l) => n * 26 + l.charCodeAt(0) - 64, 0) - 1;
 
 function unaFila(hastaLa: string, campos: Readonly<Record<string, Casilla>>): Casilla[] {
   const fila: Casilla[] = Array.from({ length: columna(hastaLa) + 1 }, () => null);

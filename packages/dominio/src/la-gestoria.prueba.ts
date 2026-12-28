@@ -245,7 +245,7 @@ describe('las hojas de los demás', () => {
   // Las columnas, de GIP.C.01.10 «Instrucciones para la importación…», rev. 9 (Software DELSOL).
   it('Contasol: cada dato en la columna de su letra, y sin cabecera', () => {
     const { repercutido, soportado } = lasHojasDeContasol(TRIMESTRE);
-    const col = (l: string) => [...l].reduce((n, x) => n * 26 + x.charCodeAt(0) - 64, 0) - 1;
+    const col = (l: string) => Array.from(l).reduce((n, x) => n * 26 + x.charCodeAt(0) - 64, 0) - 1;
     const [tickets, factura, abono] = repercutido.filas;
     expect(repercutido.filas).toHaveLength(3);
     expect(tickets?.[col('A')]).toBe(1);

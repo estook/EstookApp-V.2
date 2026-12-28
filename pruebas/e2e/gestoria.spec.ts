@@ -21,7 +21,10 @@ function loQueSeSale(page: Page) {
     return Array.from(document.querySelectorAll<HTMLElement>('.syn *, header *'))
       .filter((e) => {
         const r = e.getBoundingClientRect();
-        return r.width > 0 && r.right > ancho + 1 && e.closest('.carril') === null;
+        // Las pestañas van en un carril que se desliza: que asomen por un lado es lo suyo.
+        return (
+          r.width > 0 && r.right > ancho + 1 && e.closest('[role="tablist"], .carril') === null
+        );
       })
       .map((e) => `${e.tagName}.${e.className}: ${e.textContent.slice(0, 40)}`);
   });
@@ -124,18 +127,13 @@ test('el trimestre: elegirlo, descargarlo, enviarlo, y lo que ve la gestoría', 
   await expect(loQueVa).toBeVisible();
 
   // ── La gestoría, al entrar ──
-  const yo = await consultarEnLaApi<{ local: { id: string }; organizacion: { id: string } }>(
-    request,
-    token,
-    'quien_soy',
-  );
+  const yo = await consultarEnLaApi<{ organizacion: { id: string } }>(request, token, 'quien_soy');
   await ejecutarEnLaApi(request, token, 'invitar_persona', {
     correo: suGestoria,
     nombre: 'Asesoría',
     apellidos: 'De Prueba',
     rol: 'gestoria',
     organizacion_id: yo.organizacion.id,
-    local_id: yo.local.id,
   });
   const suToken = await tokenDeAlguienNuevo(request, suGestoria);
   await page.evaluate((t) => {
@@ -154,5 +152,5 @@ test('el trimestre: elegirlo, descargarlo, enviarlo, y lo que ve la gestoría', 
   expect(await descarga(page)).toMatch(/\.xlsx$/);
   await enTodosLosAnchos(page, 'lo que ve la gestoría');
   await page.getByRole('tab', { name: 'Tickets y facturas' }).click();
-  await expect(page.getByRole('heading', { name: /Tickets y facturas/ }).first()).toBeVisible();
+  await expect(page.getByLabel('Buscar por número, cliente o NIF')).toBeVisible();
 });

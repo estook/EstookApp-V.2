@@ -30,7 +30,7 @@ const NUMERO = new Intl.NumberFormat('es-ES', {
   maximumFractionDigits: 2,
   // De mil en adelante, con su punto: «1.250,00», también con cuatro cifras.
   useGrouping: 'always',
-} as Intl.NumberFormatOptions);
+});
 
 function comoSeLee(c: Casilla | undefined): string {
   if (c === null || c === undefined) return '';

@@ -22,6 +22,9 @@
 | Lo anulado no cuenta, salvo que Hacienda no lo admita. Lo que Hacienda no acepta tampoco, y se dice                                                          | El servidor, igual que la caja |
 | **El IVA de una compra no se reparte a ojo**: o cuadra con su papel, o va todo a un solo tipo, o sale «sin saber»                                            | El servidor, con su prueba     |
 | Un albarán sin factura no suma IVA: sin ella no se deduce ([lo investigado, H2](../legal/lo-investigado.md))                                                 | El servidor                    |
+| **La gestoría ve lo mismo que quien lleva la empresa**, fichero por fichero. De los fichajes, solo el nombre y las horas del mes: nunca dónde se fichó       | La base (0205), con su prueba  |
+| Un día cerrado a mano está en los cobros y no en el IVA, y se dice cuántos son                                                                               | El servidor, con su prueba     |
+| Para un programa no sale un fichero vacío: se dice que no hay nada que pasar                                                                                 | El servidor, con su prueba     |
 | Los datos del trimestre **no se guardan**: se preparan cada vez. Solo se guardan el correo de la gestoría y sus cuentas                                      | La base: no hay dónde          |
 | **Estook prepara los datos; los impuestos los presenta la gestoría**, y lo dice en la pantalla, en el PDF y en el fichero                                    | La pantalla y los documentos   |
 
@@ -29,7 +32,7 @@
 
 Está en [lo investigado, H1](../legal/lo-investigado.md): A3, el enlace contable de 512 posiciones; Sage 50, su importador de facturas en asientos; Contasol, las hojas IVR e IVS; Holded, el libro diario.
 
-**Nadie los ha abierto todavía en los programas de verdad.** Están hechos y probados contra lo que dice cada manual, posición a posición. Antes de decirle a un cliente que valen, hay que pedir a una gestoría que importe un trimestre de prueba en cada uno.
+El Excel general y las hojas de Sage, Contasol y Holded se han abierto con Excel, y sus totales cuadran. **Nadie los ha importado todavía en los programas de verdad**: están hechos y probados contra lo que dice cada manual, posición a posición. Antes de decirle a un cliente que valen, hay que pedir a una gestoría que importe un trimestre de prueba en cada uno.
 
 ## 4 · Lo que decidió la IA
 

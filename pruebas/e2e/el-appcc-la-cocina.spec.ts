@@ -137,6 +137,11 @@ test('los alérgenos los revisa quien lleva el APPCC, con sus trazas', async ({
   await recargarSinQueSeCaiga(page);
   await expect(page.getByText('Mejillones al vapor: falta revisarlo')).toBeVisible();
   await mirar(page, '08-4-ha-cambiado');
+
+  // Desde aquí también se apunta: va a Hoy, que es donde queda.
+  await boton(page, 'Apuntar').click();
+  await page.getByRole('button', { name: /^Enfriar/ }).click();
+  await expect(page.getByLabel('Buscar o escribir qué es')).toBeVisible();
 });
 
 test('la tablet de la pared: sin sesión, con las caras, y también sin internet', async ({

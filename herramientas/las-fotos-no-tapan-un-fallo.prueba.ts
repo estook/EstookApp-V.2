@@ -25,4 +25,28 @@ describe('la integración continua, con el commit de las fotos', () => {
     expect(decide).toContain('commits/$padre/check-runs?check_name=$obligatoria');
     expect(decide).toContain('[ "$verdes" -gt 0 ] || fotos=false');
   });
+
+  /** Desde el 28-dic, «Calidad» junta el estilo y las pruebas, que van en trozos (lección 422). */
+  it('«Calidad» no sale en verde si no han pasado el estilo y todas las pruebas', async () => {
+    const flujo = await readFile(
+      join(import.meta.dirname, '..', '.github/workflows/integracion.yml'),
+      'utf8',
+    );
+    const suya = /\n {2}calidad:\r?\n(.*?)\r?\n {2}(?:#|\w)/s.exec(flujo)?.[1] ?? '';
+    expect(suya).toContain('name: Calidad');
+    expect(suya).toContain('needs: [ya-probado, comprobaciones, pruebas]');
+    expect(suya).toContain('if: ${{ always() }}');
+    expect(suya).toContain('"${{ needs.comprobaciones.result }}" != "success"');
+    expect(suya).toContain('"${{ needs.pruebas.result }}" != "success"');
+
+    const trozos =
+      /trozo: \[([\d, ]+)\]\r?\n(?:(?!trozo:).)*?pnpm prueba --shard=\S+ matrix\.trozo \}\}\/(\d+)/s.exec(
+        flujo,
+      );
+    const cuantos = Number(trozos?.[2]);
+    expect(cuantos).toBeGreaterThan(1);
+    expect(trozos?.[1]?.split(',').map(Number)).toEqual(
+      Array.from({ length: cuantos }, (_, i) => i + 1),
+    );
+  });
 });

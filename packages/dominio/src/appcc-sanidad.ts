@@ -2,6 +2,7 @@ import {
   COMO_SE_GUARDA,
   elLimiteDe,
   enGrados,
+  esTardeParaAbrir,
   losQueCuentan,
   loQueSeVeEnLaCarta,
   loQueToca,
@@ -1058,7 +1059,7 @@ export interface Cumplido {
 }
 
 /** El tanto por ciento, sin redondear hacia arriba: 99,9 no es 100. Nulo si no tocaba nada. */
-export const enTantoPorCiento = ({ hechas, tocaban }: Cumplido): number | null =>
+export const elPorCientoDelAppcc = ({ hechas, tocaban }: Cumplido): number | null =>
   tocaban === 0 ? null : Math.trunc((hechas / tocaban) * 100);
 
 export interface LoQueSeHizoEnElMes {
@@ -1226,4 +1227,56 @@ export function lasIniciales(nombre: string | null): string {
         .slice(0, 2)
         .map((p) => `${p.charAt(0).toUpperCase()}.`)
         .join(' ');
+}
+
+// ── Cómo va el día, en una frase: el widget del Panel y el Centro de control ──
+
+export interface LoQueSigue {
+  readonly toca: 'abrir' | 'revisar' | 'pedido' | 'cerrar' | 'nada';
+  /** La hora del pedido que está por llegar. */
+  readonly hora: string | null;
+  /** Ya tendría que estar: solo al abrir, y con su hora puesta. */
+  readonly tarde: boolean;
+}
+
+/** Lo siguiente que toca en el día. Sin hora de abrir, nunca es tarde. */
+export function loQueSigue(dia: {
+  readonly tareas: readonly { readonly tipo: string; readonly hecha: boolean }[];
+  readonly pedidos: readonly { readonly estado: string; readonly hora: string | null }[];
+  readonly hora: string;
+  readonly abreA: string | null;
+  readonly corte: string;
+}): LoQueSigue {
+  const faltan = dia.tareas.filter((t) => !t.hecha);
+  if (faltan.some((t) => t.tipo === 'temperaturas' || t.tipo === 'vistazo')) {
+    const [h, m] = dia.hora.split(':').map(Number) as [number, number];
+    return { toca: 'abrir', hora: null, tarde: esTardeParaAbrir(h * 60 + m, dia.abreA, dia.corte) };
+  }
+  if (dia.pedidos.some((p) => p.estado === 'por_revisar')) {
+    return { toca: 'revisar', hora: null, tarde: false };
+  }
+  const porLlegar = dia.pedidos.filter((p) => p.estado === 'por_llegar');
+  if (porLlegar.length > 0) {
+    const horas = porLlegar.flatMap((p) => (p.hora !== null && p.hora > dia.hora ? [p.hora] : []));
+    return { toca: 'pedido', hora: horas.sort()[0] ?? null, tarde: false };
+  }
+  return { toca: faltan.length > 0 ? 'cerrar' : 'nada', hora: null, tarde: false };
+}
+
+/** «Lo siguiente, a las 13:15», «Lo siguiente, al cerrar». */
+export function loQueSigueEnFrase(sigue: LoQueSigue): string {
+  switch (sigue.toca) {
+    case 'abrir':
+      return sigue.tarde ? 'Falta la apertura de la cocina' : 'Lo siguiente, abrir la cocina';
+    case 'revisar':
+      return 'Lo siguiente, revisar un pedido';
+    case 'pedido':
+      return sigue.hora === null
+        ? 'Lo siguiente, un pedido que llega'
+        : `Lo siguiente, a las ${sigue.hora}`;
+    case 'cerrar':
+      return 'Lo siguiente, al cerrar';
+    case 'nada':
+      return 'Todo hecho';
+  }
 }

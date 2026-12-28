@@ -707,21 +707,31 @@ export async function avisarDeLoSinResolver(
 /** Qué días de la semana no se abría **ese día**: lo dice la versión del plan de entonces. */
 async function losDiasQueNoAbria(
   contexto: Contexto,
-  localId: string,
-  plan: ElPlan,
-): Promise<(dia: FechaOperativa) => boolean> {
-  const versiones = await contexto.sql<{ desde: string; no_abre: string | null }[]>`
-    select to_char(aprobado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as desde,
+  planes: ReadonlyMap<string, ElPlan>,
+): Promise<(localId: string, dia: FechaOperativa) => boolean> {
+  const versiones = await contexto.sql<
+    { local_id: string; desde: string; no_abre: string | null }[]
+  >`
+    select local_id::text as local_id,
+           to_char(aprobado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as desde,
            (contenido -> 'noAbreLos')::text as no_abre
-      from estook.appcc_plan_aprobado where local_id = ${localId}::uuid order by version
+      from estook.appcc_plan_aprobado
+     where local_id = any (${comoLista([...planes.keys()])}::text::uuid[]) order by version desc
   `;
-  const lista = versiones.map((v) => ({
-    desde: jornadaDe(new Date(v.desde), plan.zonaHoraria, horaDeCorte(plan.corte)),
-    dias: v.no_abre === null ? [] : (JSON.parse(v.no_abre) as number[]),
-  }));
-  return (dia) => {
-    const suya = [...lista].reverse().find((v) => v.desde <= dia);
-    return (suya?.dias ?? plan.noAbreLos).includes(diaDeLaSemana(dia));
+  const lista = versiones.flatMap((v) => {
+    const plan = planes.get(v.local_id);
+    if (plan === undefined) return [];
+    return [
+      {
+        localId: v.local_id,
+        desde: jornadaDe(new Date(v.desde), plan.zonaHoraria, horaDeCorte(plan.corte)),
+        dias: v.no_abre === null ? [] : (JSON.parse(v.no_abre) as number[]),
+      },
+    ];
+  });
+  return (localId, dia) => {
+    const suya = lista.find((v) => v.localId === localId && v.desde <= dia);
+    return (suya?.dias ?? planes.get(localId)?.noAbreLos ?? []).includes(diaDeLaSemana(dia));
   };
 }
 
@@ -744,51 +754,68 @@ export async function losDias(
   desde: FechaOperativa,
   hasta: FechaOperativa,
 ): Promise<LosDias> {
-  const hoy = jornadaDe(contexto.ahora, plan.zonaHoraria, horaDeCorte(plan.corte));
-  const registros = await losRegistros(
-    contexto,
-    localId,
-    plan,
-    masDias(desde, -DIAS_DE_ANTES),
-    hasta,
-  );
-  const problemas = await losProblemas(contexto, localId, plan, desde, hasta, false);
-  const noAbria = await losDiasQueNoAbria(contexto, localId, plan);
+  const de = await losDiasDe(contexto, new Map([[localId, plan]]), desde, hasta);
+  return de.get(localId) ?? { dias: [], registros: [], problemas: [] };
+}
+
+/** Los de varios locales a la vez, para el Centro de control (0239). */
+export async function losDiasDe(
+  contexto: Contexto,
+  planes: ReadonlyMap<string, ElPlan>,
+  desde: FechaOperativa,
+  hasta: FechaOperativa,
+): Promise<ReadonlyMap<string, LosDias>> {
+  const registrosDe = await losRegistrosDe(contexto, planes, masDias(desde, -DIAS_DE_ANTES), hasta);
+  const problemasDe = await losProblemasDe(contexto, planes, desde, hasta, false);
+  const noAbria = await losDiasQueNoAbria(contexto, planes);
   const sinAbrir = new Set(
     (
-      await contexto.sql<{ dia: string }[]>`
-        select d::text as dia
-          from estook.appcc_dias_sin_abrir(${localId}::uuid, ${desde}::date, ${hasta}::date) d
+      await contexto.sql<{ local_id: string; dia: string }[]>`
+        select l::text as local_id, d::text as dia
+          from unnest(${comoLista([...planes.keys()])}::text::uuid[]) l
+         cross join lateral estook.appcc_dias_sin_abrir(l, ${desde}::date, ${hasta}::date) d
       `
-    ).map((f) => f.dia),
+    ).map((f) => `${f.local_id}·${f.dia}`),
   );
-  // Lo de cada día se mira con lo de ese día: un año entero no repasa todo lo apuntado 365 veces.
-  const deCadaDia = new Map<string, UnRegistro[]>();
-  for (const r of losQueCuentan(registros)) {
-    const suyos = deCadaDia.get(r.dia);
-    if (suyos === undefined) deCadaDia.set(r.dia, [r]);
-    else suyos.push(r);
-  }
-  const conProblema = new Map<string, number>();
-  for (const p of problemas) conProblema.set(p.dia, (conProblema.get(p.dia) ?? 0) + 1);
-  const dias: UnDiaDelMes[] = [];
-  for (let dia = desde; dia <= hasta; dia = masDias(dia, 1)) {
-    const suyos = deCadaDia.get(dia) ?? [];
-    const dijoQueNo = suyos.some((r) => r.que === 'no_se_abre');
-    dias.push({
-      dia,
-      estado: comoQuedaElDia({
-        dia,
-        hoy,
-        empezo: plan.empezoEl,
-        noSeAbrio: noAbria(dia) || dijoQueNo || sinAbrir.has(dia),
-        tareas: loQueToca(plan, dia, suyos, true),
-        registros: suyos,
-        problemas: conProblema.get(dia) ?? 0,
-      }),
-    });
-  }
-  return { dias, registros: registros.filter((r) => r.dia >= desde), problemas };
+  return new Map(
+    [...planes].map(([localId, plan]) => {
+      const hoy = jornadaDe(contexto.ahora, plan.zonaHoraria, horaDeCorte(plan.corte));
+      const registros = registrosDe.get(localId) ?? [];
+      const problemas = problemasDe.get(localId) ?? [];
+      // Lo de cada día se mira con lo de ese día: un año entero no repasa todo lo apuntado 365 veces.
+      const deCadaDia = new Map<string, UnRegistro[]>();
+      for (const r of losQueCuentan(registros)) {
+        const suyos = deCadaDia.get(r.dia);
+        if (suyos === undefined) deCadaDia.set(r.dia, [r]);
+        else suyos.push(r);
+      }
+      const conProblema = new Map<string, number>();
+      for (const p of problemas) conProblema.set(p.dia, (conProblema.get(p.dia) ?? 0) + 1);
+      const dias: UnDiaDelMes[] = [];
+      for (let dia = desde; dia <= hasta; dia = masDias(dia, 1)) {
+        const suyos = deCadaDia.get(dia) ?? [];
+        dias.push({
+          dia,
+          estado: comoQuedaElDia({
+            dia,
+            hoy,
+            empezo: plan.empezoEl,
+            noSeAbrio:
+              noAbria(localId, dia) ||
+              suyos.some((r) => r.que === 'no_se_abre') ||
+              sinAbrir.has(`${localId}·${dia}`),
+            tareas: loQueToca(plan, dia, suyos, true),
+            registros: suyos,
+            problemas: conProblema.get(dia) ?? 0,
+          }),
+        });
+      }
+      return [
+        localId,
+        { dias, registros: registros.filter((r) => r.dia >= desde), problemas },
+      ] as const;
+    }),
+  );
 }
 
 export { DIAS_DE_ANTES };
@@ -819,8 +846,18 @@ export async function lasLlegadas(
   desde: FechaOperativa,
   hasta: FechaOperativa,
 ): Promise<readonly UnaLlegada[]> {
+  return (await lasLlegadasDe(contexto, [localId], desde, hasta)).get(localId) ?? [];
+}
+
+export async function lasLlegadasDe(
+  contexto: Contexto,
+  locales: readonly string[],
+  desde: FechaOperativa,
+  hasta: FechaOperativa,
+): Promise<ReadonlyMap<string, readonly UnaLlegada[]>> {
   const filas = await contexto.sql<
     {
+      local_id: string;
       albaran_id: string | null;
       pedido_id: string | null;
       proveedor: string;
@@ -831,35 +868,41 @@ export async function lasLlegadas(
       productos: string;
     }[]
   >`
-    select albaran_id::text as albaran_id, pedido_id::text as pedido_id, proveedor, dia::text as dia,
+    select l::text as local_id, albaran_id::text as albaran_id, pedido_id::text as pedido_id,
+           proveedor, dia::text as dia,
            to_char(llego_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as llego_en,
            to_char(suele_llegar_a, 'HH24:MI') as suele, recibido_por::text as recibido_por,
            productos::text as productos
-      from estook.appcc_llegadas(${localId}::uuid, ${desde}::date, ${hasta}::date)
+      from unnest(${comoLista(locales)}::text::uuid[]) l
+     cross join lateral estook.appcc_llegadas(l, ${desde}::date, ${hasta}::date)
      order by llego_en desc nulls last, suele_llegar_a nulls last, proveedor
   `;
-  return filas.map((f) => ({
-    albaranId: f.albaran_id,
-    pedidoId: f.pedido_id,
-    proveedor: f.proveedor,
-    dia: fechaOperativa(f.dia),
-    llegoEn: f.llego_en,
-    sueleLlegarA: f.suele,
-    recibidoPor: f.recibido_por,
-    productos: (
-      JSON.parse(f.productos) as {
-        id: string;
-        nombre: string;
-        categoria: string | null;
-        grupo: string | null;
-      }[]
-    ).map((p) => ({
-      id: p.id,
-      nombre: p.nombre,
-      categoria: p.categoria,
-      esComida: esComida(p.categoria, p.grupo),
-    })),
-  }));
+  const de = new Map<string, UnaLlegada[]>(locales.map((id) => [id, []]));
+  for (const f of filas) {
+    de.get(f.local_id)?.push({
+      albaranId: f.albaran_id,
+      pedidoId: f.pedido_id,
+      proveedor: f.proveedor,
+      dia: fechaOperativa(f.dia),
+      llegoEn: f.llego_en,
+      sueleLlegarA: f.suele,
+      recibidoPor: f.recibido_por,
+      productos: (
+        JSON.parse(f.productos) as {
+          id: string;
+          nombre: string;
+          categoria: string | null;
+          grupo: string | null;
+        }[]
+      ).map((p) => ({
+        id: p.id,
+        nombre: p.nombre,
+        categoria: p.categoria,
+        esComida: esComida(p.categoria, p.grupo),
+      })),
+    });
+  }
+  return de;
 }
 
 /** El grupo de su categoría (0185): el que dice ella, o el de su nombre. */

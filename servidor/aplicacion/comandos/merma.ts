@@ -147,6 +147,8 @@ export async function apuntarUnaMerma(
     /** El coste medio de lo que hay antes de sacarlo: es con el que se valora lo perdido. */
     readonly costeMilesimas: Parameters<typeof valorDeLaMerma>[1];
     readonly origen: 'a_mano' | 'sala';
+    /** De qué lote sale, si se sabe: al retirar un producto (0239). Si no, del que antes caduca. */
+    readonly loteId?: string;
   },
 ): Promise<{
   readonly apuntado: Awaited<ReturnType<typeof apuntar>>;
@@ -163,6 +165,7 @@ export async function apuntarUnaMerma(
     motivo: entrada.detalle ?? null,
     motivoDeMerma: entrada.motivo,
     origen: merma.origen,
+    ...(merma.loteId === undefined ? {} : { loteId: merma.loteId }),
     esEjemplo: producto.esEjemplo,
     ...(contexto.hechoHaceMs === undefined || contexto.hechoHaceMs === null
       ? {}

@@ -2242,3 +2242,35 @@ export {
 export * from './appcc.ts';
 export * from './appcc-cocina.ts';
 export * from './appcc-sanidad.ts';
+
+// ── Servicio y Negocio, rehechos (0240) · el periodo, lo normal de un día y su ritmo ──
+export {
+  CON_QUE_SE_COMPARA,
+  DIAS_DE_LO_NORMAL,
+  PERIODOS_DE_NEGOCIO,
+  SEMANAS_DE_LO_NORMAL,
+  elPeriodoDeNegocio,
+  elRitmoDelDia,
+  enMediasHoras,
+  esPeriodoDeNegocio,
+  loNormalEseDia,
+  losDiasComoEse,
+} from './periodo-de-negocio.ts';
+export {
+  LA_HORA_DE_LAS_CENAS,
+  MUCHO_PERSONAL,
+  VECES_PARA_DECIRLO,
+  comidasOCenas,
+  deCadaCien,
+  loQueDicenLosNumeros,
+  type ComidasOCenas,
+  type QuienVende,
+  type UnDicho,
+  type UnServicioDelPersonal,
+} from './personal-del-servicio.ts';
+export type {
+  ConQueSeCompara,
+  PeriodoDeNegocio,
+  UnPeriodoDeNegocio,
+  UnTramoDelRitmo,
+} from './periodo-de-negocio.ts';

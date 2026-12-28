@@ -373,7 +373,7 @@ describe('Información y Empleados cuentan lo cobrado', () => {
     expect(info.cifras.personas.ahora).toBe(4);
 
     const equipo = losDatos<{ personas: { nombre: string; ventas: number; mesas: number }[] }>(
-      await api.consultar(rosaEnEstook, 'la_venta_de_cada_uno', { periodo: 'dia' }),
+      await api.consultar(rosaEnEstook, 'el_personal', { periodo: 'dia' }),
     );
     expect(equipo.personas).toEqual([
       expect.objectContaining({ nombre: 'Sara', ventas: sinElIva(7100, 0.1), mesas: 2 }),

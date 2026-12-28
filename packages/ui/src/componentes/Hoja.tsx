@@ -252,7 +252,17 @@ export function Hoja({
  * Por eso tiene ancho fijo y no ocupa la pantalla: B5 dice que en escritorio la
  * ficha se abre al lado, no encima, para poder ir de una a otra sin cerrar.
  */
-export function PanelLateral({ abierta, alCerrar, titulo, children, pie }: Comunes) {
+export function PanelLateral({
+  abierta,
+  alCerrar,
+  titulo,
+  children,
+  pie,
+  cabecera,
+}: Comunes & {
+  /** En vez de la cabecera de siempre. Lleva ella el botón de cerrar. */
+  readonly cabecera?: ReactNode;
+}) {
   const dialogo = useDialogo(abierta, alCerrar);
 
   return (
@@ -269,7 +279,7 @@ export function PanelLateral({ abierta, alCerrar, titulo, children, pie }: Comun
           'border-l border-borde anima-derecha',
         )}
       >
-        <Cabecera titulo={titulo} alCerrar={alCerrar} />
+        {cabecera ?? <Cabecera titulo={titulo} alCerrar={alCerrar} />}
         <div className="flex-1 overflow-y-auto px-e4 pb-e4">{children}</div>
         {pie !== undefined && (
           <footer className="border-t border-borde px-e4 py-e3 pb-[calc(var(--spacing-e3)+env(safe-area-inset-bottom))]">

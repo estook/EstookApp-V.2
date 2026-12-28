@@ -137,7 +137,7 @@ export function BarraDeApp({ app, destinoActivo, alIrADestino, alAbrirLaRueda }:
         {destinos.map((destino) => (
           <Posicion
             key={destino.id}
-            nombre={destino.nombre}
+            nombre={destino.nombreCorto ?? destino.nombre}
             activa={destino.id === destinoActivo}
             acento={app.acento}
             segunSuPalabra

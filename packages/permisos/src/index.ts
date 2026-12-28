@@ -131,15 +131,18 @@ export function puedeEditar(permisos: PermisosResueltos, permiso: Permiso): bool
  * «Las apps que un rol no tiene no aparecen, la rueda se reparte entre las que
  * quedan y los sectores se agrandan.» No hay huecos ni candados: un cocinero no
  * usa «Estook con cosas ocultas», usa una aplicacion pensada para el.
+ *
+ * **De más importante a menos** (Richi, 28-dic; 0240): cómo va el negocio, el servicio y la gente, y
+ * después lo demás. Vale en el menú, en la rueda, en el buscador y en los atajos.
  */
 export const ORDEN_DE_LA_RUEDA = [
+  'app.negocio',
+  'app.servicio',
+  'app.equipo',
   'app.almacen',
   'app.escandallos',
   'app.carta',
   'app.calendario',
-  'app.equipo',
-  'app.servicio',
-  'app.negocio',
 ] as const satisfies readonly PermisoDeApp[];
 
 export function appsVisibles(permisos: PermisosResueltos): PermisoDeApp[] {

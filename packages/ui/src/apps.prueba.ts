@@ -17,6 +17,7 @@ import {
   dondeEntra,
   dondeEntraEnElDestino,
   esUnaSolaPantalla,
+  laAppParaQuien,
   laAppEnGestion,
   laDireccionEnGestion,
   laDireccionFueraDeGestion,
@@ -117,6 +118,25 @@ describe('las siete', () => {
 
   it('van en el orden de la rueda, que lo fija @estook/permisos', () => {
     expect(APPS.map((a) => a.permiso)).toEqual([...ORDEN_DE_LA_RUEDA]);
+  });
+
+  it('de más importante a menos: Negocio, Servicio y Equipo, y después lo demás (0240)', () => {
+    const elOrden = [
+      'negocio',
+      'servicio',
+      'equipo',
+      'almacen',
+      'escandallos',
+      'carta',
+      'calendario',
+    ];
+    expect(APPS.map((a) => a.id)).toEqual(elOrden);
+    // En Gestión, el mismo, con Cuentas y el APPCC en sus sitios.
+    expect(APPS.map((a) => laAppEnGestion(a)?.nombre).slice(0, 3)).toEqual([
+      'Cuentas',
+      'APPCC',
+      'Equipo',
+    ]);
   });
 
   it('cada una tiene su icono y su acento, y ninguno se repite', () => {
@@ -344,8 +364,31 @@ describe('lo construido y lo que llega', () => {
     expect(appPorPermiso('app.cuaderno' as never)).toBeUndefined();
   });
 
-  it('Negocio queda en Ventas, Informes y Reseñas, sin Pulse ni Costes (0146)', () => {
-    expect(laApp('negocio').destinos.map((d) => d.id)).toEqual(['ventas', 'informes', 'resenas']);
+  it('Negocio, con lo que gana cada plato y lo que cuesta el equipo (0240)', () => {
+    expect(laApp('negocio').destinos.map((d) => d.id)).toEqual([
+      'ventas',
+      'platos',
+      'personal',
+      'informes',
+      'resenas',
+    ]);
+  });
+
+  it('Servicio, con los cierres en el sitio de Empleados, y cada pantalla sin pestañas (0240)', () => {
+    expect(laApp('servicio').destinos.map((d) => d.id)).toEqual([
+      'jornada',
+      'appcc',
+      'cierres',
+      'reservas',
+      'delivery',
+    ]);
+    // Las cuatro del dinero, de quien ve las ventas: el camarero ve el APPCC y las Reservas, si le tocan.
+    const suyo = laAppParaQuien(laApp('servicio'), (permiso) => permiso !== 'dato.ventas');
+    expect(suyo.destinos.map((d) => d.id)).toEqual(['appcc', 'reservas']);
+  });
+
+  it('con cinco en la barra del móvil, «Cierres de caja» se llama Cierres', () => {
+    expect(destinoPorId(laApp('servicio'), 'cierres')?.nombreCorto).toBe('Cierres');
   });
 
   it('Calendario queda en Calendario y Turnos, sin Tareas (0146)', () => {
@@ -424,8 +467,8 @@ describe('lo construido y lo que llega', () => {
     expect(dondeEntra(laApp('almacen'))?.id).toBe('resumen');
     // Equipo entra en su Resumen, que ya no es un cartel: quién ha fichado y quién no.
     expect(dondeEntra(laApp('equipo'))?.id).toBe('resumen');
-    // Y Servicio entra en Jornadas por «Información», lo que se vende (0142; antes «En marcha»).
-    expect(rutaDe(laApp('servicio'))).toBe('/servicio/jornada/informacion');
+    // Y Servicio entra en Jornadas, que es una sola pantalla (0240).
+    expect(rutaDe(laApp('servicio'))).toBe('/servicio/jornada');
   });
 
   it('la ruta lleva la vista de entrada cuando el destino tiene vistas', () => {
@@ -436,38 +479,18 @@ describe('lo construido y lo que llega', () => {
   });
 
   /**
-   * La vista de entrada · el fallo que trajo el Plan 1.2 y que esto para.
-   *
-   * La tabla de B5 pasó a decir `Servicio · Jornada: En marcha · Caja · Cierre`,
-   * que es el orden de un día. Con `vistas[0]`, abrir Servicio habría caído en
-   * «En marcha» —que es M16— y **el cierre de caja de M6½, que es la pantalla que
-   * de verdad funciona, habría quedado detrás de un cartel de «todavía no»**.
-   *
-   * Es la pestaña muerta de B5 un piso más abajo, y por eso se comprueba igual
-   * que se comprueba `dondeEntra`.
+   * La vista de entrada · el fallo que trajo el Plan 1.2 y que esto para: con `vistas[0]`, la pantalla que
+   * de verdad funciona quedaba detrás de un cartel de «todavía no». Se comprueba con un destino que tiene
+   * vistas; hasta la 0240 era la jornada.
    */
   it('se entra por la primera vista construida, no por la primera de la tabla', () => {
-    const jornada = laApp('servicio').destinos.find((d) => d.id === 'jornada');
-    expect(jornada, 'Servicio ya no tiene Jornada').toBeDefined();
-    if (jornada === undefined) throw new Error('jornada');
-
-    // El orden de la tabla del Plan se respeta tal cual: no se reordena el
-    // catálogo para esquivar el problema.
-    expect(jornada.vistas.map((v) => v.nombre)).toEqual(['Información', 'Cierre']);
-    // Desde la 0142 se entra por «Información»; la caja vive en Estook TPV.
-    expect(dondeEntraEnElDestino(jornada)?.id).toBe('informacion');
-    expect(vistasConstruidas(jornada).map((v) => v.id)).toEqual(['informacion', 'cierre']);
-
-    // Y la regla, con un destino cuya primera vista está por construir: hasta M16a era
-    // la jornada misma, y la pantalla que funcionaba no puede quedar detrás del cartel.
+    const ventas = laApp('negocio').destinos.find((d) => d.id === 'ventas');
+    if (ventas === undefined) throw new Error('Negocio ya no tiene Ventas');
     const conLaPrimeraPendiente = {
-      ...jornada,
-      vistas: [
-        { id: 'informacion', nombre: 'Información', modulo: 'M16' },
-        ...jornada.vistas.slice(1),
-      ],
+      ...ventas,
+      vistas: ventas.vistas.map((v, i) => (i === 0 ? { ...v, modulo: 'M99' } : v)),
     };
-    expect(dondeEntraEnElDestino(conLaPrimeraPendiente)?.id).toBe('cierre');
+    expect(dondeEntraEnElDestino(conLaPrimeraPendiente)?.id).toBe('cobros');
   });
 
   it('si ninguna vista esta construida, se entra por la primera', () => {

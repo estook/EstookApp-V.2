@@ -305,17 +305,17 @@ Ahora hay dos niveles, y cada uno tiene un trabajo:
 
 Así la regla de profundidad sigue intacta: **app → destino → ficha**, tres niveles. La vista es un filtro de la pantalla del medio, no un piso más. Y **ninguna app vuelve a tener un «Más»**: lo que antes se metía ahí es una vista de un destino que sí contesta algo.
 
-> **Y por qué vista se entra a un destino: por la primera que esté construida.** No por la primera de la tabla. Las vistas se escriben aquí **en el orden en el que se entienden** —«Información · Cierre» es el orden de un día—, y ese orden casi nunca coincide con el orden en el que se construyen. Entrar por la primera de la lista dejaría la pantalla que de verdad funciona escondida detrás de un cartel de «todavía no», que es la pestaña muerta de arriba un piso más abajo. Una vista pendiente **sí se enseña** en el control segmentado, con su módulo: ahí no le quita el sitio a nada y contesta «¿y la caja, dónde está?» antes de que nadie la busque. Si ninguna está construida, se entra por la primera, porque la dirección tiene que seguir siendo copiable.
+> **Y por qué vista se entra a un destino: por la primera que esté construida.** No por la primera de la tabla. Las vistas se escriben aquí **en el orden en el que se entienden** —«Hoy · Alérgenos · Papeles · Historial» es el orden del APPCC—, y ese orden casi nunca coincide con el orden en el que se construyen. Entrar por la primera de la lista dejaría la pantalla que de verdad funciona escondida detrás de un cartel de «todavía no», que es la pestaña muerta de arriba un piso más abajo. Una vista pendiente **sí se enseña** en el control segmentado, con su módulo: ahí no le quita el sitio a nada y contesta «¿y la caja, dónde está?» antes de que nadie la busque. Si ninguna está construida, se entra por la primera, porque la dirección tiene que seguir siendo copiable.
 
-| App         | Sus destinos                                         |
-| ----------- | ---------------------------------------------------- |
-| Almacén     | Resumen · Productos · Compras · Mermas · Movimientos |
-| Escandallos | Resumen · Escandallos · Fichas · Análisis            |
-| Carta       | Comida · Bebidas · Menús · Carta online · Análisis   |
-| Calendario  | Calendario · Turnos                                  |
-| Equipo      | Resumen · Personas · Nóminas · Fichajes              |
-| Servicio    | Jornadas · APPCC · Empleados · Reservas · Delivery   |
-| Negocio     | Ventas · Informes · Reseñas                          |
+| App         | Sus destinos                                             |
+| ----------- | -------------------------------------------------------- |
+| Negocio     | Ventas · Platos · Personal · Informes · Reseñas          |
+| Servicio    | Jornadas · APPCC · Cierres de caja · Reservas · Delivery |
+| Equipo      | Resumen · Personas · Nóminas · Fichajes                  |
+| Almacén     | Resumen · Productos · Compras · Mermas · Movimientos     |
+| Escandallos | Resumen · Escandallos · Fichas · Análisis                |
+| Carta       | Comida · Bebidas · Menús · Carta online · Análisis       |
+| Calendario  | Calendario · Turnos                                      |
 
 Y sus vistas, donde las hay:
 
@@ -330,12 +330,11 @@ Y sus vistas, donde las hay:
 | Carta · Análisis          | Equilibrio · Tu zona                                                |
 | Calendario · Calendario   | Equipo · Personal · Propuestas                                      |
 | Equipo · Personas         | Con acceso · Sin entrar todavía · Retirados                         |
-| Servicio · Jornadas       | Información · Cierre                                                |
 | Servicio · APPCC          | Hoy · Alérgenos · Papeles · Historial                               |
 | Negocio · Ventas          | Resumen · Cobros · Por producto · Tickets y facturas                |
 | Negocio · Informes        | Día · Semana · Mes                                                  |
 
-> **El APPCC va en todos los planes** ([0236](../decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)). En el de gestión, Servicio es solo él y se llama APPCC. Servicio y Negocio se rehacen enteros (M21): **las tablas de arriba cambian el día que cambie el código, no antes.**
+> **El APPCC va en todos los planes** ([0236](../decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)). En el de gestión, Servicio es solo él y se llama APPCC. Servicio y Negocio se rehacen enteros (M21): **las tablas de arriba cambian con cada entrega, el día que cambia el código** ([0240](../decisiones/0240-servicio-y-negocio-la-propuesta.md)). El orden de las apps, de más importante a menos: Negocio, Servicio y Equipo, y después lo demás.
 
 **Movimientos no va en la barra** (la experiencia, [0083](../decisiones/0083-la-experiencia.md)): es un destino construido y con su dirección, pero se llega por «Revisar movimientos», debajo de las cifras del Resumen de Almacén, por «Hacer inventario» de Productos y por el buscador. Así Almacén cabe en cuatro en la barra de abajo del móvil. Y **Compras son cuatro**: lo que se pide y lo que llega, en Pedidos; los precios, las facturas y los proveedores.
 
@@ -351,12 +350,12 @@ En **Historial**, lo que entra, sale, se vende o se ajusta es un filtro de la mi
 
 ### Sala y Cocina viven en Estook TPV
 
-**Sala y Cocina no son destinos de Servicio.** Servicio tiene los suyos —Jornadas, APPCC, Empleados, Reservas y Delivery—, que son de consulta. Tomar nota, la cocina y cobrar viven en **Estook TPV**, su propia puerta (A5 y el Anexo, 10.1):
+**Sala y Cocina no son destinos de Servicio.** Servicio tiene los suyos —Jornadas, APPCC, Cierres de caja, Reservas y Delivery—, que son de consulta. Tomar nota, la cocina y cobrar viven en **Estook TPV**, su propia puerta (A5 y el Anexo, 10.1):
 
 - **Un aparato del local enciende en su función** —caja, comandero, cocina, barra o fichar (Anexo, 11.3)— y entra quien teclea su PIN. **Estook TPV no se abre con la sesión personal** ([0107](../decisiones/0107-estook-tpv-el-tpv-entero.md)): el móvil de un camarero es un comandero personal, vinculado con un código como los demás.
 - **Desde Estook se llega con el botón «Estook TPV» de Ajustes**, el único con color propio, para quien vincula los aparatos (gerente y dirección); **con Esencial sale con candado** y explica qué gana con Pro (Richi, 28-oct; [la maqueta](../maquetas/estook-tpv-en-ajustes.html)).
 - **Se sale** con un botón explícito, que en un terminal pide PIN.
-- Lo del cobro que es de consulta vive en Estook: **los cierres de caja, una vista de Servicio · Jornada**, y **el Resumen, los Cobros y los tickets y facturas, las vistas de Negocio · Ventas** ([0145](../decisiones/0145-cobrar-en-la-mesa-y-negocio-ventas.md)), que son de quien ve las ventas: los camareros facturan en Estook TPV.
+- Lo del cobro que es de consulta vive en Estook: **los cierres de caja, un destino de Servicio**, y **el Resumen, los Cobros y los tickets y facturas, las vistas de Negocio · Ventas** ([0145](../decisiones/0145-cobrar-en-la-mesa-y-negocio-ventas.md)), que son de quien ve las ventas: los camareros facturan en Estook TPV.
 - **Comparte `packages/ui`**: los mismos botones, los mismos colores y los mismos textos. Lo que cambia es la disposición —a pantalla completa, sin barra de navegación, botones grandes— y sus reglas, que están en el capítulo 10 del Anexo.
 
 **Escritorio ·** desde la experiencia ([0083](../decisiones/0083-la-experiencia.md)), **un menú a la izquierda que se pliega**, oscuro en los dos temas: abierto, el logo de Estook, el local (y su cambio, si se llevan varios), el Panel, cada app con **sus destinos colgando** —la pregunta que contesta cada uno, al pasar por encima— y, abajo, Ajustes y tu cuenta; plegado, **el logo del local** y el icono de cada app, que abre sus destinos al lado. Arriba, una barra fina con dónde estás y, a la derecha, **el buscador, los avisos, el chat, el claro y el oscuro, y el avatar**, que abre tu cuenta —mi acceso, cambiar de local y salir—. Ya no hay menú lateral dentro de cada app: sus destinos están en el de la izquierda. La ficha se sigue abriendo en panel derecho sin tapar la lista.

@@ -604,9 +604,18 @@ import {
 } from './comandos/pago.ts';
 import { miLocalEnGoogle, miNotaEnGoogle } from './consultas/local-en-google.ts';
 import { elServicioPorDentro, loQueSeVende } from './consultas/lo-que-se-vende.ts';
+import { elDelivery } from './consultas/el-delivery.ts';
+import { lasJornadas } from './consultas/las-jornadas.ts';
 import { losVendidosPorProducto, vendidosSinEscandallo } from './consultas/lo-vendido.ts';
 import { comoVaHoy } from './consultas/como-va-hoy.ts';
-import { guardarLosObjetivosDeVenta, laVentaDeCadaUno } from './consultas/empleados.ts';
+import { elPersonal } from './consultas/el-personal.ts';
+import {
+  elObjetivoDeAlguien,
+  losObjetivosDelEquipo,
+  miObjetivo,
+  ponerElObjetivoDeAlguien,
+  ponerElObjetivoDeTodos,
+} from './consultas/los-objetivos-de-venta.ts';
 import {
   actualizarMiFichaDeGoogle,
   buscarMiLocalEnGoogle,
@@ -821,13 +830,18 @@ export const catalogo = {
     [elZEnPdf.nombre]: elZEnPdf,
     // La pausa del 8-nov (0142): Información e Informes, de las mesas de Estook TPV.
     [loQueSeVende.nombre]: loQueSeVende,
+    [lasJornadas.nombre]: lasJornadas,
+    [elDelivery.nombre]: elDelivery,
     [comoVaHoy.nombre]: comoVaHoy,
     [elServicioPorDentro.nombre]: elServicioPorDentro,
     // M20 · 1 (0149): lo cobrado plato a plato, y lo vendido sin escandallo.
     [losVendidosPorProducto.nombre]: losVendidosPorProducto,
     [vendidosSinEscandallo.nombre]: vendidosSinEscandallo,
     // P3 (0142): Servicio › Empleados.
-    [laVentaDeCadaUno.nombre]: laVentaDeCadaUno,
+    [elPersonal.nombre]: elPersonal,
+    [losObjetivosDelEquipo.nombre]: losObjetivosDelEquipo,
+    [elObjetivoDeAlguien.nombre]: elObjetivoDeAlguien,
+    [miObjetivo.nombre]: miObjetivo,
     // La puerta del admin (0041): quién soy ahí, quién más entra y lo que se ha hecho.
     [yoEnElAdmin.nombre]: yoEnElAdmin,
     [accesosAlAdmin.nombre]: accesosAlAdmin,
@@ -1113,7 +1127,8 @@ export const catalogo = {
 
   comandos: {
     // P3 (0142): los objetivos de venta, general y por persona.
-    [guardarLosObjetivosDeVenta.nombre]: guardarLosObjetivosDeVenta,
+    [ponerElObjetivoDeTodos.nombre]: ponerElObjetivoDeTodos,
+    [ponerElObjetivoDeAlguien.nombre]: ponerElObjetivoDeAlguien,
     [empezarAPagar.nombre]: empezarAPagar,
     [ajustarMiCuotaAMisLocales.nombre]: ajustarMiCuotaAMisLocales,
     [volverDelPago.nombre]: volverDelPago,

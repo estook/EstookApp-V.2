@@ -43,7 +43,7 @@ async function lasCifras() {
   const porProducto = await bar.leer<{ ventas: number; coste: number }>('lo_vendido_por_producto', {
     dias: '1',
   });
-  const empleados = await bar.leer<{ personas: { ventas: number }[] }>('la_venta_de_cada_uno', {
+  const empleados = await bar.leer<{ personas: { ventas: number }[] }>('el_personal', {
     periodo: 'dia',
   });
   const { totales: cobros } = await bar.leer<{ totales: Formas & { total: number } }>(

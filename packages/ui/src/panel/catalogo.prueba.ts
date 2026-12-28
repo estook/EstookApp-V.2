@@ -49,7 +49,13 @@ const COCINERO = con(
   'accion.marcar_agotado',
   'accion.apuntar_appcc',
 );
-const CAMARERO = con('accion.fichar', 'accion.marcar_agotado', 'app.carta', 'accion.apuntar_appcc');
+const CAMARERO = con(
+  'app.servicio',
+  'accion.fichar',
+  'accion.marcar_agotado',
+  'app.carta',
+  'accion.apuntar_appcc',
+);
 
 describe('el puesto sale de los permisos, no del nombre del rol', () => {
   it('los cinco de la maqueta', () => {

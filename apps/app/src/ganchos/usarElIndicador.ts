@@ -11,15 +11,15 @@ import { usarSesion } from '../sesion/Sesion.tsx';
  * cuadrante es de Horarios, entrega H—.
  */
 export const DONDE_SE_MIRA: Readonly<Record<Indicador, string | null>> = {
-  ventas: '/servicio/jornada/cierre',
-  'ticket-medio': '/servicio/jornada/cierre',
-  'food-cost': '/servicio/jornada/cierre',
+  ventas: '/servicio/cierres',
+  'ticket-medio': '/servicio/cierres',
+  'food-cost': '/servicio/cierres',
   merma: '/almacen/mermas',
   compras: '/almacen/compras/pedidos?ver=llegado',
   'mis-horas': null,
   'valor-camara': '/almacen/productos',
   'bajo-minimo': '/almacen/productos/bajo-minimo',
-  cierres: '/servicio/jornada/cierre',
+  cierres: '/servicio/cierres',
   // Las horas y el coste se miran persona a persona en el Resumen. Los retrasos y
   // las incidencias, una a una en Incidencias (repaso del 9-oct, 0081): «al pulsarlo
   // te abre la pestaña de esa info».

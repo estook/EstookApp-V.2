@@ -60,10 +60,11 @@ export const ElHorario = perezosa(async () => (await import('../horario/ElHorari
 export const CierreDeCaja = perezosa(
   async () => (await import('../servicio/CierreDeCaja.tsx')).CierreDeCaja,
 );
-// La pausa del 8-nov (0142): «En marcha» pasa a Información.
-export const Informacion = perezosa(
-  async () => (await import('../servicio/Informacion.tsx')).Informacion,
-);
+// Servicio y Negocio, rehechos (0240): Jornadas en una pantalla; lo que se vende plato a plato y lo del
+// equipo, en Negocio.
+export const Jornadas = perezosa(async () => (await import('../servicio/Jornadas.tsx')).Jornadas);
+export const Platos = perezosa(async () => (await import('../negocio/Platos.tsx')).Platos);
+export const Personal = perezosa(async () => (await import('../negocio/Personal.tsx')).Personal);
 export const Ventas = perezosa(async () => (await import('../servicio/Ventas.tsx')).Ventas);
 // Negocio › Ventas › Por producto (M20 · 1, 0149): lo cobrado plato a plato, con lo que costó.
 export const PorProducto = perezosa(
@@ -73,13 +74,9 @@ export const PorProducto = perezosa(
 export const LosCobros = perezosa(
   async () => (await import('../servicio/LosCobros.tsx')).LosCobros,
 );
-// P3 (0142): lo que vende cada uno, y sus objetivos.
 // La Ampliación 5 · 2 (0153): Servicio › Reservas.
 export const Reservas = perezosa(async () => (await import('../servicio/Reservas.tsx')).Reservas);
 
-export const Empleados = perezosa(
-  async () => (await import('../servicio/Empleados.tsx')).Empleados,
-);
 // El plan de gestión (0232): Cuentas, en el sitio de Negocio.
 export const Cuentas = perezosa(async () => (await import('../cuentas/Cuentas.tsx')).Cuentas);
 export const TicketsYFacturas = perezosa(
@@ -93,6 +90,9 @@ export const Appcc = perezosa(async () => (await import('../appcc/Appcc.tsx')).A
 /** Su widget del Panel y lo de todos los restaurantes (0239): traen consigo las piezas del APPCC. */
 export const ElAppccEnElPanel = perezosa(
   async () => (await import('../panel/elPanel/ElAppcc.tsx')).ElAppccEnElPanel,
+);
+export const MiObjetivo = perezosa(
+  async () => (await import('../panel/elPanel/MiObjetivo.tsx')).MiObjetivo,
 );
 export const ElAppccDeTodos = perezosa(
   async () => (await import('../centro/ElAppccDeTodos.tsx')).ElAppccDeTodos,

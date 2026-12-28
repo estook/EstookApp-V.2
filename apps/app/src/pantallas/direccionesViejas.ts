@@ -12,11 +12,13 @@
  * Devuelve `null` si la dirección no es de las de antes.
  */
 export function laDireccionDeAhora(ruta: string): string | null {
-  // «En marcha» es «Información» desde la pausa del 8-nov (0142); y los carteles de Ventas salen.
-  if (/^\/servicio\/jornada\/en-marcha\/?$/.test(ruta)) return '/servicio/jornada/informacion';
-  if (/^\/servicio\/jornada\/caja\/?$/.test(ruta)) return '/servicio/jornada/cierre';
+  // Jornadas es una pantalla, los cierres suben al menú y Empleados se va a Negocio (0240). Las direcciones
+  // de antes siguen en avisos guardados y en correos, y las escribe todavía la API: valen siempre.
+  if (/^\/servicio\/jornada\/(en-marcha|informacion)\/?$/.test(ruta)) return '/servicio/jornada';
+  if (/^\/servicio\/jornada\/(caja|cierre)\/?$/.test(ruta)) return '/servicio/cierres';
+  if (/^\/servicio\/empleados\/?$/.test(ruta)) return '/negocio/personal';
   if (/^\/servicio\/ventas\/(del-turno|del-dia|por-producto)\/?$/.test(ruta)) {
-    return '/servicio/jornada/informacion';
+    return '/servicio/jornada?ver=platos';
   }
   // Tickets y facturas, de Servicio a Negocio › Ventas (0145): los enlaces de antes siguen valiendo.
   if (/^\/servicio\/ventas(\/tickets-y-facturas)?\/?$/.test(ruta)) {

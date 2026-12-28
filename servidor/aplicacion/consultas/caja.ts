@@ -8,6 +8,7 @@ import {
   NOMBRE_DEL_MOTIVO_DE_LA_DIFERENCIA,
   cuantosDiasLleva,
   elNumeroEntero,
+  elPeriodoDeNegocio,
   enDinero,
   laDiferenciaEnTexto,
   loQueSeProponeRetirar,
@@ -284,6 +285,8 @@ export interface UnaCajaDeHoy {
   readonly deOtroDia: boolean;
   /** Lo que debería haber ahora en su cajón. */
   readonly enElCajon: number;
+  /** El fondo con el que se abrió, que va dentro de lo del cajón (0240). */
+  readonly fondo: number;
   readonly tarjeta: number;
   readonly tickets: number;
 }
@@ -316,6 +319,8 @@ export interface LosCierresDeCaja {
   readonly hayMas: boolean;
   /** El primer día de los que van: «Ver más días» pide los de antes de él (0193). */
   readonly desde?: string;
+  /** La jornada de ahora en el local (0240): lo que es hoy en el calendario. */
+  readonly elDeHoy: string;
 }
 
 /** Los días de cada vez en la lista de cierres (0193): «Ver más días» trae los 30 de antes. */
@@ -482,6 +487,24 @@ async function hayDiasAntes(contexto: Contexto, localId: string, desde: string):
   return fila?.hay === true;
 }
 
+/** Un día suelto, un mes del calendario (hasta hoy si es el de ahora) o los treinta de cada vez. */
+function losDiasQueSePiden(
+  entrada: {
+    readonly dia?: string | undefined;
+    antes?: string | undefined;
+    mes?: string | undefined;
+  },
+  hoy: string,
+): readonly [string, string] {
+  if (entrada.dia !== undefined) return [entrada.dia, entrada.dia];
+  if (entrada.mes !== undefined) {
+    const { desde, hasta } = elPeriodoDeNegocio('mes', `${entrada.mes}-01`, `${entrada.mes}-01`);
+    return [desde, hoy >= desde && hoy < hasta ? hoy : hasta];
+  }
+  const hasta = entrada.antes === undefined ? hoy : menosDias(entrada.antes, 1);
+  return [menosDias(hasta, DIAS_POR_VEZ - 1), hasta];
+}
+
 function menosDias(fecha: string, dias: number): string {
   const d = new Date(`${fecha}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() - dias);
@@ -495,7 +518,7 @@ function menosDias(fecha: string, dias: number): string {
  * `antes`, para no bajarse meses de golpe.
  */
 export const cierresDeCaja = consulta<
-  { dia?: string | undefined; antes?: string | undefined },
+  { dia?: string | undefined; antes?: string | undefined; mes?: string | undefined },
   LosCierresDeCaja
 >({
   nombre: 'cierres_de_caja',
@@ -509,6 +532,11 @@ export const cierresDeCaja = consulta<
         .string()
         .regex(/^\d{4}-\d{2}-\d{2}$/)
         .optional(),
+      // El calendario de un mes (0240): «2026-12».
+      mes: z
+        .string()
+        .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+        .optional(),
     })
     .strict(),
   exige: 'dato.ventas',
@@ -516,10 +544,15 @@ export const cierresDeCaja = consulta<
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaSesion(contexto);
     const hoy = await laJornadaDeHoy(contexto, localId);
-    const hastaDeLaVez = entrada.antes === undefined ? hoy : menosDias(entrada.antes, 1);
-    const desde = entrada.dia ?? menosDias(hastaDeLaVez, DIAS_POR_VEZ - 1);
-    const hasta = entrada.dia ?? hastaDeLaVez;
-    const turnos = await losTurnosDelLocal(contexto, localId, desde, hasta);
+    const [desde, hasta] = losDiasQueSePiden(entrada, hoy);
+    // En el mes de hoy, también la que se abrió en el de antes y sigue abierta (0240).
+    const turnos = await losTurnosDelLocal(
+      contexto,
+      localId,
+      desde,
+      hasta,
+      entrada.mes !== undefined && hasta === hoy,
+    );
     const devueltoDe = await loDevueltoDeCadaDia(contexto, localId, desde, hasta);
     const anuladoDe = await loAnuladoTrasCerrar(contexto, localId, desde, hasta);
 
@@ -536,6 +569,7 @@ export const cierresDeCaja = consulta<
         fecha: t.fecha,
         deOtroDia: t.fecha < hoy,
         enElCajon: loQueDeberiaHaberEn(t.fondo, lleva),
+        fondo: t.fondo,
         // Lo que debería decir su datáfono: lo mismo que dice su cierre (0226).
         tarjeta: lleva.tarjeta - lleva.tarjetaDevuelta,
         tickets: lleva.tickets,
@@ -619,7 +653,7 @@ export const cierresDeCaja = consulta<
     });
     conLasPlataformas.sort((a, b) => b.fecha.localeCompare(a.fecha));
     const hayMas = entrada.dia === undefined && (await hayDiasAntes(contexto, localId, desde));
-    return { hoy: hoyEnVivo, dias: conLasPlataformas, hayMas, desde };
+    return { hoy: hoyEnVivo, dias: conLasPlataformas, hayMas, desde, elDeHoy: hoy };
   },
 });
 

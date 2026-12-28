@@ -813,6 +813,9 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     // **Y la 0200 añade tres (0236, el APPCC)**: `tengo_appcc` dice sí o no de quien pregunta (la política de
     // cada tabla la usa, y sin privilegio se llamaría a sí misma); `appcc_llegadas`, los pedidos sin un precio, `appcc_las_caras`, los nombres de quien apunta, y
     // `appcc_dias_sin_abrir`, unas fechas sin sus ventas: las dos, solo a quien apunta en el APPCC de ese local.
+    // **Y la 0203 añade dos (0241)**: `los_platos_de_alguien`, cuántos postres lleva alguien para su objetivo (la
+    // suya, si la ve; la de otro, quien pone los objetivos), y `lo_fichado_por_servicio`, `lo_fichado_del_equipo`
+    // partido a las 17:00, con la misma gente y los mismos permisos.
     // **Y la 0202 añade `locales_de_su_appcc`**, los locales donde quien pregunta lleva el APPCC o apunta en
     // él: lo mismo que preguntaba cada fila, de una vez.
     // **Y otras cinco (0239, el APPCC para Sanidad)**, todas solo a quien lo lleva en ese local: quién
@@ -931,6 +934,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'lo_de_las_plataformas',
       'lo_de_una_cuenta_cambia_su_dia',
       'lo_fichado_del_equipo',
+      'lo_fichado_por_servicio',
       'lo_gastado_en_fogon',
       'lo_gastado_en_gestion',
       // La Ampliación 4 · 3 (0131): lo que avisa el calendario, para el reloj. Solo al sistema.
@@ -954,6 +958,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'los_nombres_de_la_sala',
       'los_pin_del_centro',
       // La Auditoría 3 (0137): la ficha privada, solo hacia abajo.
+      'los_platos_de_alguien',
       'los_platos_del_cierre_cambian_su_dia',
       'los_que_toca_cerrar',
       'manda_mas_que',

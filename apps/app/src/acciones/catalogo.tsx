@@ -394,7 +394,7 @@ export const ACCIONES: readonly Accion[] = [
     queHace: 'El total del día y, si quieres, lo que ha salido',
     icono: IconoDinero,
     permiso: { cual: 'dato.ventas', como: 'editar' },
-    ir: '/servicio/jornada/cierre',
+    ir: '/servicio/cierres',
     sinEstookTpv: true,
     enGestion: 'no',
   },

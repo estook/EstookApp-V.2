@@ -1,28 +1,23 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { comoPorcentaje, enDinero } from '@estook/dominio';
+import { IconoFlechaIzquierda } from '@estook/iconos';
 import { puedeVer } from '@estook/permisos';
 import { Aviso, Boton, Cargando, EstadoVacio, Segmentado, Tarjeta, clases } from '@estook/ui';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import type { LoQueSeVende, PlatoVendido } from './contratoDeLoQueSeVende.ts';
+import type { LoQueSeVende, PlatoVendido } from '../servicio/contratoDeLoQueSeVende.ts';
 import { usarElPeriodo } from '../ganchos/usarElPeriodo.ts';
-import { ElCambio, ElegirElPeriodo, comoSeLlamaElPeriodo, frenteA } from './elPeriodo.tsx';
-import { CuantosDeCadaUno, TuCartaEnCuatro } from './TuCartaEnCuatro.tsx';
-import { ElDiaDeHoy } from './ElDiaDeHoy.tsx';
+import { CuantosDeCadaUno, TuCartaEnCuatro } from '../servicio/TuCartaEnCuatro.tsx';
+import { elPeriodoEnCorto } from './elPeriodo.ts';
+import { LosMandos, NoEsTuyo, Pagina } from './piezas.tsx';
 
 /**
- * Servicio › Jornadas › Información (la pausa del 8-nov, decisión 0142, con su maqueta aprobada).
- *
- * Richi: «en la sección "En marcha" cambiarlo todo, ya que es redundante esa información… Ahí
- * mostramos info de lo que se vende: cuántos platos salen de qué cosa, qué plato le sacas más
- * dinero, cuáles dan más beneficio. Todo bien integrado, con desplegables, que no sea mucho scroll».
- *
- * Arriba el periodo; si es hoy, **una línea en vivo** (lo único de «En marcha» que no estaba en el
- * Panel); cuatro cifras con su comparación; **una sola tarjeta con tres pestañas** —lo que más
- * sale, factura y deja—; por sección; lo que pide atención; y plegada, **tu carta en cuatro**.
+ * **Negocio › Platos** (0240): lo que más sale, lo que más factura y lo que más deja, por sección, lo que está
+ * sin escandallo y la carta en cuatro. Estaba en Servicio › Jornadas › Información (0142) y se ha traído entero:
+ * lo que gana un plato es del negocio. Quien ve las ventas y no lleva Negocio lo abre desde Jornadas (`volver`).
  */
-const ACENTO = 'var(--color-app-servicio)';
+const ACENTO = 'var(--color-app-negocio)';
 
 const dinero = enDinero;
 const entero = (n: number) => n.toLocaleString('es-ES');
@@ -30,26 +25,14 @@ const entero = (n: number) => n.toLocaleString('es-ES');
 type Que = 'uds' | 'ventas' | 'margen';
 type Cual = 'comida' | 'bebida' | 'todo';
 
-export function Informacion() {
+export function Platos({ volver = false }: { readonly volver?: boolean }) {
   const { permisos } = usarSesion();
   const navegar = useNavigate();
-  const elPeriodo = usarElPeriodo('dia');
+  const elPeriodo = usarElPeriodo('mes');
   const ve = puedeVer(permisos, 'dato.ventas');
   const lectura = usarLectura<LoQueSeVende>('lo_que_se_vende', elPeriodo.parametros, ve, true);
 
-  if (!ve) {
-    return (
-      <Tarjeta titulo="Información">
-        <EstadoVacio
-          compacto
-          dibujo="candado"
-          titulo="Esto no lo llevas tú"
-          frase="Lo que se vende lo ve quien ve las ventas del local."
-          sinAccionPorque="Tu acceso no incluye las ventas."
-        />
-      </Tarjeta>
-    );
-  }
+  if (!ve) return <NoEsTuyo frase="Lo que se vende lo ve quien ve las ventas del local." />;
   if (lectura.isPending) return <Cargando que="lo que se vende" forma="cifra" alto lineas={4} />;
   const d = lectura.data;
   if (d === undefined) {
@@ -60,19 +43,34 @@ export function Informacion() {
     );
   }
 
-  const frente = frenteA(d.periodo);
   return (
-    <div className="flex flex-col gap-e4">
-      <ElegirElPeriodo
-        periodo={d.periodo}
-        titulo={comoSeLlamaElPeriodo(d.periodo, d.desde, d.hasta, d.hoy)}
-        anteriorDel={d.anteriorDel}
-        siguienteDel={d.siguienteDel}
-        alElegir={elPeriodo.elegir}
-        alIr={elPeriodo.irA}
-      />
-
-      {d.periodo === 'dia' && d.desde === d.hoy && <ElDiaDeHoy ahoraMismo={d.ahoraMismo} />}
+    <Pagina
+      mandos={
+        <LosMandos
+          periodo={d.periodo}
+          titulo={elPeriodoEnCorto(d)}
+          anteriorDel={d.anteriorDel}
+          siguienteDel={d.siguienteDel}
+          alElegir={(cual) => {
+            if (cual !== 'anio') elPeriodo.elegir(cual);
+          }}
+          alIr={elPeriodo.irA}
+        />
+      }
+    >
+      {volver && (
+        <div>
+          <Boton
+            tono="texto"
+            icono={<IconoFlechaIzquierda size={18} />}
+            onClick={() => {
+              void navegar('/servicio/jornada');
+            }}
+          >
+            Volver a Jornadas
+          </Boton>
+        </div>
+      )}
 
       {d.origen === 'nada' ? (
         <Tarjeta>
@@ -87,18 +85,6 @@ export function Informacion() {
         </Tarjeta>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-e3 md:grid-cols-4">
-            <Cifra que="Ventas sin IVA" cifra={d.cifras.ventas} como={dinero} frente={frente} />
-            <Cifra que="Platos de comida" cifra={d.cifras.platos} como={entero} frente={frente} />
-            <Cifra
-              que="Ticket medio con IVA"
-              cifra={d.cifras.ticketMedio}
-              como={dinero}
-              frente={frente}
-            />
-            <Cifra que="Personas" cifra={d.cifras.personas} como={entero} frente={frente} />
-          </div>
-
           <div className="grid gap-e4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
             <LoQueMas platos={d.platos} conMargen={d.conMargen} />
             <div className="flex flex-col gap-e4">
@@ -154,29 +140,7 @@ export function Informacion() {
           )}
         </>
       )}
-    </div>
-  );
-}
-
-function Cifra({
-  que,
-  cifra,
-  como,
-  frente,
-}: {
-  readonly que: string;
-  readonly cifra: { readonly ahora: number | null; readonly antes: number | null };
-  readonly como: (n: number) => string;
-  readonly frente: string;
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-[2px] rounded-mayor border border-borde bg-superficie p-e3 [box-shadow:var(--sombra-tarjeta)]">
-      <span className="text-etiqueta font-medium text-texto-suave">{que}</span>
-      <span className="text-cifra-media font-bold tabular-nums">
-        {cifra.ahora === null ? '—' : como(cifra.ahora)}
-      </span>
-      <ElCambio ahora={cifra.ahora} antes={cifra.antes} frente={frente} />
-    </div>
+    </Pagina>
   );
 }
 
@@ -310,7 +274,7 @@ function valor(p: PlatoVendido, que: Que): number {
 }
 
 const COLORES = [
-  'var(--color-app-servicio)',
+  'var(--color-app-negocio)',
   'var(--color-info)',
   'var(--color-atencion)',
   'var(--color-texto-tenue)',

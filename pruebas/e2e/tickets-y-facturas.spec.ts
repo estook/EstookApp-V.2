@@ -76,9 +76,9 @@ test('el ticket de prueba sale con su número, y en Tickets y facturas con su QR
   await expect(probar.getByText(/Hecho: T-BF-\d{4}-\d{6}/)).toBeVisible();
   const numero = (await probar.locator('strong').first().textContent()) ?? '';
 
-  // Negocio › Ventas › Tickets y facturas (0145).
+  // Negocio › Dinero › Tickets y facturas (0145, 0242).
   await probar.getByRole('link', { name: 'Verlo en Tickets y facturas' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Ventas' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Dinero' })).toBeVisible();
   const fila = page.getByRole('row').filter({ hasText: numero });
   await expect(fila).toContainText('Ticket');
   await expect(fila).toContainText('2,70 €');

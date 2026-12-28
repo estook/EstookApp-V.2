@@ -371,7 +371,8 @@ async function loDemasDeNegocio(page: Page, info: TestInfo, fotos: boolean): Pro
   const enTodosLosAnchos = async (nombre: string) => {
     for (const ancho of ANCHOS) {
       await page.setViewportSize({ width: ancho, height: 900 });
-      expect(await loQueSeSale(page), `${nombre} a ${String(ancho)} px`).toEqual([]);
+      // Al cambiar de ancho, el menú se pliega en un momento: se mira cuando ha terminado.
+      await expect.poll(() => loQueSeSale(page), `${nombre} a ${String(ancho)} px`).toEqual([]);
       if (fotos) {
         await page.screenshot({
           path: info.outputPath(`4-${nombre}-${String(ancho)}.png`),
@@ -385,7 +386,9 @@ async function loDemasDeNegocio(page: Page, info: TestInfo, fotos: boolean): Pro
   // ── Resumen: a dónde va cada euro, y cada parte lleva a su línea en Dinero ──
   await abrirSinQueSeCaiga(page, `${APP}#/negocio/resumen?periodo=dia`);
   const loQueQueda = page.getByRole('region', { name: 'Lo que te queda' });
-  await expect(loQueQueda).toContainText('los gastos fijos: no los has puesto', { timeout: 20_000 });
+  await expect(loQueQueda).toContainText('los gastos fijos: no los has puesto', {
+    timeout: 20_000,
+  });
   await expect(page.getByRole('region', { name: 'Necesita atención' })).toBeVisible();
   await enTodosLosAnchos('resumen');
 
@@ -397,9 +400,8 @@ async function loDemasDeNegocio(page: Page, info: TestInfo, fotos: boolean): Pro
   // Los gastos fijos: se ponen de una vez, y al volver siguen puestos.
   await cascada.getByRole('button', { name: 'Poner los gastos fijos' }).click();
   const fijos = page.getByRole('dialog', { name: 'Gastos fijos' });
-  await fijos.getByRole('button', { name: 'Alquiler' }).click();
   await fijos.getByLabel('Cuánto al mes, sin IVA, de Alquiler').fill('1.250');
-  await fijos.getByRole('button', { name: 'Luz', exact: true }).click();
+  await fijos.getByRole('button', { name: 'Quitar Seguros' }).click();
   await fijos.getByLabel('Cuánto al mes, sin IVA, de Luz').fill('310,50');
   await fijos.getByRole('button', { name: 'Guardar' }).click();
   await expect(fijos).toHaveCount(0, { timeout: 15_000 });

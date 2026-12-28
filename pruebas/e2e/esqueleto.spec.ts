@@ -41,7 +41,7 @@ const LAS_SIETE = [
   { id: 'calendario', nombre: 'Calendario', entra: 'Calendario' },
   { id: 'equipo', nombre: 'Equipo', entra: 'Resumen' },
   { id: 'servicio', nombre: 'Servicio', entra: 'Jornadas' },
-  { id: 'negocio', nombre: 'Negocio', entra: 'Ventas' },
+  { id: 'negocio', nombre: 'Negocio', entra: 'Resumen' },
 ];
 
 /**

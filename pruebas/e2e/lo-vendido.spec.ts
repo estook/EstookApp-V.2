@@ -69,9 +69,13 @@ function laHoraDeGlovo(min: number): string {
 function loQueSeSale(page: Page) {
   return page.evaluate(() => {
     const ancho = document.documentElement.clientWidth;
-    return Array.from(document.querySelectorAll<HTMLElement>('.lo-vendido *'))
+    return Array.from(document.querySelectorAll<HTMLElement>('.lo-vendido *, .syn *'))
       .filter((e) => {
-        if (e.closest('.tabla-ancha') !== null && e.closest('table') !== null) return false;
+        if (
+          (e.closest('.tabla-ancha') !== null && e.closest('table') !== null) ||
+          e.closest('.carril')
+        )
+          return false;
         const r = e.getBoundingClientRect();
         return r.width > 0 && r.right > ancho + 1;
       })
@@ -342,15 +346,12 @@ test('lo vendido: la caja, Uber Eats y Glovo en Cierres de caja y en Ventas, en 
   await expect(page.locator('details.plegado')).toHaveCount(2);
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  // ── Negocio › Ventas › Resumen ──
-  await abrirSinQueSeCaiga(page, `${APP}#/negocio/ventas`);
-  await expect(page.locator('.kpi.destacado')).toContainText('Facturado · sin IVA', {
-    timeout: 20_000,
-  });
-  const comoSeVendio = page.getByRole('group', { name: 'Cómo se vendió' });
-  await expect(comoSeVendio).toContainText('Uber Eats');
-  await expect(comoSeVendio).toContainText('1 cancelado');
-  await expect(page.getByText('De cada 100 € que vendes con ellas, se llevan')).toBeVisible();
+  // ── Negocio › Dinero › Ventas: por dónde entra (0242) ──
+  await abrirSinQueSeCaiga(page, `${APP}#/negocio/dinero/ventas?periodo=dia`);
+  const porDonde = page.getByRole('region', { name: 'Por dónde entra' });
+  await expect(porDonde).toContainText('Uber Eats', { timeout: 20_000 });
+  await expect(porDonde).toContainText('Glovo');
+  await expect(porDonde).toContainText('de lo vendido');
   for (const ancho of ANCHOS) {
     await page.setViewportSize({ width: ancho, height: 900 });
     expect(await loQueSeSale(page), `Ventas a ${String(ancho)} px`).toEqual([]);
@@ -362,4 +363,74 @@ test('lo vendido: la caja, Uber Eats y Glovo en Cierres de caja y en Ventas, en 
     }
   }
   expect(deUber).toHaveLength(3);
+  await loDemasDeNegocio(page, info, fotos);
 });
+
+/** Negocio › Resumen, Dinero y Platos (0242), con lo que se acaba de vender. */
+async function loDemasDeNegocio(page: Page, info: TestInfo, fotos: boolean): Promise<void> {
+  const enTodosLosAnchos = async (nombre: string) => {
+    for (const ancho of ANCHOS) {
+      await page.setViewportSize({ width: ancho, height: 900 });
+      // Al cambiar de ancho, el menú se pliega en un momento: se mira cuando ha terminado.
+      await expect.poll(() => loQueSeSale(page), `${nombre} a ${String(ancho)} px`).toEqual([]);
+      if (fotos) {
+        await page.screenshot({
+          path: info.outputPath(`4-${nombre}-${String(ancho)}.png`),
+          fullPage: true,
+        });
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+  };
+
+  // ── Resumen: a dónde va cada euro, y cada parte lleva a su línea en Dinero ──
+  await abrirSinQueSeCaiga(page, `${APP}#/negocio/resumen?periodo=dia`);
+  const loQueQueda = page.getByRole('region', { name: 'Lo que te queda' });
+  await expect(loQueQueda).toContainText('los gastos fijos: no los has puesto', {
+    timeout: 20_000,
+  });
+  await expect(page.getByRole('region', { name: 'Necesita atención' })).toBeVisible();
+  await enTodosLosAnchos('resumen');
+
+  // ── Lo que queda: una línea se abre y dice de qué se compone ──
+  await abrirSinQueSeCaiga(page, `${APP}#/negocio/dinero/lo-que-queda?periodo=dia`);
+  const cascada = page.getByRole('region', { name: 'De lo vendido a lo que queda' });
+  await cascada.getByRole('button', { name: /^Uber Eats y Glovo/ }).click();
+  await expect(cascada).toContainText('Comisión de Uber Eats');
+  // Los gastos fijos: se ponen de una vez, y al volver siguen puestos.
+  await cascada.getByRole('button', { name: 'Poner los gastos fijos' }).click();
+  const fijos = page.getByRole('dialog', { name: 'Gastos fijos' });
+  await fijos.getByLabel('Cuánto al mes, sin IVA, de Alquiler').fill('1.250');
+  await fijos.getByRole('button', { name: 'Quitar Seguros' }).click();
+  await fijos.getByLabel('Cuánto al mes, sin IVA, de Luz').fill('310,50');
+  await fijos.getByRole('button', { name: 'Guardar' }).click();
+  await expect(fijos).toHaveCount(0, { timeout: 15_000 });
+  await cascada.getByRole('button', { name: /^Gastos fijos/ }).click();
+  await expect(cascada).toContainText('Alquiler');
+  await expect(cascada).toContainText(/1\.250\s€/);
+  await enTodosLosAnchos('lo-que-queda');
+  await cascada.getByRole('button', { name: 'Cambiar los gastos fijos' }).click();
+  await expect(fijos.getByLabel('Cuánto al mes, sin IVA, de Luz')).toHaveValue('310,50');
+  await fijos.getByRole('button', { name: 'Cancelar' }).click();
+
+  // ── Cobros: uno a uno, y se busca ──
+  await abrirSinQueSeCaiga(page, `${APP}#/negocio/dinero/cobros?periodo=dia`);
+  const cobros = page.getByRole('list', { name: 'Los cobros' });
+  await expect(cobros.getByRole('listitem')).toHaveCount(2, { timeout: 15_000 });
+  await page.getByLabel('Buscar un cobro').fill('19,00');
+  await expect(cobros.getByRole('listitem')).toHaveCount(1);
+  await enTodosLosAnchos('cobros');
+
+  // ── Platos: sin escandallo se dice, y su ficha se abre y se cierra ──
+  await abrirSinQueSeCaiga(page, `${APP}#/negocio/platos?periodo=dia`);
+  const platos = page.getByRole('region', { name: 'Todos los platos' });
+  const margarita = platos.getByRole('row').filter({ hasText: 'Margarita' });
+  await expect(margarita).toBeVisible({ timeout: 15_000 });
+  await expect(platos).toContainText('sin escandallo: no se sabe lo que');
+  await enTodosLosAnchos('platos');
+  await margarita.click();
+  const ficha = page.getByRole('dialog', { name: 'Margarita' });
+  await expect(ficha).toContainText('Sin su escandallo no se sabe');
+  await ficha.getByRole('button', { name: 'Cerrar' }).first().click();
+  await expect(ficha).toHaveCount(0);
+}

@@ -921,10 +921,10 @@ describe('Uber Eats: lo vendido baja del almacén, y el pedido cancelado (0193)'
       await api.consultar(await api.entrar(ROSA), 'un_dia_de_caja', { fecha }),
     );
     expect(dia.plataformas.map((p) => p.pedidos)).toEqual([3]);
-    const porProducto = losDatos<{ productos: { nombre: string }[] }>(
-      await api.consultar(await api.entrar(ROSA), 'lo_vendido_por_producto', {}),
+    const losPlatos = losDatos<{ platos: { nombre: string }[] }>(
+      await api.consultar(await api.entrar(ROSA), 'los_platos', { periodo: 'dia' }),
     );
-    expect(porProducto.productos.map((p) => p.nombre)).not.toContain('Hamburguesa UB');
+    expect(losPlatos.platos.map((p) => p.nombre)).not.toContain('Hamburguesa UB');
 
     // Negocio: cada día con lo suyo; lo vendido, la caja más Uber; y lo que se lleva Uber, aparte.
     const negocio = losDatos<{
@@ -1225,13 +1225,12 @@ describe('un plato, una fila: lo del local y lo de Uber, juntos (0198)', () => {
     // mano, sin pasar por la caja).
     expect(await laCarne()).toBe(carne - 360);
 
-    // «Por producto», lo mismo: una fila, y la que no bajó nada cuesta lo que las otras dos.
-    const porProducto = losDatos<{
-      productos: { nombre: string; uds: number; ventas: number; coste: number | null }[];
-    }>(await api.consultar(await api.entrar(ROSA), 'lo_vendido_por_producto', { dias: '1' }));
-    const filas = porProducto.productos.filter((p) => /^hamburguesa ub/i.test(p.nombre));
-    expect(filas).toEqual([
-      expect.objectContaining({ nombre: 'Hamburguesa UB', uds: 3, coste: 648 }),
+    // Negocio › Platos, lo mismo: una fila, con lo vendido y lo que deja.
+    const negocio = losDatos<{
+      platos: { nombre: string; uds: number; ventas: number; margen: number | null }[];
+    }>(await api.consultar(await api.entrar(ROSA), 'los_platos', { periodo: 'dia' }));
+    expect(negocio.platos.filter((p) => /^hamburguesa ub/i.test(p.nombre))).toEqual([
+      expect.objectContaining({ nombre: 'Hamburguesa UB', ventas: 5500, margen: 5500 - 1296 }),
     ]);
   });
 });

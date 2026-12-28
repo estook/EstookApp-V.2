@@ -98,7 +98,8 @@ afterAll(async () => {
 describe('lo que Gestión no lleva', () => {
   const NO: readonly [string, 'consultar' | 'ejecutar', Record<string, unknown>][] = [
     ['la_jornada', 'consultar', {}],
-    ['mi_informe', 'consultar', { tipo: 'semana' }],
+    ['el_resumen', 'consultar', { periodo: 'semana' }],
+    ['los_platos', 'consultar', { periodo: 'semana' }],
     ['lo_que_se_vende', 'consultar', { periodo: 'mes' }],
     ['mi_zona', 'consultar', {}],
     ['analizar_mi_zona', 'ejecutar', {}],
@@ -369,11 +370,10 @@ describe('nunca se suma dos veces', () => {
         cuentas.dias
           .filter((d) => d.fecha >= del && d.fecha < masDias(fechaOperativa(del), 7))
           .reduce((s, d) => s + (d.vendido ?? 0), 0);
-      const { semanas } = losDatos<{ semanas: { lunes: string; ventas: number | null }[] }>(
-        await bar.api.consultar(token, 'el_servicio_por_dentro', { periodo: 'mes', del: elHoy }),
+      const { ahora } = losDatos<{ ahora: { vendido: number } }>(
+        await bar.api.consultar(token, 'el_resumen', { periodo: 'semana', del: elHoy }),
       );
-      const esta = semanas.find((s) => s.lunes === elLunesDe(fechaOperativa(elHoy)));
-      expect(esta?.ventas).toBe(deLaSemana(esta?.lunes ?? ''));
+      expect(ahora.vendido).toBe(deLaSemana(elLunesDe(fechaOperativa(elHoy))));
     } finally {
       await bar.base.cerrar();
     }

@@ -1,5 +1,6 @@
 import { tokenDelAparato } from '@estook/dominio';
 import { codigoEn } from '../../servidor/dominio/doble-factor.ts';
+import { pdfDeMentira } from '../../servidor/infraestructura/pdf.ts';
 import { modeloDeMentira } from '../../servidor/ia/modelo.ts';
 import {
   verifactiDeMentira,
@@ -102,7 +103,12 @@ export async function levantarUnBar({
   const ahora = () => new Date(Date.now() + desfase);
   const verifacti = verifactiDeMentira();
   const fogon = modeloDeMentira();
-  const api = montarLaApi(base.bd, { facturacion: verifacti, fogon, ahora });
+  const api = montarLaApi(base.bd, {
+    facturacion: verifacti,
+    fogon,
+    ahora,
+    pdf: pdfDeMentira(),
+  });
   const local = await base.localPorCodigo('bar-centro');
   if (zonaHoraria !== undefined) {
     await base.bd.query('update estook.local set zona_horaria = $1 where id = $2', [

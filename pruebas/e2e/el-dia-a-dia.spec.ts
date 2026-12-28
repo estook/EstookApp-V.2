@@ -371,9 +371,11 @@ test('se cierra la caja a mano, y el día sale en Negocio › Ventas', async ({
   await expect(page.getByRole('button', { name: 'Reabrir' })).toBeVisible();
 
   // Y Negocio lo lee de ahí: el mismo cierre, sin volver a escribirlo.
-  await abrirSinQueSeCaiga(page, `${APP}#/negocio/ventas`);
+  await abrirSinQueSeCaiga(page, `${APP}#/negocio/dinero/cobros?periodo=dia&del=${dia}`);
+  const deCadaForma = page.getByRole('region', { name: 'Cobrado de cada forma' });
+  await expect(deCadaForma).toContainText(/Tarjeta\s*700\s€/, { timeout: 15_000 });
+  await abrirSinQueSeCaiga(page, `${APP}#/negocio/dinero/ventas?periodo=dia&del=${dia}`);
   await expect(page.getByText('Ticket medio').first()).toBeVisible();
-  await expect(loQueSeVe(page, '834,50')).toBeVisible();
 });
 
 // ── 5 · Las horas del equipo ─────────────────────────────────────────────────

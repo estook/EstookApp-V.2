@@ -37,12 +37,16 @@ async function lasCifras() {
     cifras: { ventas: { ahora: number } };
     platos: { margen: number | null }[];
   }>('lo_que_se_vende', { periodo: 'dia' });
-  const porDentro = await bar.leer<{ porHora: { ahora: number }[] }>('el_servicio_por_dentro', {
+  const resumen = await bar.leer<{ ahora: { vendido: number; genero: number } }>('el_resumen', {
     periodo: 'dia',
   });
-  const porProducto = await bar.leer<{ ventas: number; coste: number }>('lo_vendido_por_producto', {
-    dias: '1',
+  const horas = await bar.leer<{ dias: { ventas: number[] }[] }>('las_horas_fuertes', {
+    periodo: 'dia',
   });
+  const platos = await bar.leer<{ platos: { ventas: number; margen: number | null }[] }>(
+    'los_platos',
+    { periodo: 'dia' },
+  );
   const empleados = await bar.leer<{ personas: { ventas: number }[] }>('el_personal', {
     periodo: 'dia',
   });
@@ -74,10 +78,13 @@ async function lasCifras() {
     canales: suma(panel.canales.map((c) => c.ventas)),
     ticketMedio: panel.tickets.medio,
     servicio: servicio.cifras.ventas.ahora,
-    porHoras: suma(porDentro.porHora.map((h) => h.ahora)),
-    porProducto: porProducto.ventas,
-    coste: porProducto.coste,
-    // «Lo que más deja»: lo vendido menos el género de aquel día (0213), como en Por producto.
+    // Negocio (0242): el Resumen, las horas fuertes y los platos, lo mismo que todas.
+    resumen: resumen.ahora.vendido,
+    porHoras: suma(horas.dias.flatMap((d) => d.ventas)),
+    platos: suma(platos.platos.map((p) => p.ventas)),
+    coste: suma(platos.platos.map((p) => p.ventas - (p.margen ?? p.ventas))),
+    generoDelResumen: resumen.ahora.genero,
+    // «Lo que más deja»: lo vendido menos el género de aquel día (0213), como en Platos.
     margen: suma(servicio.platos.map((p) => p.margen ?? 0)),
     empleados: suma(empleados.personas.map((p) => p.ventas)),
     cobradoMenosDevuelto: cobros.total,
@@ -93,9 +100,11 @@ const cuadran = (sinIva: number, conIva: number, coste: number, mesas = 1) => ({
   canales: sinIva,
   ticketMedio: Number((sinIva / mesas).toFixed(0)),
   servicio: sinIva,
+  resumen: sinIva,
   porHoras: sinIva,
-  porProducto: sinIva,
+  platos: sinIva,
   coste,
+  generoDelResumen: coste,
   margen: sinIva - coste,
   empleados: sinIva,
   cobradoMenosDevuelto: conIva,
@@ -276,12 +285,9 @@ describe('lo devuelto resta de donde se cobró, y a la hora en que se vendió', 
     );
     const porHoras = async () =>
       (
-        await bar.leer<{ porHora: { ahora: number }[]; porDiaYHora: { ventas: number }[] }>(
-          'el_servicio_por_dentro',
-          { periodo: 'dia' },
-        )
-      ).porHora
-        .map((h) => h.ahora)
+        await bar.leer<{ dias: { ventas: number[] }[] }>('las_horas_fuertes', { periodo: 'dia' })
+      ).dias
+        .flatMap((d) => d.ventas)
         .filter((h) => h > 0);
     await bar.enEstook();
     expect(await porHoras()).toEqual([2000]);

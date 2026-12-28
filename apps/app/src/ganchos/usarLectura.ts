@@ -22,11 +22,14 @@ export function usarLectura<T>(
    * lo de antes a la vista en vez de volver a «cargando»: cambiar de semana no parpadea.
    */
   mantenerLoDeAntes = false,
+  /** Lo que está pasando ahora (los cobros) se vuelve a pedir solo, cada tantos milisegundos. */
+  cadaCuanto?: number,
 ) {
   const { cliente } = usarSesion();
   return useQuery({
     queryKey: [nombre, parametros],
     enabled: activa,
+    ...(cadaCuanto === undefined ? {} : { refetchInterval: cadaCuanto }),
     ...(mantenerLoDeAntes ? { placeholderData: keepPreviousData } : {}),
     queryFn: async (): Promise<T> => {
       const respuesta = await cliente.consultar<T>(nombre, { ...parametros });

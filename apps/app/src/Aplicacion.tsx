@@ -338,12 +338,17 @@ function Puerta() {
               <Route path="escandallos/elaboraciones" element={<ALaDireccionDeAhora />} />
               {/* Las incidencias, dentro de Fichajes (0204). */}
               <Route path="equipo/incidencias/*" element={<ALaDireccionDeAhora />} />
-              {/* Tickets y facturas, de Servicio a Negocio › Ventas (0145). */}
+              {/* Tickets y facturas, de Servicio a Negocio (0145). */}
               <Route path="servicio/ventas" element={<ALaDireccionDeAhora />} />
               <Route path="servicio/ventas/:cual" element={<ALaDireccionDeAhora />} />
               {/* Jornadas en una pantalla, y los cierres en el menú (0240). Empleados, según quién. */}
               <Route path="servicio/jornada/:cual" element={<ALaDireccionDeAhora />} />
               <Route path="servicio/empleados" element={<LoDeEmpleados />} />
+              {/* Negocio, con Resumen y Dinero (0242): lo de Ventas y lo de Informes, en su sitio nuevo. */}
+              <Route path="negocio/ventas" element={<ALaDireccionDeAhora />} />
+              <Route path="negocio/ventas/:cual" element={<ALaDireccionDeAhora />} />
+              <Route path="negocio/informes" element={<ALaDireccionDeAhora />} />
+              <Route path="negocio/informes/:cual" element={<ALaDireccionDeAhora />} />
               <Route path=":app" element={<PantallaDeApp />} />
               <Route path=":app/:destino" element={<PantallaDeApp />} />
               <Route path=":app/:destino/:vista" element={<PantallaDeApp />} />

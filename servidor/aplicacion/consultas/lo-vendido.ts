@@ -1,31 +1,12 @@
 import { z } from 'zod';
-import { losRepartosCancelados } from '../lo-de-las-plataformas.ts';
-import {
-  jornadaDe,
-  loVendidoPorProducto,
-  masDias,
-  sinLoCorregido,
-  type FechaOperativa,
-  type LineaCobrada,
-  type ProductoVendido,
-} from '@estook/dominio';
+import { jornadaDe, masDias, type FechaOperativa } from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
-import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
-import { loCorregido } from '../lo-corregido.ts';
-import { loQuePuede } from '../lo-que-puede.ts';
-import { laCartaParaReconocer, loCobradoConSuPlato } from '../que-plato-es.ts';
+import { elRelojYElFisco } from '../desviacion.ts';
 
 /**
- * Lo vendido, plato a plato (M20 · 1, decisión 0149):
- *
- *   lo_vendido_por_producto   Negocio › Ventas › Por producto: lo cobrado en Estook TPV, junto por
- *                             plato, sin IVA, con lo que costó el día que se vendió. Para quien ve las
- *                             ventas; el coste, solo para quien ve lo que cuesta un plato.
- *   vendidos_sin_escandallo   Escandallos › Resumen: los platos cobrados esta semana que no tienen
- *                             escandallo y siguen sin tenerlo. Sin un euro: lo lee también la cocina.
- *
- * Las dos leen `linea_bajada`, que es lo cobrado congelado: lo que dijo la cuenta al cobrarla. «Por
- * producto» le quita después lo anulado y lo devuelto (la Auditoría 3, 16.1), como hace Cobros.
+ * Escandallos › Resumen (M20 · 1, decisión 0149): los platos cobrados esta semana que no tienen escandallo y
+ * siguen sin tenerlo. Sin un euro: lo lee también la cocina. Sale de `linea_bajada`, que es lo cobrado
+ * congelado. Lo vendido plato a plato, en Negocio › Platos (`los_platos`, 0242).
  */
 
 function elLocal(contexto: Contexto): string {
@@ -37,121 +18,6 @@ function elLocal(contexto: Contexto): string {
   }
   return localId;
 }
-
-export interface LoVendidoPorProductoEnEstook {
-  readonly desde: string;
-  readonly hasta: string;
-  /** Si quien mira ve lo que cuesta un plato: sin eso, no viajan ni el coste ni el food cost. */
-  readonly conCoste: boolean;
-  readonly productos: readonly ProductoVendido[];
-  readonly ventas: number;
-  readonly coste: number | null;
-  readonly ventasConCoste: number | null;
-  readonly foodCost: number | null;
-  readonly sinEscandallo: number;
-}
-
-export const losVendidosPorProducto = consulta<
-  { dias?: string | undefined },
-  LoVendidoPorProductoEnEstook
->({
-  nombre: 'lo_vendido_por_producto',
-  noEnGestion: true,
-  entrada: z
-    .object({
-      dias: z.enum(['1', '7', '30']).optional(),
-    })
-    .strict(),
-  exige: 'dato.ventas',
-
-  async ejecutar(contexto, entrada) {
-    const localId = elLocal(contexto);
-    const local = await elRelojYElFisco(contexto, localId);
-    const hoy = jornadaDe(contexto.ahora, local.zonaHoraria, local.corte);
-    const dias = Number(entrada.dias ?? '7');
-    const desde = masDias(hoy, -(dias - 1));
-    // El IVA de lo que se cobró esos días (0185, 1 · 2), fuera del Promise.all: la suma de los tickets
-    // se hace como sistema, y no debe tocar lo de al lado.
-    const iva = (await elIvaDeLoVendido(contexto, localId, local, desde, hoy)).delPeriodo;
-    const [puede, filas] = await Promise.all([
-      loQuePuede(contexto, localId, ['dato.coste_de_plato']),
-      contexto.sql<
-        {
-          linea_id: string;
-          cobro_id: string;
-          plato_id: string | null;
-          menu_id: string | null;
-          menu_de: string | null;
-          nombre: string;
-          plato: string | null;
-          seccion: string | null;
-          cantidad: number;
-          importe_centimos: number;
-          estado: LineaCobrada['estado'];
-          coste_milesimas: string | null;
-          cuenta_id: string | null;
-        }[]
-      >`
-        select b.linea_id::text as linea_id, b.cobro_id::text as cobro_id,
-               b.plato_id::text as plato_id,
-               b.menu_id::text as menu_id, b.menu_de::text as menu_de, b.nombre,
-               p.nombre as plato, sc.nombre as seccion, b.cantidad, b.importe_centimos, b.estado,
-               b.coste_milesimas::text as coste_milesimas,
-               -- Un pedido de plataforma (0193); leída de la fila entera: sin la 0169 no hay columna.
-               to_jsonb(b) ->> 'cuenta_id' as cuenta_id
-          from estook.linea_bajada b
-          left join estook.plato p on p.id = b.plato_id
-          left join estook.seccion_de_carta sc on sc.id = p.seccion_id
-         where b.local_id = ${localId}::uuid
-           and b.jornada between ${desde}::date and ${hoy}::date
-      `,
-    ]);
-    const conCoste = puede.ver('dato.coste_de_plato');
-    const corregido = await loCorregido(contexto, localId, [
-      ...new Set(filas.map((f) => f.linea_id)),
-    ]);
-    // **Un pedido que canceló la plataforma ya no es una venta** (0193).
-    const cancelados = await losRepartosCancelados(
-      contexto,
-      localId,
-      filas.map((f) => f.cuenta_id),
-    );
-    const cobradas: LineaCobrada[] = filas
-      .filter((f) => f.cuenta_id === null || !cancelados.has(f.cuenta_id))
-      .map((f) => ({
-        lineaId: f.linea_id,
-        platoId: f.plato_id,
-        menuId: f.menu_id,
-        menuDe: f.menu_de,
-        // El nombre de hoy en la carta; si el plato ya no está, el que tenía al cobrarlo.
-        nombre: f.plato ?? f.nombre,
-        seccion: f.seccion,
-        cantidad: f.cantidad,
-        importeCentimos: f.importe_centimos,
-        estado: f.estado,
-        costeMilesimas: f.coste_milesimas === null ? null : Number(f.coste_milesimas),
-      }));
-    // **Un plato, una fila** (0198): la venta que se quedó solo con el nombre, con su plato.
-    const conPlato = cobradas.some((l) => l.platoId === null && l.menuId === null)
-      ? loCobradoConSuPlato(cobradas, await laCartaParaReconocer(contexto, localId))
-      : cobradas;
-    const cuenta = loVendidoPorProducto(sinLoCorregido(conPlato, corregido), iva);
-    // **El coste no se esconde: no se manda** a quien no lo ve (la regla de Almacén y Escandallos).
-    return {
-      desde,
-      hasta: hoy,
-      conCoste,
-      productos: conCoste
-        ? cuenta.productos
-        : cuenta.productos.map((p) => ({ ...p, coste: null, foodCost: null })),
-      ventas: cuenta.ventas,
-      coste: conCoste ? cuenta.coste : null,
-      ventasConCoste: conCoste ? cuenta.ventasConCoste : null,
-      foodCost: conCoste ? cuenta.foodCost : null,
-      sinEscandallo: cuenta.sinEscandallo,
-    };
-  },
-});
 
 export interface VendidosSinEscandallo {
   readonly desde: FechaOperativa;

@@ -603,12 +603,22 @@ import {
   volverDelPago,
 } from './comandos/pago.ts';
 import { miLocalEnGoogle, miNotaEnGoogle } from './consultas/local-en-google.ts';
-import { elServicioPorDentro, loQueSeVende } from './consultas/lo-que-se-vende.ts';
+import { loQueSeVende } from './consultas/lo-que-se-vende.ts';
 import { elDelivery } from './consultas/el-delivery.ts';
 import { lasJornadas } from './consultas/las-jornadas.ts';
-import { losVendidosPorProducto, vendidosSinEscandallo } from './consultas/lo-vendido.ts';
+import { vendidosSinEscandallo } from './consultas/lo-vendido.ts';
 import { comoVaHoy } from './consultas/como-va-hoy.ts';
+import {
+  deQueSeCompone,
+  elResumen,
+  elResumenEnPdf,
+  lasHorasFuertesDelLocal,
+  loQueQuedaPorDentro,
+} from './consultas/el-negocio.ts';
 import { elPersonal } from './consultas/el-personal.ts';
+import { loQueNecesitaAtencion } from './consultas/lo-que-necesita-atencion.ts';
+import { losGastosFijosDelLocal, ponerLosGastosFijos } from './consultas/los-gastos-fijos.ts';
+import { laFichaDeUnPlato, losPlatosDelNegocio } from './consultas/los-platos.ts';
 import {
   elObjetivoDeAlguien,
   losObjetivosDelEquipo,
@@ -622,7 +632,6 @@ import {
   elegirMiLocalDeGoogle,
   mirarMiNotaDeGoogle,
 } from './comandos/google.ts';
-import { miInforme, miInformeEnPdf } from './consultas/informes.ts';
 import {
   appccDeHoy,
   appccDelDia,
@@ -825,7 +834,7 @@ export const catalogo = {
     [unDiaDeCaja.nombre]: unDiaDeCaja,
     // 0193: los pedidos de Uber Eats y Glovo de un día, de 25 en 25.
     [pedidosDeLasPlataformas.nombre]: pedidosDeLasPlataformas,
-    // 0145: Negocio › Ventas › Cobros, y sus totales para el Resumen.
+    // 0145: Negocio › Dinero › Cobros.
     [losCobros.nombre]: losCobros,
     [elZEnPdf.nombre]: elZEnPdf,
     // La pausa del 8-nov (0142): Información e Informes, de las mesas de Estook TPV.
@@ -833,12 +842,20 @@ export const catalogo = {
     [lasJornadas.nombre]: lasJornadas,
     [elDelivery.nombre]: elDelivery,
     [comoVaHoy.nombre]: comoVaHoy,
-    [elServicioPorDentro.nombre]: elServicioPorDentro,
     // M20 · 1 (0149): lo cobrado plato a plato, y lo vendido sin escandallo.
-    [losVendidosPorProducto.nombre]: losVendidosPorProducto,
     [vendidosSinEscandallo.nombre]: vendidosSinEscandallo,
     // P3 (0142): Servicio › Empleados.
     [elPersonal.nombre]: elPersonal,
+    // 0242 · Negocio: el resumen, el dinero y los platos.
+    [elResumen.nombre]: elResumen,
+    [elResumenEnPdf.nombre]: elResumenEnPdf,
+    [loQueNecesitaAtencion.nombre]: loQueNecesitaAtencion,
+    [loQueQuedaPorDentro.nombre]: loQueQuedaPorDentro,
+    [deQueSeCompone.nombre]: deQueSeCompone,
+    [lasHorasFuertesDelLocal.nombre]: lasHorasFuertesDelLocal,
+    [losGastosFijosDelLocal.nombre]: losGastosFijosDelLocal,
+    [losPlatosDelNegocio.nombre]: losPlatosDelNegocio,
+    [laFichaDeUnPlato.nombre]: laFichaDeUnPlato,
     [losObjetivosDelEquipo.nombre]: losObjetivosDelEquipo,
     [elObjetivoDeAlguien.nombre]: elObjetivoDeAlguien,
     [miObjetivo.nombre]: miObjetivo,
@@ -1046,7 +1063,6 @@ export const catalogo = {
     [misAvisosElegidos.nombre]: misAvisosElegidos,
     [ayudaConElPedido.nombre]: ayudaConElPedido,
     // ── R2 (0053): Tu día, Tu semana y Tu mes, y la nota en Google con su evolución.
-    [miInforme.nombre]: miInforme,
     [miNotaEnGoogle.nombre]: miNotaEnGoogle,
     [miSuscripcion.nombre]: miSuscripcion,
     [cuantoSeCobra.nombre]: cuantoSeCobra,
@@ -1062,7 +1078,6 @@ export const catalogo = {
     // ── H1 (0068): los PDF, el registro para la Inspección y el aparato para fichar.
     // `el_aparato_para_fichar` va **sin sesión**: la lee el aparato del local, que
     // no es nadie, con su llave.
-    [miInformeEnPdf.nombre]: miInformeEnPdf,
     [registroDeJornada.nombre]: registroDeJornada,
     [lasHorasDelMes.nombre]: lasHorasDelMes,
     [misHorasDelMes.nombre]: misHorasDelMes,
@@ -1128,6 +1143,7 @@ export const catalogo = {
   comandos: {
     // P3 (0142): los objetivos de venta, general y por persona.
     [ponerElObjetivoDeTodos.nombre]: ponerElObjetivoDeTodos,
+    [ponerLosGastosFijos.nombre]: ponerLosGastosFijos,
     [ponerElObjetivoDeAlguien.nombre]: ponerElObjetivoDeAlguien,
     [empezarAPagar.nombre]: empezarAPagar,
     [ajustarMiCuotaAMisLocales.nombre]: ajustarMiCuotaAMisLocales,

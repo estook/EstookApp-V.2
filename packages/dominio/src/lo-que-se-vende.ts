@@ -1,6 +1,6 @@
 /**
  * Lo que se vende y cómo funciona el local (la pausa del 8-nov, 0142): las reglas puras de
- * Servicio › Jornadas › Información, Negocio › Informes y Servicio › Empleados.
+ * Servicio › Jornadas y Negocio.
  *
  * ── «Tu carta en cuatro» ─────────────────────────────────────────────────────
  *

@@ -81,13 +81,33 @@ describe('Servicio y Negocio, rehechos (0240)', () => {
   });
 });
 
-describe('Tickets y facturas, de Servicio a Negocio › Ventas (0145)', () => {
+describe('Tickets y facturas, de Servicio a Negocio › Dinero (0145 y 0242)', () => {
   it('los enlaces de antes llevan a la pestaña nueva', () => {
     expect(laDireccionDeAhora('/servicio/ventas/tickets-y-facturas')).toBe(
-      '/negocio/ventas/tickets-y-facturas',
+      '/negocio/dinero/tickets-y-facturas',
     );
-    expect(laDireccionDeAhora('/servicio/ventas')).toBe('/negocio/ventas/tickets-y-facturas');
-    expect(laDireccionDeAhora('/negocio/ventas/cobros')).toBeNull();
+    expect(laDireccionDeAhora('/servicio/ventas')).toBe('/negocio/dinero/tickets-y-facturas');
+  });
+});
+
+describe('Negocio, con Resumen y Dinero (0242)', () => {
+  it('Ventas es Dinero, y «Por producto» está en Platos', () => {
+    expect(laDireccionDeAhora('/negocio/ventas')).toBe('/negocio/dinero/ventas');
+    expect(laDireccionDeAhora('/negocio/ventas/resumen')).toBe('/negocio/dinero/ventas');
+    expect(laDireccionDeAhora('/negocio/ventas/cobros')).toBe('/negocio/dinero/cobros');
+    expect(laDireccionDeAhora('/negocio/ventas/tickets-y-facturas')).toBe(
+      '/negocio/dinero/tickets-y-facturas',
+    );
+    expect(laDireccionDeAhora('/negocio/ventas/por-producto')).toBe('/negocio/platos');
+    expect(laDireccionDeAhora('/negocio/dinero/cobros')).toBeNull();
+  });
+
+  it('el informe de un correo o de un aviso abre el Resumen de ese mismo periodo', () => {
+    // El `?del=` de la dirección se le suma detrás (`ALaDireccionDeAhora`).
+    expect(laDireccionDeAhora('/negocio/informes/semana')).toBe('/negocio/resumen?periodo=semana');
+    expect(laDireccionDeAhora('/negocio/informes/dia')).toBe('/negocio/resumen?periodo=dia');
+    expect(laDireccionDeAhora('/negocio/informes')).toBe('/negocio/resumen');
+    expect(laDireccionDeAhora('/negocio/resumen')).toBeNull();
   });
 });
 

@@ -6,6 +6,7 @@ import { IconoAdelante, IconoFlechaDerecha, IconoFlechaIzquierda } from '@estook
 import { EstadoVacio, clases } from '@estook/ui';
 import { usarElHuecoDeLosBotones } from '../ganchos/laCabecera.ts';
 import './negocio.css';
+import './dinero.css';
 
 /**
  * Las piezas de Servicio y de Negocio (0240), iguales que en su maqueta: el periodo con sus flechas, las

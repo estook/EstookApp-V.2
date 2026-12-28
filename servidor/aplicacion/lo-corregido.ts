@@ -25,7 +25,7 @@ interface EnUnCobro {
 /**
  * **Lo anulado, lo devuelto y lo descontado de cada plato cobrado** (la Auditoría 3, 16.1; 0212). Las
  * devoluciones apuntan la posición de la línea en el ticket (`facturacion.rectificacion`), y cada plato
- * cobrado sabe cuál es la suya (`cobro_de_linea`). Lo usan «Por producto» y el food cost de los
+ * cobrado sabe cuál es la suya (`cobro_de_linea`). Lo usa el food cost de los
  * escandallos, que miran lo que bajó del almacén a su precio de carta: así dicen **lo que se cobró**, como
  * la caja. Se lee como el sistema, como Cobros: quien pregunta ya ve las ventas, y solo se leen los platos
  * de su local que ya ha leído.

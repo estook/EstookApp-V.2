@@ -88,10 +88,14 @@ export function primeraJornadaTrasContar(
     : masDias(jornada, 1);
 }
 
+/** Más días de los que nadie pide: un año, el de antes y lo de alrededor caben de sobra (0242). */
+const JORNADAS_COMO_MUCHO = 1200;
+
 /** Las jornadas de `desde` (incluida) a `hasta` (sin incluir). */
 export function jornadasEntre(desde: FechaOperativa, hasta: FechaOperativa): FechaOperativa[] {
   const dias: FechaOperativa[] = [];
-  for (let dia = desde; dia < hasta && dias.length < 400; dia = masDias(dia, 1)) dias.push(dia);
+  for (let dia = desde; dia < hasta && dias.length < JORNADAS_COMO_MUCHO; dia = masDias(dia, 1))
+    dias.push(dia);
   return dias;
 }
 

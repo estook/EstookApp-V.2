@@ -337,7 +337,7 @@ Total, como se cobro, tickets, comensales y, si se quiere, los platos
 ├─ el importe de cada plato se PROPONE: el de la carta (M10) o el de la ultima vez
 ├─ los platos se guardan con el nombre normalizado, listos para la carta
 ├─ evento caja.cerrada
-└─ Negocio › Ventas lo lee: facturado, ticket medio y food cost aproximado
+└─ Negocio lo lee: vendido, ticket medio y food cost aproximado
 ```
 
 **NO se toca:** el almacén. **Descontar lo vendido es M20**, cuando haya fichas con que explotar cada plato.
@@ -438,7 +438,7 @@ Cobrar → uno o varios PAGOS (efectivo, datafono, mixto); si se divide, un cobr
 │   │   └─ con efectivo, el mismo trabajo de impresion abre el cajon
 │   └─ si no se llega al proveedor: justificante provisional, y el documento
 │      espera «pendiente» y sale solo al volver (2.32)
-├─ Negocio › Ventas y el cierre del dia lo leen, con origen «Estook TPV»
+├─ Negocio y el cierre del dia lo leen, con origen «Estook TPV»
 └─ minutos despues, Hacienda responde → estado del registro
 ```
 
@@ -872,7 +872,7 @@ Al cerrar cada módulo se comprueban las que apliquen. **Cada línea es una prue
 - Un descuento por encima del límite del rol **no pasa sin la aprobación de un superior**, llamando a la API a pelo; y una aprobación no vale dos veces.
 - Un camarero no recibe los tickets ni el informe X de otro, llamando a la API a pelo.
 - Un terminal revocado deja de poder hacer nada **en la siguiente petición**.
-- **Lo devuelto se resta** de Por producto, del Panel, de la lista de Cierres de caja y del cierre del día; y el efectivo de hoy, de lo que salió del cajón (la Auditoría 3, 16.1 y 16.2).
+- **Lo devuelto se resta** de Negocio › Platos, del Panel, de la lista de Cierres de caja y del cierre del día; y el efectivo de hoy, de lo que salió del cajón (la Auditoría 3, 16.1 y 16.2).
 - **Dos personas en el mismo pedido** (0199): se guarda solo, y si otra lo ha cambiado, lo tuyo se pone encima de lo suyo. Sin conexión lo dice y reintenta; lo que no se ha guardado no se envía.
 - **Una factura que no cuadra** (0199): se guarda igual y queda en «No cuadran» hasta que llega su abono o se marca como resuelta. Con el precio de la factura, el producto cambia desde hoy; con el registrado, se reclama. La misma no entra dos veces, y un albarán cobrado en dos facturas se dice.
 - **Quitar una factura** (0199): sus compras vuelven a estar sin factura y los precios que cambió, a los de antes. El papel se borra a los 30 días.
@@ -889,7 +889,7 @@ Al cerrar cada módulo se comprueban las que apliquen. **Cada línea es una prue
 - **El horario de Uber, al guardarlo en el TPV** (0199): sube solo. Estook lee la carta que hay en Uber, le cambia el horario y la devuelve; lo que esté sin subir sigue sin subir. Si Uber falla, queda guardado y se dice.
 - **Cambiar una copa** (0199): su precio, su dosis y con qué se pide, en una hoja; «Solo esta» o todas. Lo vendido no cambia.
 - **Cerrar un local** ([0234](../decisiones/0234-cerrar-un-local.md)): al pedirlo, la cuota baja el día que acaba lo pagado y por su web no se reserva desde ese día. Ese día espera a la última mesa, la última caja y la última salida; al cerrarse, su carta deja de estar, se sueltan Uber Eats y Glovo, sus cajas lo dicen sin desvincularse, sale del Centro de control y quien solo trabaja ahí ya no entra. Lo cobrado antes sin internet entra. **Volver a abrirlo** cobra ese día la diferencia y lo deja todo como estaba.
-- **Un plato, una fila** ([0198](../decisiones/0198-un-plato-una-fila.md)): lo vendido en el local y por una plataforma suma en el mismo plato en el Panel, en Jornadas, en Platos y en Por producto, con su parte del pedido.
+- **Un plato, una fila** ([0198](../decisiones/0198-un-plato-una-fila.md)): lo vendido en el local y por una plataforma suma en el mismo plato en el Panel, en Jornadas, y en Negocio › Platos, con su parte del pedido.
 - Una propina **al bote** no suma en lo que debería haber; una **en el cajón**, sí; y cada una dice a dónde fue, aunque el ajuste cambie a mitad del día (0154).
 - **Cada cifra dice si lleva IVA**: el Panel y Negocio, sin IVA; la caja y sus cierres, con IVA (0155).
 
@@ -919,4 +919,4 @@ _Construido: las reservas en la Ampliación 5 ([0153](../decisiones/0153-la-ampl
 
 **PROPINA EN EFECTIVO.** _La crea:_ quien cobra, con «Han dejado propina» (todo el cambio o una cantidad). _La consume:_ el cajón, solo si el local las deja en él (si no, van al bote y no suman en lo que debería haber) · el X y el Z, con las del bote aparte · Cierres de caja. **Nunca el ticket ni Hacienda.**
 
-**DEVOLUCIÓN.** _La crea:_ quien puede devolver, con su motivo y su rectificativa. _La consume:_ el cajón, si es en efectivo · el almacén, solo con «Se cobró de más» · **Por producto, el Panel, la lista de Cierres de caja y el cierre del día, que restan lo devuelto** · el gasto medio del cliente. **Lo devuelto es siempre lo cobrado con el signo cambiado, al céntimo.**
+**DEVOLUCIÓN.** _La crea:_ quien puede devolver, con su motivo y su rectificativa. _La consume:_ el cajón, si es en efectivo · el almacén, solo con «Se cobró de más» · **Negocio, el Panel, la lista de Cierres de caja y el cierre del día, que restan lo devuelto** · el gasto medio del cliente. **Lo devuelto es siempre lo cobrado con el signo cambiado, al céntimo.**

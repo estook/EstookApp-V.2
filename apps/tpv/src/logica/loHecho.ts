@@ -122,7 +122,7 @@ export const MOTIVOS_DE_QUITAR: readonly Motivo[] = [
 ];
 
 /**
- * Por qué se anula una mesa, de un toque (la pausa del 8-nov, 0142): así Negocio › Informes puede contar las
+ * Por qué se anula una mesa, de un toque (la pausa del 8-nov, 0142): así Jornadas puede contar las
  * mesas que se fueron. Con algo mandado, «Se fueron sin pagar»; sin nada, «Se fueron sin pedir».
  */
 export function losMotivosDeAnular(hayAlgoMandado: boolean): readonly Motivo[] {

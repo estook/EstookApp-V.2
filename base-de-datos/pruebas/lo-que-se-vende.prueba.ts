@@ -189,37 +189,6 @@ describe('lo que se vende (Información)', () => {
   });
 });
 
-describe('el servicio por dentro (Informes)', () => {
-  it('la cocina, lo que se tuerce y cuándo se vende', async () => {
-    const rosa = await api.entrar(ROSA);
-    const dentro = losDatos<{
-      conTpv: boolean;
-      porHora: { hora: number; ahora: number }[];
-      cocina: { conTiempo: number; media: number; tarde: number; mesasConTarde: number };
-      seTuerce: {
-        devueltos: { ahora: number; motivos: { motivo: string; veces: number }[] };
-        quitados: { ahora: number };
-        anuladas: { ahora: number; personas: number; motivos: { motivo: string }[] };
-      };
-    }>(await api.consultar(rosa, 'el_servicio_por_dentro', { periodo: 'dia', del: HOY }));
-    expect(dentro.conTpv).toBe(true);
-    // 14 y 26 minutos: 20 de media, y uno tarde.
-    expect(dentro.cocina).toMatchObject({ conTiempo: 2, media: 20, tarde: 1, mesasConTarde: 1 });
-    expect(dentro.seTuerce.devueltos).toMatchObject({
-      ahora: 1,
-      motivos: [{ motivo: 'Poco hecho', veces: 1 }],
-    });
-    expect(dentro.seTuerce.quitados.ahora).toBe(1);
-    expect(dentro.seTuerce.anuladas).toMatchObject({
-      ahora: 1,
-      personas: 4,
-      motivos: [{ motivo: 'Se fueron esperando' }],
-    });
-    // Todo se pidió a las 21:05 de Madrid.
-    expect(dentro.porHora.find((h) => h.hora === 21)?.ahora).toBe(4700);
-  });
-});
-
 describe('Servicio › Jornadas (0240)', () => {
   interface LasJornadas {
     origen: string;

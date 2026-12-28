@@ -174,7 +174,7 @@ export function loQueVuelve(restado: number, devueltas: number, dePlatos: number
 /** El motivo de devolución con el que el género vuelve al almacén: el único que no llegó a salir. */
 export const VUELVE_AL_ALMACEN_CON = 'de_mas' as const;
 
-// ═══ Lo vendido, plato a plato (Negocio › Ventas › Por producto) ═══════════════════
+// ═══ Lo vendido, plato a plato (el food cost de los escandallos) ═══════════════════
 
 /**
  * **Lo que se corrigió de un plato después de cobrarlo** (la Auditoría 3, 16.1): «Por producto»

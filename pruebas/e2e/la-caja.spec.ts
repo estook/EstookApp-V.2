@@ -388,24 +388,21 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   // Su Z en PDF, y sus tickets: los cobros de esa caja, con lo entregado y el cambio (0145).
   await expect(page.getByRole('button', { name: /^Descargar (el|su) Z$/ })).toBeVisible();
   await page.getByRole('button', { name: 'Sus tickets' }).click();
-  await expect(page).toHaveURL(/#\/negocio\/ventas\/cobros\?caja=/);
+  await expect(page).toHaveURL(/#\/negocio\/dinero\/cobros\?caja=/);
   const losCobros = page.getByRole('list', { name: 'Los cobros' });
   await expect(losCobros.getByRole('listitem')).toHaveCount(2, { timeout: 15_000 });
-  await expect(losCobros).toContainText('entregó 50,00 € · cambio 10,00 €');
+  await expect(losCobros).toContainText('entregó 50,00 €, cambio 10,00 €');
   await foto('17-sus-tickets');
 
-  // Negocio › Ventas: el Resumen dice cómo se vendió hoy (la caja, con cómo se cobró; 0193),
-  // y están Cobros y Tickets y facturas.
-  await abrirSinQueSeCaiga(page, `${APP}#/negocio/ventas/resumen`);
-  await page.getByLabel('Periodo').first().selectOption('1');
-  const comoSeCobro = page.getByRole('group', { name: 'Cómo se vendió' });
-  await expect(comoSeCobro).toContainText('80,00', { timeout: 15_000 });
-  await expect(comoSeCobro).toContainText(/Tarjeta\s*20,00/);
-  await expect(comoSeCobro).toContainText(/Efectivo\s*60,00/);
-  for (const pestana of ['Resumen', 'Cobros', 'Tickets y facturas']) {
-    await expect(page.getByRole('tab', { name: pestana })).toBeVisible();
+  // Negocio › Dinero › Cobros: lo de hoy, con lo de cada forma arriba (0242), y sus cuatro vistas.
+  await abrirSinQueSeCaiga(page, `${APP}#/negocio/dinero/cobros?periodo=dia`);
+  const deCadaForma = page.getByRole('region', { name: 'Cobrado de cada forma' });
+  await expect(deCadaForma).toContainText(/Tarjeta\s*20\s€/, { timeout: 15_000 });
+  await expect(deCadaForma).toContainText(/Efectivo\s*60\s€/);
+  for (const pestana of ['Lo que queda', 'Ventas', 'Cobros', 'Tickets y facturas']) {
+    await expect(page.getByRole('tab', { name: pestana, exact: true })).toBeVisible();
   }
-  await foto('18-ventas-resumen');
+  await foto('18-los-cobros');
 
   // Y el día, cerrado por la caja: en Jornadas no se ofrece cerrarlo a mano.
   await abrirSinQueSeCaiga(page, `${APP}#/servicio/jornada`);

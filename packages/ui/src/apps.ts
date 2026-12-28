@@ -6,9 +6,11 @@ import {
   IconoCoctel,
   IconoComiendo,
   IconoCubiertos,
+  IconoDinero,
   IconoDocumento,
   IconoEquipo,
   IconoEscandallos,
+  IconoEstrella,
   IconoInspeccion,
   IconoAlmacen,
   IconoNegocio,
@@ -18,6 +20,7 @@ import {
   IconoMovil,
   IconoPanel,
   IconoPersona,
+  IconoRejilla,
   IconoReloj,
   IconoServicio,
   type Icono,
@@ -106,7 +109,7 @@ export interface Vista {
    */
   readonly modulo?: string;
   /**
-   * **Solo para quien tiene este permiso** (0145): en Negocio › Ventas, el Resumen y los Cobros son de
+   * **Solo para quien tiene este permiso** (0145): en Negocio › Dinero, lo que queda y los Cobros son de
    * quien ve las ventas, y Tickets y facturas de quien hace facturas. Sin él, la pestaña no sale.
    */
   readonly permiso?: Permiso;
@@ -640,7 +643,7 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
         queContesta: '¿Quién viene hoy, a qué hora y en qué mesa?',
         vistas: [],
       },
-      // **Ventas sale de Servicio** (0145; Richi, 10-nov): Tickets y facturas vive en Negocio › Ventas,
+      // **Ventas sale de Servicio** (0145; Richi, 10-nov): Tickets y facturas vive en Negocio › Dinero,
       // con el Resumen y los Cobros. Lo de Hacienda y el dinero, en un sitio; Servicio, el día a día.
       {
         // **Rehecha en la 0240**: lo que vende cada plataforma y lo que llega de verdad, lo que tardan y los
@@ -666,26 +669,26 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
     queHace: 'Cómo va, dónde se va el margen y qué debería cambiar',
     destinos: [
       {
-        // **Construido en M6½, y solo la parte que tiene datos.** Con el cierre
-        // de caja, Estook sabe por fin lo que entra, asi que puede decir lo que
-        // se factura, lo que se gasta de genero y que porcentaje es uno del otro.
-        //
-        // Sustituye al «Resumen» de M21, que era un cartel: el resumen del
-        // restaurante **empieza** por lo que entra, y eso ya se puede decir. Lo
-        // que M21 anadira —el margen entero, la comparativa con el ano pasado—
-        // entra como vistas de este mismo destino, y Pulse sigue en el suyo.
-        id: 'ventas',
-        nombre: 'Ventas',
-        icono: IconoNegocio,
-        queContesta: '¿Cuánto ha entrado, y cuánto de eso se ha ido en género?',
-        // **Cuatro pestañas** (0145; Richi, 10-nov): el Resumen (lo facturado, el ticket medio, el food
-        // cost y cómo se cobró), los Cobros uno a uno (lo entregado y el cambio), **Por producto** (lo
-        // cobrado plato a plato con lo que costó, M20 · 1, 0149) y Tickets y facturas, lo de Hacienda,
-        // que estaba en Servicio. Los camareros facturan en Estook TPV.
+        // **Lo que queda y a dónde va cada euro** (0240 y 0242): lo que necesita atención, los objetivos, las
+        // ventas y un cuadro por cada parte del negocio. Lo que estaba en Informes, y a donde trae su correo.
+        id: 'resumen',
+        nombre: 'Resumen',
+        icono: IconoRejilla,
+        queContesta: '¿Cómo va el negocio, y a dónde va cada euro?',
+        permiso: 'dato.ventas',
+        vistas: [],
+      },
+      {
+        // **El dinero** (0242): de lo vendido a lo que queda, las ventas, los cobros uno a uno (con IVA, que es
+        // lo que ha entrado) y lo emitido ante Hacienda (0145). Los camareros facturan en Estook TPV.
+        id: 'dinero',
+        nombre: 'Dinero',
+        icono: IconoDinero,
+        queContesta: '¿Cuánto se vende, en qué se va y cuánto queda?',
         vistas: [
-          { id: 'resumen', nombre: 'Resumen', permiso: 'dato.ventas' },
+          { id: 'lo-que-queda', nombre: 'Lo que queda', permiso: 'dato.ventas' },
+          { id: 'ventas', nombre: 'Ventas', permiso: 'dato.ventas' },
           { id: 'cobros', nombre: 'Cobros', permiso: 'dato.ventas' },
-          { id: 'por-producto', nombre: 'Por producto', permiso: 'dato.ventas' },
           {
             id: 'tickets-y-facturas',
             nombre: 'Tickets y facturas',
@@ -713,26 +716,15 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
         permiso: 'accion.poner_objetivos',
         vistas: [],
       },
-      {
-        // **R2 (decisión 0053).** «Por correo al gerente: ventas, food cost, merma y
-        // horas.» Primero una pantalla, y el correo es su resumen: Tu día, Tu semana
-        // y Tu mes, cada uno cerrado y frente al de antes. Richi eligió que fuera una
-        // sección propia, y no dentro de Pulse, que no dice a nadie que ahí estén.
-        id: 'informes',
-        nombre: 'Informes',
-        icono: IconoDocumento,
-        queContesta: '¿Cómo fue ayer, la semana pasada y el mes pasado?',
-        vistas: vistas('Día', 'Semana', 'Mes'),
-      },
       // **Pulse y Costes se quitaron el 11-nov-2026** (0146): Pulse sale del plan, y lo de Costes
-      // ya estaba en Ventas, Mermas, Escandallos y Consumo.
+      // ya estaba en Ventas, Mermas, Escandallos y Consumo. **Informes**, con la 0242: sus cifras, en Resumen.
       {
         // **Con la nota en Google desde R2 (0053)**: la nota, sus reseñas y cómo ha
         // ido, puesta al día cada tres días y al mirarla. Leer y contestar cada reseña
         // espera a que Google apruebe Business Profile (M23), y la pantalla lo dice.
         id: 'resenas',
         nombre: 'Reseñas',
-        icono: IconoCarta,
+        icono: IconoEstrella,
         queContesta: '¿Qué dicen de nosotros y qué hace la competencia?',
         vistas: [],
       },
@@ -832,7 +824,9 @@ export function laDireccionEnGestion(ruta: string): string | null {
 /** Y al revés: Cuentas, en un plan que lleva Negocio (un enlace de cuando se tenía Gestión). */
 export function laDireccionFueraDeGestion(ruta: string): string | null {
   if (!/^\/cuentas(\/|$)/.test(ruta)) return null;
-  return /tickets-y-facturas/.test(ruta) ? '/negocio/ventas/tickets-y-facturas' : '/negocio/ventas';
+  return /tickets-y-facturas/.test(ruta)
+    ? '/negocio/dinero/tickets-y-facturas'
+    : '/negocio/resumen';
 }
 
 /** El Panel no es una de las siete: es la pantalla de inicio y no entra en la rueda. */

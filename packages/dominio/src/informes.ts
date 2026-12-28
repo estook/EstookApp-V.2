@@ -19,7 +19,7 @@ import {
  * Los informes · Tu día, Tu semana y Tu mes (entrega R2, mejora 16 · decisión 0053).
  *
  * «Por correo al gerente: ventas, food cost, merma y horas.» Primero **una
- * pantalla**, en Negocio → Informes, y el correo es su resumen con un enlace. Lo
+ * pantalla**, en Negocio › Resumen, y el correo es su resumen con un enlace. Lo
  * que decidió Richi el 27-sep:
  *
  *   · **Tres**: el día, la semana y el mes. Cada uno **cerrado**: ayer, la semana

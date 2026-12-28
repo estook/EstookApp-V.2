@@ -22,7 +22,21 @@ export function laDireccionDeAhora(ruta: string): string | null {
   }
   // Tickets y facturas, de Servicio a Negocio › Ventas (0145): los enlaces de antes siguen valiendo.
   if (/^\/servicio\/ventas(\/tickets-y-facturas)?\/?$/.test(ruta)) {
-    return '/negocio/ventas/tickets-y-facturas';
+    return '/negocio/dinero/tickets-y-facturas';
+  }
+  // Negocio, rehecho (0242): Ventas es Dinero, «Por producto» está en Platos e Informes, en el Resumen de ese
+  // mismo día, semana o mes. Las escriben los correos y los avisos ya mandados, y la API: valen siempre.
+  const deVentas = /^\/negocio\/ventas(?:\/([a-z-]+))?\/?$/.exec(ruta);
+  if (deVentas !== null) {
+    const cual = deVentas[1];
+    if (cual === 'por-producto') return '/negocio/platos';
+    return cual === 'cobros' || cual === 'tickets-y-facturas'
+      ? `/negocio/dinero/${cual}`
+      : '/negocio/dinero/ventas';
+  }
+  const informe = /^\/negocio\/informes(?:\/(dia|semana|mes))?\/?$/.exec(ruta);
+  if (informe !== null) {
+    return informe[1] === undefined ? '/negocio/resumen' : `/negocio/resumen?periodo=${informe[1]}`;
   }
   // Escandallos (repaso del 16-oct, 0090): las elaboraciones ya no tienen pestaña.
   if (/^\/escandallos\/elaboraciones\/?$/.test(ruta)) return '/escandallos/escandallos';

@@ -342,7 +342,7 @@ function VentasDeHoy({ destacado }: { readonly destacado: boolean }) {
     <TarjetaDeCifra
       titulo={titulo}
       icono={<IconoNegocio />}
-      ir="/negocio/ventas"
+      ir="/negocio/dinero/ventas"
       destacado={destacado}
       leyendo={consulta}
       iva="sin IVA"
@@ -506,7 +506,7 @@ function Tickets({ destacado }: { readonly destacado: boolean }) {
     <TarjetaDeCifra
       titulo="Tickets · medio"
       icono={<IconoCuenta />}
-      ir="/negocio/ventas/tickets-y-facturas"
+      ir="/negocio/dinero/tickets-y-facturas"
       destacado={destacado}
       leyendo={consulta}
       cifra={
@@ -550,7 +550,7 @@ function TicketMedio({ destacado }: { readonly destacado: boolean }) {
     <TarjetaDeCifra
       titulo="Ticket medio"
       icono={<IconoCuenta />}
-      ir="/negocio/ventas/tickets-y-facturas"
+      ir="/negocio/dinero/tickets-y-facturas"
       destacado={destacado}
       leyendo={consulta}
       iva="sin IVA"
@@ -933,7 +933,7 @@ function LasCifrasDelDia() {
     <Tarjeta
       titulo="Las cifras del día"
       icono={<IconoNegocio />}
-      ir="/negocio/ventas"
+      ir="/negocio/dinero/ventas"
       leyendo={hoy}
     >
       {datos === undefined ? (
@@ -988,7 +988,7 @@ function VentasYCompras() {
     <Tarjeta
       titulo="Ventas y compras"
       icono={<IconoNegocio />}
-      ir="/negocio/ventas"
+      ir="/negocio/dinero/ventas"
       leyendo={{ isError: ventas.fallo, refetch: () => undefined }}
       derecha={
         <ElegirPeriodo
@@ -1360,7 +1360,7 @@ function ComoSeCobra() {
     <Tarjeta
       titulo="Cómo se cobra"
       icono={<IconoDinero />}
-      ir="/negocio/ventas/cobros"
+      ir="/negocio/dinero/cobros?periodo=dia"
       leyendo={consulta}
       derecha="hoy, con IVA"
     >
@@ -1923,7 +1923,7 @@ function VentasSegunCanal() {
     <Tarjeta
       titulo="Ventas según canal"
       icono={<IconoReparto />}
-      ir="/negocio/ventas"
+      ir="/negocio/dinero/ventas"
       leyendo={consulta}
       derecha="hoy, sin IVA"
     >

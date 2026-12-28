@@ -3916,6 +3916,10 @@ _25 de diciembre de 2026._ **Dos cosas que decidió Richi del informe final** ([
 
 _27 de diciembre de 2026._ **La cocina apunta sus controles en segundos** ([0237](decisiones/0237-el-appcc-el-dia-a-dia.md), migración 0200 y la API). «Todo bien» o «Algo va mal»; al registrar una compra se ofrece revisar el género; y el cierre de caja tiene su cuarto paso, el que esperaba desde octubre. Lo que toca no se guarda en ningún sitio: se calcula del plan, así que no hay un trabajo de noche que pueda no correr. Y nada se borra: corregir es apuntar otra vez.
 
+### M21 · Servicio y Negocio, entrega 2
+
+_28 de diciembre de 2026._ **Cuánto queda y por qué, en una pantalla** ([0242](decisiones/0242-el-resumen-el-dinero-y-los-platos.md), migración 0204 y la API). Negocio abre en su Resumen: de cada 100 € que entran, cuánto se va en género, en el equipo, en las plataformas y en los gastos fijos, que son opcionales, y cuánto queda. Dinero lo cuenta línea a línea, y Platos junta lo que estaba en tres sitios. Informes se va del menú, y una prueba guarda la lista de cada dato que enseñaba y dónde está ahora. Sumar los doce meses sacó que el año se cortaba a los 400 días.
+
 ### M21 · Servicio y Negocio, entrega 1
 
 _28 de diciembre de 2026._ **Servicio dice cómo ha ido el día y Negocio, cuánto se gana** ([0241](decisiones/0241-jornadas-cierres-personal-y-los-objetivos.md), migración 0203 y la API). El menú empieza por Negocio; Jornadas es una pantalla; los cierres de caja suben al menú con el mes en un calendario; Delivery deja de ser un cartel; y Empleados se reparte entre Negocio › Personal y Equipo › Personas, donde cada uno tiene su botón de objetivos. Quien atiende ve el suyo en su Panel. Al mirarlo con un mes de datos salió que un pedido de Uber Eats contaba como venta de quien lo había aceptado.

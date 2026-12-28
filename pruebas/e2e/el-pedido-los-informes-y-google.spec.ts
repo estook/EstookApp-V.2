@@ -4,8 +4,8 @@ import { cerrarLaCajaDe, ejecutarEnLaApi, entrarEnLaApp, irA, tokenDe } from './
 /**
  * R2 · los informes y la nota en Google (decisión 0053), desde la pantalla.
  *
- *   · Negocio → Informes: Tu día frente al mismo día de la semana anterior, con sus
- *     tres frases y sus cifras, las flechas para ir hacia atrás y las tres vistas
+ *   · Negocio → Resumen: un día frente al mismo de la semana anterior, las flechas para ir
+ *     hacia atrás y los cuatro periodos (0242; antes, Informes)
  *   · Negocio → Reseñas: la nota en Google, cuántas reseñas y el enlace a Google
  *   · Ajustes → Avisos: los informes, en su grupo, con el correo de la semana y del
  *     mes encendido de fábrica; y lo bajo mínimo, apagado
@@ -19,34 +19,23 @@ const ROSA = 'rosa@ejemplo.estook.com';
 const UN_DIA = 86_400_000;
 
 /** Un lunes de hace unos trescientos días, el de la semana anterior y el domingo de antes. */
-function losLunes(): {
-  lunes: string;
-  antes: string;
-  domingo: string;
-  enLetra: string;
-  domingoEnLetra: string;
-} {
+function losLunes(): { lunes: string; antes: string; domingo: string } {
   const hace = new Date(Date.now() - 300 * UN_DIA);
   const lunes = new Date(hace.getTime() - ((hace.getUTCDay() + 6) % 7) * UN_DIA);
-  const antes = new Date(lunes.getTime() - 7 * UN_DIA);
-  const domingo = new Date(lunes.getTime() - UN_DIA);
-  const enLetra = (d: Date) =>
-    d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const enTexto = (d: Date) => d.toISOString().slice(0, 10);
   return {
-    lunes: lunes.toISOString().slice(0, 10),
-    antes: antes.toISOString().slice(0, 10),
-    domingo: domingo.toISOString().slice(0, 10),
-    enLetra: enLetra(lunes),
-    domingoEnLetra: enLetra(domingo),
+    lunes: enTexto(lunes),
+    antes: enTexto(new Date(lunes.getTime() - 7 * UN_DIA)),
+    domingo: enTexto(new Date(lunes.getTime() - UN_DIA)),
   };
 }
 
-test('Negocio → Informes: Tu día frente al mismo día de la semana anterior, y hacia atrás', async ({
+test('Negocio → Resumen: un día frente al mismo de la semana anterior, y hacia atrás (0242)', async ({
   page,
   request,
 }) => {
   const rosa = await tokenDe(request, ROSA);
-  const { lunes, antes, domingo, enLetra, domingoEnLetra } = losLunes();
+  const { lunes, antes, domingo } = losLunes();
   for (const [fecha, total] of [
     [lunes, 123_400],
     [antes, 100_000],
@@ -55,30 +44,35 @@ test('Negocio → Informes: Tu día frente al mismo día de la semana anterior, 
   }
 
   await entrarEnLaApp(page, ROSA);
-  await irA(page, `negocio/informes/dia?del=${lunes}`);
+  await irA(page, `negocio/resumen?periodo=dia&del=${lunes}`);
 
-  await expect(page.getByRole('heading', { level: 2, name: 'Tu día' })).toBeVisible();
-  await expect(page.getByText(`El lunes ${enLetra}`, { exact: true })).toBeVisible();
-  // Desde la pausa del 8-nov (0142) las tres frases solo van en el correo de los lunes: en la
-  // pantalla, la cifra de las ventas con su flecha, frente al lunes anterior. **Sin IVA** desde la
-  // Auditoría 3 (16.3): 1.234,00 € de caja al 10 % son 1.121,82 €, y la tarjeta lo dice.
-  await expect(page.getByRole('heading', { name: 'Ventas sin IVA' })).toBeVisible();
-  await expect(page.getByText('1.121,82 €', { exact: true })).toBeVisible();
+  // **Sin IVA** (la Auditoría 3, 16.3): 1.234,00 € de caja al 10 % son 1.121,82 €, y lo dice arriba.
+  const resumen = page.getByRole('region', { name: 'Lo que te queda' });
+  await expect(resumen).toContainText(/1\.122\s€/, { timeout: 15_000 });
+  const elLunes = page.getByText(new RegExp(`^Lun\\S* ${String(Number(lunes.slice(8)))}\\b`));
+  const elDomingo = page.getByText(new RegExp(`^Dom\\S* ${String(Number(domingo.slice(8)))}\\b`));
+  await expect(elLunes).toBeVisible();
+  await expect(page.getByText(/Comparado con el lunes anterior/)).toBeVisible();
 
   // Hacia atrás, **un día**: el domingo de antes, no el lunes con el que se compara
   // (Richi, 9-oct: atrás saltaba una semana y adelante, un día). Y adelante, de vuelta.
   await page.getByRole('button', { name: 'El periodo anterior' }).click();
-  await expect(page.getByText(`El domingo ${domingoEnLetra}`, { exact: true })).toBeVisible();
+  await expect(elDomingo).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`del=${domingo}`));
   await page.getByRole('button', { name: 'El periodo siguiente' }).click();
-  await expect(page.getByText(`El lunes ${enLetra}`, { exact: true })).toBeVisible();
+  await expect(elLunes).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`del=${lunes}`));
 
-  // Y las tres vistas, Día, Semana y Mes.
-  await page.getByRole('tab', { name: 'Semana' }).click();
-  await expect(page.getByRole('heading', { level: 2, name: 'Tu semana' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Mes' }).click();
-  await expect(page.getByRole('heading', { level: 2, name: 'Tu mes' })).toBeVisible();
+  // La semana, el mes y el año; y la dirección de los correos de antes lleva a su periodo.
+  const periodo = page.getByRole('tablist', { name: 'Qué periodo' });
+  for (const cual of ['Semana', 'Mes', 'Año']) {
+    await periodo.getByRole('tab', { name: cual }).click();
+    await expect(periodo.getByRole('tab', { name: cual })).toHaveAttribute('aria-selected', 'true');
+    await expect(resumen).toBeVisible();
+  }
+  await irA(page, `negocio/informes/semana?del=${lunes}`);
+  await expect(page).toHaveURL(/#\/negocio\/resumen\?.*periodo=semana/);
+  await expect(resumen).toBeVisible({ timeout: 15_000 });
 });
 
 test('Negocio → Reseñas: la nota en Google, sus reseñas y el enlace para leerlas', async ({

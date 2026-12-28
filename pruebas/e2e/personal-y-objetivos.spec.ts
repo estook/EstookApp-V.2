@@ -38,7 +38,7 @@ test('los objetivos: el de todos y el de una persona, y se leen al volver', asyn
   await deTodos.getByLabel('Ventas al mes, sin IVA').fill('4000');
   await deTodos.getByRole('button', { name: 'Guardar' }).click();
   await expect(deTodos).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.getByText(/El objetivo de todos: 4\.000 € al mes por persona/)).toBeVisible();
+  await expect(page.getByText(/El objetivo de todos: 4\.000\s€ al mes por persona/)).toBeVisible();
 
   // ── El de una persona, a la izquierda de su «Acceso» ──
   const objetivos = page.getByRole('button', { name: 'Objetivos', exact: true }).first();

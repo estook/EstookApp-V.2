@@ -268,6 +268,8 @@ test('el registro para la Inspección, las pausas en Ajustes y el informe en PDF
   // semana cerrada era la del 5 al 11, y una caja de «hace siete días» caía el 12. Con
   // una caja hace siete días y otra hace ocho, una cae siempre dentro; si ya estaban,
   // da igual.
+  const haceDias = (dias: number) =>
+    new Date(Date.now() - dias * 86_400_000).toISOString().slice(0, 10);
   const rosa = await tokenDe(page.request, ROSA);
   for (const dias of [7, 8]) {
     await page.request.post(`${API}/v1/comandos/cerrar_la_caja`, {
@@ -276,14 +278,14 @@ test('el registro para la Inspección, las pausas en Ajustes y el informe en PDF
         'x-idempotencia': `pdf-${String(Date.now())}-${String(Math.random())}`,
       },
       data: {
-        fecha: new Date(Date.now() - dias * 86_400_000).toISOString().slice(0, 10),
+        fecha: haceDias(dias),
         total_centimos: 80_000,
         tickets: 20,
       },
     });
   }
-  await abrirSinQueSeCaiga(page, `${APP}#/negocio/informes/semana`);
-  const llega = page.waitForResponse((r) => r.url().includes('/consultas/mi_informe_en_pdf'));
+  await abrirSinQueSeCaiga(page, `${APP}#/negocio/resumen?periodo=semana&del=${haceDias(7)}`);
+  const llega = page.waitForResponse((r) => r.url().includes('/consultas/el_resumen_en_pdf'));
   // **Se descarga de verdad**, también donde se sabe compartir (30-sep): antes, en
   // un Windows que comparte, solo salía la hoja de compartir y no se podía guardar.
   const baja = page.waitForEvent('download');

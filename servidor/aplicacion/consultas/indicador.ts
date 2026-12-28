@@ -447,7 +447,7 @@ export type Calculado = Pick<
  * Una cifra contada para dos periodos cualesquiera. **Es la cuenta de las
  * tarjetas**, y desde R2 también la de los informes: Tu semana y la tarjeta de
  * ventas de siete días, mirando los mismos días, dicen lo mismo. No comprueba
- * permisos: lo hace quien la llama (`un_indicador`, `mi_informe`).
+ * permisos: lo hace quien la llama (`un_indicador`, el correo de los lunes).
  */
 export async function calcularElIndicador(
   contexto: Contexto,

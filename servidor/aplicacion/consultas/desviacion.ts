@@ -399,7 +399,7 @@ export interface SalidaElFoodCostReal {
 
 /**
  * El food cost de tus escandallos en unas jornadas: lo vendido en Estook TPV, con el coste que
- * tenía al venderse (`linea_bajada`), con la misma cuenta que Negocio › Ventas › Por producto.
+ * tenía al venderse (`linea_bajada`), con la cuenta de `loVendidoPorProducto`.
  */
 async function laBrechaDe(
   contexto: Contexto,
@@ -435,13 +435,13 @@ async function laBrechaDe(
        and b.jornada between ${desde}::date and ${hasta}::date
   `;
   if (filas.length === 0) return null;
-  // Lo de un pedido que canceló la plataforma no es una venta (0193), como en «Por producto».
+  // Lo de un pedido que canceló la plataforma no es una venta (0193).
   const cancelados = await losRepartosCancelados(
     contexto,
     localId,
     filas.map((f) => f.cuenta_id),
   );
-  // Lo anulado, lo devuelto y lo descontado, también como en «Por producto» (0212).
+  // Lo anulado, lo devuelto y lo descontado, también con la misma cuenta (0212).
   const corregido = await loCorregido(
     contexto,
     localId,

@@ -20,6 +20,7 @@ import type {
   ElRecuento,
   LosDescuentosDeLaCaja,
   MotivoDeLaDiferencia,
+  PeriodoDeNegocio,
 } from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elLocalDeLaSesion } from '../alta.ts';
@@ -930,6 +931,26 @@ export interface LosCobrosEnEstook {
     readonly devuelto: number;
   };
   readonly cobros: readonly UnCobroEnEstook[];
+  /** Pidiendo un periodo (0242): sus fechas y sus flechas, lo de Uber Eats y Glovo, y lo de los cierres. */
+  readonly delPeriodo?: {
+    readonly periodo: PeriodoDeNegocio;
+    readonly desde: string;
+    readonly hasta: string;
+    readonly hoy: string;
+    readonly enCurso: boolean;
+    readonly anteriorDel: string;
+    readonly siguienteDel: string | null;
+    /** Lo que pagó el cliente en las plataformas, con IVA. */
+    readonly plataformas: number;
+    /** Lo de los días cerrados a mano, sin Estook TPV: lo que se apuntó de cada forma, y el total. */
+    readonly deLosCierres: {
+      readonly dias: number;
+      readonly total: number;
+      readonly tarjeta: number;
+      readonly efectivo: number;
+      readonly otros: number;
+    } | null;
+  };
 }
 
 interface FilaDelCobro {
@@ -959,13 +980,19 @@ interface FilaDelCobro {
 }
 
 /**
- * **Los cobros** (0145; Richi, 10-nov): Negocio › Ventas › Cobros, cada cobro con su hora, su mesa, cómo
+ * **Los cobros** (0145; Richi, 10-nov): Negocio › Dinero › Cobros, cada cobro con su hora, su mesa, cómo
  * se pagó, lo que dio el cliente y el cambio, quién lo cobró y su ticket. Y sus totales por forma de
  * pago, para el Resumen. Por días del restaurante (hoy, la semana, el mes…) o los de una caja (los de
  * su Z, «Sus tickets»). Solo para quien ve las ventas.
  */
 export const losCobros = consulta<
-  { dias?: string | undefined; dia?: string | undefined; turno_id?: string | undefined },
+  {
+    dias?: string | undefined;
+    dia?: string | undefined;
+    turno_id?: string | undefined;
+    periodo?: PeriodoDeNegocio | undefined;
+    del?: string | undefined;
+  },
   LosCobrosEnEstook
 >({
   nombre: 'los_cobros',
@@ -980,6 +1007,12 @@ export const losCobros = consulta<
         .regex(/^\d{4}-\d{2}-\d{2}$/)
         .optional(),
       turno_id: z.string().uuid().optional(),
+      // El mismo selector que las demás de Negocio (0242). Un año de cobros uno a uno no se lee: hasta el mes.
+      periodo: z.enum(['dia', 'semana', 'mes']).optional(),
+      del: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
     })
     .strict(),
   exige: 'dato.ventas',
@@ -992,8 +1025,12 @@ export const losCobros = consulta<
     if (puede[0]?.ve !== true) throw new FalloDeAplicacion('sin_permiso');
     const hoy = await laJornadaDeHoy(contexto, localId);
     const dias = Math.min(366, Math.max(1, Number(entrada.dias ?? '1')));
-    const desde = entrada.dia ?? menosDias(hoy, dias - 1);
-    const hasta = entrada.dia ?? hoy;
+    const p =
+      entrada.periodo === undefined || entrada.turno_id !== undefined
+        ? null
+        : elPeriodoDeNegocio(entrada.periodo, entrada.del ?? null, hoy);
+    const desde = p?.desde ?? entrada.dia ?? menosDias(hoy, dias - 1);
+    const hasta = p?.hasta ?? entrada.dia ?? hoy;
     const turno = entrada.turno_id ?? null;
 
     // Las cuentas, sus cajas y quién las cobró se leen como el sistema, ya mirado que puede.
@@ -1115,9 +1152,59 @@ export const losCobros = consulta<
         devuelto,
       },
       cobros,
+      ...(p === null
+        ? {}
+        : {
+            delPeriodo: {
+              periodo: entrada.periodo ?? 'dia',
+              desde,
+              hasta,
+              hoy,
+              enCurso: p.enCurso,
+              anteriorDel: p.anteriorDel,
+              siguienteDel: p.siguienteDel,
+              plataformas: loVendidoPorTodas(
+                [...(await loDeLasPlataformas(contexto, localId, desde, hasta)).values()].flat(),
+              ),
+              deLosCierres: await loDeLosCierres(contexto, localId, desde, hasta),
+            },
+          }),
     };
   },
 });
+
+/** Lo cerrado a mano, con lo que se apuntó de cada forma de pago. Lo que cerró Estook TPV ya está en sus cobros. */
+async function loDeLosCierres(contexto: Contexto, localId: string, desde: string, hasta: string) {
+  const [f] = await contexto.sql<
+    { dias: number; total: string; tarjeta: string; efectivo: string; otros: string }[]
+  >`
+    select count(*)::int as dias, coalesce(sum(c.total_centimos), 0)::text as total,
+           coalesce(sum(c.tarjeta_centimos), 0)::text as tarjeta,
+           coalesce(sum(c.efectivo_centimos), 0)::text as efectivo,
+           coalesce(sum(c.otros_centimos), 0)::text as otros
+      from estook.cierre_de_caja c
+      join estook.local l on l.id = c.local_id
+     where c.local_id = ${localId}::uuid and c.origen <> 'tpv'
+       and c.fecha_operativa between ${desde}::date and ${hasta}::date
+       -- Un día con cobros de Estook TPV ya está contado, uno a uno: su cierre a mano no suma otra vez.
+       and not exists (
+         select 1 from estook.cobro k
+          where k.local_id = c.local_id
+            and k.cobrado_en >= ((c.fecha_operativa::timestamp + l.hora_de_corte::interval)
+                                  at time zone l.zona_horaria)
+            and k.cobrado_en < ((c.fecha_operativa::timestamp + interval '1 day'
+                                  + l.hora_de_corte::interval) at time zone l.zona_horaria))
+  `;
+  return f === undefined || f.dias === 0
+    ? null
+    : {
+        dias: f.dias,
+        total: Number(f.total),
+        tarjeta: Number(f.tarjeta),
+        efectivo: Number(f.efectivo),
+        otros: Number(f.otros),
+      };
+}
 
 // ═══ En Estook: el Z de una caja, en PDF (0145) ═══════════════════════════════════════
 

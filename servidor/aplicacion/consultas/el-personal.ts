@@ -268,8 +268,11 @@ export const elPersonal = consulta<z.infer<typeof entrada>, ElPersonal>({
   },
 });
 
-/** Cada servicio de la semana: lo vendido por la hora en que se pidió, y lo fichado partido a las 17:00. */
-async function losServicios(
+/**
+ * Cada servicio de la semana: lo vendido por la hora en que se pidió, y lo fichado partido a las 17:00.
+ * También lo mira «Necesita atención», en el Resumen (0242).
+ */
+export async function losServicios(
   contexto: Contexto,
   localId: string,
   desde: string,

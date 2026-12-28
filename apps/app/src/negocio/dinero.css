@@ -1,0 +1,1156 @@
+/*
+ * **Negocio › Resumen, Dinero y Platos** (0242), copiado de la maqueta aprobada el 28-dic. Sigue lo de
+ * `negocio.css`: todo cuelga de `.syn` y los cortes son por lo ancho de la página.
+ */
+.syn {
+  --genero: light-dark(#d97f0a, #cc8426);
+  --merma: light-dark(#b8875a, #a87f58);
+  --plataformas: light-dark(#0094c6, #36a9d4);
+  --fijos: light-dark(#7b8791, #7d8a96);
+  --calor: 30, 90, 180;
+}
+.syn .c8 {
+  grid-column: span 8;
+}
+.syn .protagonista {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 28px;
+  color: #eef1f3;
+  background:
+    radial-gradient(70% 90% at 0 0, rgba(255, 122, 0, 0.26), transparent 62%),
+    radial-gradient(60% 90% at 100% 100%, rgba(38, 148, 99, 0.3), transparent 65%), #14181c;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 24px 48px -28px rgba(17, 28, 31, 0.7);
+  display: grid;
+  grid-template-columns: minmax(210px, 250px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  --genero: #cc8426;
+  --merma: #a87f58;
+  --personal: #7f63d8;
+  --plataformas: #36a9d4;
+  --fijos: #7d8a96;
+  --queda: #2fb377;
+}
+.syn .protagonista .que {
+  font-size: 14px;
+  font-weight: 600;
+  color: #c9d0d6;
+}
+.syn .protagonista .gorda {
+  margin: 4px 0 8px;
+  font-size: 50px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  font-variant-numeric: normal;
+  white-space: nowrap;
+}
+.syn .protagonista .frase {
+  font-size: 15px;
+  line-height: 1.4;
+  color: #eef1f3;
+  max-width: 26ch;
+}
+.syn .protagonista .frase b {
+  color: #6fe0a8;
+}
+.syn .protagonista .vs {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #b8c0c7;
+}
+.syn .protagonista .vs.bien {
+  color: #6fe0a8;
+}
+.syn .protagonista .vs.mal {
+  color: #ff9d92;
+}
+.syn .protagonista .nota {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  color: #b8c0c7;
+}
+.syn .rio {
+  display: grid;
+  grid-template-columns: auto minmax(40px, 1fr) minmax(206px, auto);
+  min-width: 0;
+}
+.syn .rio .vendido {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  padding-right: 12px;
+  text-align: right;
+}
+.syn .rio .vendido small {
+  font-size: 13px;
+  color: #b8c0c7;
+  font-weight: 600;
+}
+.syn .rio .vendido em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 600;
+  color: #b8c0c7;
+}
+.syn .rio .vendido em.bien,
+.syn .partes em.bien {
+  color: #6fe0a8;
+}
+.syn .rio .vendido em.mal,
+.syn .partes em.mal {
+  color: #ff9d92;
+}
+.syn .partes em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 600;
+  margin-left: 8px;
+}
+.syn .rio .vendido b {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.syn .rio svg {
+  width: 100%;
+  height: 100%;
+  animation: syn-correr 1s var(--curva) both;
+}
+.syn .rio svg path {
+  transition: opacity 0.2s;
+}
+.syn .rio.uno svg path {
+  opacity: 0.22;
+}
+.syn .rio svg path.si {
+  opacity: 1;
+}
+.syn .rio ol {
+  display: flex;
+  flex-direction: column;
+}
+.syn .rio ol button {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 12px;
+  width: 100%;
+  border-radius: 0 12px 12px 0;
+  padding-right: 8px;
+  transition: background 0.15s;
+}
+.syn .rio ol button:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.syn .rio ol button i {
+  border-radius: 0 4px 4px 0;
+  background: var(--p);
+}
+.syn .rio ol button span {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #dbe0e4;
+}
+.syn .rio ol button span small {
+  display: block;
+  font-size: 12px;
+  color: #9ba5ae;
+}
+.syn .rio ol button b {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.syn .rio ol button.queda span,
+.syn .rio ol button.queda b {
+  font-weight: 700;
+  color: #fff;
+  font-size: 15px;
+}
+.syn .partes {
+  display: none;
+}
+.syn .partes button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  width: 100%;
+  padding: 9px 0;
+  font-size: 14px;
+}
+.syn .partes button b {
+  white-space: nowrap;
+}
+.syn .partes .via {
+  grid-column: 1/-1;
+  height: 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+.syn .partes .via i {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--p);
+  transform-origin: left;
+  animation: syn-crecer 0.7s var(--curva) both;
+}
+.syn .con-avisos {
+  display: flex;
+  flex-direction: column;
+}
+.syn .con-avisos .avisos {
+  flex: 1;
+  display: grid;
+}
+.syn .avisos li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  align-items: center;
+  padding: 16px 22px;
+  border-top: 1px solid var(--borde);
+}
+.syn .avisos li:first-child {
+  border-top: 0;
+}
+.syn .avisos .foto {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.syn .avisos .simbolo {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--p) 88%, #fff),
+    color-mix(in srgb, var(--p) 80%, #000)
+  );
+}
+.syn .avisos b {
+  display: block;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.syn .avisos p {
+  font-size: 13px;
+  color: var(--suave);
+}
+.syn .cuantos {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  margin-left: 8px;
+  padding: 0 7px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--hundido);
+  color: var(--suave);
+}
+.syn .cascada button {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) 96px 62px 24px;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 22px;
+  border-top: 1px solid var(--borde);
+  transition: background 0.15s;
+}
+.syn .cascada div:first-child > button {
+  border-top: 0;
+}
+.syn .cascada button:hover {
+  background: var(--hundido);
+}
+.syn .cascada button b {
+  font-size: 15px;
+}
+.syn .cascada button b small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--suave);
+  line-height: 1.3;
+}
+.syn .cascada .via {
+  position: relative;
+  height: 22px;
+}
+.syn .cascada .via i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  background: var(--p);
+  transform-origin: right;
+  animation: syn-crecer 0.55s var(--curva) both;
+  animation-delay: calc(var(--i) * 90ms);
+}
+.syn .cascada .via u {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 0;
+  border-left: 1px dashed var(--borde-fuerte);
+}
+.syn .cascada .eur {
+  text-align: right;
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.syn .cascada .pct {
+  text-align: right;
+  color: var(--suave);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.syn .cascada .flecha {
+  color: var(--tenue);
+  transition: transform 0.2s;
+}
+.syn .cascada [aria-expanded='true'] .flecha {
+  transform: rotate(180deg);
+}
+.syn .cascada .total {
+  border-radius: 0 0 19px 19px;
+  background: color-mix(in srgb, var(--queda) 9%, transparent);
+}
+.syn .detalle {
+  padding: 4px 22px 18px;
+  display: grid;
+  gap: 8px 28px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  animation: syn-entrar 0.25s var(--curva) both;
+}
+.syn .detalle div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--borde);
+  font-size: 14px;
+}
+.syn .detalle span {
+  min-width: 0;
+  color: var(--suave);
+}
+.syn .detalle p {
+  grid-column: 1/-1;
+  font-size: 13px;
+  color: var(--suave);
+}
+.syn .compras {
+  display: grid;
+  gap: 26px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding-top: 18px;
+}
+.syn .compras .meta {
+  border: 0;
+  padding: 0;
+}
+.syn .compras .linea {
+  flex-direction: column;
+  gap: 2px;
+}
+.syn .compras .linea span:first-child {
+  font-weight: 500;
+  color: var(--suave);
+  font-size: 13px;
+}
+.syn .cuatro {
+  position: relative;
+  height: 430px;
+  margin: 8px 22px 0 44px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--hundido);
+}
+.syn .cuadrante {
+  position: absolute;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--suave);
+}
+.syn .cuadrante b {
+  display: block;
+  font-size: 14px;
+  color: var(--texto);
+}
+.syn .cuadrante.estrella {
+  background: color-mix(in srgb, var(--queda) 13%, transparent);
+  text-align: right;
+}
+.syn .cuadrante.puzzle {
+  background: color-mix(in srgb, var(--personal) 10%, transparent);
+}
+.syn .cuadrante.caballo {
+  background: color-mix(in srgb, var(--genero) 10%, transparent);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: right;
+}
+.syn .cuadrante.perro {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.syn .bola {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 99px;
+  transition: transform 0.2s var(--curva);
+  animation: syn-aparecer 0.45s var(--curva) both;
+  animation-delay: calc(var(--i) * 35ms);
+}
+.syn .bola img {
+  width: 100%;
+  height: 100%;
+  border-radius: 99px;
+  object-fit: cover;
+  box-shadow:
+    0 0 0 2px var(--superficie),
+    0 6px 14px -4px rgba(17, 28, 31, 0.4);
+}
+.syn .bola > span:not(.foto) {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  margin-left: 7px;
+  transform: translateY(-50%);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.syn .bola:hover {
+  transform: scale(1.18);
+  z-index: 3;
+}
+.syn .eje-y {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  font-size: 13px;
+  color: var(--tenue);
+  writing-mode: vertical-rl;
+  transform: translate(-50%, -50%) rotate(180deg);
+  white-space: nowrap;
+}
+.syn .etiqueta-cuadro {
+  display: inline-flex;
+  height: 26px;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.syn .etiqueta-cuadro.estrella {
+  background: color-mix(in srgb, var(--queda) 17%, transparent);
+}
+.syn .etiqueta-cuadro.puzzle {
+  background: color-mix(in srgb, var(--personal) 17%, transparent);
+}
+.syn .etiqueta-cuadro.caballo {
+  background: color-mix(in srgb, var(--genero) 19%, transparent);
+}
+.syn .etiqueta-cuadro.perro {
+  background: var(--hundido);
+}
+.syn .nota-gorda {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+.syn .nota-gorda b {
+  font-size: 58px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  font-variant-numeric: normal;
+}
+.syn .mosaico {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.syn .losa {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  min-height: 176px;
+  text-align: left;
+  transition:
+    transform 0.2s var(--curva),
+    box-shadow 0.2s;
+}
+.syn .losa:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 34px -20px rgba(17, 28, 31, 0.4);
+}
+.syn .losa .cima {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.syn .losa .cima .pastilla {
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--a) 92%, #fff),
+    color-mix(in srgb, var(--a) 74%, #000)
+  );
+  color: #fff;
+}
+.syn .losa .cima > svg:last-child {
+  margin-left: auto;
+  color: var(--tenue);
+}
+.syn .losa .dato {
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: normal;
+}
+.syn .losa .dato small {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--suave);
+  letter-spacing: 0;
+}
+.syn .losa .fin {
+  margin-top: auto;
+  font-size: 13px;
+  color: var(--suave);
+}
+.syn .mini {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+.syn .mini .via {
+  flex: 1;
+  height: 10px;
+  border-radius: 99px;
+  background: var(--rejilla);
+}
+.syn .mini .via i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--p);
+  transform-origin: left;
+  animation: syn-crecer 0.7s var(--curva) both;
+}
+.syn .caras {
+  display: flex;
+}
+.syn .caras > * {
+  margin-left: -9px;
+  box-shadow: 0 0 0 2px var(--superficie);
+}
+.syn .caras > *:first-child {
+  margin-left: 0;
+}
+.syn .caras img {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.syn .portada {
+  position: relative;
+  height: 190px;
+}
+.syn .portada img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.syn .portada::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 30%, rgba(10, 14, 16, 0.82));
+}
+.syn .portada h3 {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 16px;
+  z-index: 1;
+  color: #fff;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.syn .portada h3 small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+/* Lo que la maqueta tenía en otros sitios y hace falta aquí. */
+.syn .pastilla {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.syn .metas .meta {
+  padding: 12px 0;
+  border-top: 1px solid var(--borde);
+}
+.syn .metas .meta:first-child {
+  border: 0;
+  padding-top: 0;
+}
+.syn .meta .via u {
+  position: absolute;
+  top: -5px;
+  width: 2px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--texto);
+}
+.syn .meta .via.gruesa {
+  height: 14px;
+  margin: 22px 0 10px;
+}
+.syn .meta .via.gruesa u {
+  top: -6px;
+  height: 26px;
+}
+.syn .vistas {
+  justify-self: start;
+}
+.syn .calor.horas {
+  grid-template-columns: 34px repeat(var(--horas), minmax(0, 1fr));
+}
+.syn .calor.horas i {
+  font-size: 12px;
+}
+.syn .calor.horas .corte {
+  margin-left: 8px;
+}
+.syn table.datos {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.syn table.datos th {
+  padding: 10px 12px;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--suave);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--borde);
+}
+.syn table.datos td {
+  padding: 11px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--borde);
+  white-space: nowrap;
+}
+.syn table.datos tr:last-child td {
+  border-bottom: 0;
+}
+.syn table.datos th:first-child,
+.syn table.datos td:first-child {
+  text-align: left;
+  padding-left: 22px;
+}
+.syn table.datos th:last-child,
+.syn table.datos td:last-child {
+  padding-right: 22px;
+}
+.syn table.datos tbody tr[data-ir],
+.syn table.datos tbody tr[data-abre] {
+  cursor: pointer;
+}
+.syn table.datos tbody tr[data-abre]:hover {
+  background: var(--hundido);
+}
+.syn .bola .sin-foto,
+.syn .portada .sin-foto {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.syn .bola .sin-foto {
+  box-shadow:
+    0 0 0 2px var(--superficie),
+    0 6px 14px -4px rgba(17, 28, 31, 0.4);
+}
+.syn .mensaje {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--hundido);
+}
+.syn .mensaje.ojo {
+  background: var(--atencion-f);
+}
+@keyframes syn-correr {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes syn-aparecer {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+.syn .estrellas {
+  gap: 2px;
+  color: var(--rejilla);
+}
+.syn .estrellas .llena {
+  color: #e09a00;
+}
+.syn .estrellas svg {
+  fill: currentcolor;
+}
+/* La ventana de los gastos fijos. */
+.syn .fijos {
+  display: grid;
+  gap: 10px;
+}
+.syn .fijos li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px 44px;
+  align-items: center;
+  gap: 8px;
+}
+.syn .fijos .nombre,
+.syn .fijos .importe {
+  height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie);
+}
+.syn .fijos .nombre {
+  width: 100%;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.syn .fijos .nombre:focus-visible,
+.syn .fijos .importe:focus-within {
+  border-color: #ff7a00;
+  outline: 0;
+}
+.syn .fijos .importe[data-mal] {
+  border-color: var(--mal);
+}
+.syn .fijos .importe input {
+  width: 100%;
+  text-align: right;
+  font-size: 17px;
+}
+.syn .fijos .importe > span {
+  margin-left: 6px;
+}
+.syn .fijos .quitar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 99px;
+  color: var(--suave);
+}
+.syn .fijos .quitar:hover {
+  color: var(--mal);
+}
+.syn .de-siempre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.syn .de-siempre .boton-chico {
+  gap: 6px;
+}
+.syn .total-fijos {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-top: 14px;
+  border-top: 1px solid var(--borde);
+}
+.syn .total-fijos b {
+  font-size: 22px;
+}
+.syn .detalle.sin-lineas {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.syn .cascada .linea {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) 96px 62px 24px;
+  align-items: center;
+  gap: 14px;
+  min-height: 58px;
+  padding: 8px 22px;
+}
+.syn .cascada .linea.total {
+  border-top: 1px solid var(--borde);
+}
+.syn .cascada .linea b {
+  font-size: 15px;
+}
+.syn .cascada .linea b small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--suave);
+}
+.syn .cascada .total.en-rojo {
+  background: color-mix(in srgb, var(--mal) 9%, transparent);
+}
+.syn .cascada:not(:last-child) .total {
+  border-radius: 0;
+}
+.syn .al-pie {
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--borde);
+}
+.syn .sub .enlace {
+  display: inline-flex;
+  min-height: 0;
+  vertical-align: baseline;
+}
+.syn .compras {
+  grid-template-columns: repeat(var(--cuantos, 5), minmax(0, 1fr));
+}
+.syn .columnas .pila.de-mes {
+  position: absolute;
+  width: min(30px, 70%);
+}
+.syn .columnas .plano hr.la-media {
+  border-top: 2px solid var(--texto);
+  opacity: 0.6;
+}
+.syn .calor.horas i.fuerte {
+  color: #fff;
+}
+.syn .eje-x {
+  margin-top: 9px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--tenue);
+}
+.syn .por-secciones {
+  border-top: 1px solid var(--borde);
+}
+.syn .por-secciones summary {
+  padding: 14px 22px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.syn .por-secciones .compras {
+  padding: 4px 22px 20px;
+}
+.syn .portada .cerrar {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 99px;
+  color: #fff;
+  background: rgba(10, 14, 16, 0.6);
+}
+
+.syn .buscador {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 0 1 300px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--borde);
+  border-radius: 99px;
+  color: var(--tenue);
+  background: var(--superficie);
+}
+.syn .buscador:focus-within {
+  border-color: #ff7a00;
+}
+.syn .buscador input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  font-size: 14px;
+  color: var(--texto);
+  background: none;
+}
+.syn .de-que-forma {
+  padding: 0 22px 12px;
+}
+.syn .lista li .cambio.mal {
+  font-size: inherit;
+}
+
+.syn .rio button,
+.syn .partes button,
+.syn .cascada button,
+.syn .compras .linea {
+  text-align: left;
+}
+.syn .compras .linea {
+  align-items: flex-start;
+}
+.syn .cascada .detalle .enlace {
+  display: inline-flex;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  vertical-align: baseline;
+}
+@container syn (min-width: 641px) {
+  .syn .cifras[style] {
+    grid-template-columns: repeat(var(--cuantas, 4), minmax(0, 1fr));
+  }
+}
+
+/* Los cortes de la maqueta, menos lo que ocupa el menú. */
+@container syn (max-width: 990px) {
+  .syn .bola > span:not(.foto) {
+    display: none;
+  }
+}
+@container syn (max-width: 880px) {
+  .syn .c8,
+  .syn .sola {
+    grid-column: span 12;
+  }
+  .syn .sola .metas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 26px;
+  }
+  .syn .sola .metas .meta {
+    border: 0;
+    padding: 0;
+  }
+  .syn .no-tableta {
+    display: none;
+  }
+  .syn table.datos :is(th, td) {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .syn .mosaico {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container syn (max-width: 800px) {
+  .syn .protagonista {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .syn .protagonista .frase {
+    max-width: none;
+  }
+}
+@container syn (max-width: 720px) {
+  .syn .no-estrecha {
+    display: none;
+  }
+}
+@container syn (max-width: 640px) {
+  .syn .vistas {
+    justify-self: stretch;
+  }
+  .syn .protagonista {
+    padding: 22px 18px;
+    border-radius: 22px;
+  }
+  .syn .protagonista .gorda {
+    font-size: 44px;
+  }
+  .syn .rio {
+    display: none;
+  }
+  .syn .partes {
+    display: grid;
+  }
+  .syn .avisos li {
+    grid-template-columns: 44px minmax(0, 1fr);
+    padding: 16px 18px;
+  }
+  .syn .avisos .foto,
+  .syn .avisos .simbolo {
+    width: 44px;
+    height: 44px;
+  }
+  .syn .avisos li > .boton-chico {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 6px;
+  }
+  .syn .mosaico {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .syn .compras {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .syn .compras .linea {
+    flex-direction: row;
+  }
+  .syn .sola .metas {
+    display: block;
+  }
+  .syn .sola .metas .meta {
+    border-top: 1px solid var(--borde);
+    padding: 12px 0;
+  }
+  .syn .sola .metas .meta:first-child {
+    border: 0;
+    padding-top: 0;
+  }
+  .syn .losa {
+    min-height: 0;
+  }
+  .syn .calor.horas {
+    gap: 2px;
+    grid-template-columns: 22px repeat(var(--horas), minmax(0, 1fr));
+  }
+  .syn .calor.horas i {
+    height: 34px;
+    border-radius: 6px;
+    font-size: 0;
+  }
+  .syn .calor.horas .corte {
+    margin-left: 5px;
+  }
+  .syn .cascada button,
+  .syn .cascada .linea {
+    grid-template-columns: minmax(0, 1fr) auto 24px;
+    gap: 6px 12px;
+    padding: 14px 18px;
+  }
+  .syn .cascada .via {
+    grid-column: 1/-1;
+    grid-row: 2;
+    height: 14px;
+  }
+  .syn .cascada .via u {
+    display: none;
+  }
+  .syn .cascada .pct {
+    display: none;
+  }
+  .syn .detalle {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 18px 16px;
+    gap: 0;
+  }
+  .syn .cuatro {
+    height: 400px;
+    margin: 8px 14px 0 34px;
+  }
+  .syn .bola {
+    width: 34px;
+    height: 34px;
+    margin: -17px 0 0 -17px;
+  }
+  .syn .bola > span:not(.foto) {
+    display: none;
+  }
+  .syn .cuadrante {
+    padding: 8px 10px;
+    font-size: 0;
+  }
+  .syn .cuadrante b {
+    font-size: 12px;
+  }
+  .syn .eje-y {
+    left: 16px;
+  }
+  .syn table.datos.platos thead {
+    display: none;
+  }
+  .syn table.datos.platos tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--borde);
+  }
+  .syn table.datos.platos tr:last-child {
+    border: 0;
+  }
+  .syn table.datos.platos td {
+    padding: 0;
+    border: 0;
+  }
+  .syn table.datos.platos td:first-child {
+    padding: 0;
+    grid-row: span 2;
+    white-space: normal;
+  }
+  .syn table.datos.platos td.no {
+    display: none;
+  }
+  .syn table.datos.platos td:last-child {
+    padding: 0;
+  }
+  .syn table.datos th:first-child,
+  .syn table.datos td:first-child {
+    padding-left: 18px;
+  }
+  .syn table.datos th:last-child,
+  .syn table.datos td:last-child {
+    padding-right: 18px;
+  }
+}

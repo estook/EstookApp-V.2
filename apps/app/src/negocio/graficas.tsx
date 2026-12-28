@@ -154,6 +154,12 @@ export interface UnaColumna {
   readonly largo: string;
   readonly vendido: number | null;
   readonly marca: number | null;
+  /** De dónde viene lo vendido, de abajo arriba. Sin ello, una sola barra. */
+  readonly canales?: readonly {
+    readonly nombre: string;
+    readonly color: string;
+    readonly valor: number;
+  }[];
   /** Qué se dice si no hay nada: «Cerrado» o «Aún no ha llegado». */
   readonly sinNada: string;
 }
@@ -171,9 +177,9 @@ export function LasColumnas({
   readonly alto?: number;
 }) {
   const pista = usarLaPista();
-  const rayas = lasRayas(
+  const rayas = hastaCuatro(
     Math.max(1, ...columnas.map((c) => Math.max(c.vendido ?? 0, c.marca ?? 0))),
-  ).filter((v) => v > 0);
+  );
   const tope = rayas.at(-1) ?? 1;
   const y = (v: number) => (100 * v) / tope;
   return (
@@ -199,16 +205,37 @@ export function LasColumnas({
                 filas: [
                   c.vendido === null
                     ? { que: c.sinNada, cuanto: '' }
-                    : { que: 'Vendido', cuanto: euros(c.vendido), color },
+                    : {
+                        que: 'Vendido',
+                        cuanto: euros(c.vendido),
+                        ...(c.canales === undefined ? { color } : {}),
+                      },
+                  ...(c.vendido === null
+                    ? []
+                    : (c.canales ?? []).map((x) => ({
+                        que: x.nombre,
+                        cuanto: euros(x.valor),
+                        color: x.color,
+                      }))),
                   ...(c.marca === null ? [] : [{ que: marca, cuanto: euros(c.marca) }]),
                 ],
               })}
             >
               {c.vendido !== null && c.vendido > 0 && (
                 <span className="pila" style={{ '--i': i } as CSSProperties}>
-                  <i
-                    style={{ '--p': color, height: `${y(c.vendido).toFixed(2)}%` } as CSSProperties}
-                  />
+                  {(c.canales ?? [{ nombre: '', color, valor: c.vendido }])
+                    .filter((x) => x.valor > 0)
+                    .map((x, j) => (
+                      <i
+                        key={x.nombre}
+                        style={
+                          {
+                            '--p': x.color,
+                            height: `calc(${y(x.valor).toFixed(2)}% - ${j === 0 ? '0' : '2'}px)`,
+                          } as CSSProperties
+                        }
+                      />
+                    ))}
                 </span>
               )}
               {c.marca !== null && (
@@ -228,5 +255,189 @@ export function LasColumnas({
       </div>
       {pista.dibujo}
     </div>
+  );
+}
+
+/** Las rayas de un dibujo que empieza en cero: tres o cuatro redondas, y la última, justo por encima. */
+function hastaCuatro(maximo: number): readonly number[] {
+  const bruto = maximo / 4;
+  const potencia = 10 ** Math.floor(Math.log10(bruto));
+  const paso = [1, 2, 2.5, 5, 10].map((m) => m * potencia).find((p) => p >= bruto) ?? bruto;
+  return Array.from({ length: Math.max(1, Math.ceil(maximo / paso)) }, (_, i) => (i + 1) * paso);
+}
+
+// ── Sumando ──────────────────────────────────────────────────────────────────
+
+export interface UnPasoDeLaSuma {
+  readonly id: string;
+  readonly pie: string;
+  /** «Hasta el lunes 28 de diciembre». */
+  readonly largo: string;
+  /** Lo que se suma ese día. Nulo si aún no ha llegado. */
+  readonly ahora: number | null;
+  readonly antes: number;
+}
+
+const IZQUIERDA_DE_LA_SUMA = 44;
+const DERECHA_DE_LA_SUMA = 12;
+const ALTO_DE_LA_SUMA = 230;
+
+/** Lo vendido sumando día a día, frente al periodo de antes: por dónde va, y no solo cuánto. */
+export function LaSuma({
+  pasos,
+  este,
+  elDeAntes,
+}: {
+  readonly pasos: readonly UnPasoDeLaSuma[];
+  readonly este: string;
+  readonly elDeAntes: string;
+}) {
+  const { donde, ancho } = usarLoAncho();
+  const pista = usarLaPista();
+  let a = 0;
+  let b = 0;
+  const puntos = pasos.map((p) => {
+    a += p.ahora ?? 0;
+    b += p.antes;
+    return { ...p, suma: p.ahora === null ? null : a, sumaDeAntes: b };
+  });
+  const conSuma = puntos.filter((p) => p.suma !== null).length;
+  const rayas = hastaCuatro(Math.max(1, a, b));
+  const tope = rayas.at(-1) ?? 1;
+  const util = ancho - IZQUIERDA_DE_LA_SUMA - DERECHA_DE_LA_SUMA;
+  const x = (i: number) => IZQUIERDA_DE_LA_SUMA + (i * util) / Math.max(1, pasos.length - 1);
+  const y = (v: number) => ALTO_DE_LA_SUMA - (v / tope) * (ALTO_DE_LA_SUMA - 12);
+  const camino = (valores: readonly number[]) =>
+    valores.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+  const deAhora = camino(puntos.slice(0, conSuma).map((p) => p.suma ?? 0));
+  const ultimo = conSuma - 1;
+  const trozo = (ancho - IZQUIERDA_DE_LA_SUMA) / Math.max(1, pasos.length);
+  return (
+    <div className="lineas" ref={donde} style={{ minHeight: ALTO_DE_LA_SUMA + 26 }}>
+      {ancho > 0 && (
+        <svg
+          height={ALTO_DE_LA_SUMA + 26}
+          viewBox={`0 0 ${String(ancho)} ${String(ALTO_DE_LA_SUMA + 26)}`}
+        >
+          <defs>
+            <linearGradient id="syn-agua" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="var(--caja)" stopOpacity=".22" />
+              <stop offset="1" stopColor="var(--caja)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {rayas.map((v) => (
+            <g key={v}>
+              <line
+                x1={IZQUIERDA_DE_LA_SUMA}
+                x2={ancho}
+                y1={y(v)}
+                y2={y(v)}
+                stroke="var(--rejilla)"
+              />
+              <text x={IZQUIERDA_DE_LA_SUMA - 10} y={y(v) + 4} textAnchor="end">
+                {alEje(v)}
+              </text>
+            </g>
+          ))}
+          <line
+            x1={IZQUIERDA_DE_LA_SUMA}
+            x2={ancho}
+            y1={ALTO_DE_LA_SUMA}
+            y2={ALTO_DE_LA_SUMA}
+            stroke="var(--borde-fuerte)"
+          />
+          {conSuma > 0 && (
+            <path
+              className="entra"
+              d={`${deAhora}L${x(ultimo).toFixed(1)},${String(ALTO_DE_LA_SUMA)}L${x(0).toFixed(1)},${String(ALTO_DE_LA_SUMA)}Z`}
+              fill="url(#syn-agua)"
+            />
+          )}
+          {b > 0 && (
+            <path
+              d={camino(puntos.map((p) => p.sumaDeAntes))}
+              pathLength={1}
+              className="trazo"
+              style={{ '--l': 1 } as CSSProperties}
+              stroke="var(--antes)"
+            />
+          )}
+          {conSuma > 0 && (
+            <>
+              <path
+                d={deAhora}
+                pathLength={1}
+                className="trazo"
+                style={{ '--l': 1 } as CSSProperties}
+                stroke="var(--caja)"
+              />
+              <circle
+                cx={x(ultimo)}
+                cy={y(a)}
+                r={5}
+                fill="var(--caja)"
+                stroke="var(--superficie)"
+                strokeWidth={2}
+              />
+            </>
+          )}
+          {puntos.map((p, i) => (
+            <g key={p.id}>
+              {p.pie !== '' && (
+                <text x={x(i)} y={ALTO_DE_LA_SUMA + 20} textAnchor="middle">
+                  {p.pie}
+                </text>
+              )}
+              <rect
+                x={x(i) - trozo / 2}
+                y={0}
+                width={Math.min(trozo, ancho - x(i) + trozo / 2)}
+                height={ALTO_DE_LA_SUMA}
+                fill="transparent"
+                {...pista.de({
+                  titulo: p.largo,
+                  filas: [
+                    p.suma === null
+                      ? { que: 'Aún no ha llegado', cuanto: '' }
+                      : { que: este, cuanto: euros(p.suma), color: 'var(--caja)' },
+                    ...(b > 0
+                      ? [{ que: elDeAntes, cuanto: euros(p.sumaDeAntes), color: 'var(--antes)' }]
+                      : []),
+                  ],
+                })}
+              />
+            </g>
+          ))}
+        </svg>
+      )}
+      {pista.dibujo}
+    </div>
+  );
+}
+
+/** De qué canal es cada color y qué dice la rayita: solo lo que sale en el dibujo. */
+export function LaLeyendaDeLosCanales({
+  columnas,
+  marca,
+}: {
+  readonly columnas: readonly UnaColumna[];
+  readonly marca: string;
+}) {
+  const canales = columnas[0]?.canales ?? [];
+  return (
+    <Leyenda>
+      {canales.map((c) => (
+        <span key={c.nombre}>
+          <i className="punto" style={{ '--p': c.color } as CSSProperties} />
+          {c.nombre}
+        </span>
+      ))}
+      {columnas.some((c) => c.marca !== null) && (
+        <span>
+          <i className="raya" style={{ '--p': 'var(--texto)' } as CSSProperties} />
+          {marca}
+        </span>
+      )}
+    </Leyenda>
   );
 }

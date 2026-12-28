@@ -364,12 +364,12 @@ describe('lo construido y lo que llega', () => {
     expect(appPorPermiso('app.cuaderno' as never)).toBeUndefined();
   });
 
-  it('Negocio, con lo que gana cada plato y lo que cuesta el equipo (0240)', () => {
+  it('Negocio, con lo que queda en el Resumen y el Dinero por dentro (0242)', () => {
     expect(laApp('negocio').destinos.map((d) => d.id)).toEqual([
-      'ventas',
+      'resumen',
+      'dinero',
       'platos',
       'personal',
-      'informes',
       'resenas',
     ]);
   });
@@ -484,40 +484,40 @@ describe('lo construido y lo que llega', () => {
    * vistas; hasta la 0240 era la jornada.
    */
   it('se entra por la primera vista construida, no por la primera de la tabla', () => {
-    const ventas = laApp('negocio').destinos.find((d) => d.id === 'ventas');
-    if (ventas === undefined) throw new Error('Negocio ya no tiene Ventas');
+    const dinero = laApp('negocio').destinos.find((d) => d.id === 'dinero');
+    if (dinero === undefined) throw new Error('Negocio ya no tiene Dinero');
     const conLaPrimeraPendiente = {
-      ...ventas,
-      vistas: ventas.vistas.map((v, i) => (i === 0 ? { ...v, modulo: 'M99' } : v)),
+      ...dinero,
+      vistas: dinero.vistas.map((v, i) => (i === 0 ? { ...v, modulo: 'M99' } : v)),
     };
-    expect(dondeEntraEnElDestino(conLaPrimeraPendiente)?.id).toBe('cobros');
+    expect(dondeEntraEnElDestino(conLaPrimeraPendiente)?.id).toBe('ventas');
   });
 
   it('si ninguna vista esta construida, se entra por la primera', () => {
     // La dirección tiene que seguir siendo copiable, así que se entra por la primera y el
     // destino enseña su cartel.
-    const ventas = laApp('negocio').destinos.find((d) => d.id === 'ventas');
-    if (ventas === undefined) throw new Error('Negocio ya no tiene Ventas');
+    const dinero = laApp('negocio').destinos.find((d) => d.id === 'dinero');
+    if (dinero === undefined) throw new Error('Negocio ya no tiene Dinero');
     const nadaHecho = {
-      ...ventas,
-      vistas: ventas.vistas.map((v) => ({ ...v, modulo: v.modulo ?? 'M99' })),
+      ...dinero,
+      vistas: dinero.vistas.map((v) => ({ ...v, modulo: v.modulo ?? 'M99' })),
     };
     expect(vistasConstruidas(nadaHecho)).toHaveLength(0);
-    expect(dondeEntraEnElDestino(nadaHecho)?.id).toBe('resumen');
+    expect(dondeEntraEnElDestino(nadaHecho)?.id).toBe('lo-que-queda');
   });
 
-  it('Negocio · Ventas entra por el Resumen, y Servicio ya no tiene Ventas (0145, 0149)', () => {
-    const ventas = laApp('negocio').destinos.find((d) => d.id === 'ventas');
-    if (ventas === undefined) throw new Error('Negocio ya no tiene Ventas');
-    expect(vistasConstruidas(ventas).map((v) => v.id)).toEqual([
-      'resumen',
+  it('Negocio · Dinero entra por lo que queda, y Servicio ya no tiene Ventas (0145, 0242)', () => {
+    const dinero = laApp('negocio').destinos.find((d) => d.id === 'dinero');
+    if (dinero === undefined) throw new Error('Negocio ya no tiene Dinero');
+    expect(vistasConstruidas(dinero).map((v) => v.id)).toEqual([
+      'lo-que-queda',
+      'ventas',
       'cobros',
-      'por-producto',
       'tickets-y-facturas',
     ]);
-    expect(dondeEntraEnElDestino(ventas)?.id).toBe('resumen');
+    expect(dondeEntraEnElDestino(dinero)?.id).toBe('lo-que-queda');
     // Lo del dinero, para quien ve las ventas; los tickets, para quien hace facturas.
-    expect(ventas.vistas.map((v) => v.permiso)).toEqual([
+    expect(dinero.vistas.map((v) => v.permiso)).toEqual([
       'dato.ventas',
       'dato.ventas',
       'dato.ventas',
@@ -640,15 +640,15 @@ describe('las apps en el plan de gestión (0232)', () => {
     );
     expect(laDireccionEnGestion('/almacen/productos')).toBeNull();
     expect(laDireccionEnGestion('/cuentas/tickets-y-facturas')).toBeNull();
-    expect(laDireccionFueraDeGestion('/cuentas/resumen')).toBe('/negocio/ventas');
+    expect(laDireccionFueraDeGestion('/cuentas/resumen')).toBe('/negocio/resumen');
     expect(laDireccionFueraDeGestion('/cuentas/tickets-y-facturas')).toBe(
-      '/negocio/ventas/tickets-y-facturas',
+      '/negocio/dinero/tickets-y-facturas',
     );
-    expect(laDireccionFueraDeGestion('/negocio/ventas')).toBeNull();
+    expect(laDireccionFueraDeGestion('/negocio/resumen')).toBeNull();
   });
 
   it('ninguna de esas direcciones se ha inventado: todas existen', () => {
-    for (const ruta of ['/negocio/ventas/tickets-y-facturas', '/almacen/movimientos/historial']) {
+    for (const ruta of ['/negocio/dinero/tickets-y-facturas', '/almacen/movimientos/historial']) {
       const [, app = '', destino = '', vista = ''] = ruta.split('/');
       const suyo = APPS.find((a) => a.id === app)?.destinos.find((d) => d.id === destino);
       expect(

@@ -1,9 +1,7 @@
 import { z } from 'zod';
 import {
-  MINUTOS_PARA_IR_TARDE,
   aCentimos,
   alCentimo,
-  mediaConUnDecimal,
   PERIODOS_DEL_SERVICIO,
   elPeriodoDelServicio,
   jornadaDe,
@@ -20,7 +18,6 @@ import { firmarLasFotos, laFirmada } from '../fotos-firmadas.ts';
 import { elIvaDeLoVendido, elRelojYElFisco } from '../desviacion.ts';
 import {
   cantidadVendida,
-  importeDe,
   importeSinLoDevuelto,
   lasLineasVendidas,
   lasMesasDelServicio,
@@ -32,17 +29,15 @@ import {
   sumaDe,
   type LineaVendida,
   type MesaDelServicio,
-  type UnaDevolucion,
 } from '../lo-que-se-vende.ts';
 import { lasCifrasDe, loDeUnasMesas, loDelCierreEntre, type LasCifras } from '../cifras-del-dia.ts';
 import { conSuPlato, type VentaDeUnPlato } from '../que-plato-es.ts';
 
 /**
- * Servicio › Jornadas › Información y Negocio › Informes (la pausa del 8-nov, 0142).
+ * Lo que más sale, en el Panel y en Jornadas (la pausa del 8-nov, 0142).
  *
  *   lo_que_se_vende         las cuatro cifras, lo que más sale, factura y deja, por sección, y
  *                           lo que pasa ahora si es hoy (la línea en vivo que sustituye a «En marcha»)
- *   el_servicio_por_dentro  cuándo se vende, la cocina, lo que se tuerce y las semanas
  *
  * **De dónde sale**: de las mesas de Estook TPV, si las hay en el periodo; si no, de los cierres
  * de caja (Esencial, o Pro antes de usar el TPV): sus totales y, si los traen, sus platos. Lo dice
@@ -181,7 +176,7 @@ function loQueCosto(l: LineaVendida, costes: LosCostes): number | null {
  * Los platos de lo vendido, juntos por plato (o menú), con lo que deja cada uno. **Un plato, una fila**
  * (0198), se vendiera en la mesa o en una plataforma: cada venta llega ya con su plato.
  */
-function losPlatosVendidos(
+export function losPlatosVendidos(
   vendidas: readonly VentaDeUnPlato[],
   iva: number | null,
   costes: LosCostes | null,
@@ -405,306 +400,6 @@ export const loQueSeVende = consulta<Entrada, LoQueSeVende>({
         ventas: sinEscandallo.reduce((s, p) => s + p.ventas, 0),
       },
       ahoraMismo,
-    };
-  },
-});
-
-// ── El servicio por dentro ───────────────────────────────────────────────────
-
-export interface ElServicioPorDentro {
-  readonly periodo: PeriodoDelServicio;
-  readonly desde: string;
-  readonly hasta: string;
-  readonly hoy: string;
-  readonly anteriorDel: string;
-  readonly siguienteDel: string | null;
-  /** Si hay mesas de Estook TPV en el periodo: sin ellas, solo las semanas de los cierres. */
-  readonly conTpv: boolean;
-  /** Lo vendido sin IVA por hora del día (de 0 a 23), ahora y antes. */
-  readonly porHora: readonly {
-    readonly hora: number;
-    readonly ahora: number;
-    readonly antes: number;
-  }[];
-  /** Lo vendido sin IVA por día de la semana (1 lunes) y hora. */
-  readonly porDiaYHora: readonly {
-    readonly dia: number;
-    readonly hora: number;
-    readonly ventas: number;
-  }[];
-  readonly cocina: {
-    /** Platos con hora de salida: sin pantalla de cocina, cero. */
-    readonly conTiempo: number;
-    readonly media: number | null;
-    readonly mediaAntes: number | null;
-    readonly tarde: number;
-    readonly mesasConTarde: number;
-    readonly porDia: readonly {
-      readonly dia: number;
-      readonly ahora: number | null;
-      readonly antes: number | null;
-    }[];
-    readonly masLentos: readonly {
-      readonly nombre: string;
-      readonly uds: number;
-      readonly media: number;
-      readonly tarde: number;
-    }[];
-  };
-  readonly seTuerce: {
-    readonly devueltos: {
-      readonly ahora: number;
-      readonly antes: number;
-      readonly motivos: readonly { readonly motivo: string; readonly veces: number }[];
-    };
-    readonly cambiados: {
-      readonly ahora: number;
-      readonly antes: number;
-      readonly yaHechos: number;
-      readonly platos: readonly string[];
-    };
-    readonly quitados: { readonly ahora: number; readonly antes: number };
-    readonly anuladas: {
-      readonly ahora: number;
-      readonly antes: number;
-      readonly personas: number;
-      readonly motivos: readonly { readonly motivo: string; readonly veces: number }[];
-    };
-  };
-  /** Las ocho semanas hasta la del periodo, sin IVA: de las mesas o de los cierres. */
-  readonly semanas: readonly { readonly lunes: string; readonly ventas: number | null }[];
-  readonly mejorDia: { readonly dia: string; readonly ventas: number } | null;
-  readonly peorDia: { readonly dia: string; readonly ventas: number } | null;
-}
-
-function porMotivo(motivos: readonly (string | null)[]): { motivo: string; veces: number }[] {
-  const cuenta = new Map<string, number>();
-  for (const m of motivos) {
-    const limpio = (m ?? '').trim();
-    const motivo = limpio === '' ? 'Sin motivo' : limpio.charAt(0).toUpperCase() + limpio.slice(1);
-    cuenta.set(motivo, (cuenta.get(motivo) ?? 0) + 1);
-  }
-  return [...cuenta.entries()]
-    .map(([motivo, veces]) => ({ motivo, veces }))
-    .sort((a, b) => b.veces - a.veces);
-}
-
-function lasCuentasDeLaCocina(lineas: readonly LineaVendida[]) {
-  // La cocina sale de las comandas, se haya cobrado o no (0156): lo que se cocinó y no se quitó.
-  const deCocina = lineas.filter((l) => l.quitadaEn === null && l.destino === 'cocina');
-  const tiempos = deCocina
-    .map((l) => ({ l, minutos: minutosDeCocina(l.mandadaEn, l.marchadoEn, l.salioEn) }))
-    .filter((t): t is { l: LineaVendida; minutos: number } => t.minutos !== null);
-  return tiempos;
-}
-
-const deEsaHora = (devoluciones: readonly UnaDevolucion[], hora: number) =>
-  devoluciones.flatMap((d) => d.porHoraDeLaVenta).filter((d) => d.hora === hora);
-
-const media = mediaConUnDecimal;
-
-export const elServicioPorDentro = consulta<Entrada, ElServicioPorDentro>({
-  nombre: 'el_servicio_por_dentro',
-  noEnGestion: true,
-  entrada,
-  exige: 'dato.ventas',
-
-  async ejecutar(contexto, pedido) {
-    const localId = elLocal(contexto);
-    const { hoy, periodo, iva } = await elPeriodo(contexto, localId, pedido.periodo, pedido.del);
-    const ochoSemanasAntes = elPeriodoDelServicio('semana', periodo.hasta, hoy).desde;
-    const primerLunes = new Date(Date.parse(`${ochoSemanasAntes}T12:00:00Z`) - 7 * 7 * 86_400_000)
-      .toISOString()
-      .slice(0, 10);
-
-    const [lineas, mesas, lineasAntes, mesasAntes, todasLasSemanas, devuelto, devueltoAntes] =
-      await Promise.all([
-        lasLineasVendidas(contexto, localId, periodo.desde, periodo.hasta),
-        lasMesasDelServicio(contexto, localId, periodo.desde, periodo.hasta),
-        lasLineasVendidas(contexto, localId, periodo.antesDesde, periodo.antesHasta),
-        lasMesasDelServicio(contexto, localId, periodo.antesDesde, periodo.antesHasta),
-        lasLineasVendidas(contexto, localId, primerLunes, periodo.hasta),
-        loDevueltoEn(contexto, localId, primerLunes, periodo.hasta),
-        loDevueltoEn(contexto, localId, periodo.antesDesde, periodo.antesHasta),
-      ]);
-    const vendidas = lineas.filter(seVendio);
-    const vendidasAntes = lineasAntes.filter(seVendio);
-    // Lo devuelto resta el día en que se devolvió (0156), como en la caja, y en la hora en que se vendió
-    // (0213): una caña de las 14 devuelta a las 17 no deja las 17 en menos ni las 14 de más.
-    const devueltoDelPeriodo = devuelto.filter(
-      (d) => d.jornada >= periodo.desde && d.jornada <= periodo.hasta,
-    );
-
-    // Cuándo se vende.
-    const porHora = Array.from({ length: 24 }, (_, hora) => ({
-      hora,
-      ahora: sinIva(
-        Math.max(
-          0,
-          vendidas.filter((l) => l.hora === hora).reduce((s, l) => s + importeDe(l), 0) -
-            sumaDe(deEsaHora(devueltoDelPeriodo, hora)),
-        ),
-        iva,
-      ),
-      antes: sinIva(
-        Math.max(
-          0,
-          vendidasAntes.filter((l) => l.hora === hora).reduce((s, l) => s + importeDe(l), 0) -
-            sumaDe(deEsaHora(devueltoAntes, hora)),
-        ),
-        iva,
-      ),
-    }));
-    const calor = new Map<string, number>();
-    for (const l of vendidas) {
-      const clave = `${String(l.diaDeSemana)}-${String(l.hora)}`;
-      calor.set(clave, (calor.get(clave) ?? 0) + importeDe(l));
-    }
-    for (const d of devueltoDelPeriodo.flatMap((x) => x.porHoraDeLaVenta)) {
-      const clave = `${String(d.diaDeSemana)}-${String(d.hora)}`;
-      calor.set(clave, Math.max(0, (calor.get(clave) ?? 0) - d.importe));
-    }
-    const porDiaYHora = [...calor.entries()].map(([clave, conIva]) => {
-      const [dia, hora] = clave.split('-').map(Number) as [number, number];
-      return { dia, hora, ventas: sinIva(conIva, iva) };
-    });
-
-    // La cocina.
-    const tiempos = lasCuentasDeLaCocina(lineas);
-    const tiemposAntes = lasCuentasDeLaCocina(lineasAntes);
-    const tarde = tiempos.filter((t) => t.minutos > MINUTOS_PARA_IR_TARDE);
-    const porPlato = new Map<string, { uds: number; minutos: number[]; tarde: number }>();
-    for (const t of tiempos) {
-      const uno = porPlato.get(t.l.nombre) ?? { uds: 0, minutos: [], tarde: 0 };
-      uno.uds += t.l.cantidad;
-      uno.minutos.push(t.minutos);
-      if (t.minutos > MINUTOS_PARA_IR_TARDE) uno.tarde += 1;
-      porPlato.set(t.l.nombre, uno);
-    }
-
-    // Lo que se tuerce.
-    const devueltos = lineas.filter((l) => l.vuelveEn !== null);
-    const cambiados = lineas.filter((l) => l.cambiada);
-    const quitados = lineas.filter(
-      (l) => l.quitadaEn !== null && l.mandadaEn !== null && !l.cambiada,
-    );
-    const anuladas = mesas.filter((m) => m.anuladaEn !== null);
-
-    // Las semanas: de las mesas, y la que no tenga, de los cierres.
-    const lunesDe = (fecha: string) => elPeriodoDelServicio('semana', fecha, '9999-12-31').desde;
-    const semanas = Array.from({ length: 8 }, (_, i) =>
-      new Date(Date.parse(`${primerLunes}T12:00:00Z`) + i * 7 * 86_400_000)
-        .toISOString()
-        .slice(0, 10),
-    );
-    const deLasMesas = new Map<string, number>();
-    for (const l of todasLasSemanas.filter(seVendio)) {
-      const lunes = lunesDe(l.jornada);
-      deLasMesas.set(lunes, (deLasMesas.get(lunes) ?? 0) + importeDe(l));
-    }
-    for (const d of devuelto) {
-      const lunes = lunesDe(d.jornada);
-      const habia = deLasMesas.get(lunes);
-      if (habia !== undefined) deLasMesas.set(lunes, Math.max(0, habia - d.importe));
-    }
-    const cierres = await contexto.sql<{ fecha: string; total: string }[]>`
-      select to_char(fecha_operativa, 'YYYY-MM-DD') as fecha, total_centimos::text as total
-        from estook.cierre_de_caja
-       where local_id = ${localId}::uuid
-         and fecha_operativa between ${primerLunes}::date and ${periodo.hasta}::date
-    `;
-    const deLosCierres = new Map<string, number>();
-    const conMesas = new Set(todasLasSemanas.filter(seVendio).map((l) => l.jornada));
-    // Un día con mesas ya cuenta por ellas: su cierre es el mismo dinero (0231).
-    const sinMesas = cierres.filter((c) => !conMesas.has(c.fecha));
-    for (const c of sinMesas) {
-      const lunes = lunesDe(c.fecha);
-      deLosCierres.set(lunes, (deLosCierres.get(lunes) ?? 0) + Number(c.total));
-    }
-
-    // El mejor y el peor día del periodo.
-    const porDia = new Map<string, number>();
-    if (vendidas.length > 0) {
-      for (const l of vendidas) porDia.set(l.jornada, (porDia.get(l.jornada) ?? 0) + importeDe(l));
-      for (const d of devueltoDelPeriodo) {
-        const habia = porDia.get(d.jornada);
-        if (habia !== undefined) porDia.set(d.jornada, Math.max(0, habia - d.importe));
-      }
-    }
-    for (const c of sinMesas) {
-      if (c.fecha >= periodo.desde && c.fecha <= periodo.hasta)
-        porDia.set(c.fecha, Number(c.total));
-    }
-    const dias = [...porDia.entries()].sort((a, b) => b[1] - a[1]);
-    const mejor = dias[0];
-    const peor = dias.length > 1 ? dias[dias.length - 1] : undefined;
-
-    return {
-      periodo: pedido.periodo,
-      desde: periodo.desde,
-      hasta: periodo.hasta,
-      hoy,
-      anteriorDel: periodo.anteriorDel,
-      siguienteDel: periodo.siguienteDel,
-      conTpv: lineas.length > 0 || mesas.length > 0,
-      porHora,
-      porDiaYHora,
-      cocina: {
-        conTiempo: tiempos.length,
-        media: media(tiempos.map((t) => t.minutos)),
-        mediaAntes: media(tiemposAntes.map((t) => t.minutos)),
-        tarde: tarde.length,
-        mesasConTarde: new Set(tarde.map((t) => t.l.cuentaId)).size,
-        porDia: Array.from({ length: 7 }, (_, i) => ({
-          dia: i + 1,
-          ahora: media(tiempos.filter((t) => t.l.diaDeSemana === i + 1).map((t) => t.minutos)),
-          antes: media(tiemposAntes.filter((t) => t.l.diaDeSemana === i + 1).map((t) => t.minutos)),
-        })),
-        masLentos: [...porPlato.entries()]
-          .map(([nombre, p]) => ({
-            nombre,
-            uds: p.uds,
-            media: media(p.minutos) ?? 0,
-            tarde: p.tarde,
-          }))
-          .filter((p) => p.uds >= 3)
-          .sort((a, b) => b.media - a.media)
-          .slice(0, 5),
-      },
-      seTuerce: {
-        devueltos: {
-          ahora: devueltos.length,
-          antes: lineasAntes.filter((l) => l.vuelveEn !== null).length,
-          motivos: porMotivo(devueltos.map((l) => l.motivoDeVuelve)),
-        },
-        cambiados: {
-          ahora: cambiados.length,
-          antes: lineasAntes.filter((l) => l.cambiada).length,
-          yaHechos: cambiados.filter((l) => l.estabaHecho === true).length,
-          platos: [...new Set(cambiados.map((l) => l.nombre))].slice(0, 6),
-        },
-        quitados: {
-          ahora: quitados.length,
-          antes: lineasAntes.filter(
-            (l) => l.quitadaEn !== null && l.mandadaEn !== null && !l.cambiada,
-          ).length,
-        },
-        anuladas: {
-          ahora: anuladas.length,
-          antes: mesasAntes.filter((m) => m.anuladaEn !== null).length,
-          personas: anuladas.reduce((s, m) => s + (m.personas ?? 0), 0),
-          motivos: porMotivo(anuladas.map((m) => m.motivoDeAnular)),
-        },
-      },
-      semanas: semanas.map((lunes) => {
-        // La semana en que se pasó de Gestión a Pro tiene días de los dos, y se suman (0231).
-        const mesasDeEsa = deLasMesas.get(lunes);
-        const cierresDeEsa = deLosCierres.get(lunes);
-        if (mesasDeEsa === undefined && cierresDeEsa === undefined) return { lunes, ventas: null };
-        return { lunes, ventas: sinIva((mesasDeEsa ?? 0) + (cierresDeEsa ?? 0), iva) };
-      }),
-      mejorDia: mejor === undefined ? null : { dia: mejor[0], ventas: sinIva(mejor[1], iva) },
-      peorDia: peor === undefined ? null : { dia: peor[0], ventas: sinIva(peor[1], iva) },
     };
   },
 });

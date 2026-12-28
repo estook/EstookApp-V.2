@@ -1,5 +1,6 @@
 import { tokenDelAparato } from '@estook/dominio';
 import { codigoEn } from '../../servidor/dominio/doble-factor.ts';
+import { correoEnMemoria } from '../../servidor/infraestructura/correo.ts';
 import { pdfDeMentira } from '../../servidor/infraestructura/pdf.ts';
 import { modeloDeMentira } from '../../servidor/ia/modelo.ts';
 import {
@@ -48,6 +49,8 @@ export interface UnBar {
   readonly api: ApiDePrueba;
   /** El Verifacti de mentira: ninguna prueba sale a la red. */
   readonly verifacti: VerifactiDeMentira;
+  /** Los correos que se habrían mandado. */
+  readonly correo: ReturnType<typeof correoEnMemoria>;
   readonly local: string;
   readonly turno: string;
   readonly plato: Readonly<Record<string, string>>;
@@ -103,9 +106,11 @@ export async function levantarUnBar({
   const ahora = () => new Date(Date.now() + desfase);
   const verifacti = verifactiDeMentira();
   const fogon = modeloDeMentira();
+  const correo = correoEnMemoria();
   const api = montarLaApi(base.bd, {
     facturacion: verifacti,
     fogon,
+    correo,
     ahora,
     pdf: pdfDeMentira(),
   });
@@ -162,9 +167,9 @@ export async function levantarUnBar({
   );
   rosa = await api.entrar(ROSA);
 
-  const enLaCaja = async (correo: string = ROSA) => {
+  const enLaCaja = async (quien: string = ROSA) => {
     const dentro = losDatos<{ turno: string }>(
-      await entrarFichando(api, llave, base.pinDe(correo, 'bar-centro'), llave),
+      await entrarFichando(api, llave, base.pinDe(quien, 'bar-centro'), llave),
     );
     return tokenDelAparato(dentro.turno, llave);
   };
@@ -329,6 +334,7 @@ export async function levantarUnBar({
     base,
     api,
     verifacti,
+    correo,
     local,
     turno,
     plato,

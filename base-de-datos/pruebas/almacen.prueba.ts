@@ -824,6 +824,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     // **Y la 0193 añade dos (0225)**: `locales_donde_ve` y `locales_donde_edita`, los locales donde quien
     // pregunta puede ver o cambiar algo. Son `puede_ver` y `puede_editar`, de una vez para toda la lectura y
     // no una por fila: solo dicen identificadores de locales de sus empresas.
+    // **Y la 0205 añade una (0243)**: `lo_fichado_para_la_gestoria`, el nombre y las horas de cada mes, solo a
+    // quien exporta la contabilidad de ese local. Su gestoría no lee los fichajes: llevan dónde se fichó.
     const nombres = (
       await comoDuena<{ proname: string }>(
         `select p.proname from pg_proc p
@@ -934,6 +936,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'lo_de_las_plataformas',
       'lo_de_una_cuenta_cambia_su_dia',
       'lo_fichado_del_equipo',
+      'lo_fichado_para_la_gestoria',
       'lo_fichado_por_servicio',
       'lo_gastado_en_fogon',
       'lo_gastado_en_gestion',

@@ -331,7 +331,7 @@ Y sus vistas, donde las hay:
 | Calendario · Calendario   | Equipo · Personal · Propuestas                                      |
 | Equipo · Personas         | En el equipo · Sin entrar todavía · Retirados                       |
 | Servicio · APPCC          | Hoy · Alérgenos · Papeles · Historial                               |
-| Negocio · Dinero          | Lo que queda · Ventas · Cobros · Tickets y facturas                 |
+| Negocio · Dinero          | Lo que queda · Ventas · Cobros · Tickets y facturas · Gestoría      |
 
 > **El APPCC va en todos los planes** ([0236](../decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)). En el de gestión, Servicio es solo él y se llama APPCC. Servicio y Negocio se rehacen enteros (M21): **las tablas de arriba cambian con cada entrega, el día que cambia el código** ([0240](../decisiones/0240-servicio-y-negocio-la-propuesta.md)). El orden de las apps, de más importante a menos: Negocio, Servicio y Equipo, y después lo demás.
 
@@ -477,13 +477,11 @@ _Idea de Richi del 16 y el 17-dic ([0191](../decisiones/0191-servicio-y-negocio-
 
 1. **El inventario de cada dato** que enseñan hoy el Panel, Servicio, Negocio, Informes y el correo de los lunes: dónde se repite, qué falta y cómo lo ordenan los del sector. Con una propuesta de pestañas.
 2. **Las maquetas**, pestaña a pestaña, aprobadas por Richi.
-3. **Construirlo por entregas**: **la exportación para la gestoría** y **las reseñas**. Los trabajadores, el dinero y los platos, hechos.
+3. **Construirlo por entregas**: **las reseñas**. Los trabajadores, el dinero, los platos y la gestoría, hechos.
 
 **Las reseñas, por Fogón.** Busca en internet las del local y dice **lo que más se repite, lo bueno, lo malo, las últimas y qué hacer para mejorar**, con un reloj de satisfacción que sube o baja. **La primera búsqueda, sola, el día que se crea la cuenta; después, cada semana.** La nota de Google (media, cuántas y su evolución) sigue saliendo de Google Places, como hoy. **Fuera contestar**: se quitan la pantalla de pegar una reseña y su comando, y **el mismo día** lo que lo promete en la web (`apps/web/index.html`, `apps/web/precios/index.html` y `apps/web/src/web/web.js`), en los planes de la app (`packages/dominio/src/registro.ts`), en el Manifiesto y en la tabla de créditos.
 
 **Antes de construir las reseñas** se comprueba con diez locales de verdad: cuántas encuentra, de dónde, de cuándo son y **lo que cuesta** (la cuenta da unos 35 céntimos al mes por local; el tope de todo Fogón es 1,65 €). Y se enseña a Richi antes de seguir.
-
-**La exportación para la gestoría** (Richi, 11-nov): los datos ordenados de un mes —el desglose por tipo de IVA, las ventas por forma de pago, las compras por proveedor y las horas—, en PDF, en CSV y en los formatos de A3, Sage, Contasol y Holded. Es también **la pantalla de la gestoría**, que hoy tiene su permiso y no tiene dónde entrar ([0137](../decisiones/0137-t6-2-2-1-las-facturas-y-quien-hace-que.md)). El formato de cada programa, de su documentación oficial.
 
 **Reglas.**
 
@@ -499,7 +497,7 @@ _Idea de Richi del 16 y el 17-dic ([0191](../decisiones/0191-servicio-y-negocio-
 
 **Qué NO entra.** La previsión de ventas (fuera, 0201). El presupuesto por mes, después de vender.
 
-**Terminado cuando.** Cada dato del inventario está en un solo sitio; los números cuadran con el Z y con lo que mira la gestoría, que abre la exportación de un mes sin pedir nada más; el Panel sigue cargando en menos de un segundo con un año de datos; un local recién creado tiene su primer análisis de reseñas sin tocar nada; uno sin reseñas en internet lo dice en vez de inventar; y una reseña con órdenes dentro no cambia lo que hace Fogón.
+**Terminado cuando.** Cada dato del inventario está en un solo sitio; los números cuadran con el Z y con lo que mira la gestoría; el Panel sigue cargando en menos de un segundo con un año de datos; un local recién creado tiene su primer análisis de reseñas sin tocar nada; uno sin reseñas en internet lo dice en vez de inventar; y una reseña con órdenes dentro no cambia lo que hace Fogón.
 
 ## Cobrar con tarjeta y Android
 

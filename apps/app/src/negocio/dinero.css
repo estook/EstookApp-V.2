@@ -1154,3 +1154,77 @@
     padding-right: 18px;
   }
 }
+
+/* ── La gestoría (0243) ───────────────────────────────────────────────────── */
+.syn .lo-que-se-prepara {
+  padding: 0 22px 10px;
+}
+.syn .lo-que-se-prepara .interruptor {
+  min-height: 66px;
+  padding-bottom: 8px;
+}
+.syn .por-revisar {
+  margin: 0 22px 22px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--hundido);
+}
+.syn .por-revisar h4 {
+  font-size: 13px;
+  font-weight: 700;
+}
+.syn .por-revisar ul {
+  margin-top: 6px;
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  list-style: disc;
+  font-size: 13px;
+  color: var(--suave);
+}
+.syn .relleno.a-la-gestoria {
+  display: grid;
+  gap: 16px;
+  padding-top: 0;
+}
+.syn .a-la-gestoria .propuestas {
+  margin: 4px 0 0;
+}
+.syn .a-la-gestoria .propuestas button {
+  padding-inline: 6px;
+}
+.syn .a-la-gestoria .propuestas .elegido {
+  background: var(--texto);
+  color: var(--superficie);
+  border-color: var(--texto);
+}
+.syn .a-la-gestoria .enlace {
+  min-height: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.syn .a-la-gestoria .los-dos {
+  display: grid;
+  gap: 10px;
+}
+.syn .a-la-gestoria .hecho {
+  overflow-wrap: anywhere;
+  color: var(--texto);
+}
+.syn .las-cuentas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.syn-vista-de-la-gestoria {
+  display: grid;
+  gap: 18px;
+}
+@media (max-width: 767px) {
+  .syn .lo-que-se-prepara {
+    padding: 0 18px 8px;
+  }
+  .syn .por-revisar {
+    margin: 0 18px 18px;
+  }
+}

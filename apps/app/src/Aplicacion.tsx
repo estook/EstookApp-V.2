@@ -39,7 +39,7 @@ import {
 } from './sesion/Puerta.tsx';
 import { ProveedorDeSesion } from './sesion/ProveedorDeSesion.tsx';
 import { usarSesion } from './sesion/Sesion.tsx';
-import { puedeVer } from '@estook/permisos';
+import { appsVisibles, puedeVer } from '@estook/permisos';
 import { ElArranque } from './sesion/ElArranque.tsx';
 
 /**
@@ -48,6 +48,11 @@ import { ElArranque } from './sesion/ElArranque.tsx';
  */
 const ElCentro = lazy(async () => ({
   default: (await import('./centro/ElCentro.tsx')).ElCentro,
+}));
+
+/** Lo que ve una gestoría (0243), aparte: solo la baja ella. */
+const LaVistaDeLaGestoria = lazy(async () => ({
+  default: (await import('./negocio/LaVistaDeLaGestoria.tsx')).LaVistaDeLaGestoria,
 }));
 
 /** La tablet de la pared, aparte: solo la baja ella. */
@@ -282,6 +287,10 @@ function Puerta() {
     );
   }
 
+  // Quien solo es la gestoría de este local: tiene lo suyo y ninguna app.
+  const esLaGestoria =
+    puedeVer(yo.permisos, 'app.gestoria') && appsVisibles(yo.permisos).length === 0;
+
   return (
     <ProveedorDelChat>
       {/*
@@ -292,6 +301,10 @@ function Puerta() {
         {enElCentro ? (
           <Suspense fallback={<ElArranque que="tus restaurantes" />}>
             <ElCentro />
+          </Suspense>
+        ) : esLaGestoria ? (
+          <Suspense fallback={<ElArranque que="el trimestre" />}>
+            <LaVistaDeLaGestoria />
           </Suspense>
         ) : (
           <Routes>

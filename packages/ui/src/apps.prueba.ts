@@ -514,14 +514,16 @@ describe('lo construido y lo que llega', () => {
       'ventas',
       'cobros',
       'tickets-y-facturas',
+      'gestoria',
     ]);
     expect(dondeEntraEnElDestino(dinero)?.id).toBe('lo-que-queda');
-    // Lo del dinero, para quien ve las ventas; los tickets, para quien hace facturas.
+    // Lo del dinero, para quien ve las ventas; los tickets, para quien hace facturas; y la gestoría, para quien lleva la empresa.
     expect(dinero.vistas.map((v) => v.permiso)).toEqual([
       'dato.ventas',
       'dato.ventas',
       'dato.ventas',
       'accion.factura_de_un_ticket',
+      'accion.exportar_contabilidad',
     ]);
     expect(laApp('servicio').destinos.some((d) => d.id === 'ventas')).toBe(false);
   });

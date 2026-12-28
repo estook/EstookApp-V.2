@@ -387,6 +387,14 @@ Leído el 28-dic-2026, para la [0245](../decisiones/0245-el-admin-los-vendedores
 - **INTERPRETACIÓN.** Quien se limita a poner en contacto a las partes tiene un rendimiento profesional; si asume el riesgo de la venta, empresarial ([Reglamento del IRPF, art. 95.2](https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820)). La retención profesional es del 15 %, o del 7 % el año en que empieza y los dos siguientes, si lo comunica por escrito (art. 95.1).
 - **PENDIENTE.** Con qué modelos se ingresa y se resume, y el IVA de su factura: la maqueta usa el 21 %, el tipo general, sin haber buscado excepciones.
 
+### I5 · Anunciar un descuento para todos
+
+Leído el 29-dic-2026, para el descuento general de la 0245.
+
+- **CITADO.** Con el precio rebajado va el anterior, que es «el menor que hubiese sido aplicado» en los treinta días de antes ([Ley 7/1996, art. 20.1](https://www.boe.es/buscar/act.php?id=BOE-A-1996-1072)).
+- **CITADO.** Es desleal engañar sobre el precio o sobre una ventaja en el precio ([Ley 3/1991, art. 5.1.e](https://www.boe.es/buscar/act.php?id=BOE-A-1991-628)). La ley se aplica a empresarios, profesionales y cualquiera que participe en el mercado (art. 3).
+- **PENDIENTE.** Si el artículo 20 obliga a Estook: habla de artículos para el destinatario final (art. 1.2), y Estook vende un servicio a negocios. **Se cumple igual**: se tacha siempre el precio normal, y el admin avisa si se vuelve a encender antes de treinta días.
+
 ## Lo que sí o sí necesita a un profesional, y cuándo
 
 | Qué                                                                             | Cuándo                                      |

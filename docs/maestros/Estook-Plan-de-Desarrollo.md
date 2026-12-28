@@ -582,7 +582,7 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 
 - **Las facturas de la cuota de Estook a sus clientes, conformes a la ley** desde la fecha que toque a su titular (el Anexo, 1.2). Con el mismo adaptador de M20B y el NIF de Estook, o con un programa ya adaptado: lo decide Richi.
 - **Que nadie encadene pruebas gratis**: por la ficha de Google, el CIF y la dirección.
-- **En el admin, propuesto y a falta del sí de Richi** ([0245](../decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md)): las ofertas, las comisiones y los pagos de los vendedores, lo que cuesta cada cliente y lo que nos queda.
+- **En el admin, propuesto y a falta del sí de Richi** ([0245](../decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md)): el descuento general, los códigos, la comisión y los pagos de cada vendedor, lo que cuesta cada cliente y lo que nos queda.
 - **En el admin, además**: entrar en los datos de uno **con su permiso** ([Roles](Estook-Roles-y-Administracion.md), 4.3 y 4.5 a 4.7).
 - **De la web**: una página por área y el blog, que son lo que más visitas trae ([el plan de la web](../web-publica.md)). Richi dice si van antes de vender.
 

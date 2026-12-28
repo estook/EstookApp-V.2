@@ -401,11 +401,6 @@
         color: var(--info);
         border-color: transparent;
       }
-      .eti.vio {
-        background: var(--violeta-s);
-        color: var(--violeta-t);
-        border-color: transparent;
-      }
       .ava {
         width: 44px;
         height: 44px;
@@ -514,11 +509,6 @@
       .f-liq {
         grid-template-columns: minmax(0, 1fr) auto;
       }
-      .f-ofe {
-        grid-template-columns:
-          minmax(190px, 1fr) minmax(470px, 1.7fr) minmax(70px, 0.5fr) minmax(104px, 0.6fr)
-          20px;
-      }
       .f-uno {
         grid-template-columns: minmax(0, 1fr) auto auto;
       }
@@ -567,34 +557,6 @@
         display: none;
       }
 
-      /* ── El precio mes a mes de una oferta ── */
-      .meses {
-        display: grid;
-        grid-template-columns: repeat(12, minmax(0, 1fr));
-        gap: 3px;
-      }
-      .meses i {
-        display: grid;
-        place-items: center;
-        height: 34px;
-        border-radius: 6px;
-        font-size: 12px;
-        font-style: normal;
-        font-weight: 600;
-        background: var(--sup-2);
-        border: 1px solid var(--borde);
-        color: var(--suave);
-      }
-      .meses i.d {
-        background: var(--naranja-s);
-        border-color: transparent;
-        color: var(--naranja-t);
-      }
-      .meses i.g {
-        background: var(--bien-s);
-        border-color: transparent;
-        color: var(--bien);
-      }
       .dosmeses {
         display: flex;
         justify-content: space-between;
@@ -675,22 +637,6 @@
         font-weight: 600;
       }
 
-      /* ── Los tipos de comisión ── */
-      .tipo {
-        display: grid;
-        grid-template-columns: minmax(240px, 1fr) minmax(280px, 1.4fr) auto;
-        gap: 28px;
-        align-items: center;
-        padding: 24px;
-        border-top: 1px solid var(--borde);
-      }
-      .tipo:first-of-type {
-        border-top: 0;
-      }
-      .tipo h3 {
-        font-size: 18px;
-        font-weight: 650;
-      }
       .escala {
         display: flex;
         align-items: flex-end;
@@ -710,21 +656,7 @@
       .escala i.no {
         background: var(--borde);
       }
-      .gana {
-        text-align: right;
-      }
-      .gana b {
-        display: block;
-        font-size: 22px;
-      }
 
-      /* ── Probar un trato ── */
-      .probar {
-        display: grid;
-        grid-template-columns: 320px minmax(0, 1fr);
-        gap: 24px;
-        align-items: start;
-      }
       .campos {
         padding: 22px 24px 24px;
         display: grid;
@@ -767,25 +699,6 @@
         background: var(--texto);
         color: var(--sup);
         border-color: var(--texto);
-      }
-      .sale {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px 36px;
-        padding: 22px 24px 10px;
-      }
-      .sale b {
-        display: block;
-        font-size: 26px;
-        letter-spacing: -0.02em;
-      }
-      .sale .m b {
-        font-size: 38px;
-        line-height: 1.1;
-      }
-      .sale span {
-        color: var(--suave);
-        font-size: 15px;
       }
       .aviso {
         display: flex;
@@ -1054,32 +967,8 @@
         .dos {
           grid-template-columns: minmax(0, 1fr);
         }
-        .probar {
-          grid-template-columns: minmax(0, 1fr);
-        }
-        .tipo {
-          grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-        }
-        .gana {
-          text-align: left;
-          grid-column: 1 / -1;
-          display: flex;
-          align-items: flex-end;
-          gap: 28px;
-        }
       }
-      @media (max-width: 1220px) {
-        .f-ofe {
-          grid-template-columns: minmax(0, 1fr) auto 20px;
-        }
-        .f-ofe > :nth-child(2) {
-          grid-column: 1 / -1;
-          grid-row: 2;
-        }
-        .f-ofe > :nth-child(3) {
-          display: none;
-        }
-      }
+
       @media (max-width: 1020px) {
         .f-vend {
           grid-template-columns: 44px minmax(0, 1fr) 90px 100px 100px 20px;
@@ -1171,9 +1060,7 @@
         .cuenta li,
         .cuenta details > summary,
         .cuenta .linea,
-        .tipo,
         .campos,
-        .sale,
         .dia,
         .tira,
         details.tabla summary {
@@ -1230,10 +1117,6 @@
           grid-column: 1 / -1;
           justify-self: start;
         }
-        .tipo {
-          grid-template-columns: minmax(0, 1fr);
-          gap: 16px;
-        }
         .cuenta li,
         .cuenta details > summary,
         .cuenta .linea {
@@ -1255,17 +1138,6 @@
         .hoja .botones .boton {
           flex: 1;
         }
-        .meses i {
-          font-size: 0;
-          height: 22px;
-        }
-        .hoja .meses {
-          grid-template-columns: repeat(6, minmax(0, 1fr));
-        }
-        .hoja .meses i {
-          font-size: 14px;
-          height: 34px;
-        }
         .tira .boton {
           width: 100%;
         }
@@ -1273,6 +1145,351 @@
           bottom: 96px;
           width: max-content;
         }
+      }
+
+      /* ── Comisiones por tramos, códigos y oferta general ── */
+      .dos.igual {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+      .grupo {
+        display: grid;
+        gap: 8px;
+      }
+      .gt {
+        font-weight: 600;
+      }
+      .mezcla {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 14px;
+      }
+      .pc {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      input.x.n {
+        width: 72px;
+        padding: 0 8px;
+        text-align: center;
+        font-weight: 700;
+        appearance: textfield;
+        -moz-appearance: textfield;
+      }
+      input.x.n::-webkit-inner-spin-button,
+      input.x.n::-webkit-outer-spin-button {
+        appearance: none;
+        margin: 0;
+      }
+      input.codigo {
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+      .tramos {
+        border: 1px solid var(--borde);
+        border-radius: 16px;
+        background: var(--sup-2);
+      }
+      .tramo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 64px;
+        padding: 8px 8px 8px 16px;
+      }
+      .tramo + .tramo {
+        border-top: 1px solid var(--borde);
+      }
+      .tramo .cu {
+        white-space: nowrap;
+      }
+      .tramo .pc {
+        margin-left: auto;
+      }
+      .tramo > :last-child {
+        width: 40px;
+        height: 40px;
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+        flex: none;
+        color: var(--suave);
+      }
+      .tramo > button:last-child:hover {
+        background: var(--mal-s);
+        color: var(--mal);
+      }
+      .boton:disabled {
+        background: var(--sup-2);
+        color: var(--suave);
+        border: 1px solid var(--borde);
+        box-shadow: none;
+        cursor: default;
+      }
+      .par {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      tr.suma td {
+        font-weight: 700;
+      }
+      td.v {
+        color: var(--bien);
+        font-weight: 700;
+      }
+      .cod {
+        letter-spacing: 0.02em;
+      }
+      .cod small {
+        letter-spacing: 0;
+      }
+      .f-cod {
+        grid-template-columns: minmax(220px, 1.1fr) minmax(430px, 1.6fr) 66px 116px 20px;
+      }
+      .hoja.ancha {
+        width: min(680px, 100%);
+      }
+      .resultado {
+        border-radius: 20px;
+        padding: 20px;
+        background: linear-gradient(180deg, var(--naranja-s), var(--sup-2) 60%);
+        border: 1px solid var(--borde);
+        display: grid;
+        gap: 14px;
+      }
+      .dicho2 {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .masop > summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: var(--naranja-t);
+      }
+      .masop[open] {
+        display: grid;
+        gap: 18px;
+      }
+      .masop .grupo {
+        margin-top: 14px;
+      }
+      .enlace {
+        display: grid;
+        grid-template-columns: 132px minmax(0, 1fr);
+        gap: 20px;
+        align-items: center;
+      }
+      .enlace svg {
+        width: 132px;
+        border-radius: 14px;
+        border: 1px solid var(--borde);
+      }
+      .url {
+        overflow-wrap: anywhere;
+        margin: 2px 0 12px;
+      }
+      .conint {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .conint > div {
+        margin-right: auto;
+      }
+      .ventana {
+        border-radius: 18px;
+        border: 1px solid var(--borde);
+        overflow: hidden;
+        background: var(--fondo);
+      }
+      .vb {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 14px;
+        background: var(--sup-2);
+        border-bottom: 1px solid var(--borde);
+        font-size: 14px;
+        color: var(--suave);
+      }
+      .vb i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--borde-f);
+      }
+      .vb span {
+        margin-left: 8px;
+      }
+      .cartel {
+        background: linear-gradient(100deg, #ff8a1e, #ff7a00);
+        color: #111c1f;
+        font-weight: 700;
+        text-align: center;
+        padding: 10px 14px;
+      }
+      .planes {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        padding: 18px 14px;
+      }
+      .ventana.app .planes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .plan {
+        background: var(--sup);
+        border: 1px solid var(--borde);
+        border-radius: 16px;
+        padding: 14px;
+        display: grid;
+        gap: 2px;
+      }
+      .plan.dest {
+        border: 2px solid var(--naranja);
+      }
+      .plan s {
+        color: var(--suave);
+      }
+      .plan .pr {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+      }
+      .plan small {
+        font-size: 13px;
+        color: var(--suave);
+      }
+      .plan .d {
+        color: var(--bien);
+        font-weight: 600;
+      }
+      .opciones {
+        display: grid;
+        gap: 10px;
+      }
+      .opciones .regalo {
+        background: var(--sup);
+        color: var(--texto);
+        border: 2px solid var(--borde);
+        font-weight: 500;
+      }
+      .opciones .regalo[aria-pressed='true'] {
+        border-color: var(--c-queda);
+        background: var(--bien-s);
+      }
+
+      @media (max-width: 1240px) {
+        .dos.igual {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .f-cod {
+          grid-template-columns: minmax(0, 1fr) 66px auto 20px;
+        }
+        .f-cod > :nth-child(2) {
+          grid-column: 1 / -1;
+          grid-row: 2;
+        }
+        .cabfila.f-cod {
+          display: none;
+        }
+      }
+      @media (max-width: 860px) {
+        .f-cod {
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 10px 14px;
+        }
+        .f-cod > :nth-child(3),
+        .f-cod > :nth-child(5) {
+          display: none;
+        }
+        .planes {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .tramo {
+          gap: 7px;
+          padding-left: 12px;
+          padding-right: 4px;
+        }
+        .tramo input.x.n {
+          width: 56px;
+        }
+        .tramo > :last-child {
+          width: 34px;
+        }
+        .par {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .enlace {
+          grid-template-columns: 104px minmax(0, 1fr);
+          gap: 14px;
+        }
+        .enlace svg {
+          width: 104px;
+        }
+      }
+
+      .plan {
+        align-content: start;
+      }
+      .pasos {
+        display: flex;
+        gap: 4px;
+      }
+      .pasos span {
+        flex: 1 1 0;
+        border-radius: 10px;
+        padding: 7px 12px;
+        font-size: 14px;
+        line-height: 1.35;
+        background: var(--sup-2);
+        border: 1px solid var(--borde);
+        color: var(--suave);
+      }
+      .pasos span:last-child:not(:first-child) {
+        flex-grow: 1.6;
+      }
+      .pasos b {
+        display: block;
+        font-size: 16px;
+        color: var(--texto);
+      }
+      .pasos .d {
+        background: var(--naranja-s);
+        border-color: transparent;
+        color: var(--naranja-t);
+      }
+      .pasos .g {
+        background: var(--bien-s);
+        border-color: transparent;
+        color: var(--bien);
+      }
+      .pasos .d b,
+      .pasos .g b {
+        color: inherit;
+      }
+      @media (max-width: 860px) {
+        .rueda table {
+          font-size: 14px;
+        }
+        .rueda th,
+        .rueda td {
+          padding: 8px 4px;
+        }
+        .rueda.cabe td:first-child {
+          white-space: normal;
+        }
+      }
+
+      input::placeholder {
+        color: var(--suave);
+        opacity: 1;
       }
 
       .arriba .lg path:not([fill]) {
@@ -1383,8 +1600,8 @@
     <div id="capa"></div>
     <script>
       'use strict';
-      /* Todo sale de unos pocos datos inventados y de las mismas cuentas: si se cambia un trato,
-   cambian la lista, la ficha, el pago y la rentabilidad. En céntimos, como en Estook. */
+      /* Todo sale de unos pocos datos inventados y de las mismas cuentas: si se cambia una comisión o
+   se genera un código, cambian la lista, la ficha y la rentabilidad. En céntimos, como en Estook. */
       const $ = (s, d = document) => d.querySelector(s);
       const eur = (c) =>
         (c < 0 ? '−' : '') +
@@ -1393,11 +1610,12 @@
           maximumFractionDigits: 2,
           useGrouping: 'always',
         }) +
-        ' €';
+        '\u00a0€';
       const eur0 = (c) =>
-        Math.round(c / 100).toLocaleString('es-ES', { useGrouping: 'always' }) + ' €';
+        Math.round(c / 100).toLocaleString('es-ES', { useGrouping: 'always' }) + '\u00a0€';
       const suma = (l, f) => l.reduce((a, x) => a + f(x), 0);
       const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+      const uno = (n, s, p) => `${n} ${n === 1 ? s : p}`;
 
       const PLAN = {
         esencial: { n: 'Esencial', p: 3900, c: { ia: 1, srv: 185, str: 129, ver: 0 } },
@@ -1406,138 +1624,191 @@
       };
       const cuesta = (p) => suma(Object.values(PLAN[p].c), (x) => x);
 
-      const OFERTA = {
-        nada: { n: 'Sin oferta', d: () => 0 },
-        mes: {
-          n: 'Primer mes a mitad',
-          d: (k) => (k === 1 ? 50 : 0),
-          dura: '50 % · 1 mes',
-          como: 'La que ya existe hoy',
-          cod: ['MARTA50', 'IKER50'],
+      /* ── La comisión de cada vendedor: tramos de meses, y lo que queda después ── */
+      const BASES = {
+        'Siempre igual': { t: [], resto: 20 },
+        'Baja cada año': {
+          t: [
+            [12, 20],
+            [12, 10],
+          ],
+          resto: 5,
         },
-        tres: {
-          n: 'Tres meses a mitad',
-          d: (k) => (k <= 3 ? 50 : 0),
-          dura: '50 % · 3 meses',
-          como: 'Para quien quiere probar sin prisa',
-          cod: ['MARTA3M', 'NURIA3M'],
+        'Baja hasta cero': {
+          t: [
+            [3, 15],
+            [9, 10],
+            [12, 5],
+          ],
+          resto: 0,
         },
-        ano: {
-          n: 'Primer año más barato',
-          d: (k) => (k <= 12 ? 20 : 0),
-          dura: '20 % · 12 meses',
-          como: 'Para quien mira el gasto del año',
-          cod: ['IKER12M'],
-        },
-        siempre: {
-          n: 'Siempre un 10 % menos',
-          d: () => 10,
-          dura: '10 % · para siempre',
-          como: 'Para un local que interesa mucho',
-          cod: ['MARTA10'],
-        },
-        suave: {
-          n: 'Empieza a mitad y sigue con un 10 %',
-          d: (k) => (k <= 3 ? 50 : 10),
-          dura: '50 % · 3 meses, y después 10 %',
-          como: 'La más generosa: solo para casos contados',
-          cod: ['NURIAPLUS'],
+        'Solo el primer año': { t: [[12, 20]], resto: 0 },
+        'Un solo pago': {
+          t: [
+            [2, 0],
+            [1, 100],
+          ],
+          resto: 0,
         },
       };
-      const TRATO = {
-        baja: {
-          n: 'Empieza alta y baja',
-          corto: '40 % que baja a 5 %',
-          f: (k) => Math.max(5, 40 - 5 * (k - 1)),
-          ex: 'El primer mes, un 40 %. Cada mes baja 5 puntos, hasta quedarse en un 5 % mientras el cliente pague.',
-          para: 'Para quien vive de vender: cobra pronto y le interesa que el cliente se quede.',
-        },
-        fija2: {
-          n: 'Igual cada mes, dos años',
-          corto: '15 % durante 24 meses',
-          f: (k) => (k <= 24 ? 15 : 0),
-          ex: 'Un 15 % de cada cuota durante 24 meses. Después, nada.',
-          para: 'Para un comercial estable. También con 12 meses.',
-        },
-        fija1: {
-          n: 'Igual cada mes, un año',
-          corto: '15 % durante 12 meses',
-          f: (k) => (k <= 12 ? 15 : 0),
-          oculto: true,
-        },
-        una: {
-          n: 'Un pago por cliente',
-          corto: '1 cuota, al cobrar la tercera',
-          f: (k) => (k === 3 ? 100 : 0),
-          ex: 'Una cuota entera, una sola vez, cuando el cliente paga su tercer mes. Si se va antes, nada.',
-          para: 'Para quien recomienda de vez en cuando: un proveedor o un cliente contento.',
-        },
-        siempre: {
-          n: 'Pequeña para siempre',
-          corto: '8 % mientras pague',
-          f: () => 8,
-          ex: 'Un 8 % de cada cuota mientras el cliente pague.',
-          para: 'Para una gestoría o un distribuidor que sigue cerca del local.',
-        },
+      const copia = (c) => ({ t: c.t.map((x) => [...x]), resto: c.resto });
+      function pcDe(com, k) {
+        let fin = 0;
+        for (const [m, p] of com.t) {
+          fin += m;
+          if (k <= fin) return p;
+        }
+        return com.resto;
+      }
+      const num = (n) => n.toLocaleString('es-ES');
+      const enCorto = (com) => {
+        const con = tramos(com).filter((x) => x.p > 0);
+        if (com.t.length === 0) return `${num(com.resto)}\u00a0% siempre`;
+        if (con.length === 1 && con[0].a === con[0].de)
+          return `${num(con[0].p)}\u00a0% del mes ${con[0].de}, una vez`;
+        return tramos(com)
+          .map((x) => `${num(x.p)}\u00a0%`)
+          .join(' → ');
       };
+      /** Los tramos con su mes de principio y de fin (nulo: para siempre). */
+      function tramos(com) {
+        let d = 1;
+        const l = com.t.map(([m, p]) => {
+          const x = { de: d, a: d + m - 1, p };
+          d += m;
+          return x;
+        });
+        return [...l, { de: d, a: null, p: com.resto }];
+      }
+      const nomTramo = (x) =>
+        x.a === null
+          ? x.de === 1
+            ? 'Siempre'
+            : `Desde el mes ${x.de}`
+          : x.de === x.a
+            ? `Mes ${x.de}`
+            : `Meses ${x.de} a ${x.a}`;
+
       const VEND = {
-        marta: { n: 'Marta Soler', trato: 'baja', col: '#c2255c,#7a1f6b', desde: 'enero de 2026' },
-        iker: { n: 'Iker Landa', trato: 'fija2', col: '#0f7d51,#0b4f57', desde: 'octubre de 2024' },
-        nuria: { n: 'Nuria Vidal', trato: 'una', col: '#d96500,#a33c0e', desde: 'mayo de 2026' },
+        marta: {
+          n: 'Marta Soler',
+          com: copia(BASES['Siempre igual']),
+          col: '#c2255c,#7a1f6b',
+          desde: 'enero de 2026',
+        },
+        iker: {
+          n: 'Iker Landa',
+          com: copia(BASES['Baja cada año']),
+          col: '#0f7d51,#0b4f57',
+          desde: 'octubre de 2024',
+        },
+        nuria: {
+          n: 'Nuria Vidal',
+          com: copia(BASES['Baja hasta cero']),
+          col: '#b04d00,#84300a',
+          desde: 'mayo de 2026',
+        },
         toni: {
           n: 'Toni Ferrer',
-          trato: 'siempre',
+          com: copia(BASES['Solo el primer año']),
           col: '#5a6a76,#38444d',
           desde: 'marzo de 2025',
           baja: true,
         },
       };
-      // nombre, vendedor, plan, oferta, mes que paga en diciembre (0: en prueba), estado
-      const CLI = [
-        ['Taberna La Jarra', 'marta', 'pro', 'tres', 2],
-        ['Bar Miramar', 'marta', 'pro', 'mes', 5, 'devuelto'],
-        ['Casa Lucía', 'marta', 'pay', 'siempre', 9],
-        ['Mesón del Puerto', 'marta', 'esencial', 'nada', 12],
-        ['Cafetería Alba', 'marta', 'esencial', 'tres', 1],
-        ['El Rincón Verde', 'marta', 'pro', 'mes', 0],
-        ['Asador Zubi', 'iker', 'pro', 'nada', 14],
-        ['Sidrería Haritz', 'iker', 'pay', 'nada', 11],
-        ['Bar Kaia', 'iker', 'pro', 'ano', 6, 'impago'],
-        ['Gastrobar Nueve', 'iker', 'pay', 'mes', 3],
-        ['La Bodeguilla', 'iker', 'pro', 'nada', 25],
-        ['Pizzería Trastevere', 'nuria', 'pro', 'nada', 3],
-        ['Café Central', 'nuria', 'esencial', 'tres', 2],
-        ['Bodega Rius', 'nuria', 'pro', 'nada', 8],
-        ['Hotel Mirador', 'nuria', 'pay', 'suave', 1],
-        ['Bar Avenida', 'toni', 'pro', 'nada', 10],
-        ['Bar Estación', '', 'esencial', 'nada', 7],
-        ['La Parrilla de Ana', '', 'pro', 'nada', 13],
-        ['Cervecería Norte', '', 'pro', 'nada', 4],
-        ['Marisquería Ons', '', 'pay', 'nada', 6],
-        ['Café Botánico', '', 'esencial', 'nada', 15],
-        ['Taquería Sol', '', 'pro', 'nada', 2],
-        ['Arrocería Levante', '', 'pro', 'nada', 9],
-        ['Bar Los Arcos', '', 'esencial', 'nada', 3],
-        ['Brasería Alto', '', 'pro', 'nada', 5],
-      ].map(([n, v, p, o, k, e]) => ({ n, v, p, o, k, e: e ?? (k === 0 ? 'prueba' : 'paga') }));
 
-      const cuota = (c, k) => Math.round((PLAN[c.p].p * (100 - OFERTA[c.o].d(k))) / 100);
+      /* ── Los códigos: cada uno es de un vendedor y lleva su oferta. m nulo: para siempre ── */
+      const COD = [
+        { c: 'MARTA20-1M', v: 'marta', pct: 20, m: 1, dias: 0, vis: 64 },
+        { c: 'MARTA5-SIEMPRE', v: 'marta', pct: 5, m: null, dias: 0, vis: 31 },
+        { c: 'MARTA-30DIAS', v: 'marta', pct: 0, m: 1, dias: 30, vis: 52 },
+        { c: 'IKER10-12M', v: 'iker', pct: 10, m: 12, dias: 0, vis: 88 },
+        { c: 'IKER20-15DIAS', v: 'iker', pct: 20, m: 1, dias: 15, vis: 17 },
+        { c: 'NURIA20-3M', v: 'nuria', pct: 20, m: 3, dias: 0, vis: 40 },
+        { c: 'MIRADOR-7QF', v: 'nuria', pct: 30, m: 6, dias: 0, vis: 2, unavez: 'Hotel Mirador' },
+        { c: 'TONI10-12M', v: 'toni', pct: 10, m: 12, dias: 0, vis: 26, cerrado: true },
+      ];
+      const cod = (c) => COD.find((x) => x.c === c);
+      const desc = (o, k) => (o && o.pct && (o.m === null || k <= o.m) ? o.pct : 0);
+      const durante = (m) =>
+        m === null
+          ? 'para siempre'
+          : m === 1
+            ? 'el primer mes'
+            : m === 12
+              ? 'todo el primer año'
+              : `los ${m} primeros meses`;
+      function enPalabras(o) {
+        const d = o.pct
+          ? o.pct === 100 && o.m === 1
+            ? 'el primer mes gratis'
+            : `${num(o.pct)}\u00a0% menos ${durante(o.m)}`
+          : '';
+        const g = o.dias ? `${o.dias} días gratis` : '';
+        const s = g && d ? `${g}, y después ${d}` : g || d || 'Sin descuento';
+        return s.charAt(0).toUpperCase() + s.slice(1);
+      }
+
+      // nombre, código con que llegó, plan, mes que paga en diciembre (0: en sus días gratis), estado
+      const CLI = [
+        ['Taberna La Jarra', 'MARTA20-1M', 'pro', 2],
+        ['Bar Miramar', 'MARTA20-1M', 'pro', 5, 'devuelto'],
+        ['Casa Lucía', 'MARTA5-SIEMPRE', 'pay', 9],
+        ['Mesón del Puerto', 'MARTA5-SIEMPRE', 'esencial', 12],
+        ['Cafetería Alba', 'MARTA20-1M', 'esencial', 1],
+        ['El Rincón Verde', 'MARTA-30DIAS', 'pro', 0],
+        ['Asador Zubi', 'IKER10-12M', 'pro', 14],
+        ['Sidrería Haritz', 'IKER10-12M', 'pay', 11],
+        ['Bar Kaia', 'IKER10-12M', 'pro', 6, 'impago'],
+        ['Gastrobar Nueve', 'IKER20-15DIAS', 'pay', 3],
+        ['La Bodeguilla', 'IKER10-12M', 'pro', 25],
+        ['Pizzería Trastevere', 'NURIA20-3M', 'pro', 3],
+        ['Café Central', 'NURIA20-3M', 'esencial', 2],
+        ['Bodega Rius', 'NURIA20-3M', 'pro', 8],
+        ['Hotel Mirador', 'MIRADOR-7QF', 'pay', 1],
+        ['Bar Avenida', 'TONI10-12M', 'pro', 10],
+        ['Bar Estación', '', 'esencial', 7],
+        ['La Parrilla de Ana', '', 'pro', 13],
+        ['Cervecería Norte', '', 'pro', 4],
+        ['Marisquería Ons', '', 'pay', 6],
+        ['Café Botánico', '', 'esencial', 15],
+        ['Taquería Sol', '', 'pro', 2],
+        ['Arrocería Levante', '', 'pro', 9],
+        ['Bar Los Arcos', '', 'esencial', 3],
+        ['Brasería Alto', '', 'pro', 5],
+      ].map(([n, o, p, k, e]) => {
+        const v = o ? cod(o).v : '';
+        // Cada cliente conserva la comisión que tenía su vendedor el día que lo trajo.
+        return {
+          n,
+          o,
+          v,
+          p,
+          k,
+          e: e ?? (k === 0 ? 'prueba' : 'paga'),
+          com: v ? VEND[v].com : null,
+        };
+      });
+
+      const cuota = (p, o, k) => Math.round((PLAN[p].p * (100 - desc(o, k))) / 100);
       /** Lo de un cliente en un mes (t: hace cuántos meses). */
       function mes(c, t = 0) {
         const k = c.k - t;
         if (k < 1) return { k, pagado: 0, cuesta: 0, com: 0, pc: 0, dev: 0, comdev: 0 };
+        const o = c.o ? cod(c.o) : null;
         const impago = c.e === 'impago' && t === 0;
-        const pagado = impago ? 0 : cuota(c, k);
-        const pc = c.v ? TRATO[VEND[c.v].trato].f(k) : 0;
-        const dev = c.e === 'devuelto' && t === 0 ? cuota(c, k - 1) : 0;
-        const comdev = dev ? Math.round((dev * TRATO[VEND[c.v].trato].f(k - 1)) / 100) : 0;
+        const pagado = impago ? 0 : cuota(c.p, o, k);
+        const pc = c.com ? pcDe(c.com, k) : 0;
+        const dev = c.e === 'devuelto' && t === 0 ? cuota(c.p, o, k - 1) : 0;
+        const pcdev = dev ? pcDe(c.com, k - 1) : 0;
         return {
           k,
           pagado,
           pc,
           impago,
           dev,
-          comdev,
+          pcdev,
+          comdev: Math.round((dev * pcdev) / 100),
           cuesta: cuesta(c.p),
           com: Math.round((pagado * pc) / 100),
         };
@@ -1556,6 +1827,28 @@
         };
       }
       const de = (v) => CLI.filter((c) => c.v === v);
+
+      /** Vendiendo n clientes al mes, uno de cada plan por igual: lo que pasa cada año natural. */
+      function proyeccion(com, n, sigue) {
+        const P = Object.keys(PLAN);
+        const precio = suma(P, (p) => PLAN[p].p) / 3;
+        const coste = suma(P, cuesta) / 3;
+        return [1, 2, 3].map((a) => {
+          let paga = 0;
+          let gana = 0;
+          let c = 0;
+          for (let alta = 1; alta <= 12 * a; alta++) {
+            if (!sigue && alta > 12) break;
+            for (let m = Math.max(alta, 12 * (a - 1) + 1); m <= 12 * a; m++) {
+              paga += precio * n;
+              c += coste * n;
+              gana += (precio * n * pcDe(com, m - alta + 1)) / 100;
+            }
+          }
+          return { a, paga, gana, queda: paga - gana - c };
+        });
+      }
+
       const FIJOS = [
         ['Supabase Pro (la base y la API)', 2250],
         ['Copia a cualquier minuto (Supabase)', 9000],
@@ -1579,9 +1872,24 @@
         'Dic',
       ];
       const pagados = new Set();
-      let pruebaGratis = false;
       let filtro = 'Todo';
-      let P = { plan: 'pro', oferta: 'tres', trato: 'baja', hor: 12 };
+      // La oferta general, los días de prueba para todos, y dónde se está mirando.
+      const G = {
+        on: true,
+        pct: 20,
+        m: 3,
+        planes: ['gestion', 'esencial', 'pro', 'pay'],
+        hasta: 'fecha',
+        fecha: '2027-01-31',
+        donde: 'web',
+      };
+      const D0 = { on: false, dias: 12 };
+      // La comisión que se está escribiendo, y cuánto vendería.
+      let E = copia(BASES['Baja cada año']);
+      let EV = { n: 3, sigue: true };
+      let nuevoNombre = 'Ana Prieto';
+      // El código que se está generando.
+      let N = null;
 
       /* ── Dibujos ── */
       const D = {
@@ -1676,28 +1984,21 @@
         `<div class="leyenda" style="padding:0 24px 10px">${ks.map((k) => `<span><i style="background:${LEY[k][1]}"></i>${LEY[k][0]}</span>`).join('')}</div>`;
       const tabla = (cab, filas) =>
         `<details class="tabla"><summary>Ver los números</summary><div class="rueda"><table><thead><tr>${cab.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.map((f) => `<tr>${f.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
-      const meses12 = (o, p = 'pro') =>
-        `<div><div class="meses" aria-label="Lo que paga cada mes">${Array.from(
-          { length: 12 },
-          (_, n) => {
-            const d = OFERTA[o].d(n + 1);
-            const v = (PLAN[p].p * (100 - d)) / 10000;
-            return `<i class="${d ? 'd' : ''}">${v.toLocaleString('es-ES', { maximumFractionDigits: 1 })}</i>`;
-          },
-        ).join('')}</div><div class="dosmeses"><span>Mes 1</span><span>Mes 12</span></div></div>`;
 
       /* ── Pantallas ── */
       const cab = (t, p, b = '', c = '') =>
         `<div class="cab ${c}"><div><h1>${t}</h1>${p ? `<p>${p}</p>` : ''}</div>${b}</div>`;
+      const elegir = (nombre, ops, a) =>
+        `<div class="elige">${ops.map(([v, n]) => `<button data-e="${nombre}/${v}" aria-pressed="${Array.isArray(a) ? a.includes(v) : String(a) === String(v)}">${n}</button>`).join('')}</div>`;
+      /** La casilla de «Otro»: vacía si ya está elegido uno de los botones. */
+      const otro = (v, ya) => (ya.includes(v) ? '' : v);
+      const grupo = (t, c, nota = '') =>
+        `<div class="grupo"><p class="gt">${t}</p>${c}${nota ? `<p class="nota">${nota}</p>` : ''}</div>`;
 
-      function trato(v) {
-        return TRATO[VEND[v].trato];
-      }
       function pestanasVend(cual) {
         return `<div class="pestanas" role="tablist">${[
           ['vendedores', 'Vendedores'],
-          ['comisiones', 'Tipos de comisión'],
-          ['probar', 'Probar un trato'],
+          ['codigos', 'Todos los códigos'],
         ]
           .map(
             ([id, n]) =>
@@ -1710,7 +2011,7 @@
         const T = totales(conV);
         const nov = Object.keys(VEND).filter((v) => totales(de(v), 1).com > 0 && !pagados.has(v));
         const novT = suma(nov, (v) => totales(de(v), 1).com);
-        return `${cab('Vendedores', 'Diciembre de 2026, sin IVA', `<button class="boton p" data-hoja="vendedor">${i('mas')}Nuevo vendedor</button>`)}
+        return `${cab('Vendedores', 'Diciembre de 2026, sin IVA', `<button class="boton p" data-ir="nuevo">${i('mas')}Nuevo vendedor</button>`)}
   ${pestanasVend('vendedores')}
   <div class="pila">
   <section class="franja"><div><p class="que">Nos queda con ellos este mes</p><p class="grande">${eur(T.queda)}</p><p class="pie">De ${eur(T.pagado)} que han pagado sus clientes</p></div>
@@ -1725,52 +2026,150 @@
       : `<section class="aviso bien">${i('si')}<span>Noviembre está pagado entero.</span></section>`
   }
   <section class="carta"><header><h2 class="t">Quién trae clientes</h2></header>
-  <div class="lista"><div class="fila f-vend cabfila"><span></span><span>Vendedor</span><span>Clientes que pagan</span><span class="num">A pagarle</span><span class="num">Nos queda</span><span></span></div>
+  <div class="lista"><div class="fila f-vend cabfila"><span></span><span>Vendedor y su comisión</span><span>Clientes que pagan</span><span class="num">A pagarle</span><span class="num">Nos queda</span><span></span></div>
   ${Object.keys(VEND)
     .map((v) => {
       const t = totales(de(v));
-      const l = de(v).length;
-      return `<button class="f-vend" data-ir="vendedor/${v}">${ava(v)}<span class="nom">${VEND[v].n}${VEND[v].baja ? ` ${eti('De baja')}` : ''}<small>${trato(v).corto}</small></span><span>${t.n} de ${l}</span><span class="num">${eur(t.com)}<small class="movil">a pagarle</small></span><span class="num v">${eur(t.queda)} <span class="movil">nos queda</span></span>${i('der')}</button>`;
+      return `<button class="f-vend" data-ir="vendedor/${v}">${ava(v)}<span class="nom">${VEND[v].n}${VEND[v].baja ? ` ${eti('De baja')}` : ''}<small>${enCorto(VEND[v].com)}</small></span><span>${t.n} de ${de(v).length}</span><span class="num">${eur(t.com)}<small class="movil">a pagarle</small></span><span class="num v">${eur(t.queda)} <span class="movil">nos queda</span></span>${i('der')}</button>`;
     })
     .join('')}</div></section>
   <p class="nota">Otros ${CLI.filter((c) => !c.v).length} clientes llegaron sin vendedor. «Nos queda» es antes de los gastos fijos: la cuenta entera está en Rentabilidad.</p></div>`;
       }
 
+      /* ── La comisión, por tramos ── */
+      function filasTramos() {
+        const T = tramos(E);
+        return T.map((x, n) => {
+          const ult = x.a === null;
+          const cuando = ult
+            ? `<span class="cu">${x.de === 1 ? 'Siempre' : `Desde el mes <b data-de="${n}">${x.de}</b>`}</span>`
+            : `<span class="cu">Mes <b data-de="${n}">${x.de}</b> al</span><input class="x n" type="number" min="${x.de}" max="120" value="${x.a}" data-fin="${n}" aria-label="Hasta qué mes, tramo ${n + 1}">`;
+          return `<li class="tramo${ult ? ' ult' : ''}">${cuando}<span class="pc"><input class="x n" type="number" min="0" max="100" step="0.5" value="${x.p}" data-pc="${n}" aria-label="Tanto por ciento, tramo ${n + 1}"> %</span>${
+            ult
+              ? '<span></span>'
+              : `<button data-quita="${n}" aria-label="Quitar el tramo ${n + 1}">${i('x')}</button>`
+          }</li>`;
+        }).join('');
+      }
+      function editorCom() {
+        return `${grupo(
+          'Empieza por',
+          elegir(
+            'base',
+            Object.keys(BASES).map((b) => [b, b]),
+            '',
+          ),
+          'Es solo un punto de partida: cambia lo que quieras.',
+        )}
+  <div class="grupo"><p class="gt">Sus tramos</p><ol class="tramos">${filasTramos()}</ol><button class="boton t" data-tramo style="margin-left:-10px;justify-self:start">${i('mas')}Añadir otro tramo</button><p class="nota">Los meses se cuentan desde el primer cobro de cada cliente. Un 0 % es que ahí deja de ganar.</p></div>`;
+      }
+      function loQueGana() {
+        const T = tramos(E);
+        const P = Object.keys(PLAN);
+        const max = Math.max(1, ...Array.from({ length: 36 }, (_, n) => pcDe(E, n + 1)));
+        const ano = (p, a) =>
+          suma(
+            Array.from({ length: 12 }, (_, n) => n + 1 + 12 * (a - 1)),
+            (k) => Math.round((PLAN[p].p * pcDe(E, k)) / 100),
+          );
+        const pr = proyeccion(E, EV.n, EV.sigue);
+        const fila = (n, f, c = '') =>
+          `<tr class="${c}"><td>${n}</td>${P.map((p) => `<td>${f(p)}</td>`).join('')}</tr>`;
+        return `<section class="carta"><header><h2 class="t">Lo que gana con cada cliente</h2></header>
+  <div style="padding:0 24px 8px"><div class="escala" aria-hidden="true">${Array.from(
+    { length: 36 },
+    (_, n) => {
+      const f = pcDe(E, n + 1);
+      return `<i class="${f ? '' : 'no'}" data-tip="Mes ${n + 1}&#10;${f ? `${num(f)} % · ${eur((6900 * f) / 100)} con un Pro` : 'Nada'}" style="height:${f ? Math.max(6, (f / max) * 100) : 3}%"></i>`;
+    },
+  ).join('')}</div><div class="dosmeses"><span>Mes 1</span><span>Mes 36</span></div></div>
+  <div class="rueda cabe"><table><thead><tr><th>Cada mes</th>${P.map((p) => `<th>${PLAN[p].n}</th>`).join('')}</tr></thead><tbody>
+  ${T.map((x) => fila(`${nomTramo(x)} · ${num(x.p)} %`, (p) => (x.p ? eur(Math.round((PLAN[p].p * x.p) / 100)) : '—'))).join('')}
+  ${[1, 2, 3].map((a) => fila(['', 'Todo el primer año', 'Todo el segundo', 'Todo el tercero'][a], (p) => eur(ano(p, a)), 'suma')).join('')}
+  </tbody></table></div></section>
+  <section class="carta"><header><h2 class="t">Si vende <span id="cuantos">${EV.n}</span> al mes</h2></header>
+  <div style="padding:0 24px 16px;display:grid;gap:12px">${elegir(
+    'ritmo',
+    [1, 2, 3, 4, 6, 10].map((n) => [n, n]),
+    EV.n,
+  )}${elegir(
+    'sigue',
+    [
+      ['si', 'Vende sin parar'],
+      ['no', 'Solo el primer año'],
+    ],
+    EV.sigue ? 'si' : 'no',
+  )}</div>
+  <div class="rueda cabe"><table><thead><tr><th></th><th>Le pagamos</th><th>Nos queda</th></tr></thead><tbody>
+  ${pr.map((x) => `<tr><td>${['', 'Primer año', 'Segundo año', 'Tercer año'][x.a]}</td><td>${eur(x.gana)}</td><td class="v">${eur(x.queda)}</td></tr>`).join('')}
+  <tr class="suma"><td>Los tres años</td><td>${eur(suma(pr, (x) => x.gana))}</td><td class="v">${eur(suma(pr, (x) => x.queda))}</td></tr></tbody></table></div>
+  <p class="nota" style="padding:0 24px 20px">Vendiendo los tres planes por igual, sin descuento y sin que nadie se vaya. Quitado lo que cuesta cada local.</p></section>`;
+      }
+      function nuevo() {
+        return `<button class="boton t" data-ir="vendedores" style="margin:-8px 0 12px -10px">${i('izq')}Vendedores</button>
+  ${cab('Nuevo vendedor', 'Sus datos y la comisión que has pactado con él')}
+  <div class="dos igual"><div class="pila"><section class="carta campos"><h2 class="t">Quién es</h2><label class="c">Nombre<input class="x" value="${nuevoNombre}" data-nombre></label><div class="par">${campo('Teléfono', '600 000 000')}${campo('Correo', 'ana@ejemplo.es')}</div></section>
+  <section class="carta campos"><h2 class="t">Su comisión</h2>${editorCom()}</section>
+  <button class="boton p" data-crear>Crear el vendedor</button></div>
+  <div class="pila" id="pre">${loQueGana()}</div></div>`;
+      }
+
+      /* ── La ficha ── */
       const EST = {
         paga: ['Paga', 'bien'],
-        prueba: ['En prueba', 'info'],
+        prueba: ['En días gratis', 'info'],
         impago: ['Sin cobrar', 'mal'],
         devuelto: ['Mes devuelto', 'ojo'],
       };
       let pf = 'mes';
+      function tiraMeses(o, p = 'pro') {
+        const con = precio(cuota(p, o, 1));
+        const sin = precio(PLAN[p].p);
+        const l = [];
+        if (o.dias) l.push(['g', `${o.dias} días`, 'Gratis']);
+        if (o.pct)
+          l.push([
+            'd',
+            o.m === null ? 'Siempre' : o.m === 1 ? 'Mes 1' : `Meses 1 a ${o.m}`,
+            `${con}\u00a0€`,
+          ]);
+        if (!o.pct || o.m !== null)
+          l.push(['', o.pct || o.dias ? 'Después' : 'Siempre', `${sin}\u00a0€`]);
+        return `<div class="pasos">${l.map(([k, t, v]) => `<span class="${k}">${t}<b>${v}</b></span>`).join('')}</div>`;
+      }
+      function filaCodigo(o, conV = false) {
+        const n = CLI.filter((c) => c.o === o.c).length;
+        return `<button class="f-cod" data-hoja="codigo/${o.c}"><span class="nom cod">${o.c}<small>${conV ? `${VEND[o.v].n} · ` : ''}${enPalabras(o)}</small></span>${tiraMeses(o)}<span class="num">${n}<small>${n === 1 ? 'cliente' : 'clientes'}</small></span><span>${o.cerrado ? eti('Cerrado') : o.unavez ? eti(n ? 'Ya usado' : 'Vale una vez', n ? '' : 'info') : eti('Activo', 'bien')}</span>${i('der')}</button>`;
+      }
+      const cabCod = `<div class="fila f-cod cabfila"><span>Código y lo que da</span><span>Lo que paga un Pro cada mes</span><span class="num">Con él</span><span></span><span></span></div>`;
       function ficha(v) {
         const V = VEND[v];
         const T = totales(de(v));
         const nombre = V.n.split(' ')[0];
         const P1 = [
           ['mes', 'Este mes'],
+          ['codigos', 'Sus códigos'],
+          ['comision', 'Su comisión'],
           ['clientes', 'Sus clientes'],
-          ['codigos', 'Sus ofertas'],
           ['pagos', 'Pagos'],
-          ['trato', 'Su comisión'],
         ];
+        const vacio = (t, n) =>
+          `<section class="carta vacia"><h2 class="t">${t}</h2><p class="nota">${n}</p></section>`;
         let c = '';
         if (pf === 'mes') {
           const lin = de(v)
             .map((x) => {
               const m = mes(x);
               if (m.k < 1)
-                return `<li class="f-liq"><span class="nom">${x.n}<small>En prueba: todavía no paga</small></span><span class="num">0,00 €</span></li>`;
+                return `<li class="f-liq"><span class="nom">${x.n}<small>En sus días gratis: todavía no paga</small></span><span class="num">0,00 €</span></li>`;
               const por = m.impago
                 ? 'La tarjeta ha fallado: se cuenta cuando pague'
                 : m.pc
-                  ? `Mes ${m.k} · ${eur(m.pagado)} × ${m.pc} %`
-                  : v === 'nuria' && m.k < 3
-                    ? `Mes ${m.k} · cobra al pagar el tercero`
-                    : `Mes ${m.k} · su comisión ya acabó`;
+                  ? `Mes ${m.k} · ${eur(m.pagado)} × ${num(m.pc)} %`
+                  : `Mes ${m.k} · su comisión ya acabó`;
               return `<li class="f-liq"><span class="nom">${x.n}<small>${por}</small></span><span class="num">${eur(m.com)}</span></li>${
                 m.dev
-                  ? `<li class="f-liq"><span class="nom">${x.n}<small>Se le devolvió noviembre · ${eur(m.dev)} × ${TRATO[V.trato].f(m.k - 1)} %</small></span><span class="num r">−${eur(m.comdev)}</span></li>`
+                  ? `<li class="f-liq"><span class="nom">${x.n}<small>Se le devolvió noviembre · ${eur(m.dev)} × ${num(m.pcdev)} %</small></span><span class="num r">${eur(-m.comdev)}</span></li>`
                   : ''
               }`;
             })
@@ -1783,48 +2182,55 @@
               tip: `${MES[n]}&#10;Pagan ${eur(t.pagado)}&#10;Nos queda ${eur(t.queda)}&#10;Comisión ${eur(t.com)}&#10;Cuestan ${eur(t.cuesta)}`,
             };
           });
-          c = `<div class="dos"><section class="carta"><header><h2 class="t">Lo que gana en diciembre</h2>${eti('Mes abierto', 'info')}</header><ul class="lista">${lin}<li class="f-liq total"><span>A pagarle</span><span class="num">${eur(T.com)}</span></li></ul></section>
+          c = de(v).length
+            ? `<div class="dos"><section class="carta"><header><h2 class="t">Lo que gana en diciembre</h2>${eti('Mes abierto', 'info')}</header><ul class="lista">${lin}<li class="f-liq total"><span>A pagarle</span><span class="num">${eur(T.com)}</span></li></ul></section>
     <section class="carta"><header><h2 class="t">Lo que nos deja, mes a mes</h2></header>${leyenda(['queda', 'com', 'cuesta'])}<div class="graf">${columnas(h, ['queda', 'com', 'cuesta'], 250, 580)}</div>${tabla(
       ['Mes', 'Pagan', 'Comisión', 'Cuestan', 'Nos queda'],
       h.map((d) => [d.x, eur(d.pagado), eur(d.com), eur(d.cuesta), eur(d.queda)]),
-    )}</section></div>`;
+    )}</section></div>`
+            : vacio(
+                'Todavía no ha traído a nadie',
+                'Dale un código y su primer cliente saldrá aquí.',
+              );
         } else if (pf === 'clientes') {
-          c = `<section class="carta"><div class="lista" style="padding-top:8px"><div class="fila f-cli cabfila"><span>Cliente</span><span class="num">Paga</span><span class="num">Cuesta</span><span class="num">Comisión</span><span class="num">Nos queda</span></div>${filasCli(de(v))}</div></section>`;
+          c = de(v).length
+            ? `<section class="carta"><div class="lista" style="padding-top:8px"><div class="fila f-cli cabfila"><span>Cliente</span><span class="num">Paga</span><span class="num">Cuesta</span><span class="num">Comisión</span><span class="num">Nos queda</span></div>${filasCli(de(v))}</div></section>`
+            : vacio(
+                'Todavía no ha traído a nadie',
+                'Dale un código y su primer cliente saldrá aquí.',
+              );
         } else if (pf === 'codigos') {
-          const os = Object.keys(OFERTA).filter((o) =>
-            (OFERTA[o].cod ?? []).some((k) => k.startsWith(nombre.toUpperCase())),
-          );
-          c = `<section class="carta"><header><div><h2 class="t">Las ofertas que puede dar</h2><p class="nota">Una por código. El restaurante escribe el código y ve su oferta.</p></div><button class="boton s" data-hoja="codigo">${i('mas')}Darle otra oferta</button></header><ul class="lista">${
-            os
-              .map((o) => {
-                const k = OFERTA[o].cod.find((z) => z.startsWith(nombre.toUpperCase()));
-                return `<li class="f-uno"><span class="nom">${k}<small>${OFERTA[o].n} · ${OFERTA[o].dura}</small></span><span class="num">${de(v).filter((x) => x.o === o).length}<small>clientes</small></span><button class="boton s" data-dicho="En la app: el enlace y el QR del código, como hoy">Enlace y QR</button></li>`;
-              })
-              .join('') || '<li>Está de baja: sus códigos están cerrados.</li>'
-          }</ul></section>`;
+          const os = COD.filter((o) => o.v === v);
+          c = os.length
+            ? `<section class="carta"><header><div><h2 class="t">Los códigos de ${nombre}</h2><p class="nota">Cada uno con su oferta. Quien llega con uno cuenta como cliente suyo.</p></div></header><div class="lista">${cabCod}${os.map((o) => filaCodigo(o)).join('')}</div></section>`
+            : `<section class="carta vacia"><h2 class="t">${nombre} no tiene códigos</h2><p class="nota">Genera uno por cada oferta que pueda hacer.</p><button class="boton p" data-gen="${v}">${i('oferta')}Generar su primer código</button></section>`;
         } else if (pf === 'pagos') {
           const f = [1, 2, 3, 4]
             .map((t) => {
               const x = totales(de(v), t);
               const hecho = t > 1 || pagados.has(v);
-              return `<li class="f-uno"><span class="nom">${['', 'Noviembre', 'Octubre', 'Septiembre', 'Agosto'][t]}<small>${x.n} ${x.n === 1 ? 'cliente' : 'clientes'} · pagaron ${eur(x.pagado)}</small></span><span class="num">${eur(x.com)}</span>${x.com === 0 ? eti('Nada que pagar') : hecho ? eti('Pagado', 'bien') : `<button class="boton p" data-hoja="pagar/${v}">Apuntar el pago</button>`}</li>`;
+              return `<li class="f-uno"><span class="nom">${['', 'Noviembre', 'Octubre', 'Septiembre', 'Agosto'][t]}<small>${uno(x.n, 'cliente', 'clientes')} · pagaron ${eur(x.pagado)}</small></span><span class="num">${eur(x.com)}</span>${x.com === 0 ? eti('Nada que pagar') : hecho ? eti('Pagado', 'bien') : `<button class="boton p" data-hoja="pagar/${v}">Apuntar el pago</button>`}</li>`;
             })
             .join('');
           c = `<section class="carta"><header><div><h2 class="t">Mes a mes</h2><p class="nota">Un mes cerrado no cambia. Si después se devuelve un cobro, se resta en el siguiente.</p></div><button class="boton s" data-dicho="En la app: un PDF con cada cliente y su cuenta, para enviárselo">${i('baja')}Descargar su resumen</button></header><ul class="lista">${f}</ul></section>`;
         } else {
-          const K = V.trato;
-          c = `<section class="carta">${tipo(K, false)}<div class="campos" style="border-top:1px solid var(--borde)"><p>Cada cliente conserva la comisión que había el día que llegó. Si la cambias, vale para los que traiga desde entonces.</p><div class="elige"><button class="boton s" data-dicho="En la app: se elige otro tipo y desde qué día vale">Cambiar su comisión</button></div></div></section>`;
+          const cambiada = JSON.stringify(E) !== JSON.stringify(V.com);
+          c = `<div class="dos igual"><section class="carta campos"><h2 class="t">Su comisión</h2>${editorCom()}<div class="aviso">${i('gente')}<span>Vale para los clientes que traiga desde hoy. Los de antes siguen con la que tenían.</span></div><button class="boton p" data-guardacom="${v}" ${cambiada ? '' : 'disabled'}>Guardar su comisión</button></section><div class="pila" id="pre">${loQueGana()}</div></div>`;
         }
         return `<button class="boton t" data-ir="vendedores" style="margin:-8px 0 12px -10px">${i('izq')}Vendedores</button>
-  <div class="cab ficha">${''}<div style="display:flex;gap:18px;align-items:center">${ava(v, 'g')}<div><h1>${V.n}</h1><p>${trato(v).n} · con nosotros desde ${V.desde}</p></div></div>
-  <button class="boton s" data-hoja="datos/${v}">Sus datos</button>${V.baja ? '' : `<button class="boton p" data-hoja="codigo">${i('oferta')}Darle una oferta</button>`}</div>
-  <div class="pila"><section class="franja v"><div><p class="que">${V.baja ? 'De baja, y aún gana' : `${nombre} gana este mes`}</p><p class="grande">${eur(T.com)}</p><p class="pie">${T.n} de sus ${de(v).length} clientes ya pagan</p></div><div>${reparto(
-    [
-      ['queda', T.queda],
-      ['com', T.com],
-      ['cuesta', T.cuesta],
-    ],
-  )}</div></section>
+  <div class="cab ficha"><div style="display:flex;gap:18px;align-items:center">${ava(v, 'g')}<div><h1>${V.n}</h1><p>${enCorto(V.com)} · con nosotros desde ${V.desde}</p></div></div>
+  <button class="boton s" data-hoja="datos/${v}">Sus datos</button>${V.baja ? '' : `<button class="boton p" data-gen="${v}">${i('oferta')}Generar un código</button>`}</div>
+  <div class="pila">${
+    de(v).length
+      ? `<section class="franja v"><div><p class="que">${V.baja ? 'De baja, y aún gana' : `${nombre} gana este mes`}</p><p class="grande">${eur(T.com)}</p><p class="pie">${T.n} de sus ${de(v).length} clientes ya pagan</p></div><div>${reparto(
+          [
+            ['queda', T.queda],
+            ['com', T.com],
+            ['cuesta', T.cuesta],
+          ],
+        )}</div></section>`
+      : ''
+  }
   <div><div class="pestanas" role="tablist">${P1.map(([id, n]) => `<button role="tab" aria-selected="${pf === id}" data-pf="${id}">${n}</button>`).join('')}</div>${c}</div></div>`;
       }
       function filasCli(l) {
@@ -1832,126 +2238,254 @@
           .map((x) => {
             const m = mes(x);
             const q = m.pagado - m.dev - m.cuesta - m.com + m.comdev;
-            return `<div class="fila f-cli"><span class="nom">${x.n} ${x.e === 'paga' ? '' : eti(...EST[x.e])}<small>${PLAN[x.p].n}${m.k > 0 ? ` · mes ${m.k}` : ''}${x.o === 'nada' ? '' : ` · ${OFERTA[x.o].dura}`}</small></span><span class="num">${eur(m.pagado - m.dev)}</span><span class="num">${eur(m.cuesta)}</span><span class="num">${eur(m.com - m.comdev)}</span><span class="num ${q < 0 ? 'r' : 'v'}">${q < 0 ? '−' : ''}${eur(Math.abs(q))} <span class="movil">nos queda</span></span></div>`;
+            return `<div class="fila f-cli"><span class="nom">${x.n} ${x.e === 'paga' ? '' : eti(...EST[x.e])}<small>${PLAN[x.p].n}${m.k > 0 ? ` · mes ${m.k}` : ''}${x.o ? ` · ${x.o}` : ''}</small></span><span class="num">${eur(m.pagado - m.dev)}</span><span class="num">${eur(m.cuesta)}</span><span class="num">${eur(m.com - m.comdev)}</span><span class="num ${q < 0 ? 'r' : 'v'}">${eur(q)} <span class="movil">nos queda</span></span></div>`;
           })
           .join('');
       }
+      function codigos() {
+        const l = [...COD].sort((a, b) => Number(!!a.cerrado) - Number(!!b.cerrado));
+        return `${cab('Vendedores', 'Cada código es de un vendedor y lleva su propia oferta', `<button class="boton p" data-gen="marta">${i('oferta')}Generar un código</button>`)}${pestanasVend('codigos')}
+  <section class="carta"><div class="lista" style="padding-top:8px">${cabCod}${l.map((o) => filaCodigo(o, true)).join('')}</div></section>`;
+      }
 
-      const anual = (K, a, p = 'pro') =>
-        suma(
-          Array.from({ length: 12 }, (_, n) => n + 1 + 12 * (a - 1)),
-          (k) => Math.round((PLAN[p].p * TRATO[K].f(k)) / 100),
+      /* ── La oferta general ── */
+      const WEB = [
+        ['gestion', 'Gestión', 1499],
+        ['esencial', 'Esencial', 3900],
+        ['pro', 'Pro', 6900],
+        ['pay', 'Pay', 7900],
+      ];
+      const precio = (c) =>
+        (c / 100).toLocaleString(
+          'es-ES',
+          c % 100 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {},
         );
-      function tipo(K, conQuien = true) {
-        const T = TRATO[K];
-        const max = Math.max(...Array.from({ length: 24 }, (_, n) => T.f(n + 1)));
-        const quien = Object.values(VEND).filter((v) => v.trato === K && !v.baja).length;
-        return `<article class="tipo"><div><h3>${T.n}</h3><p style="margin:6px 0">${T.ex}</p><p class="nota">${T.para}${conQuien ? ` ${quien === 0 ? 'Ahora no lo tiene nadie.' : quien === 1 ? 'Lo tiene 1 vendedor.' : `Lo tienen ${quien} vendedores.`}` : ''}</p></div>
-  <div><div class="escala" aria-hidden="true">${Array.from({ length: 24 }, (_, n) => {
-    const f = T.f(n + 1);
-    return `<i class="${f ? '' : 'no'}" data-tip="Mes ${n + 1}&#10;${f ? `${f} % · ${eur((6900 * f) / 100)}` : 'Nada'}" style="height:${f ? Math.max(6, (f / max) * 100) : 3}%"></i>`;
-  }).join(
-    '',
-  )}</div><div class="dosmeses"><span>Mes 1 · ${T.f(1)} %</span><span>Mes 24 · ${T.f(24)} %</span></div></div>
-  <div class="gana"><span class="nota">Con un cliente Pro gana<b style="color:var(--texto)">${eur(anual(K, 1))}</b>el primer año</span><span class="nota"><b style="color:var(--texto);margin-top:8px">${eur(anual(K, 2))}</b>el segundo</span></div></article>`;
+      function escaparate() {
+        const frase = `${num(G.pct)}\u00a0% menos ${durante(G.m)}`;
+        const app = G.donde === 'app';
+        return `<div class="ventana ${app ? 'app' : ''}"><div class="vb"><i></i><i></i><i></i><span>${app ? 'La app · Elige tu plan' : 'estook.com · Precios'}</span></div>
+  ${G.on || D0.on ? `<p class="cartel">${[G.on ? frase : '', D0.on ? `${D0.dias} días gratis para probar` : ''].filter(Boolean).join(' · ')}${G.on && G.hasta === 'fecha' ? ` · hasta el ${new Date(`${G.fecha}T12:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}` : ''}</p>` : ''}
+  <div class="planes">${WEB.map(([id, n, p]) => {
+    const con = G.on && G.planes.includes(id);
+    return `<div class="plan ${id === 'pro' ? 'dest' : ''}"><b>${n}</b>${con ? `<s>${precio(p)} €</s>` : '<s class="nada"> </s>'}<p class="pr">${precio(con ? Math.round((p * (100 - G.pct)) / 100) : p)} €</p><small>al mes, más IVA</small>${con ? `<small class="d">${G.m === null ? 'Para siempre' : `Luego, ${precio(p)}\u00a0€`}</small>` : '<small class="d nada"> </small>'}</div>`;
+  }).join('')}</div></div>`;
       }
-      function comisiones() {
-        return `${cab('Vendedores', 'Cómo se le paga a cada uno', `<button class="boton p" data-hoja="tipo">${i('mas')}Nuevo tipo</button>`)}${pestanasVend('comisiones')}
-  <div class="pila"><section class="aviso">${i('queda')}<span>La comisión sale siempre de lo que el restaurante ha pagado de verdad, sin IVA. Si tiene descuento, si no paga o si se le devuelve, la comisión baja igual.</span></section>
-  <section class="carta">${['baja', 'fija2', 'una', 'siempre'].map((k) => tipo(k)).join('')}</section></div>`;
-      }
-      function probar() {
-        const c = { p: P.plan, o: P.oferta };
-        const f = Array.from({ length: P.hor }, (_, n) => {
-          const k = n + 1;
-          const pagado = cuota(c, k);
-          const com = P.trato === 'nadie' ? 0 : Math.round((pagado * TRATO[P.trato].f(k)) / 100);
-          const cu = cuesta(P.plan);
-          const queda = pagado - com - cu;
-          return {
-            x: String(k),
-            pagado,
-            com,
-            cuesta: cu,
-            queda,
-            tip: `Mes ${k}&#10;Paga ${eur(pagado)}&#10;Nos queda ${eur(queda)}&#10;Comisión ${eur(com)}&#10;Cuesta ${eur(cu)}`,
-          };
-        });
-        const S = (k) => suma(f, (x) => x[k]);
-        const sin = PLAN[P.plan].p * P.hor;
-        const peor = f.reduce((a, x) => (x.queda < a.queda ? x : a));
-        const sel = (id, ops) =>
-          `<select data-p="${id}">${ops.map(([v, n]) => `<option value="${v}" ${P[id] === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
-        return `${cab('Vendedores', 'Mira lo que nos queda antes de ofrecer nada')}${pestanasVend('probar')}
-  <div class="probar"><section class="carta campos"><div><p style="font-weight:600;margin-bottom:8px">Plan</p><div class="elige">${Object.keys(
-    PLAN,
-  )
-    .map((p) => `<button data-plan="${p}" aria-pressed="${p === P.plan}">${PLAN[p].n}</button>`)
-    .join('')}</div></div>
-  <label class="c">Oferta para el restaurante${sel(
-    'oferta',
-    Object.entries(OFERTA).map(([v, o]) => [v, o.n]),
-  )}</label>
-  <label class="c">Comisión del vendedor${sel('trato', [['nadie', 'Sin vendedor'], ...Object.entries(TRATO).map(([v, o]) => [v, o.n])])}</label>
-  <div><p style="font-weight:600;margin-bottom:8px">Durante</p><div class="elige">${[12, 24].map((h) => `<button data-hor="${h}" aria-pressed="${h === P.hor}">${h === 12 ? 'Un año' : 'Dos años'}</button>`).join('')}</div></div></section>
-  <section class="carta"><div class="sale"><div class="m"><span>Nos queda en ${P.hor === 12 ? 'un año' : 'dos años'}</span><b style="color:var(--bien)">${eur(S('queda'))}</b></div><div><span>El restaurante paga</span><b>${eur(S('pagado'))}</b></div><div><span>El vendedor gana</span><b>${eur(S('com'))}</b></div><div><span>El descuento</span><b>${eur(sin - S('pagado'))}</b></div></div>
-  ${leyenda(['queda', 'com', 'cuesta'])}<div class="graf">${columnas(f, ['queda', 'com', 'cuesta'], 330)}</div>
-  <div style="padding:0 24px 20px"><div class="aviso ${peor.queda < 0 ? 'ojo' : 'bien'}">${i(peor.queda < 0 ? 'campana' : 'si')}<span>${peor.queda < 0 ? `El mes ${peor.x} se pierden ${eur(-peor.queda)}: lo que cuesta el local y la comisión pasan de lo que paga.` : `Ningún mes se pierde dinero. El más justo es el ${peor.x}, con ${eur(peor.queda)}.`}</span></div></div>
-  ${tabla(
-    ['Mes', 'Paga', 'Comisión', 'Cuesta', 'Nos queda'],
-    f.map((d) => [d.x, eur(d.pagado), eur(d.com), eur(d.cuesta), eur(d.queda)]),
-  )}</section></div>`;
-      }
-
-      function ofertas() {
-        const l = Object.keys(OFERTA).filter((o) => o !== 'nada');
-        const uno = [
-          [
-            'ZUBI-2X8K',
-            'Asador Zubi, segundo local',
-            '30 % · 6 meses',
-            'Caduca el 15 de enero',
-            'info',
-            'Sin usar',
-          ],
-          [
-            'MIRADOR-7QF',
-            'Hotel Mirador',
-            '50 % · 3 meses, y después 10 %',
-            'Usada el 2 de diciembre',
-            'bien',
-            'Usada',
-          ],
-          [
-            'OLMO-9TR',
-            'Restaurante Olmo',
-            '25 % · 3 meses',
-            'Caducó el 30 de noviembre',
-            '',
-            'Caducada',
-          ],
-        ];
-        return `${cab('Ofertas', 'Lo que paga de menos un restaurante, y cuánto tiempo', `<button class="boton s" data-hoja="restaurante">Así lo ve el restaurante</button><button class="boton p" data-hoja="oferta">${i('mas')}Nueva oferta</button>`)}
-  <div class="pila"><section class="carta"><div class="fila f-uno" style="border:0;padding-top:20px;padding-bottom:20px"><span class="nom">Días de prueba gratis para todos<small>${pruebaGratis ? 'Encendidos: las cuentas nuevas empiezan con 12 días gratis' : 'Apagados: las cuentas nuevas pagan al empezar'}</small></span><span class="eti">12 días</span><button class="inter" role="switch" aria-checked="${pruebaGratis}" aria-label="Días de prueba gratis" data-prueba></button></div></section>
-  <section class="carta"><header><div><h2 class="t">Ofertas con código de vendedor</h2><p class="nota">Cada casilla es un mes de un Pro de 69 €. En naranja, con descuento.</p></div></header><div class="lista"><div class="fila f-ofe cabfila"><span>Oferta</span><span>Lo que paga cada mes</span><span class="num">La tienen</span><span class="num">Primer año</span><span></span></div>${l
-    .map((o) => {
-      const n = CLI.filter((c) => c.o === o).length;
-      const menos = suma(
-        Array.from({ length: 12 }, (_, k) => k + 1),
-        (k) => 6900 - cuota({ p: 'pro', o }, k),
-      );
-      return `<button class="f-ofe" data-hoja="veroferta/${o}"><span class="nom">${OFERTA[o].n}<small>${OFERTA[o].como}</small></span>${meses12(o)}<span class="num">${n}<small>${n === 1 ? 'cliente' : 'clientes'}</small></span><span class="num">−${eur(menos)}<small>por cliente</small></span>${i('der')}</button>`;
-    })
-    .join('')}</div></section>
-  <section class="carta"><header><div><h2 class="t">Para un solo restaurante</h2><p class="nota">Un código que vale una vez y caduca.</p></div><button class="boton s" data-hoja="oferta">Hacer una</button></header><ul class="lista">${uno.map((u) => `<li class="f-uno"><span class="nom">${u[1]}<small>${u[2]}</small></span><span class="num">${u[0]}<small>${u[3]}</small></span>${eti(u[5], u[4])}</li>`).join('')}</ul></section></div>`;
+      function oferta() {
+        const inter = (q, on, n) =>
+          `<button class="inter" role="switch" aria-checked="${on}" aria-label="${n}" data-inter="${q}"></button>`;
+        return `${cab('Oferta general', 'Para todo el mundo y sin código. Sale en los precios de la web y de la app')}
+  <div class="dos igual"><div class="pila"><section class="carta campos"><div class="conint"><div><h2 class="t">Descuento para todos</h2><p class="nota">${G.on ? 'Encendido: lo ve quien entre desde ahora' : 'Apagado: se ven los precios normales'}</p></div>${inter('desc', G.on, 'Descuento para todos')}</div>
+  <div class="grupo"><p class="gt">Cuánto menos pagan</p><div class="mezcla">${elegir(
+    'gpct',
+    [
+      [10, '10 %'],
+      [20, '20 %'],
+      [30, '30 %'],
+      [50, '50 %'],
+    ],
+    G.pct,
+  )}<span class="pc"><input class="x n" type="number" min="1" max="100" value="${otro(G.pct, [10, 20, 30, 50])}" placeholder="Otro" data-g="pct" aria-label="Otro tanto por ciento"> %</span></div></div>
+  ${grupo(
+    'Durante',
+    elegir(
+      'gm',
+      [
+        [1, 'El primer mes'],
+        [3, '3 meses'],
+        [12, 'Un año'],
+        ['siempre', 'Siempre'],
+      ],
+      G.m ?? 'siempre',
+    ),
+  )}
+  ${grupo(
+    'En qué planes',
+    elegir(
+      'gplan',
+      WEB.map(([a, b]) => [a, b]),
+      G.planes,
+    ),
+  )}
+  <div class="grupo"><p class="gt">Hasta cuándo se ofrece</p><div class="mezcla">${elegir(
+    'ghasta',
+    [
+      ['fecha', 'Hasta un día'],
+      ['no', 'Hasta que lo apague'],
+    ],
+    G.hasta,
+  )}${G.hasta === 'fecha' ? `<input class="x" type="date" style="width:auto" value="${G.fecha}" min="2026-12-29" data-g="fecha" aria-label="Último día de la oferta">` : ''}</div></div></section>
+  <section class="carta campos"><div class="conint"><div><h2 class="t">Días gratis para todos</h2><p class="nota">Lo que ya tienes hoy en «Oferta».</p></div>${inter('dias', D0.on, 'Días gratis para todos')}</div>
+  <div class="grupo"><p class="gt">Cuántos días</p><div class="mezcla">${elegir(
+    'gdias',
+    [
+      [7, '7'],
+      [12, '12'],
+      [15, '15'],
+      [30, '30'],
+    ],
+    D0.dias,
+  )}<span class="pc"><input class="x n" type="number" min="1" max="90" value="${otro(D0.dias, [7, 12, 15, 30])}" placeholder="Otro" data-g="dias" aria-label="Otro número de días"> días</span></div></div></section></div>
+  <div class="pila"><section class="carta"><header><h2 class="t">Así se ve</h2>${elegir(
+    'gdonde',
+    [
+      ['web', 'En la web'],
+      ['app', 'En la app'],
+    ],
+    G.donde,
+  )}</header><div style="padding:8px 24px 24px" id="pre">${escaparate()}</div></section>
+  <section class="aviso">${i('mano')}<span>Este descuento y el de un código no se suman. Quien llega con el código de un vendedor ve los dos y elige uno. El vendedor gana su comisión igual.</span></section></div></div>`;
       }
 
+      /* ── El generador de códigos ── */
+      const raizDe = (v) =>
+        VEND[v].n
+          .split(' ')[0]
+          .normalize('NFD')
+          .replace(/[^A-Za-z]/g, '')
+          .toUpperCase();
+      function sugerido() {
+        const r = raizDe(N.v);
+        const d = N.que !== 'dias' && N.pct ? `${r}${String(N.pct).replace('.', '')}` : r;
+        const f =
+          N.que === 'dias' || N.que === 'dos'
+            ? `${N.dias}DIAS`
+            : N.m === null
+              ? 'SIEMPRE'
+              : `${N.m}M`;
+        let c = `${d}-${f}`.slice(0, 18);
+        for (let k = 2; cod(c); k++) c = `${d}-${f}`.slice(0, 16) + `-${k}`;
+        return c;
+      }
+      const laOferta = () => ({
+        c: N.c ?? sugerido(),
+        v: N.v,
+        pct: N.que === 'dias' ? 0 : N.pct,
+        m: N.m,
+        dias: N.que === 'desc' ? 0 : N.dias,
+        vis: 0,
+        ...(N.veces === 'una' ? { unavez: 'uno solo' } : {}),
+      });
+      function preCodigo() {
+        const o = laOferta();
+        const com = VEND[N.v].com;
+        const p = N.plan;
+        let paga = 0;
+        let gana = 0;
+        let c = Math.round((cuesta(p) * o.dias) / 30);
+        for (let k = 1; k <= 12; k++) {
+          const x = cuota(p, o, k);
+          paga += x;
+          gana += Math.round((x * pcDe(com, k)) / 100);
+          c += cuesta(p);
+        }
+        const q = paga - gana - c;
+        return `<div class="resultado"><p class="dicho2">${enPalabras(o)}</p>${tiraMeses(o, p)}
+  <div class="cuentita"><div><span>El restaurante paga en sus 12 primeros meses</span><b>${eur(paga)}</b></div><div><span>Lo que le regalamos</span><b>${eur(PLAN[p].p * 12 - paga + Math.round((PLAN[p].p * o.dias) / 30))}</b></div><div><span>${VEND[N.v].n.split(' ')[0]} gana</span><b>${eur(gana)}</b></div><div><span>Nos queda</span><b style="color:var(${q < 0 ? '--mal' : '--bien'})">${eur(q)}</b></div></div></div>`;
+      }
+      function hojaGenerar() {
+        const vs = Object.keys(VEND).filter((v) => !VEND[v].baja);
+        return hoja(
+          'Generar un código',
+          `${grupo(
+            'De qué vendedor',
+            elegir(
+              'nv',
+              vs.map((v) => [v, VEND[v].n]),
+              N.v,
+            ),
+          )}
+    ${grupo(
+      'Qué ofrece',
+      elegir(
+        'nque',
+        [
+          ['desc', 'Un descuento'],
+          ['dias', 'Días gratis'],
+          ['dos', 'Las dos cosas'],
+        ],
+        N.que,
+      ),
+    )}
+    ${
+      N.que === 'desc'
+        ? ''
+        : `<div class="grupo"><p class="gt">Días gratis para probar</p><div class="mezcla">${elegir(
+            'ndias',
+            [
+              [7, '7'],
+              [15, '15'],
+              [30, '30'],
+            ],
+            N.dias,
+          )}<span class="pc"><input class="x n" type="number" min="1" max="90" value="${otro(N.dias, [7, 15, 30])}" placeholder="Otro" data-n="dias" aria-label="Otro número de días"> días</span></div></div>`
+    }
+    ${
+      N.que === 'dias'
+        ? ''
+        : `<div class="grupo"><p class="gt">Cuánto menos paga</p><div class="mezcla">${elegir(
+            'npct',
+            [
+              [5, '5 %'],
+              [10, '10 %'],
+              [20, '20 %'],
+              [50, '50 %'],
+            ],
+            N.pct,
+          )}<span class="pc"><input class="x n" type="number" min="1" max="100" value="${otro(N.pct, [5, 10, 20, 50])}" placeholder="Otro" data-n="pct" aria-label="Otro tanto por ciento"> %</span></div></div>
+    <div class="grupo"><p class="gt">Durante</p><div class="mezcla">${elegir(
+      'nm',
+      [
+        [1, 'El primer mes'],
+        [3, '3 meses'],
+        [12, 'Todo el año'],
+        ['siempre', 'Siempre'],
+      ],
+      N.m ?? 'siempre',
+    )}<span class="pc"><input class="x n" type="number" min="1" max="60" value="${otro(N.m, [null, 1, 3, 12])}" placeholder="Otro" data-n="m" aria-label="Otro número de meses"> meses</span></div></div>`
+    }
+    <label class="c">El código<input class="x codigo" value="${N.c ?? sugerido()}" maxlength="20" data-n="c"><small>Puedes cambiarlo. No se repite nunca.</small></label>
+    <details class="masop" ${N.abierto ? 'open' : ''}><summary>Más opciones</summary>${grupo(
+      'Cuántas veces vale',
+      elegir(
+        'nveces',
+        [
+          ['sin', 'Las que quiera'],
+          ['una', 'Una sola: para un local'],
+        ],
+        N.veces,
+      ),
+    )}${grupo(
+      'Hasta cuándo se puede usar',
+      elegir(
+        'nhasta',
+        [
+          ['no', 'Sin fecha'],
+          ['mes', 'Un mes'],
+          ['tres', 'Tres meses'],
+        ],
+        N.hasta,
+      ),
+    )}</details>
+    <div class="grupo"><p class="gt">Cómo queda con</p>${elegir(
+      'nplan',
+      Object.keys(PLAN).map((p) => [p, PLAN[p].n]),
+      N.plan,
+    )}</div><div id="pre2">${preCodigo()}</div>`,
+          `<button class="boton p" data-generar>Generar el código</button><button class="boton s" data-cerrar>Cancelar</button>`,
+          'ancha',
+        );
+      }
+
+      /* ── Rentabilidad ── */
       function rentabilidad() {
         const T = totales(CLI);
         const queda = T.queda - fijos;
         const act = CLI.filter((c) => c.k > 0);
         const C = (k) => suma(act, (c) => PLAN[c.p].c[k]);
         const dev = suma(CLI, (c) => mes(c).dev);
+        const sinDesc = suma(act, (c) => PLAN[c.p].p);
+        const impago = suma(act, (c) => (c.e === 'impago' ? cuota(c.p, cod(c.o), c.k) : 0));
+        const descu = suma(act, (c) => PLAN[c.p].p - cuota(c.p, c.o ? cod(c.o) : null, c.k));
         const h = Array.from({ length: 12 }, (_, n) => {
           const t = totales(CLI, 11 - n);
           const q = t.queda - fijos;
@@ -1970,18 +2504,11 @@
         const MED = eti('Medido', 'bien');
         const CAL = eti('Calculado', 'info');
         const ESC = eti('Lo escribes tú', 'ojo');
-        const peores = act
-          .map((c) => ({ c, m: mes(c) }))
-          .sort(
-            (a, b) =>
-              a.m.pagado -
-              a.m.dev -
-              a.m.cuesta -
-              a.m.com +
-              a.m.comdev -
-              (b.m.pagado - b.m.dev - b.m.cuesta - b.m.com + b.m.comdev),
-          )
-          .map((x) => x.c);
+        const dej = (c) => {
+          const m = mes(c);
+          return m.pagado - m.dev - m.cuesta - m.com + m.comdev;
+        };
+        const peores = [...act].sort((a, b) => dej(a) - dej(b));
         return `${cab('Rentabilidad', 'Diciembre de 2026, hasta hoy, sin IVA y antes de impuestos')}
   <div class="pila"><section class="franja"><div><p class="que">Nos queda este mes</p><p class="grande">${eur(queda)}</p><p class="pie">${pct(queda, T.pagado)} € de cada 100 € cobrados</p></div><div>${reparto(
     [
@@ -1994,32 +2521,32 @@
   <section class="tira">${i('campana')}<div><b>El 1 de enero toca confirmar los gastos de diciembre</b><p class="nota">Vienen escritos del mes anterior: solo se cambia lo que haya cambiado.</p></div><button class="boton p" data-hoja="gastos">Confirmar los gastos</button></section>
   <div class="dos"><section class="carta"><header><h2 class="t">La cuenta de diciembre</h2></header><div class="cuenta">
   ${lin('var(--texto)', 'Lo que han pagado los clientes', eur(T.pagado), MED, [
-    [`${act.length} clientes`, eur(T.pagado + dev)],
-    ['Devuelto', `−${eur(dev)}`],
+    [`${act.length} clientes, a su precio normal`, eur(sinDesc)],
+    ['Los descuentos que hemos dado', eur(-descu)],
+    ['Sin cobrar', eur(-impago)],
+    ['Devuelto', eur(-dev)],
   ])}
   ${lin(
     'var(--c-comision)',
     'Comisiones de los vendedores',
-    `−${eur(T.com)}`,
+    eur(-T.com),
     MED,
     Object.keys(VEND).map((v) => [VEND[v].n, eur(totales(de(v)).com)]),
   )}
-  ${lin('var(--c-costes)', 'La IA (Fogón)', `−${eur(C('ia'))}`, MED, [
+  ${lin('var(--c-costes)', 'La IA (Fogón)', eur(-C('ia')), MED, [
     ['Se apunta sola, en cada pregunta', eur(C('ia'))],
     ['Tope por local y mes', '1,65 €'],
   ])}
-  ${lin('var(--c-costes)', 'Stripe', `−${eur(C('str'))}`, CAL, [
-    ['Con su tarifa, sobre lo cobrado con IVA', eur(C('str'))],
-  ])}
-  ${lin('var(--c-costes)', 'Verifacti', `−${eur(C('ver'))}`, CAL, [
+  ${lin('var(--c-costes)', 'Stripe', eur(-C('str')), CAL, [['Con su tarifa, sobre lo cobrado con IVA', eur(C('str'))]])}
+  ${lin('var(--c-costes)', 'Verifacti', eur(-C('ver')), CAL, [
     ['Los locales que cobran con Estook TPV', String(act.filter((c) => c.p !== 'esencial').length)],
     ['Con su tarifa y los tickets de cada uno', eur(C('ver'))],
   ])}
-  ${lin('var(--c-costes)', 'Google, servidor y conector', `−${eur(C('srv'))}`, eti('Supuesto'), [['1,85 € por local', eur(C('srv'))]])}
+  ${lin('var(--c-costes)', 'Google, servidor y conector', eur(-C('srv')), eti('Supuesto'), [['1,85 € por local', eur(C('srv'))]])}
   ${lin(
     'var(--c-fijos)',
     'Gastos fijos',
-    `−${eur(fijos)}`,
+    eur(-fijos),
     ESC,
     FIJOS.map(([a, b]) => [a, eur(b)]),
   )}
@@ -2049,8 +2576,17 @@
               'Vendedores',
               'oferta',
               'Laura Gil',
-              'creó el código <b>MARTA3M</b> para <b>Marta Soler</b>',
+              'generó el código <b>MARTA20-1M</b> para <b>Marta Soler</b>: 20 % menos el primer mes',
               '18:05',
+              'naranja-s',
+              'naranja-t',
+            ],
+            [
+              'Vendedores',
+              'mano',
+              'Laura Gil',
+              'cambió la comisión de <b>Iker Landa</b> para sus próximos clientes: 20 % → 10 % → 5 %',
+              '17:58',
               'naranja-s',
               'naranja-t',
             ],
@@ -2113,82 +2649,79 @@
       }
       function clientes() {
         const T = totales(CLI);
-        return `${cab('Clientes', `${T.n} pagan, 1 está en prueba`)}<div class="pila"><section class="aviso">${i('gente')}<span>La pantalla de hoy, con sus filtros y su ficha. Lo único nuevo son las columnas de lo que cuesta y lo que nos queda.</span></section><section class="carta"><div class="lista" style="padding-top:8px"><div class="fila f-cli cabfila"><span>Cliente</span><span class="num">Paga</span><span class="num">Cuesta</span><span class="num">Comisión</span><span class="num">Nos queda</span></div>${filasCli(CLI)}</div></section></div>`;
+        return `${cab('Clientes', `${T.n} pagan, 1 está en sus días gratis y a 1 le ha fallado la tarjeta`)}<div class="pila"><section class="aviso">${i('gente')}<span>La pantalla de hoy, con sus filtros y su ficha. Lo único nuevo son las columnas de lo que cuesta y lo que nos queda.</span></section><section class="carta"><div class="lista" style="padding-top:8px"><div class="fila f-cli cabfila"><span>Cliente</span><span class="num">Paga</span><span class="num">Cuesta</span><span class="num">Comisión</span><span class="num">Nos queda</span></div>${filasCli(CLI)}</div></section></div>`;
       }
       const igual = (n) =>
         `${cab(n, '')}<section class="carta vacia"><h2 class="t">Esta pantalla no cambia por dentro</h2><p class="nota">Lleva el menú, el ancho y las letras nuevas, y hace lo mismo que hoy.</p></section>`;
 
       /* ── Hojas ── */
-      const hoja = (t, c, b = '') =>
-        `<div class="velo" data-velo><section class="hoja" tabindex="-1" role="dialog" aria-modal="true" aria-label="${t}"><header><h2>${t}</h2><button data-cerrar aria-label="Cerrar">${i('x')}</button></header>${c}${b ? `<div class="botones">${b}</div>` : ''}</section></div>`;
-      const campo = (n, v, s = '') =>
-        `<label class="c">${n}<input class="x" value="${v}">${s ? `<small>${s}</small>` : ''}</label>`;
-      const elige = (n, ops, a) =>
-        `<div><p style="font-weight:600;margin-bottom:8px">${n}</p><div class="elige" data-elige>${ops.map((o) => `<button aria-pressed="${o === a}">${o}</button>`).join('')}</div></div>`;
+      const hoja = (t, c, b = '', k = '') =>
+        `<div class="velo" data-velo><section class="hoja ${k}" tabindex="-1" role="dialog" aria-modal="true" aria-label="${t}"><header><h2>${t}</h2><button data-cerrar aria-label="Cerrar">${i('x')}</button></header>${c}${b ? `<div class="botones">${b}</div>` : ''}</section></div>`;
+      function campo(n, v, s = '') {
+        return `<label class="c">${n}<input class="x" value="${v}">${s ? `<small>${s}</small>` : ''}</label>`;
+      }
       const guardar = (t, d) =>
         `<button class="boton p" data-dicho="${d}" data-cierra>${t}</button><button class="boton s" data-cerrar>Cancelar</button>`;
       let retencion = 15;
+      /** Un dibujo que recuerda a un QR: en la app sale el de verdad, el que ya hay hoy. */
+      function qrDeEjemplo(t) {
+        let s = 7;
+        for (const x of t) s = (s * 31 + x.charCodeAt(0)) % 9973;
+        const ojo = (x, y) =>
+          `<path d="M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5zM${x + 2} ${y + 2}h3v3h-3z" fill-rule="evenodd"/>`;
+        let p = '';
+        for (let y = 0; y < 21; y++)
+          for (let x = 0; x < 21; x++) {
+            if ((x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12)) continue;
+            s = (s * 137 + 91) % 9973;
+            if (s % 2) p += `M${x} ${y}h1v1h-1z`;
+          }
+        return `<svg viewBox="-2 -2 25 25" role="img" aria-label="QR de ejemplo"><rect x="-2" y="-2" width="25" height="25" fill="#fff"/><g fill="#111c1f">${ojo(0, 0)}${ojo(14, 0)}${ojo(0, 14)}<path d="${p}"/></g></svg>`;
+      }
       const HOJA = {
-        vendedor: () =>
-          hoja(
-            'Nuevo vendedor',
-            `${campo('Nombre', 'Ana Prieto')}${campo('Teléfono', '600 000 000')}${campo('Correo', 'ana@ejemplo.es')}<label class="c">Cómo se le paga<select>${Object.values(
-              TRATO,
-            )
-              .map((t) => `<option>${t.n} · ${t.corto}</option>`)
-              .join(
-                '',
-              )}</select><small>Vale para los clientes que traiga desde hoy.</small></label>${elige('Qué ofertas puede dar', ['Primer mes a mitad', 'Tres meses a mitad', 'Primer año más barato', 'Siempre un 10 % menos'], 'Tres meses a mitad').replace('data-elige', 'data-elige data-varias')}<p class="nota">Sale un código por cada oferta, con su enlace y su QR. El vendedor no entra en Estook.</p>`,
-            guardar('Crear el vendedor', 'En la app: se crea su ficha con sus códigos'),
-          ),
-        codigo: () =>
-          hoja(
-            'Darle una oferta',
-            `<label class="c">Oferta<select>${Object.entries(OFERTA)
-              .filter(([o]) => o !== 'nada')
-              .map(([, o]) => `<option>${o.n} · ${o.dura}</option>`)
-              .join(
-                '',
-              )}</select></label>${campo('Código', 'MARTA12M', 'De 3 a 20 letras o números. No se repite nunca.')}<p class="nota">Lo prometido no cambia: para otra oferta, otro código.</p>`,
-            guardar('Crear el código', 'En la app: sale el código con su enlace y su QR'),
-          ),
-        oferta: () =>
-          hoja(
-            'Nueva oferta',
-            `${elige('Para quién', ['Varios restaurantes', 'Uno solo'], 'Varios restaurantes')}${elige('Cuánto menos paga', ['10 %', '20 %', '30 %', '50 %', 'Gratis'], '50 %')}${elige('Durante', ['1 mes', '3 meses', '6 meses', '1 año', 'Siempre'], '3 meses')}${elige('Y después', ['El precio normal', 'Un 10 % menos', 'Un 20 % menos'], 'El precio normal')}<div><p style="font-weight:600;margin-bottom:8px">Así paga un Pro</p>${meses12('tres')}</div><div class="cuentita"><div><span>El primer año paga</span><b>724,50 €</b></div><div><span>Le regalamos</span><b>103,50 €</b></div></div><p class="nota">Vale para quien paga al mes. El pago anual ya lleva dos meses gratis: solo admite las ofertas para siempre.</p>`,
-            guardar('Guardar la oferta', 'En la app: queda en la lista, para darla con un código'),
-          ),
-        tipo: () =>
-          hoja(
-            'Nuevo tipo de comisión',
-            `${campo('Nombre', 'Empieza alta y baja')}${elige('Cómo se paga', ['Baja cada mes', 'Igual cada mes', 'Un solo pago'], 'Baja cada mes')}${campo('Empieza en', '40 %')}${campo('Baja cada mes', '5 puntos')}${campo('Y se queda en', '5 %')}${elige('Hasta cuándo', ['Un año', 'Dos años', 'Mientras pague'], 'Mientras pague')}<div class="cuentita"><div><span>Con un Pro gana el primer año</span><b>${eur(anual('baja', 1))}</b></div></div>`,
-            guardar('Guardar el tipo', 'En la app: se puede elegir en cada vendedor'),
-          ),
-        veroferta: (o) => {
-          const l = CLI.filter((c) => c.o === o);
+        generar: () => hojaGenerar(),
+        codigo: (c) => {
+          const o = cod(c);
+          const l = CLI.filter((x) => x.o === c);
           return hoja(
-            OFERTA[o].n,
-            `<p>${OFERTA[o].dura}. ${OFERTA[o].como}.</p>${Object.keys(PLAN)
-              .map(
-                (p) =>
-                  `<div><p style="font-weight:600;margin-bottom:8px">${PLAN[p].n}</p>${meses12(o, p)}</div>`,
-              )
-              .join(
-                '',
-              )}<div class="cuentita">${OFERTA[o].cod.map((k) => `<div><span>Código</span><b>${k}</b></div>`).join('')}<div><span>La tienen</span><b>${l.length === 1 ? l[0].n : `${l.length} clientes`}</b></div></div>`,
-            `<button class="boton s" data-dicho="En la app: ya no se da a nadie nuevo, y quien la tiene la conserva" data-cierra>Dejar de darla</button>`,
+            c,
+            `<p><b>${enPalabras(o)}</b><br>De ${VEND[o.v].n}. ${o.unavez ? 'Vale una sola vez.' : 'Vale las veces que quiera.'}</p>
+      <div class="enlace">${qrDeEjemplo(c)}<div><p class="gt">Su enlace</p><p class="url">estook.com/?ref=${c}</p><button class="boton s" data-dicho="Enlace copiado">Copiar el enlace</button></div></div>
+      ${Object.keys(PLAN)
+        .map((p) => `<div><p class="gt">Lo que paga un ${PLAN[p].n}</p>${tiraMeses(o, p)}</div>`)
+        .join('')}
+      <div class="cuentita"><div><span>Veces que se ha abierto</span><b>${o.vis}</b></div><div><span>Clientes que ha traído</span><b>${l.length}</b></div></div>${l.length ? `<p class="nota">${l.map((x) => x.n).join(', ')}.</p>` : ''}`,
+            `<button class="boton s" data-hoja="restaurante/${c}">Así lo ve el restaurante</button>${o.cerrado ? '' : `<button class="boton t" style="color:var(--mal)" data-cierracod="${c}">Cerrar el código</button>`}`,
           );
         },
-        restaurante: () =>
-          hoja(
+        restaurante: (c) => {
+          const o = cod(c);
+          const pr = (k) => precio(cuota('pro', o, k));
+          const det = [
+            o.dias ? `Los ${o.dias} primeros días no pagas nada.` : '',
+            o.pct
+              ? `En Pro, ${pr(1)} € al mes ${durante(o.m)}${o.m === null ? '' : ', y después 69 €'}.`
+              : 'Después, en Pro, 69 € al mes.',
+            'Más IVA.',
+          ]
+            .filter(Boolean)
+            .join(' ');
+          return hoja(
             'Así lo ve el restaurante',
-            `<div class="restaurante"><p class="nota">Crear la cuenta · paso 2 de 4</p><h3>¿Tienes un código de vendedor?</h3><input class="x codigo" value="MARTA3M" aria-label="Código"><div class="regalo"><b>50 % menos durante 3 meses</b>En Pro, 34,50 € al mes los tres primeros meses. Después, 69 €. Más IVA.</div><button class="boton p" data-dicho="En la app: sigue con la oferta puesta">Aceptar</button><button class="boton t" data-dicho="En la app: sigue sin código">No tengo código</button></div><p class="nota">Quien llega por el enlace o el QR lo trae ya escrito. Un código que no vale se avisa y no para el alta. No sale el nombre del vendedor ni su comisión.</p>`,
-          ),
+            `<div class="restaurante"><p class="nota">Crear la cuenta · un paso propio</p><h3>¿Tienes un código de vendedor?</h3><input class="x codigo" value="${c}" aria-label="Código" readonly>
+      ${
+        G.on
+          ? `<p class="gt">Tienes dos ofertas. Elige una</p><div class="opciones" data-una><button class="regalo" aria-pressed="true"><b>${enPalabras(o)}</b>Con tu código. ${det}</button><button class="regalo" aria-pressed="false"><b>${num(G.pct)} % menos ${durante(G.m)}</b>La oferta de ahora para todos.</button></div>`
+          : `<div class="regalo"><b>${enPalabras(o)}</b>${det}</div>`
+      }
+      <button class="boton p" data-dicho="En la app: sigue con la oferta puesta">Aceptar</button><button class="boton t" data-dicho="En la app: sigue sin código">No tengo código</button></div><p class="nota">Quien llega por el enlace o el QR lo trae ya escrito. Elija la que elija, es cliente de su vendedor. No ve el nombre del vendedor ni su comisión.</p>`,
+          );
+        },
         pagos: () => {
           const l = Object.keys(VEND).filter((v) => totales(de(v), 1).com > 0);
           return hoja(
             'Pagos de noviembre',
-            `<ul class="lista enhoja">${l.map((v) => `<li class="f-uno"><span class="nom">${VEND[v].n}<small>${totales(de(v), 1).n === 1 ? '1 cliente' : `${totales(de(v), 1).n} clientes`}</small></span><span class="num">${eur(totales(de(v), 1).com)}</span>${pagados.has(v) ? eti('Pagado', 'bien') : `<button class="boton s" data-hoja="pagar/${v}">Apuntar</button>`}</li>`).join('')}</ul><p class="nota">Estook no mueve dinero: hace la cuenta y guarda qué se pagó y cuándo.</p>`,
+            `<ul class="lista enhoja">${l.map((v) => `<li class="f-uno"><span class="nom">${VEND[v].n}<small>${uno(totales(de(v), 1).n, 'cliente', 'clientes')}</small></span><span class="num">${eur(totales(de(v), 1).com)}</span>${pagados.has(v) ? eti('Pagado', 'bien') : `<button class="boton s" data-hoja="pagar/${v}">Apuntar</button>`}</li>`).join('')}</ul><p class="nota">Estook no mueve dinero: hace la cuenta y guarda qué se pagó y cuándo.</p>`,
           );
         },
         pagar: (v) => {
@@ -2197,15 +2730,15 @@
           const r = Math.round((b * retencion) / 100);
           return hoja(
             `Noviembre de ${VEND[v].n}`,
-            `<div class="cuentita"><div><span>Su comisión</span><b>${eur(b)}</b></div><div><span>IVA, 21 %</span><b>${eur(iva)}</b></div><div><span>Retención de IRPF, ${retencion} %</span><b>−${eur(r)}</b></div><div><span>Hay que pagarle</span><b>${eur(b + iva - r)}</b></div></div><div><p style="font-weight:600;margin-bottom:8px">Su retención</p><div class="elige">${[15, 7, 0].map((x) => `<button data-ret="${x}/${v}" aria-pressed="${x === retencion}">${x ? `${x} %` : 'Es una empresa'}</button>`).join('')}</div></div>${campo('Número de su factura', 'F-2026-011', 'La factura la hace el vendedor. Estook no la hace por él.')}${campo('Pagado el', '28/12/2026')}<p class="nota">El IVA y la retención, por confirmar con un asesor antes del primer pago de verdad.</p>`,
+            `<div class="cuentita"><div><span>Su comisión</span><b>${eur(b)}</b></div><div><span>IVA, 21 %</span><b>${eur(iva)}</b></div><div><span>Retención de IRPF, ${retencion} %</span><b>${eur(-r)}</b></div><div><span>Hay que pagarle</span><b>${eur(b + iva - r)}</b></div></div><div class="grupo"><p class="gt">Su retención</p><div class="elige">${[15, 7, 0].map((x) => `<button data-ret="${x}/${v}" aria-pressed="${x === retencion}">${x ? `${x} %` : 'Es una empresa'}</button>`).join('')}</div></div>${campo('Número de su factura', 'F-2026-011', 'La factura la hace el vendedor. Estook no la hace por él.')}${campo('Pagado el', '28/12/2026')}<p class="nota">El IVA y la retención, por confirmar con un asesor antes del primer pago de verdad.</p>`,
             `<button class="boton p" data-pagado="${v}">Apuntar el pago</button><button class="boton s" data-cerrar>Cancelar</button>`,
           );
         },
         datos: (v) =>
           hoja(
             'Sus datos',
-            `${campo('Nombre', VEND[v].n)}${campo('Teléfono', '600 000 000')}${campo('Correo', `${v}@ejemplo.es`)}${campo('Notas', 'Zona norte. Contrato firmado.')}${VEND[v].baja ? '<p class="nota">Está de baja. Sigue ganando por los clientes que trajo, como dice su comisión.</p>' : ''}`,
-            `${guardar('Guardar', 'En la app: se guarda')}${VEND[v].baja ? '' : `<button class="boton t" style="color:var(--mal)" data-dicho="En la app: pide el motivo, cierra sus códigos y pregunta qué pasa con sus comisiones" data-cierra>Dar de baja</button>`}`,
+            `${campo('Nombre', VEND[v].n)}${campo('Teléfono', '600 000 000')}${campo('Correo', `${v}@ejemplo.es`)}${campo('Notas', 'Zona norte. Contrato firmado.')}${VEND[v].baja ? '<p class="nota">Está de baja: sus códigos están cerrados. Al darle de baja se eligió que siga ganando por sus clientes, doce meses como mucho.</p>' : ''}`,
+            `${guardar('Guardar', 'En la app: se guarda')}${VEND[v].baja ? '' : `<button class="boton t" style="color:var(--mal)" data-dicho="En la app: cierra sus códigos y se elige si sigue ganando por sus clientes, y cuántos meses" data-cierra>Dar de baja</button>`}`,
           ),
         gastos: () =>
           hoja(
@@ -2231,6 +2764,7 @@
       const CAMBIOS = {
         vendedores: [
           ['Nuevo', 'Cuánto hay que pagar a cada vendedor y cuánto nos queda con él, este mes.'],
+          ['Nuevo', 'La comisión de cada uno, a la vista: la que hayas pactado con él.'],
           ['Nuevo', 'Los pagos de cada mes: se cierran solos y se apuntan aquí.'],
           [
             'Cambia',
@@ -2238,44 +2772,47 @@
           ],
           ['Igual', 'El vendedor no entra en Estook.'],
         ],
+        nuevo: [
+          [
+            'Nuevo',
+            'La comisión se pone al crear al vendedor, con los tramos que quieras: siempre igual, que baje cada año, que baje hasta cero…',
+          ],
+          [
+            'Nuevo',
+            'Mientras la escribes, ves lo que gana con cada plan, lo que le pagarías cada año y lo que nos queda.',
+          ],
+        ],
         vendedor: [
           ['Cambia', 'La ficha: de un panel estrecho a la derecha a una pantalla entera.'],
           [
             'Nuevo',
-            'La cuenta de cada cliente: qué mes lleva, qué ha pagado y qué le toca al vendedor.',
+            '«Generar un código»: con un descuento, con días gratis o con las dos cosas. Los que quieras para cada vendedor.',
           ],
-          ['Nuevo', 'Lo que nos deja cada mes, los pagos y su comisión.'],
-          [
-            'Cambia',
-            'Sus códigos: cada uno lleva una oferta de la lista, no solo un tanto por ciento del primer mes.',
-          ],
-          ['Igual', 'El enlace, el QR y las veces que se abre.'],
-        ],
-        comisiones: [
-          ['Nuevo', 'Los tipos de comisión. Hasta hoy se pactaban fuera (decisión 0076).'],
-          ['Nuevo', 'Los números de los ejemplos son una propuesta: se cambian aquí.'],
-        ],
-        probar: [
           [
             'Nuevo',
-            'Se elige plan, oferta y comisión, y sale lo que nos queda cada mes, antes de ofrecerlo.',
+            'Su comisión, que se puede renegociar: vale para los clientes que traiga desde ese día.',
           ],
+          ['Nuevo', 'La cuenta de cada cliente, lo que nos deja cada mes y los pagos.'],
+          ['Igual', 'El enlace, el QR y las veces que se abre cada código.'],
         ],
-        ofertas: [
+        codigos: [
           [
             'Nuevo',
-            'La lista de ofertas: durante unos meses, un año, para siempre o en dos partes.',
+            'Todos los códigos juntos: de quién es cada uno, qué da y cuántos clientes ha traído.',
           ],
-          ['Nuevo', 'Una oferta para un solo restaurante, que vale una vez y caduca.'],
-          ['Se va', 'La sección «Oferta»: los días de prueba gratis pasan aquí, arriba.'],
+          ['Cambia', 'Un código ya no da solo un descuento del primer mes.'],
+        ],
+        oferta: [
           [
-            'Cambia',
-            'El código deja de estar plegado al final de crear la cuenta y tiene su propio paso.',
+            'Nuevo',
+            'El descuento para todos: se enciende aquí y sale en los precios de la web y de la app.',
           ],
-          ['Igual', 'Los descuentos que ya tienen los clientes.'],
+          ['Igual', 'Los días gratis para todos, que ya estaban aquí.'],
+          ['Igual', 'Los códigos de los vendedores van aparte, en cada vendedor.'],
         ],
         rentabilidad: [
           ['Nuevo', 'La pantalla entera: lo cobrado, lo que cuesta y lo que nos queda.'],
+          ['Nuevo', 'Los descuentos que hemos dado, en euros.'],
           ['Nuevo', 'La IA se cuenta sola, en cada pregunta. No hace falta escribirla.'],
           ['Nuevo', 'Los gastos fijos se confirman una vez al mes, ya escritos.'],
           ['Nuevo', 'Cada número dice si está medido, calculado, supuesto o escrito a mano.'],
@@ -2314,7 +2851,7 @@
           'Vender',
           [
             ['vendedores', 'Vendedores', 'mano'],
-            ['ofertas', 'Ofertas', 'oferta', 1],
+            ['oferta', 'Oferta general', 'oferta'],
           ],
         ],
         [
@@ -2336,19 +2873,20 @@
       const ruta = () => (location.hash.slice(1) || 'vendedores').split('/');
       const VE = {
         vendedores,
-        comisiones,
-        probar,
-        ofertas,
+        nuevo,
+        codigos,
+        oferta,
         rentabilidad,
         auditoria,
         clientes,
         vendedor: ficha,
       };
+      const quien = () => (ruta()[1] in VEND ? ruta()[1] : 'marta');
       function pinta() {
-        const [r, a] = ruta();
+        const [r] = ruta();
         const n = NAV.flatMap((g) => g[1]).find((x) => x[0] === r);
-        $('main').innerHTML = VE[r] ? VE[r](a in VEND ? a : 'marta') : igual(n ? n[1] : 'Estook');
-        const act = ['vendedor', 'comisiones', 'probar'].includes(r) ? 'vendedores' : r;
+        $('main').innerHTML = VE[r] ? VE[r](quien()) : igual(n ? n[1] : 'Estook');
+        const act = ['vendedor', 'codigos', 'nuevo'].includes(r) ? 'vendedores' : r;
         $('.lateral nav').innerHTML = NAV.map(
           ([g, l]) =>
             `<h2 style="padding-top:${g === 'Negocio' ? 0 : 16}px">${g}</h2>${l.map((x) => `<a href="#${x[0]}" ${x[0] === act ? 'aria-current="page"' : ''}>${i(x[2])}${x[1]}${x[3] ? '<span class="nuevo">Nuevo</span>' : ''}</a>`).join('')}`,
@@ -2364,18 +2902,25 @@
                 `<a href="#${x[0]}" ${x[0] === act ? 'aria-current="page"' : ''}>${i(x[2])}${x[1]}</a>`,
             )
             .join('') + `<button data-hoja="mas">${i('menu')}Más</button>`;
-        const pes = $('.pestanas [aria-selected=true]');
-        if (pes) pes.parentElement.scrollLeft = pes.offsetLeft - 40;
+        document.querySelectorAll('.pestanas').forEach((t) => {
+          const s = $('[aria-selected=true]', t);
+          if (s) t.scrollLeft = s.offsetLeft - 40;
+        });
         globoFuera();
       }
       function abre(q) {
         const [k, a] = q.split('/');
+        const antes = $('.hoja')?.scrollTop ?? 0;
+        const misma = $('#capa').dataset.k === k;
         $('#capa').innerHTML = HOJA[k](a);
+        $('#capa').dataset.k = k;
         document.body.style.overflow = 'hidden';
         $('.hoja').focus({ preventScroll: true });
+        if (misma) $('.hoja').scrollTop = antes;
       }
       function cierra() {
         $('#capa').innerHTML = '';
+        delete $('#capa').dataset.k;
         document.body.style.overflow = '';
       }
       let reloj;
@@ -2421,6 +2966,103 @@
         const r = el.getBoundingClientRect();
         globoEn(el, r.left + r.width / 2, r.top + 20);
       });
+
+      /* Lo que se elige con un botón. */
+      const sinFin = (v) => (v === 'siempre' ? null : Number(v));
+      const ELIGE = {
+        base: (v) => (E = copia(BASES[v])),
+        ritmo: (v) => (EV.n = Number(v)),
+        sigue: (v) => (EV.sigue = v === 'si'),
+        gpct: (v) => (G.pct = Number(v)),
+        gm: (v) => (G.m = sinFin(v)),
+        gplan: (v) =>
+          (G.planes = G.planes.includes(v) ? G.planes.filter((x) => x !== v) : [...G.planes, v]),
+        ghasta: (v) => (G.hasta = v),
+        gdias: (v) => (D0.dias = Number(v)),
+        gdonde: (v) => (G.donde = v),
+      };
+      const ELIGEN = {
+        nv: (v) => (N.v = v),
+        nque: (v) => (N.que = v),
+        ndias: (v) => (N.dias = Number(v)),
+        npct: (v) => (N.pct = Number(v)),
+        nm: (v) => (N.m = sinFin(v)),
+        nveces: (v) => (N.veces = v),
+        nhasta: (v) => (N.hasta = v),
+        nplan: (v) => (N.plan = v),
+      };
+      const chips = (n, v) =>
+        document
+          .querySelectorAll(`[data-e^="${n}/"]`)
+          .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.e === `${n}/${v}`)));
+      const entre = (v, a, b) => Math.min(b, Math.max(a, v));
+      /** Escribir en una casilla no repinta la pantalla: cambia las cuentas de al lado. */
+      function trasTramos(menos) {
+        const T = tramos(E);
+        document.querySelectorAll('[data-de]').forEach((b) => (b.textContent = T[b.dataset.de].de));
+        document.querySelectorAll('[data-fin]').forEach((x) => {
+          x.min = T[x.dataset.fin].de;
+          if (x !== menos) x.value = T[x.dataset.fin].a;
+        });
+        document.querySelectorAll('[data-pc]').forEach((x) => {
+          if (x !== menos) x.value = T[x.dataset.pc].p;
+        });
+        $('#pre').innerHTML = loQueGana();
+        const g = $('[data-guardacom]');
+        if (g) g.disabled = JSON.stringify(E) === JSON.stringify(VEND[g.dataset.guardacom].com);
+      }
+      function escribe(x, fuera) {
+        const d = x.dataset;
+        const v = parseFloat(x.value);
+        if ('nombre' in d) {
+          nuevoNombre = x.value;
+          return;
+        }
+        if ('n' in d && d.n === 'c') {
+          N.c = x.value.toUpperCase().replace(/[^A-Z0-9-]/g, '') || null;
+          if (fuera) x.value = N.c ?? sugerido();
+          return;
+        }
+        if (Number.isNaN(v)) {
+          if (!fuera) return;
+        } else if ('fin' in d) {
+          const n = Number(d.fin);
+          E.t[n][0] = Math.round(entre(v, tramos(E)[n].de, 120)) - tramos(E)[n].de + 1;
+        } else if ('pc' in d) {
+          const n = Number(d.pc);
+          if (n < E.t.length) E.t[n][1] = entre(v, 0, 100);
+          else E.resto = entre(v, 0, 100);
+        } else if (d.g === 'pct') G.pct = entre(Math.round(v), 1, 100);
+        else if (d.g === 'dias') D0.dias = entre(Math.round(v), 1, 90);
+        else if (d.n === 'pct') N.pct = entre(Math.round(v), 1, 100);
+        else if (d.n === 'dias') N.dias = entre(Math.round(v), 1, 90);
+        else if (d.n === 'm') N.m = entre(Math.round(v), 1, 60);
+        if ('fin' in d || 'pc' in d) return trasTramos(fuera ? null : x);
+        if (d.g) {
+          if (fuera && x.value) x.value = d.g === 'pct' ? G.pct : D0.dias;
+          chips('gpct', G.pct);
+          chips('gdias', D0.dias);
+          $('#pre').innerHTML = escaparate();
+        }
+        if (d.n) {
+          if (fuera && x.value) x.value = N[d.n] ?? '';
+          chips('npct', N.pct);
+          chips('ndias', N.dias);
+          chips('nm', N.m ?? 'siempre');
+          if (N.c === null) $('[data-n=c]').value = sugerido();
+          $('#pre2').innerHTML = preCodigo();
+        }
+      }
+      addEventListener('input', (e) => {
+        if (e.target.dataset?.g === 'fecha') {
+          if (e.target.value) G.fecha = e.target.value;
+          $('#pre').innerHTML = escaparate();
+        } else if (e.target.dataset) escribe(e.target, false);
+      });
+      addEventListener('change', (e) => {
+        if (e.target.dataset && e.target.dataset.g !== 'fecha') escribe(e.target, true);
+      });
+
       addEventListener('click', (e) => {
         const q = (s) => e.target.closest(s);
         let b;
@@ -2437,6 +3079,85 @@
           return;
         }
         if (e.target.matches('[data-velo]')) return cierra();
+        if ((b = q('[data-e]'))) {
+          const [n, v] = b.dataset.e.split('/');
+          if (ELIGEN[n]) {
+            ELIGEN[n](v);
+            N.abierto = $('.masop')?.open;
+            abre('generar');
+          } else {
+            ELIGE[n](v);
+            pinta();
+          }
+          return $(`[data-e="${n}/${v}"]`)?.focus({ preventScroll: true });
+        }
+        if ((b = q('[data-inter]'))) {
+          const o = b.dataset.inter === 'desc' ? G : D0;
+          o.on = !o.on;
+          pinta();
+          return $(`[data-inter=${b.dataset.inter}]`).focus({ preventScroll: true });
+        }
+        if ((b = q('[data-quita]'))) {
+          E.t.splice(Number(b.dataset.quita), 1);
+          return pinta();
+        }
+        if (q('[data-tramo]')) {
+          E.t.push([12, E.resto]);
+          return pinta();
+        }
+        if (q('[data-crear]')) {
+          const n = nuevoNombre.trim();
+          if (!n) return dicho('Escribe su nombre');
+          let k =
+            n
+              .split(' ')[0]
+              .normalize('NFD')
+              .replace(/[^A-Za-z]/g, '')
+              .toLowerCase() || 'nuevo';
+          while (k in VEND) k += 'x';
+          VEND[k] = { n, com: copia(E), col: '#1f6f9c,#12405f', desde: 'diciembre de 2026' };
+          pf = 'codigos';
+          location.hash = `vendedor/${k}`;
+          return dicho(`${n} ya está. Ahora, su primer código`);
+        }
+        if ((b = q('[data-guardacom]'))) {
+          // Los clientes de antes guardan la suya: aquí solo cambia la de los próximos.
+          VEND[b.dataset.guardacom].com = copia(E);
+          pinta();
+          return dicho('Guardada para los clientes que traiga desde hoy');
+        }
+        if ((b = q('[data-gen]'))) {
+          N = {
+            v: b.dataset.gen,
+            que: 'desc',
+            pct: 20,
+            m: 1,
+            dias: 30,
+            c: null,
+            veces: 'sin',
+            hasta: 'no',
+            plan: 'pro',
+          };
+          return abre('generar');
+        }
+        if (q('[data-generar]')) {
+          const o = laOferta();
+          if (cod(o.c)) return dicho('Ese código ya existe: cambia una letra');
+          COD.unshift(o);
+          pinta();
+          abre(`codigo/${o.c}`);
+          return dicho('Código generado');
+        }
+        if ((b = q('[data-cierracod]'))) {
+          cod(b.dataset.cierracod).cerrado = true;
+          cierra();
+          pinta();
+          return dicho('Código cerrado. Quien ya lo usó conserva su oferta');
+        }
+        if ((b = q('[data-una] button')))
+          return b.parentElement
+            .querySelectorAll('button')
+            .forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         if ((b = q('[data-pagado]'))) {
           pagados.add(b.dataset.pagado);
           cierra();
@@ -2454,45 +3175,19 @@
         }
         if (q('[data-cerrar]')) return cierra();
         if ((b = q('[data-hoja]'))) return abre(b.dataset.hoja);
-        if ((b = q('[data-elige] button'))) {
-          if ('varias' in b.parentElement.dataset) {
-            b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
-            return;
-          }
-          b.parentElement
-            .querySelectorAll('button')
-            .forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-          return;
-        }
         if ((b = q('[data-pf]'))) {
           pf = b.dataset.pf;
-          return pinta();
-        }
-        if ((b = q('[data-plan]'))) {
-          P.plan = b.dataset.plan;
-          return pinta();
-        }
-        if ((b = q('[data-hor]'))) {
-          P.hor = Number(b.dataset.hor);
+          if (pf === 'comision') E = copia(VEND[quien()].com);
           return pinta();
         }
         if ((b = q('[data-filtro]'))) {
           filtro = b.dataset.filtro;
           return pinta();
         }
-        if (q('[data-prueba]')) {
-          pruebaGratis = !pruebaGratis;
-          return pinta();
-        }
         if ((b = q('[data-ir]'))) {
           pf = 'mes';
+          if (b.dataset.ir === 'nuevo') E = copia(BASES['Baja cada año']);
           location.hash = b.dataset.ir;
-        }
-      });
-      addEventListener('change', (e) => {
-        if (e.target.dataset?.p) {
-          P[e.target.dataset.p] = e.target.value;
-          pinta();
         }
       });
       addEventListener('keydown', (e) => {

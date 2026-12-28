@@ -425,7 +425,8 @@ async function loDemasDeNegocio(page: Page, info: TestInfo, fotos: boolean): Pro
   await abrirSinQueSeCaiga(page, `${APP}#/negocio/platos?periodo=dia`);
   const platos = page.getByRole('region', { name: 'Todos los platos' });
   const margarita = platos.getByRole('row').filter({ hasText: 'Margarita' });
-  await expect(margarita).toContainText('Sin escandallo', { timeout: 15_000 });
+  await expect(margarita).toBeVisible({ timeout: 15_000 });
+  await expect(platos).toContainText('sin escandallo: no se sabe lo que');
   await enTodosLosAnchos('platos');
   await margarita.click();
   const ficha = page.getByRole('dialog', { name: 'Margarita' });

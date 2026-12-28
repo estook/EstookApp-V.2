@@ -39,7 +39,11 @@ const LOS_DE_SIEMPRE = [
 ];
 
 const seEscribe = (centimos: number) =>
-  (centimos / 100).toLocaleString('es-ES', { useGrouping: 'always', maximumFractionDigits: 2 });
+  (centimos / 100).toLocaleString('es-ES', {
+    useGrouping: 'always',
+    minimumFractionDigits: centimos % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
 /** «3.100», «420,50»: los puntos son de millares y la coma, de céntimos. Nulo si no es un importe. */
 function losCentimosDe(texto: string): number | null {
   const limpio = texto.replace(/[\s€.]/g, '').replace(',', '.');

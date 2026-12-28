@@ -27,11 +27,17 @@ test('se enfría, se etiqueta y se mira el aceite, y queda en el historial', asy
   await page.getByRole('radio', { name: /^Fondo de pescado/ }).click();
   await mirar(page, '04-1-empezar');
   await boton(page, 'Empezar a contar').click();
+  // En el ordenador es una fila que se toca; en el móvil, su tarjeta con «Ya está frío».
+  await expect(
+    page
+      .getByText(/^Fondo de pescado/)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
   const elFondo = page
-    .getByRole('button', { name: /fondo de pescado/i })
+    .getByRole('button', { name: /fondo de pescado|^Ya está frío$/i })
     .filter({ visible: true })
     .first();
-  await expect(elFondo).toBeVisible();
   await mirar(page, '04-2-en-marcha');
 
   // A 40 °C todavía no está; a 8, sí, y se etiqueta.

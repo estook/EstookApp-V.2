@@ -45,17 +45,18 @@ async function unaMesa(
     quitada?: boolean;
     vuelve?: string;
   }[],
-  { anulada }: { anulada?: string } = {},
+  { anulada, dia = HOY }: { anulada?: string; dia?: string } = {},
 ): Promise<void> {
   const { rows } = await base.bd.query<{ id: string }>(
     `insert into estook.cuenta (local_id, tipo, nombre, personas, abierta_en, liberada_en, anulada_en, motivo_de_anular)
-     values ($1, 'para_llevar', 'Prueba', $2, '2026-10-20T19:00:00Z', $3, $4, $5) returning id`,
+     values ($1, 'para_llevar', 'Prueba', $2, $6::timestamptz, $3, $4, $5) returning id`,
     [
       local,
       personas,
-      anulada === undefined ? '2026-10-20T19:50:00Z' : null,
-      anulada === undefined ? null : '2026-10-20T19:30:00Z',
+      anulada === undefined ? `${dia}T19:50:00Z` : null,
+      anulada === undefined ? null : `${dia}T19:30:00Z`,
       anulada ?? null,
+      `${dia}T19:00:00Z`,
     ],
   );
   const cuenta = rows[0]?.id;
@@ -65,7 +66,7 @@ async function unaMesa(
          (id, cuenta_id, local_id, nombre, cantidad, precio_centimos, destino, pase, pedida_en,
           mandada_en, salio_en, quitada_en, quitada_por, motivo_de_quitar, vuelve_en, motivo_de_vuelve)
        values (gen_random_uuid(), $1, $2, $3, $4, $5, $6, case when $6 = 'cocina' then 1 end,
-               '2026-10-20T19:05:00Z', $7, $8,
+               $12::timestamptz, $7, $8,
                case when $9 then '2026-10-20T19:20:00Z'::timestamptz end,
                case when $9 then (select id from estook.persona where correo = $10) end,
                case when $9 then 'Se equivocó' end,
@@ -82,12 +83,13 @@ async function unaMesa(
         p.quitada === true,
         ROSA,
         p.vuelve ?? null,
+        `${dia}T19:05:00Z`,
       ],
     );
   }
   // Lo vendido es lo cobrado (0156): la mesa que se liberó, se cobró.
   if (anulada === undefined && cuenta !== undefined) {
-    await cobrarLaMesaEscrita(base, local, cuenta, '2026-10-20T19:50:00Z');
+    await cobrarLaMesaEscrita(base, local, cuenta, `${dia}T19:50:00Z`);
   }
 }
 
@@ -129,6 +131,21 @@ beforeAll(async () => {
   await unaMesa(4, [{ nombre: 'Agua', cantidad: 1, precio: 200, destino: 'barra' }], {
     anulada: 'Se fueron esperando',
   });
+  // El martes de antes: 22,00 € y una cocina de 10 minutos. Es lo normal de un martes.
+  await unaMesa(
+    2,
+    [
+      {
+        nombre: 'Entrecot',
+        cantidad: 1,
+        precio: 2200,
+        destino: 'cocina',
+        mandada: '2026-10-13T19:06:00Z',
+        salio: '2026-10-13T19:16:00Z',
+      },
+    ],
+    { dia: '2026-10-13' },
+  );
 }, 60_000);
 
 afterAll(async () => {
@@ -200,5 +217,67 @@ describe('el servicio por dentro (Informes)', () => {
     });
     // Todo se pidió a las 21:05 de Madrid.
     expect(dentro.porHora.find((h) => h.hora === 21)?.ahora).toBe(4700);
+  });
+});
+
+describe('Servicio › Jornadas (0240)', () => {
+  interface LasJornadas {
+    origen: string;
+    cifras: Record<string, { ahora: number | null; antes: number | null }>;
+    ahoraMismo: { hora: string; desde: string; mesas: number } | null;
+    ritmo: { desde: string; vendido: number | null; normal: number | null }[];
+    dias: { dia: string; ventas: number | null; normal: number | null; porLlegar: boolean }[];
+    cocina: {
+      media: number;
+      normal: number;
+      tarde: number;
+      masLentos: { nombre: string; minutos: number }[];
+    };
+    incidencias: { cual: string; cuantas: number; loMas: string | null }[];
+    loQueMasSale: { nombre: string; uds: number }[];
+  }
+
+  it('el día, frente a un martes normal: las cifras, el ritmo, la cocina y las incidencias', async () => {
+    const rosa = await api.entrar(ROSA);
+    const d = losDatos<LasJornadas>(await api.consultar(rosa, 'las_jornadas', { periodo: 'dia' }));
+    // Las mismas ventas que en Negocio, y el ticket medio también sin IVA: 51,70 € son 47,00 €.
+    expect(d.cifras['ventas']).toEqual({ ahora: 4700, antes: 2000 });
+    expect(d.cifras['ticketMedio']?.ahora).toBe(4700);
+    expect(d.ahoraMismo).toMatchObject({ hora: '22:00', desde: '21:05', mesas: 0 });
+    // Todo se cobró a las 21:50; el martes de antes, igual.
+    const conAlgo = d.ritmo.filter((x) => (x.vendido ?? 0) > 0);
+    expect(conAlgo.reduce((s, x) => s + (x.vendido ?? 0), 0)).toBe(4700);
+    expect(d.ritmo.reduce((s, x) => s + (x.normal ?? 0), 0)).toBe(2000);
+    expect(d.cocina).toMatchObject({ media: 20, normal: 10, tarde: 1 });
+    expect(d.cocina.masLentos[0]).toEqual({ nombre: 'Entrecot', minutos: 26 });
+    expect(d.incidencias).toEqual([
+      { cual: 'devueltos', cuantas: 1, loMas: 'Poco hecho' },
+      { cual: 'cambiados', cuantas: 0, loMas: null },
+      { cual: 'quitados', cuantas: 1, loMas: 'Se equivocó' },
+      { cual: 'anuladas', cuantas: 1, loMas: 'Se fueron esperando' },
+    ]);
+    // Sin las bebidas: la caña es lo que más se vende, y no lo que más sale de la cocina.
+    expect(d.loQueMasSale.map((p) => [p.nombre, p.uds])).toEqual([
+      ['Croquetas', 2],
+      ['Entrecot', 1],
+    ]);
+  });
+
+  it('la semana, día a día: lo que no ha llegado no es un cero', async () => {
+    const rosa = await api.entrar(ROSA);
+    const d = losDatos<LasJornadas>(
+      await api.consultar(rosa, 'las_jornadas', { periodo: 'semana' }),
+    );
+    expect(d.dias).toHaveLength(7);
+    expect(d.dias[1]).toEqual({ dia: HOY, ventas: 4700, normal: 2000, porLlegar: false });
+    expect(d.dias[4]).toMatchObject({ dia: '2026-10-23', ventas: null, porLlegar: true });
+    expect(d.ahoraMismo).toBeNull();
+  });
+
+  it('el cocinero no la ve', async () => {
+    const marcos = await api.entrar(MARCOS);
+    expect(elFallo(await api.consultar(marcos, 'las_jornadas', { periodo: 'dia' }))).toBe(
+      'sin_permiso',
+    );
   });
 });

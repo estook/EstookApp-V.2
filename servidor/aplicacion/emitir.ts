@@ -1602,7 +1602,7 @@ async function avisarSiHayQueHacerAlgo(
           titulo: `${numero} no ha llegado a Hacienda`,
           detalle: 'Mira en Tickets y facturas qué dice y qué hacer.',
         }),
-        ir: '/servicio/ventas/tickets-y-facturas',
+        ir: '/negocio/ventas/tickets-y-facturas',
         quien: null,
       },
       await losQueLoQuieren(
@@ -1642,7 +1642,7 @@ async function avisarDeLaAnulacion(
           titulo: `La anulación de ${numero} no ha salido`,
           detalle: 'Sigue valiendo. Mira en Tickets y facturas qué dice Hacienda.',
         }),
-        ir: '/servicio/ventas/tickets-y-facturas',
+        ir: '/negocio/ventas/tickets-y-facturas',
         quien: null,
       },
       await losQueLoQuieren(

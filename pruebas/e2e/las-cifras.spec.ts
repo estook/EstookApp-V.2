@@ -150,7 +150,7 @@ test('Servicio enseña sus cifras debajo del cierre del día', async ({ page, re
   await cuentaNueva(page, request, `cifras-${unico(info)}@correo-de-prueba.com`, 'Bar Cifras');
   await pagarEsencial(page);
   await sinElAlta(page);
-  await abrirSinQueSeCaiga(page, `${APP}#/servicio/jornada/cierre`);
+  await abrirSinQueSeCaiga(page, `${APP}#/servicio/cierres`);
 
   const fila = lasCifrasDe(page, 'servicio');
   await expect(fila.getByRole('heading', { name: 'Cómo va' })).toBeVisible({ timeout: 15_000 });

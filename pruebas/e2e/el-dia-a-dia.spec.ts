@@ -353,7 +353,7 @@ test('se cierra la caja a mano, y el día sale en Negocio › Ventas', async ({
   const jornada = Date.parse(`${cierres.datos?.jornada ?? ''}T12:00:00Z`);
   const dia = new Date(jornada - 86_400_000).toISOString().slice(0, 10);
 
-  await abrirSinQueSeCaiga(page, `${APP}#/servicio/jornada/cierre?fecha=${dia}`);
+  await abrirSinQueSeCaiga(page, `${APP}#/servicio/cierres?fecha=${dia}`);
 
   await page.getByLabel('Total facturado').fill('834,50');
   await page.getByLabel('Efectivo').fill('134,50');

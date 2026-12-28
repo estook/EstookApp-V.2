@@ -1,10 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   NOMBRE_DEL_MOTIVO_DE_LA_DIFERENCIA,
   enDinero,
-  laCajaDeOtroDia,
   laDiferenciaEnTexto,
   type MotivoDeLaDiferencia,
 } from '@estook/dominio';
@@ -14,7 +13,7 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 import { BotonDelDocumento } from '../documentos/BotonDelDocumento.tsx';
 import type { LoDeUnaPlataforma, Plataforma } from './contrato.ts';
 import { comoSeLeeElDia } from './contrato.ts';
-import { BarraDeCanales, EnlaceAAjustes, PastillaDelCuadre, Punto } from './LoVendido.tsx';
+import { BarraDeCanales, EnlaceAAjustes, Punto } from './LoVendido.tsx';
 import {
   CLASE_DEL_CANAL,
   COLOR_DEL_CANAL,
@@ -25,7 +24,6 @@ import {
   elDiaDeLaSemana,
   elPorcentaje,
   enSuOrden,
-  enEurosRedondos,
   laHora,
   laVariacion,
   loQueSeLlevan,
@@ -33,17 +31,15 @@ import {
   losCancelados,
   otroDia,
 } from './loVendido.ts';
+import { ElMesDeLasCajas } from './ElMesDeLasCajas.tsx';
 import { usarEsMovil } from '../ganchos/usarEsMovil.ts';
 
 /**
- * **Servicio › Jornada › Cierres de caja** (0142 y 0144; maqueta del 9-nov, tramo 5): con Estook TPV,
- * **solo para ver**. La caja se abre y se cierra en el TPV, y aquí llegan sus cierres:
+ * **Servicio › Cierres de caja** (0142 y 0144; el mes en calendario, desde la 0240): con Estook TPV, **solo
+ * para ver**. La caja se abre y se cierra en el TPV, y aquí llegan sus cierres:
  *
- *   · **hoy, en vivo**: lo vendido hasta ahora con las plataformas, lo que hay en cada cajón y la
- *     previsión al cierre, la del Panel (0193)
- *   · **un día por fila**, con sus horas, lo vendido por canal y si cuadra («Con diferencia» y «Buscar
- *     un día»), **de 30 en 30 días** con «Ver más días» (0193)
- *   · al tocarlo, **el día entero**: lo vendido y de dónde sale, el cuadre de cada caja con su Z (como
+ *   · **la caja de hoy y el mes**, en `ElMesDeLasCajas`
+ *   · y aquí, **el día entero** (`?dia=`): lo vendido y de dónde sale, el cuadre de cada caja con su Z (como
  *     Toast; Richi, 9-nov), lo que se llevan las plataformas y sus pedidos, de 25 en 25 (0193)
  *
  * **Lo de Uber Eats y Glovo** (M29 · 2 · 3, 0193; maqueta aprobada el 18-dic): lo cobran ellas, así que
@@ -55,44 +51,9 @@ import { usarEsMovil } from '../ganchos/usarEsMovil.ts';
  *
  * **Cada día por separado** (0170): una caja del sábado cerrada el lunes va a su cierre día a día,
  * con el corte de la jornada. El día en que se abrió lleva su Z entero (el recuento, la diferencia);
- * los demás, solo lo cobrado ese día. Mientras sigue abierta, «Hoy, en vivo» lo dice en ámbar.
+ * los demás, solo lo cobrado ese día. Mientras sigue abierta, la caja de hoy lo dice en ámbar.
  */
 
-interface UnaCajaDeHoy {
-  readonly turnoId: string;
-  readonly cajon: string;
-  readonly abiertaPor: string;
-  readonly desde: string;
-  readonly enElCajon: number;
-  readonly tarjeta: number;
-  readonly tickets: number;
-  /** 0170. Una API de antes no los dice. */
-  readonly fecha?: string;
-  readonly deOtroDia?: boolean;
-}
-interface UnDia {
-  readonly fecha: string;
-  readonly total: number;
-  readonly diferencia: number;
-  readonly cajas: number;
-  readonly ultimaCerro: string;
-  readonly ultimaHora: string;
-  readonly abierto: boolean;
-  /** 0170: alguna de sus cajas fue de varios días. */
-  readonly conCajaDeVariosDias?: boolean;
-  /** 0193. Una API de antes no los dice. */
-  readonly abrioEn?: string | null;
-  readonly abrioPor?: string;
-  readonly plataformas?: readonly LoDeUnaPlataforma[];
-  readonly vendido?: number;
-}
-interface LosCierres {
-  readonly hoy: readonly UnaCajaDeHoy[];
-  readonly dias: readonly UnDia[];
-  /** 0193: «Ver más días». Una API de antes no lo dice. */
-  readonly hayMas?: boolean;
-  readonly desde?: string;
-}
 interface UnMovimiento {
   readonly tipo: 'cambio' | 'sacar' | 'meter' | 'devolucion' | 'propina';
   readonly importe: number;
@@ -169,10 +130,6 @@ interface LosPedidos {
   readonly hayMas: boolean;
   readonly quedan: number;
 }
-interface ComoVaHoy {
-  readonly prevision: number | null;
-}
-
 export function CierresDeCaja() {
   const { permisos } = usarSesion();
   const [parametros, ponerParametros] = useSearchParams();
@@ -203,286 +160,11 @@ export function CierresDeCaja() {
     );
   }
   return (
-    <LaLista
+    <ElMesDeLasCajas
       alAbrir={(dia) => {
         ponerParametros({ dia });
       }}
     />
-  );
-}
-
-// ── La lista ─────────────────────────────────────────────────────────────────────────────────────
-
-function LaLista({ alAbrir }: { readonly alAbrir: (fecha: string) => void }) {
-  const { cliente } = usarSesion();
-  const [soloConDiferencia, setSoloConDiferencia] = useState(false);
-  const [buscar, setBuscar] = useState('');
-  // **De 30 en 30 días** (0193): «Ver más días» pide los de antes del primero que ya está.
-  const lista = useInfiniteQuery({
-    queryKey: ['cierres_de_caja'],
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) => {
-      const r = await cliente.consultar<LosCierres>(
-        'cierres_de_caja',
-        pageParam === undefined ? {} : { antes: pageParam },
-      );
-      if (!r.ok) throw new Error(r.error.codigo);
-      return r.datos;
-    },
-    getNextPageParam: (ultima) => (ultima.hayMas === true ? ultima.desde : undefined),
-    refetchInterval: 60_000,
-  });
-  // La previsión al cierre, la del Panel (0193).
-  const comoVa = useQuery({
-    queryKey: ['como_va_hoy', 'cierres'],
-    queryFn: async () => {
-      const r = await cliente.consultar<ComoVaHoy>('como_va_hoy', {});
-      if (!r.ok) throw new Error(r.error.codigo);
-      return r.datos;
-    },
-    refetchInterval: 60_000,
-  });
-  if (lista.isLoading || lista.data === undefined) return <Cargando que="los cierres de caja" />;
-  const [primera] = lista.data.pages;
-  const hoy = primera?.hoy ?? [];
-  const dias = lista.data.pages.flatMap((p) => p.dias);
-  const conDiferencia = dias.filter((d) => d.diferencia !== 0);
-  const vistos = soloConDiferencia ? conDiferencia : dias;
-  const deHoy = hoy.length === 0 ? undefined : dias.find((d) => d.abierto);
-
-  return (
-    <div className="lo-vendido">
-      {hoy.length > 0 && (
-        <HoyEnVivo hoy={hoy} dia={deHoy} prevision={comoVa.data?.prevision ?? null} />
-      )}
-
-      <div className="flex flex-wrap items-center gap-e2">
-        <button
-          type="button"
-          aria-pressed={!soloConDiferencia}
-          onClick={() => {
-            setSoloConDiferencia(false);
-          }}
-          className={`min-h-toque rounded-redondo border px-e4 font-semibold ${!soloConDiferencia ? 'border-texto bg-texto text-fondo' : 'border-borde'}`}
-        >
-          Todos
-        </button>
-        <button
-          type="button"
-          aria-pressed={soloConDiferencia}
-          onClick={() => {
-            setSoloConDiferencia(true);
-          }}
-          className={`min-h-toque rounded-redondo border px-e4 font-semibold ${soloConDiferencia ? 'border-texto bg-texto text-fondo' : 'border-borde'}`}
-        >
-          Con diferencia · {conDiferencia.length}
-        </button>
-        <label className="flex min-h-toque items-center gap-e2 rounded-redondo border border-borde px-e3">
-          <span className="text-secundario font-semibold">Buscar un día</span>
-          <input
-            type="date"
-            value={buscar}
-            onChange={(e) => {
-              setBuscar(e.currentTarget.value);
-              if (e.currentTarget.value !== '') alAbrir(e.currentTarget.value);
-            }}
-            className="bg-transparent text-secundario"
-          />
-        </label>
-      </div>
-
-      {vistos.length === 0 && !lista.hasNextPage ? (
-        <EstadoVacio
-          compacto
-          dibujo="caja"
-          titulo={
-            soloConDiferencia
-              ? 'Ningún día con diferencia'
-              : 'Todavía no se ha cerrado ninguna caja'
-          }
-          frase="La caja se abre y se cierra en Estook TPV. Cada cierre llega aquí solo."
-          sinAccionPorque="Se hace en la caja."
-        />
-      ) : (
-        <section className="tarjeta">
-          <h3>Cada día · con IVA</h3>
-          {vistos.length === 0 ? (
-            <p className="suave">
-              {soloConDiferencia
-                ? 'Ningún día con diferencia en estos días.'
-                : 'En estos días no se abrió la caja.'}
-            </p>
-          ) : (
-            <ul className="lista2">
-              {vistos.map((d) => (
-                <FilaDelDia
-                  key={d.fecha}
-                  dia={d}
-                  alAbrir={() => {
-                    alAbrir(d.fecha);
-                  }}
-                />
-              ))}
-            </ul>
-          )}
-          {lista.hasNextPage && (
-            <button
-              type="button"
-              className="ver-mas"
-              disabled={lista.isFetchingNextPage}
-              onClick={() => void lista.fetchNextPage()}
-            >
-              {lista.isFetchingNextPage ? 'Cargando…' : 'Ver más días'}
-            </button>
-          )}
-        </section>
-      )}
-    </div>
-  );
-}
-
-function HoyEnVivo({
-  hoy,
-  dia,
-  prevision,
-}: {
-  readonly hoy: readonly UnaCajaDeHoy[];
-  readonly dia: UnDia | undefined;
-  readonly prevision: number | null;
-}) {
-  const plataformas = enSuOrden(dia?.plataformas);
-  const fecha = hoy[0]?.fecha ?? dia?.fecha;
-  return (
-    <section className="tarjeta">
-      <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <i className="latido" />
-        Hoy, en vivo{fecha === undefined ? '' : ` · ${comoSeLeeElDia(fecha)}`}
-      </h3>
-      <div className="vivo">
-        {dia !== undefined && (
-          <div>
-            <div className="fila">
-              <span className="q">Vendido hasta ahora, con IVA</span>
-              <span className="c" style={{ fontSize: 22 }}>
-                {enDinero(dia.vendido ?? dia.total)}
-              </span>
-            </div>
-            <BarraDeCanales caja={dia.total} plataformas={plataformas} />
-            <div className="lista2" style={{ marginTop: 8 }}>
-              <div className="chips">
-                <span>
-                  <Punto color={COLOR_DEL_CANAL.caja} />
-                  Caja {enDinero(dia.total)}
-                </span>
-                {plataformas.map((p) => (
-                  <span key={p.plataforma}>
-                    <Punto color={COLOR_DEL_CANAL[p.plataforma]} />
-                    {NOMBRE_DE_LA_PLATAFORMA[p.plataforma]} {enDinero(p.vendido)} ·{' '}
-                    {p.pedidos === 1 ? '1 pedido' : `${String(p.pedidos)} pedidos`}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-        <div>
-          {hoy.map((c) => (
-            <div key={c.turnoId}>
-              <div className="fila">
-                <span className="q">
-                  {c.cajon} · {c.deOtroDia === true ? 'de otro día' : 'abierta'}
-                </span>
-                <span className="c">desde {laHora(c.desde)}</span>
-                <span className="dt">{c.abiertaPor}</span>
-              </div>
-              <div className="fila">
-                <span className="q">Efectivo en el cajón ahora</span>
-                <span className="c">{enDinero(c.enElCajon)}</span>
-              </div>
-              <div className="fila">
-                <span className="q">Tarjeta, con IVA · tickets</span>
-                <span className="c">
-                  {enDinero(c.tarjeta)} · {c.tickets}
-                </span>
-              </div>
-              {c.deOtroDia === true && c.fecha !== undefined && (
-                <p className="rounded-grande bg-atencion-suave p-e3 text-secundario font-bold text-atencion">
-                  {laCajaDeOtroDia(c.fecha, laHora(c.desde))}. Ciérrala en el TPV contando el cajón:
-                  cada día irá por separado a su cierre. Nunca se cierra sola.
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-      {prevision !== null && fecha !== undefined && (
-        <div className="prevision" style={{ marginTop: 10 }}>
-          <span>Previsión al cierre · sin IVA</span>
-          <b>≈ {enEurosRedondos(prevision)}</b>
-          <span className="suave" style={{ fontSize: 13 }}>
-            con lo que suele vender a estas horas un {elDiaDeLaSemana(fecha)}
-          </span>
-        </div>
-      )}
-    </section>
-  );
-}
-
-function FilaDelDia({ dia: d, alAbrir }: { readonly dia: UnDia; readonly alAbrir: () => void }) {
-  const plataformas = enSuOrden(d.plataformas).filter((p) => p.vendido > 0);
-  const horas =
-    d.abrioEn == null
-      ? null
-      : `${laHora(d.abrioEn)} – ${d.abierto || d.ultimaHora === '' ? 'abierta' : laHora(d.ultimaHora)}`;
-  return (
-    <li
-      role="button"
-      tabIndex={0}
-      onClick={alAbrir}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          alAbrir();
-        }
-      }}
-    >
-      <span className="dia">
-        {elDiaCorto(d.fecha)}
-        <span className="horas">
-          {[
-            horas,
-            d.cajas > 1 ? `${String(d.cajas)} cajas` : d.ultimaCerro,
-            d.conCajaDeVariosDias === true ? 'caja de varios días' : null,
-          ]
-            .filter((x) => x !== null && x !== '')
-            .join(' · ')}
-        </span>
-      </span>
-      <span className="reparto">
-        <BarraDeCanales caja={d.total} plataformas={plataformas} />
-        <span className="chips">
-          <span>
-            <Punto color={COLOR_DEL_CANAL.caja} />
-            {enDinero(d.total)}
-          </span>
-          {plataformas.map((p) => (
-            <span key={p.plataforma}>
-              <Punto color={COLOR_DEL_CANAL[p.plataforma]} />
-              {enDinero(p.vendido)}
-            </span>
-          ))}
-        </span>
-      </span>
-      {d.abierto ? (
-        <span className="pill cuadra">Abierta</span>
-      ) : (
-        <PastillaDelCuadre diferencia={d.diferencia} />
-      )}
-      <b className="tot">{enDinero(d.vendido ?? d.total)}</b>
-      <span className="flecha" aria-hidden="true">
-        ›
-      </span>
-    </li>
   );
 }
 
@@ -537,7 +219,7 @@ function UnDiaDeCaja({
           compacto
           dibujo="caja"
           titulo="Ese día no se abrió la caja"
-          frase="Elige otro día en «Buscar un día»."
+          frase="Vuelve a los cierres y elige otro día del calendario."
           sinAccionPorque="No hay nada que ver."
         />
       </div>

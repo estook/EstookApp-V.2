@@ -268,7 +268,7 @@ export function enPuntos(puntos: number): string {
   return `${conUna.endsWith(',0') ? conUna.slice(0, -2) : conUna} %`;
 }
 
-const CERRAR_LA_CAJA = { texto: 'Cerrar la caja', ir: '/servicio/jornada/cierre' } as const;
+const CERRAR_LA_CAJA = { texto: 'Cerrar la caja', ir: '/servicio/cierres' } as const;
 const PONER_OBJETIVOS = { texto: 'Poner tus objetivos', ir: '/ajustes/local#objetivos' } as const;
 
 /**

@@ -58,7 +58,7 @@ import { conUnidadDeUso } from '../../almacen/contrato.ts';
 import { comoSigueAgotado, type LosAgotados } from '../../carta/contrato.ts';
 import type { QueHaCambiado } from '../../escandallos/contrato.ts';
 import type { LoQueSeVende } from '../../servicio/contratoDeLoQueSeVende.ts';
-import { ElAppccEnElPanel } from '../../pantallas/lasPantallas.ts';
+import { ElAppccEnElPanel, MiObjetivo } from '../../pantallas/lasPantallas.ts';
 import { LoQueVieneDelCalendario, TusAtajos } from './losDeAntes.tsx';
 import { usarComoVaHoy, usarLoDelPanel } from '../../ganchos/usarLoDelPanel.ts';
 import type { ComoVaHoy, LosRecomendados } from './datos.ts';
@@ -145,6 +145,12 @@ export function WidgetDelPanel({
       return (
         <Suspense fallback={<Cargandose que="el APPCC de hoy" />}>
           <ElAppccEnElPanel />
+        </Suspense>
+      );
+    case 'mi-objetivo':
+      return (
+        <Suspense fallback={null}>
+          <MiObjetivo />
         </Suspense>
       );
     case 'almacen-pide':
@@ -594,7 +600,7 @@ function FoodCost({ destacado }: { readonly destacado: boolean }) {
     <TarjetaDeCifra
       titulo="Food cost real"
       icono={<IconoOlla />}
-      ir="/servicio/jornada/cierre"
+      ir="/servicio/cierres"
       destacado={destacado}
       leyendo={{ isError: fallo, refetch: () => undefined }}
       cifra={
@@ -810,7 +816,7 @@ function MesasAhoraCifra({ destacado }: { readonly destacado: boolean }) {
     <TarjetaDeCifra
       titulo="Mesas ahora"
       icono={<IconoCubiertos />}
-      ir="/servicio/jornada/en-marcha"
+      ir="/servicio/jornada"
       destacado={destacado}
       leyendo={consulta}
       cifra={
@@ -854,7 +860,7 @@ function EsperaDeCocina({ destacado }: { readonly destacado: boolean }) {
     <TarjetaDeCifra
       titulo="Espera de cocina"
       icono={<IconoReloj />}
-      ir="/servicio/jornada/informacion"
+      ir="/servicio/jornada"
       destacado={destacado}
       leyendo={consulta}
       cifra={
@@ -1060,7 +1066,7 @@ function FoodCostYMerma() {
     <Tarjeta
       titulo="Food cost y merma"
       icono={<IconoOlla />}
-      ir="/servicio/jornada/cierre"
+      ir="/servicio/cierres"
       leyendo={{ isError: fc.fallo, refetch: () => undefined }}
       derecha={
         <ElegirPeriodo
@@ -1136,7 +1142,7 @@ function CuandoSeVende() {
     <Tarjeta
       titulo="Cuándo se vende"
       icono={<IconoNegocio />}
-      ir="/servicio/jornada/informacion"
+      ir="/servicio/jornada"
       leyendo={consulta}
       derecha={
         datos === undefined || conVentas.length === 0 ? undefined : `media de ${losDias(datos.hoy)}`
@@ -1192,7 +1198,7 @@ function LoQueMasSale() {
     <Tarjeta
       titulo="Los más vendidos"
       icono={<IconoEstrella />}
-      ir="/servicio/jornada/informacion"
+      ir="/servicio/jornada?ver=platos"
       leyendo={consulta}
       derecha="esta semana"
     >
@@ -1272,7 +1278,7 @@ function PorSecciones() {
     <Tarjeta
       titulo="Por secciones"
       icono={<IconoCarta />}
-      ir="/servicio/jornada/informacion"
+      ir="/servicio/jornada?ver=platos"
       leyendo={consulta}
       derecha="esta semana"
     >
@@ -1405,7 +1411,7 @@ function MesasAhora() {
     <Tarjeta
       titulo="Mesas ahora"
       icono={<IconoCubiertos />}
-      ir="/servicio/jornada/en-marcha"
+      ir="/servicio/jornada"
       leyendo={consulta}
     >
       {datos === undefined ? (
@@ -1866,7 +1872,7 @@ function LaCocinaEnElServicio() {
     <Tarjeta
       titulo="La cocina en el servicio"
       icono={<IconoOlla />}
-      ir="/servicio/jornada/informacion"
+      ir="/servicio/jornada"
       leyendo={consulta}
     >
       {consulta.data === undefined ? (

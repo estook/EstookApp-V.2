@@ -6,7 +6,7 @@ import { APP } from './en-la-app.ts';
 /**
  * M16a · La jornada (decisión 0105), en la pantalla y con una cuenta nueva:
  *
- *   · Servicio entra por «Información» (antes «En marcha», 0142): el día abierto solo, con lo que le queda
+ *   · Servicio entra por Jornadas (0240): el día abierto solo, con lo que le queda
  *   · «Cerrar el día» lleva al cierre, en tres pasos: las ventas, las mermas y el repaso
  *   · cerrado, ya no se corrige sin más: «Reabrir» pide el motivo, y se ve
  *   · cerrarlo otra vez lo deja cerrado, con la reapertura a la vista
@@ -20,16 +20,16 @@ test('el día: abierto, cerrarlo en tres pasos, reabrirlo con motivo y volver a 
   await pagarEsencial(page);
   await sinElAlta(page);
 
-  // ── Información, arriba: el día abierto solo, con lo que le queda (0142; antes «En marcha») ──
+  // ── Jornadas, arriba: el día abierto solo, con lo que le queda ──
   await abrirSinQueSeCaiga(page, `${APP}#/servicio/jornada`);
-  await expect(page).toHaveURL(/#\/servicio\/jornada\/informacion/);
+  await expect(page).toHaveURL(/#\/servicio\/jornada$/);
   await expect(page.getByText(/^Abierto · quedan \d+ h/)).toBeVisible({ timeout: 15_000 });
   // Estook TPV no se abre desde Estook (T1, 0107): «Abrir la sala» ya no está.
   await expect(page.getByText('Abrir la sala')).toHaveCount(0);
   await page.getByRole('button', { name: 'Cerrar el día' }).click();
 
   // ── Cerrar en tres pasos ──
-  await expect(page).toHaveURL(/#\/servicio\/jornada\/cierre/);
+  await expect(page).toHaveURL(/#\/servicio\/cierres/);
   await page.getByLabel('Total facturado').fill('500');
   await page.getByRole('button', { name: 'Siguiente' }).click();
   await expect(page.getByText('Hoy no se ha apuntado ninguna merma.')).toBeVisible();
@@ -56,8 +56,8 @@ test('el día: abierto, cerrarlo en tres pasos, reabrirlo con motivo y volver a 
   await expect(page.getByText(/^Día cerrado · /)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/Reabierto por .*«Faltaba una mesa de 40 €»/)).toBeVisible();
 
-  // ── Información lo dice, arriba (0142; antes, «En marcha») ──
-  await abrirSinQueSeCaiga(page, `${APP}#/servicio/jornada/informacion`);
+  // ── Jornadas lo dice, arriba ──
+  await abrirSinQueSeCaiga(page, `${APP}#/servicio/jornada`);
   await expect(page.getByText(/^Cerrado a las/)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'Ver el cierre' })).toBeVisible();
 });

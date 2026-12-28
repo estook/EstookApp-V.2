@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { puedeEditar } from '@estook/permisos';
 // El mismo generador que usa `bd:cuenta-de-verdad`: una lista de palabras
@@ -17,10 +19,14 @@ import {
   TodaviaNo,
   clases,
 } from '@estook/ui';
-import { IconoFlechaAbajo } from '@estook/iconos';
+import { IconoAnadir, IconoFlechaAbajo } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { EL_CODIGO_ANTES_DEL_PIN, Invitar } from './Invitar.tsx';
 import { usarQueHacer } from '../ganchos/usarQueHacer.ts';
+import { usarElHuecoDeLosBotones } from '../ganchos/laCabecera.ts';
+import { usarLectura } from '../ganchos/usarLectura.ts';
+import { Objetivos, alMesOALaSemana, type ElDeTodos } from '../equipo/Objetivos.tsx';
+import { euros } from '../panel/elPanel/piezas.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { FichaDePersona } from '../equipo/FichaDePersona.tsx';
 import { usarPersonaAbierta } from '../ganchos/usarPersonaAbierta.ts';
@@ -85,7 +91,7 @@ function comoEsta(acceso: Acceso): { texto: string; tono: 'bien' | 'atencion' | 
 /**
  * Qué estados enseña cada vista.
  *
- * «Con acceso» lleva los dos primeros y no solo el primero: **quien fue invitado y
+ * «En el equipo» lleva los dos primeros y no solo el primero: **quien fue invitado y
  * no ha entrado tiene acceso** —su PIN vale—, y dejarlo fuera hacía que alguien
  * desapareciera de la lista justo después de invitarlo.
  */
@@ -141,6 +147,36 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
   const puedeInvitar = puedeEditar(permisos, 'accion.invitar_personas');
   // Rellenar la ficha del trabajador (0153): quien lleva los datos del equipo.
   const puedeRellenarFichas = puedeEditar(permisos, 'dato.datos_del_equipo');
+
+  // Los objetivos (0240): los pone quien lleva el local. En el plan de gestión no hay ventas de cada uno.
+  const objetivos = usarLectura<{
+    readonly deTodos: ElDeTodos | null;
+    readonly personas: readonly string[];
+  }>(
+    'los_objetivos_del_equipo',
+    {},
+    localId !== '' &&
+      puedeEditar(permisos, 'accion.poner_objetivos') &&
+      yo?.cuenta?.enGestion !== true,
+  );
+  // De quién se miran, en la dirección: «todos» o una persona. Negocio › Personal trae hasta aquí.
+  const [parametros, ponerParametros] = useSearchParams();
+  const objetivosDe = objetivos.data === undefined ? null : parametros.get('objetivos');
+  const setObjetivosDe = (de: string | null) => {
+    ponerParametros(
+      (antes) => {
+        const nuevos = new URLSearchParams(antes);
+        if (de === null) nuevos.delete('objetivos');
+        else nuevos.set('objetivos', de);
+        return nuevos;
+      },
+      { replace: true },
+    );
+  };
+  const cerrarLosObjetivos = () => {
+    setObjetivosDe(null);
+  };
+  const hueco = usarElHuecoDeLosBotones(puedeInvitar);
 
   usarQueHacer('invitar', () => {
     if (puedeInvitar) setInvitando(true);
@@ -260,7 +296,7 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
    * El botón de la derecha de cada persona: «Acceso», «Reactivar» o quién lo lleva.
    * Fuera de la fila que se pulsa, para que abrirlo no abra también su ficha.
    */
-  const accionDe = (a: Acceso) =>
+  const elAccesoDe = (a: Acceso) =>
     !puedeInvitar ? null : !a.puedoGestionar && a.personaId !== yo?.personaId ? (
       // «Que los gerentes, o gente del mismo nivel, no se puedan echar entre ellos.»
       // No se enseña un botón que va a decir que no.
@@ -287,13 +323,50 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
       </BotonPequeno>
     );
 
+  // **Sus objetivos, a la izquierda de «Acceso»** (0240): a quien atiende; a la cocina, no.
+  const accionDe = (a: Acceso) => {
+    const conObjetivos =
+      a.estado !== 'fuera' && objetivos.data?.personas.includes(a.personaId) === true;
+    if (!conObjetivos) return elAccesoDe(a);
+    return (
+      <>
+        <BotonPequeno
+          alPulsar={() => {
+            setObjetivosDe(a.personaId);
+          }}
+        >
+          Objetivos
+        </BotonPequeno>
+        {elAccesoDe(a)}
+      </>
+    );
+  };
+
   const sinEstrenar = accesos.filter((a) => a.estado === 'sin_estrenar').length;
   const deLaVista = ESTADOS_DE_LA_VISTA[vista];
   const alaVista =
     deLaVista === undefined ? accesos : accesos.filter((a) => deLaVista.includes(a.estado));
 
+  const conSusObjetivos = accesos.find(
+    (a) => a.personaId === objetivosDe && objetivos.data?.personas.includes(a.personaId) === true,
+  );
+
   return (
     <div className="flex flex-col gap-e4">
+      {puedeInvitar &&
+        hueco !== null &&
+        createPortal(
+          <Boton
+            tono="principal"
+            onClick={() => {
+              setInvitando(true);
+            }}
+          >
+            <IconoAnadir size={18} />
+            Añadir persona
+          </Boton>,
+          hueco,
+        )}
       {error && <ErrorEnCristiano error={error} />}
 
       {sinEstrenar > 0 && vista !== 'sin-entrar-todavia' && (
@@ -308,19 +381,26 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
       <Tarjeta
         titulo={comoSeCuentaElEquipo(alaVista.length, vista)}
         accion={
-          puedeInvitar ? (
-            <Boton
-              tono="principal"
-              onClick={() => {
-                setInvitando(true);
+          objetivos.data !== undefined && deLaVista?.includes('fuera') !== true ? (
+            <BotonPequeno
+              alPulsar={() => {
+                setObjetivosDe('todos');
               }}
             >
-              Invitar
-            </Boton>
+              {objetivos.data.deTodos === null
+                ? 'Poner un objetivo a todos'
+                : 'Cambiar el de todos'}
+            </BotonPequeno>
           ) : undefined
         }
         pegado
       >
+        {objetivos.data?.deTodos != null && deLaVista?.includes('fuera') !== true && (
+          <p className="px-e4 pb-e3 text-secundario text-texto-suave">
+            El objetivo de todos: {euros(objetivos.data.deTodos.centimos)}{' '}
+            {alMesOALaSemana(objetivos.data.deTodos.periodo)} por persona.
+          </p>
+        )}
         {/*
           ── La lista, como en el «después» de Richi (la experiencia, 0083) ──────
 
@@ -385,6 +465,19 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
           alRetirar={() => {
             void retirar(gestionando);
           }}
+        />
+      )}
+
+      {objetivosDe === 'todos' && <Objetivos de={null} alCerrar={cerrarLosObjetivos} />}
+      {conSusObjetivos !== undefined && (
+        <Objetivos
+          de={{
+            personaId: conSusObjetivos.personaId,
+            nombre: `${conSusObjetivos.nombre} ${conSusObjetivos.apellidos ?? ''}`.trim(),
+            puesto: conSusObjetivos.rolNombre,
+            foto: conSusObjetivos.foto ?? null,
+          }}
+          alCerrar={cerrarLosObjetivos}
         />
       )}
 
@@ -663,7 +756,7 @@ function comoSeCuentaElEquipo(cuantos: number, vista: string): string {
   const cosa = cuantos === 1 ? 'persona' : 'personas';
   if (vista === 'sin-entrar-todavia') return `${cuantos} ${cosa} sin entrar todavía`;
   if (vista === 'retirados') return `${cuantos} ${cosa} con el acceso retirado`;
-  return `${cuantos} ${cosa} con acceso`;
+  return `${cuantos} ${cosa}`;
 }
 
 /** Las personas, una por línea, con su cara, cómo están y su puesto. */
@@ -689,7 +782,7 @@ function ListaDePersonas({
         return (
           <li
             key={a.membresiaId}
-            className="flex items-center gap-e3 border-t border-borde/70 py-e2 first:border-t-0"
+            className="flex flex-wrap items-center gap-x-e3 border-t border-borde/70 py-e2 first:border-t-0 @min-[36rem]:flex-nowrap"
           >
             <button
               type="button"
@@ -721,7 +814,9 @@ function ListaDePersonas({
                 </span>
               </span>
             </button>
-            <div className="shrink-0 pr-e1">{accionDe(a)}</div>
+            <div className="ml-auto flex shrink-0 gap-e2 pr-e1 @max-[36rem]:[&:has(button+button)]:grid @max-[36rem]:[&:has(button+button)]:w-full @max-[36rem]:[&:has(button+button)]:grid-cols-2 @max-[36rem]:[&:has(button+button)]:px-e2 @max-[36rem]:[&:has(button+button)>button]:justify-center">
+              {accionDe(a)}
+            </div>
           </li>
         );
       })}

@@ -39,6 +39,7 @@ import {
 } from './sesion/Puerta.tsx';
 import { ProveedorDeSesion } from './sesion/ProveedorDeSesion.tsx';
 import { usarSesion } from './sesion/Sesion.tsx';
+import { puedeVer } from '@estook/permisos';
 import { ElArranque } from './sesion/ElArranque.tsx';
 
 /**
@@ -339,7 +340,10 @@ function Puerta() {
               <Route path="equipo/incidencias/*" element={<ALaDireccionDeAhora />} />
               {/* Tickets y facturas, de Servicio a Negocio › Ventas (0145). */}
               <Route path="servicio/ventas" element={<ALaDireccionDeAhora />} />
-              <Route path="servicio/ventas/tickets-y-facturas" element={<ALaDireccionDeAhora />} />
+              <Route path="servicio/ventas/:cual" element={<ALaDireccionDeAhora />} />
+              {/* Jornadas en una pantalla, y los cierres en el menú (0240). Empleados, según quién. */}
+              <Route path="servicio/jornada/:cual" element={<ALaDireccionDeAhora />} />
+              <Route path="servicio/empleados" element={<LoDeEmpleados />} />
               <Route path=":app" element={<PantallaDeApp />} />
               <Route path=":app/:destino" element={<PantallaDeApp />} />
               <Route path=":app/:destino/:vista" element={<PantallaDeApp />} />
@@ -359,6 +363,19 @@ function ALaDireccionDeAhora() {
   // Si la nueva ya lleva su `?` (el filtro del historial), lo de antes se le suma con `&`.
   const resto = search === '' ? '' : ahora.includes('?') ? `&${search.slice(1)}` : search;
   return <Navigate replace to={`${ahora}${resto}`} />;
+}
+
+/**
+ * Servicio › Empleados ya no está (0240): lo de todos va en Negocio › Personal, de quien pone los objetivos;
+ * y a cada uno, lo suyo le sale en su Panel.
+ */
+function LoDeEmpleados() {
+  const { permisos } = usarSesion();
+  return puedeVer(permisos, 'app.negocio') && puedeVer(permisos, 'accion.poner_objetivos') ? (
+    <ALaDireccionDeAhora />
+  ) : (
+    <Navigate replace to="/" />
+  );
 }
 
 /**

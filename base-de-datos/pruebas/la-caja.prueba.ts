@@ -694,6 +694,19 @@ describe('en Estook, los cierres de caja', () => {
       await api.consultar(rosaEnEstook, 'cierres_de_caja', { antes: masDias(1) }),
     );
     expect([hastaHoy.dias.map((d) => d.fecha), hastaHoy.hayMas]).toEqual([[fecha], false]);
+    // El calendario de un mes (0240): los días de ese mes, y si hay algo antes.
+    const elMes = losDatos<{ dias: { fecha: string }[]; hayMas: boolean; elDeHoy: string }>(
+      await api.consultar(rosaEnEstook, 'cierres_de_caja', { mes: fecha.slice(0, 7) }),
+    );
+    expect([elMes.dias.map((d) => d.fecha), elMes.hayMas, elMes.elDeHoy]).toEqual([
+      [fecha],
+      false,
+      fecha,
+    ]);
+    const elDeDespues = losDatos<{ dias: unknown[]; hayMas: boolean }>(
+      await api.consultar(rosaEnEstook, 'cierres_de_caja', { mes: masDias(40).slice(0, 7) }),
+    );
+    expect([elDeDespues.dias, elDeDespues.hayMas]).toEqual([[], true]);
     // Una camarera no ve las ventas: no ve los cierres.
     expect(elFallo(await api.consultar(await api.entrar(SARA), 'cierres_de_caja', {}))).toBe(
       'sin_permiso',

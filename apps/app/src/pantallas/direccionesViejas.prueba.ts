@@ -60,13 +60,24 @@ describe('las direcciones de antes del 25-sep', () => {
   });
 });
 
-describe('las direcciones de antes de la pausa del 8-nov (0142)', () => {
-  it('«En marcha» lleva a Información, y los carteles de Ventas también', () => {
-    expect(laDireccionDeAhora('/servicio/jornada/en-marcha')).toBe('/servicio/jornada/informacion');
-    expect(laDireccionDeAhora('/servicio/jornada/caja')).toBe('/servicio/jornada/cierre');
+describe('Servicio y Negocio, rehechos (0240)', () => {
+  it('Jornadas es una pantalla: «En marcha» e «Información» llevan a ella', () => {
+    expect(laDireccionDeAhora('/servicio/jornada/en-marcha')).toBe('/servicio/jornada');
+    expect(laDireccionDeAhora('/servicio/jornada/informacion')).toBe('/servicio/jornada');
+    expect(laDireccionDeAhora('/servicio/jornada')).toBeNull();
     expect(laDireccionDeAhora('/servicio/ventas/por-producto')).toBe(
-      '/servicio/jornada/informacion',
+      '/servicio/jornada?ver=platos',
     );
+  });
+
+  it('los cierres, en su sitio del menú: también el del aviso de una caja que no cuadró', () => {
+    expect(laDireccionDeAhora('/servicio/jornada/cierre')).toBe('/servicio/cierres');
+    expect(laDireccionDeAhora('/servicio/jornada/caja')).toBe('/servicio/cierres');
+    expect(laDireccionDeAhora('/servicio/cierres')).toBeNull();
+  });
+
+  it('Empleados se va a Negocio › Personal', () => {
+    expect(laDireccionDeAhora('/servicio/empleados')).toBe('/negocio/personal');
   });
 });
 

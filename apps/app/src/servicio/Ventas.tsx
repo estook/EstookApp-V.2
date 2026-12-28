@@ -224,7 +224,7 @@ export function Ventas() {
         : `frente a los ${String(largo)} días anteriores`;
   const abrir = (c: UnCierre) => {
     void navegar(
-      `/servicio/jornada/cierre?${conEstookTpv && c.origen === 'tpv' ? 'dia' : 'fecha'}=${c.fecha}`,
+      `/servicio/cierres?${conEstookTpv && c.origen === 'tpv' ? 'dia' : 'fecha'}=${c.fecha}`,
     );
   };
 
@@ -255,7 +255,7 @@ export function Ventas() {
           <Boton
             tono="principal"
             onClick={() => {
-              void navegar('/servicio/jornada/cierre');
+              void navegar('/servicio/cierres');
             }}
           >
             Cerrar la caja de hoy

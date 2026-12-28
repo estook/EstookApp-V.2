@@ -331,6 +331,15 @@ export const WIDGETS: readonly Widget[] = [
     anadible: true,
   },
   {
+    // El suyo y de nadie más, si el local se lo enseña (0241).
+    id: 'mi-objetivo',
+    nombre: 'Tu objetivo',
+    queEnsena: 'Lo que llevas vendido y tu objetivo',
+    permiso: 'app.servicio',
+    grupo: 'equipo',
+    anadible: false,
+  },
+  {
     id: 'mis-horas',
     nombre: 'Mis horas',
     queEnsena: 'Lo que llevas esta semana, frente a tu horario',
@@ -486,6 +495,8 @@ export const FIJOS_DEL_PUESTO: Readonly<Record<Puesto, readonly Fijo[]>> = {
   ],
   sala: [
     { id: 'tu-dia', forma: 'tercio', destacado: true },
+    // Solo sale con un objetivo puesto (0241): `SOLO_CON_ALGO`.
+    { id: 'mi-objetivo', forma: 'tercio' },
     { id: 'appcc', forma: 'tercio' },
     { id: 'agotados', forma: 'tercio' },
     { id: 'para-recomendar', forma: 'tercio' },
@@ -513,7 +524,7 @@ function losFijosDe(puesto: Puesto, enGestion: boolean): readonly Fijo[] {
 }
 
 /** Los fijos que se esconden si a esa persona no le toca nada: un hueco vacío no dice nada. */
-export const SOLO_CON_ALGO: ReadonlySet<string> = new Set(['appcc']);
+export const SOLO_CON_ALGO: ReadonlySet<string> = new Set(['appcc', 'mi-objetivo']);
 
 /** Si el puesto añade widgets abajo: el gerente y los jefes sí; la cocina y la sala, no. */
 export const ELIGE_EL_PUESTO: Readonly<Record<Puesto, boolean>> = {

@@ -197,12 +197,20 @@ export async function losTiposDeRestauracion(
 
 /** Las cifras de unos días juntos, sin IVA: el de lo que se cobró y, sin tickets, el del local. */
 export function lasCifrasDeUnosDias(dias: readonly LoDeUnDia[], deLaCasa: number | null) {
-  const iva =
+  return lasCifrasDe(juntarLosDias(dias), elIvaDeUnosDias(dias, deLaCasa));
+}
+
+/** El IVA de lo vendido en unos días: el de sus documentos, y sin ellos, el de la casa. */
+export function elIvaDeUnosDias(
+  dias: readonly LoDeUnDia[],
+  deLaCasa: number | null,
+): number | null {
+  return (
     elTipoDeLasSumas(
       dias.reduce((s, d) => s + d.ivaTotal, 0),
       dias.reduce((s, d) => s + d.ivaSin, 0),
-    ) ?? deLaCasa;
-  return lasCifrasDe(juntarLosDias(dias), iva);
+    ) ?? deLaCasa
+  );
 }
 
 /** Con su caja cerrada: un día sin cerrar no se sabe lo que vendió, y su género inflaría el porcentaje. */

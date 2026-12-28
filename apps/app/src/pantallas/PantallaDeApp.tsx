@@ -13,6 +13,7 @@ import {
   comoSeLlamaElModulo,
   destinoPorId,
   laAppEnGestion,
+  laAppParaQuien,
   laDireccionEnGestion,
   laDireccionFueraDeGestion,
   dondeEntraEnElDestino,
@@ -29,8 +30,9 @@ import {
   Calendario,
   CierreDeCaja,
   Cuentas,
-  Informacion,
-  Empleados,
+  Jornadas,
+  Personal,
+  Platos,
   Carta,
   Escandallos,
   Delivery,
@@ -124,7 +126,11 @@ export function PantallaDeApp() {
     pestana del catalogo, que en Almacén era «Hoy» por suerte y en cualquier
     app futura podia ser una pestana vacia.
   */
-  if (destino === undefined) return <Navigate to={rutaDe(app)} replace />;
+  if (destino === undefined) {
+    // Por el primero **que es suyo**: Jornadas es de quien ve las ventas, y el camarero entra por Reservas.
+    const suya = laAppParaQuien(app, (permiso) => puedeVer(permisos, permiso));
+    return <Navigate to={rutaDe(suya.destinos.length === 0 ? app : suya)} replace />;
+  }
 
   // Una vista que cambió de nombre: la dirección vieja (un aviso guardado, un enlace)
   // lleva a la nueva **con lo que abría** (`?ficha=…`), que si no se perdía.
@@ -152,7 +158,7 @@ export function PantallaDeApp() {
   // Un destino con vistas siempre tiene una en la direccion: asi el enlace se
   // puede copiar y compartir, y volver atras devuelve a la vista de antes.
   if (vista !== undefined && vista.id !== idDeLaVista) {
-    return <Navigate to={rutaDe(app, destino, vista)} replace />;
+    return <Navigate to={`${rutaDe(app, destino, vista)}${location.search}`} replace />;
   }
 
   return (
@@ -235,17 +241,12 @@ function Dentro({
     () => ({ hueco: huecoDeLosBotones, ponerBotones: setConBotones, esconder: setSinCabecera }),
     [huecoDeLosBotones],
   );
-  // Con Estook TPV, «Cierre» pasa a «Cierres de caja» (0142, 0144): los cierra la caja y aquí se ven.
-  const { yo, permisos } = usarSesion();
-  const conPro = yo?.cuenta?.conEstookTpv === true;
+  const { permisos } = usarSesion();
+  const conApps = abrirLaRueda !== null && destinosConstruidos(app).length >= 5;
   // Las pestañas con permiso (0145): en Negocio › Ventas, cada una para quien la puede ver.
-  const lasVistas = vistasQueSeEnsenan(destino, vista?.id, conAlgo)
-    .filter((v) => v.permiso === undefined || puedeVer(permisos, v.permiso))
-    .map((v) =>
-      conPro && app.id === 'servicio' && destino.id === 'jornada' && v.id === 'cierre'
-        ? { ...v, nombre: 'Cierres de caja' }
-        : v,
-    );
+  const lasVistas = vistasQueSeEnsenan(destino, vista?.id, conAlgo).filter(
+    (v) => v.permiso === undefined || puedeVer(permisos, v.permiso),
+  );
   return (
     <div className={clases('flex w-full flex-col gap-e4 lg:gap-e5', ANCHO[app.forma])}>
       {/*
@@ -276,7 +277,12 @@ function Dentro({
         >
           <span
             aria-hidden
-            className="grid size-11 shrink-0 place-items-center rounded-grande text-white"
+            className={clases(
+              'grid size-11 shrink-0 place-items-center rounded-grande text-white',
+              // El título, «Apps» y sus botones en una fila: en los móviles más estrechos se cortaba
+              // el título, y este dibujo es lo único que sobra (0241).
+              enLinea && conApps && 'max-[379px]:hidden',
+            )}
             style={{
               background: `linear-gradient(140deg, color-mix(in srgb, ${app.acento} 92%, white), color-mix(in srgb, ${app.acento} 72%, black))`,
               boxShadow: `0 10px 24px -12px ${app.acento}`,
@@ -300,7 +306,7 @@ function Dentro({
             En el móvil, con cinco destinos, «Apps» no cabe en la barra de abajo y se
             muda aquí (26-sep, 0051): sigue a un toque, y la rueda resalta esta app.
           */}
-          {abrirLaRueda !== null && destinosConstruidos(app).length >= 5 && (
+          {conApps && (
             <button
               type="button"
               onClick={abrirLaRueda}
@@ -387,15 +393,12 @@ function Contenido({
     return <Calendario vista={vista?.id ?? 'personal'} />;
   }
 
-  // El cierre es una **vista** de la jornada, e «Información» la otra: lo que se vende, que
-  // sustituye a «En marcha» desde la pausa del 8-nov (0142). La caja vive en Estook TPV (T7).
-  if (app.id === 'servicio' && destino.id === 'jornada' && vista?.id === 'cierre') {
-    return <CierreDeCaja />;
-  }
-  if (app.id === 'servicio' && destino.id === 'jornada' && vista?.id === 'informacion') {
-    return <Informacion />;
-  }
-  if (app.id === 'servicio' && destino.id === 'empleados') return <Empleados />;
+  // Servicio desde la 0240: Jornadas en una pantalla, los cierres en el menú y el Delivery con sus pedidos.
+  if (app.id === 'servicio' && destino.id === 'jornada') return <Jornadas />;
+  if (app.id === 'servicio' && destino.id === 'cierres') return <CierreDeCaja />;
+  if (app.id === 'servicio' && destino.id === 'delivery') return <Delivery />;
+  if (app.id === 'negocio' && destino.id === 'platos') return <Platos />;
+  if (app.id === 'negocio' && destino.id === 'personal') return <Personal />;
   // El APPCC (0236): va en todos los planes, también en el de gestión.
   if (app.id === 'servicio' && destino.id === 'appcc') {
     return <Appcc vista={vista?.id ?? 'hoy'} />;
@@ -423,16 +426,6 @@ function Contenido({
     return <Informes vista={vista?.id ?? 'dia'} />;
   }
   if (app.id === 'negocio' && destino.id === 'resenas') return <Resenas />;
-
-  /*
-    Delivery tiene pantalla **aunque su destino lleve módulo**, y no es una
-    excepción a la regla: la regla dice que un destino sin construir **no ocupa
-    posición en la barra de abajo**, y este no la ocupa. Lo que sí tiene es un
-    sitio al que llegar desde el menú lateral, con los canales dichos por su
-    nombre, porque «¿y los pedidos de Uber Eats?» es una pregunta que hoy no tenía
-    respuesta en ninguna parte de la aplicación.
-  */
-  if (app.id === 'servicio' && destino.id === 'delivery') return <Delivery />;
 
   // Una vista que falta dentro de un destino construido: se dice **de esa
   // vista**, no de la app entera. Antes todo lo que faltaba se contaba igual, y

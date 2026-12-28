@@ -3916,6 +3916,10 @@ _25 de diciembre de 2026._ **Dos cosas que decidió Richi del informe final** ([
 
 _27 de diciembre de 2026._ **La cocina apunta sus controles en segundos** ([0237](decisiones/0237-el-appcc-el-dia-a-dia.md), migración 0200 y la API). «Todo bien» o «Algo va mal»; al registrar una compra se ofrece revisar el género; y el cierre de caja tiene su cuarto paso, el que esperaba desde octubre. Lo que toca no se guarda en ningún sitio: se calcula del plan, así que no hay un trabajo de noche que pueda no correr. Y nada se borra: corregir es apuntar otra vez.
 
+### M21 · Servicio y Negocio, entrega 1
+
+_28 de diciembre de 2026._ **Servicio dice cómo ha ido el día y Negocio, cuánto se gana** ([0241](decisiones/0241-jornadas-cierres-personal-y-los-objetivos.md), migración 0203 y la API). El menú empieza por Negocio; Jornadas es una pantalla; los cierres de caja suben al menú con el mes en un calendario; Delivery deja de ser un cartel; y Empleados se reparte entre Negocio › Personal y Equipo › Personas, donde cada uno tiene su botón de objetivos. Quien atiende ve el suyo en su Panel. Al mirarlo con un mes de datos salió que un pedido de Uber Eats contaba como venta de quien lo había aceptado.
+
 ### M16b · El APPCC, para Sanidad
 
 _28 de diciembre de 2026._ **Todo listo para una inspección** ([0239](decisiones/0239-el-appcc-para-sanidad.md), migración 0202 y la API). Los papeles, el plan escrito que avisa cuando un plato nuevo lo cambia, seguir un lote hasta el plato y retirarlo en cinco pasos, y «Para Sanidad» en pantalla, en PDF y en hoja de cálculo, con las iniciales del equipo y nada más. En el Panel, un widget lleva a lo que toca; en el Centro de control, sale primero el restaurante que va mal. Con esto el APPCC, que esperaba desde el 11-nov, está entero.

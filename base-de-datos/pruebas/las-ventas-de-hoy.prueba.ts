@@ -373,11 +373,24 @@ describe('Información y Empleados cuentan lo cobrado', () => {
     expect(info.cifras.personas.ahora).toBe(4);
 
     const equipo = losDatos<{ personas: { nombre: string; ventas: number; mesas: number }[] }>(
-      await api.consultar(rosaEnEstook, 'la_venta_de_cada_uno', { periodo: 'dia' }),
+      await api.consultar(rosaEnEstook, 'el_personal', { periodo: 'dia' }),
     );
     expect(equipo.personas).toEqual([
-      expect.objectContaining({ nombre: 'Sara', ventas: sinElIva(7100, 0.1), mesas: 2 }),
+      expect.objectContaining({ nombre: 'Sara Nunez', ventas: sinElIva(7100, 0.1), mesas: 2 }),
     ]);
+
+    // Y ella, en su Panel, la misma cifra: lo devuelto le resta también ahí (0241).
+    losDatos(
+      await api.ejecutar(rosaEnEstook, 'poner_el_objetivo_de_todos', {
+        periodo: 'mes',
+        centimos: 100_000,
+        cada_uno_lo_ve: true,
+      }),
+    );
+    const elSuyo = losDatos<{ lleva: number }>(
+      await api.consultar(await api.entrar(SARA), 'mi_objetivo', {}),
+    );
+    expect(elSuyo.lleva).toBe(sinElIva(7100, 0.1));
   });
 });
 

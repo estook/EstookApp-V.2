@@ -203,7 +203,7 @@ describe('cuándo un restaurante necesita atención', () => {
     });
     expect(una?.que).toBe('La caja de ayer no cuadró: faltan 46,20 €');
     expect(una?.porque).toBe('La cerró Marta a las 00:40.');
-    expect(una?.ir).toBe('/servicio/jornada/cierre?dia=2026-12-24');
+    expect(una?.ir).toBe('/servicio/cierres?dia=2026-12-24');
   });
 
   it('la gente que falta por fichar, si las ventas van bien', () => {

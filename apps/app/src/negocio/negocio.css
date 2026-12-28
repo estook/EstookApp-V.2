@@ -1,0 +1,1536 @@
+/*
+ * **Servicio y Negocio** (0240; maqueta aprobada el 28-dic, `docs/maquetas/servicio-y-negocio.html`).
+ *
+ * Copiado de la maqueta: todo cuelga de `.syn`, así que no toca nada del resto de la app. La página de
+ * dentro lleva además `.syn-pagina`, que es con lo que se miden los cortes: por lo ancho que es ella, y no
+ * la ventana, porque el menú de la izquierda se pliega. Los colores de la página salen del tema.
+ */
+.syn {
+  --fondo: var(--color-fondo);
+  --superficie: var(--color-superficie);
+  --hundido: light-dark(#f6f4ef, #191d21);
+  --borde: var(--color-borde);
+  --borde-fuerte: var(--color-borde-fuerte);
+  --texto: var(--color-texto);
+  --suave: var(--color-texto-suave);
+  --tenue: light-dark(#666e70, #9ba5ae);
+  --bien: light-dark(#187648, #4ec98a);
+  --bien-f: light-dark(#def0e6, #17352a);
+  --atencion: light-dark(#8f5400, #f0ae4e);
+  --atencion-f: light-dark(#fbeed8, #3a2d17);
+  --mal: light-dark(#b83226, #f0796c);
+  --mal-f: light-dark(#fae3e0, #3f2421);
+  --serv: #0f8b8d;
+  --personal: light-dark(#6b4fbb, #7f63d8);
+  --queda: light-dark(#1f8f5f, #269463);
+  --caja: light-dark(#2a6fd0, #4a90e2);
+  --uber: light-dark(#05944f, #05b35d);
+  --glovo: light-dark(#d99a00, #c98e12);
+  --llevar: #6b4fbb;
+  --antes: light-dark(#aeb4b3, #5b646c);
+  --rejilla: light-dark(#ece8e0, #2a3037);
+  --sombra: 0 1px 2px rgba(17, 28, 31, 0.05), 0 8px 24px -12px rgba(17, 28, 31, 0.14);
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  font-size: 14px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto);
+}
+.syn-pagina {
+  container: syn / inline-size;
+}
+.syn-pagina > .syn-dentro {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+/* La página tiene una columna: las de doce son de .rejas. Sin esto, una caja suelta crea las otras once. */
+.syn.syn-pagina > .syn-dentro > * {
+  grid-column: 1;
+}
+.syn .boton-chico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--borde-fuerte) 75%, transparent);
+  border-radius: 12px;
+  background: var(--superficie);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 0.15s;
+}
+.syn .boton-chico:hover {
+  border-color: var(--texto);
+}
+/* El botón de un documento es de otra parte de la app: aquí, igual de alto que el de su lado. */
+.syn .chicos button:not(.enlace) {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.syn .mandos {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.syn .carril {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 99px;
+  background: var(--superficie);
+  box-shadow: inset 0 0 0 1px var(--borde);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.syn .carril::-webkit-scrollbar {
+  display: none;
+}
+.syn .carril button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 36px;
+  padding: 0 15px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--suave);
+  white-space: nowrap;
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.syn .carril button:hover {
+  color: var(--texto);
+}
+.syn .carril button[aria-selected='true'] {
+  background: var(--texto);
+  color: var(--superficie);
+  font-weight: 600;
+  box-shadow: 0 4px 12px -5px rgba(17, 28, 31, 0.5);
+}
+.syn .fechas {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  border-radius: 99px;
+  background: var(--superficie);
+  box-shadow: inset 0 0 0 1px var(--borde);
+}
+.syn .fechas button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 44px;
+  border-radius: 99px;
+  color: var(--suave);
+}
+.syn .fechas button:hover {
+  color: var(--texto);
+}
+.syn .fechas button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.syn .fechas b {
+  min-width: 104px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+.syn .frente {
+  font-size: 13px;
+  color: var(--suave);
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+}
+.syn .frente button {
+  font-weight: 600;
+  color: var(--texto);
+  text-decoration: underline;
+  text-decoration-color: var(--borde-fuerte);
+  text-underline-offset: 3px;
+  min-height: 32px;
+}
+.syn .caja {
+  border-radius: 20px;
+  background: var(--superficie);
+  border: 1px solid color-mix(in srgb, var(--borde) 70%, transparent);
+  box-shadow: var(--sombra);
+  min-width: 0;
+}
+.syn .relleno {
+  padding: 22px;
+}
+.syn .caja > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  padding: 20px 22px 0;
+}
+.syn .caja h3 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+}
+.syn .caja h3 + p,
+.syn .sub {
+  font-size: 13px;
+  color: var(--suave);
+}
+.syn .rejas {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.syn .c12 {
+  grid-column: span 12;
+}
+.syn .c7 {
+  grid-column: span 7;
+}
+.syn .c6 {
+  grid-column: span 6;
+}
+.syn .c5 {
+  grid-column: span 5;
+}
+.syn .c4 {
+  grid-column: span 4;
+}
+.syn .enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto);
+  white-space: nowrap;
+}
+.syn .enlace svg {
+  transition: transform 0.2s var(--curva);
+}
+.syn .enlace:hover svg {
+  transform: translateX(3px);
+}
+.syn .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--hundido);
+  color: var(--suave);
+}
+.syn .chip.bien {
+  background: var(--bien-f);
+  color: var(--bien);
+}
+.syn .chip.mal {
+  background: var(--mal-f);
+  color: var(--mal);
+}
+.syn .chip.atencion {
+  background: var(--atencion-f);
+  color: var(--atencion);
+}
+.syn .cambio {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--suave);
+  white-space: nowrap;
+}
+.syn .cifra .cambio {
+  white-space: normal;
+}
+.syn .cambio.bien {
+  color: var(--bien);
+}
+.syn .cambio.mal {
+  color: var(--mal);
+}
+.syn .punto {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--p);
+}
+.syn .leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 13px;
+  color: var(--suave);
+}
+.syn .leyenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.syn .leyenda i.raya {
+  width: 14px;
+  height: 0;
+  border-top: 2px solid var(--p);
+}
+.syn .cifras {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.syn .cifra {
+  padding: 18px 22px;
+  min-width: 0;
+  border-left: 1px solid var(--borde);
+}
+.syn .cifra:first-child {
+  border-left: 0;
+}
+.syn .cifra p {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--suave);
+}
+.syn .cifra b {
+  display: block;
+  margin: 2px 0;
+  font-size: 27px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: normal;
+  white-space: nowrap;
+}
+.syn .entra {
+  animation: syn-entrar 0.4s var(--curva) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+.syn .foto {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.syn .grafica {
+  position: relative;
+}
+.syn .columnas {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+.syn .columnas .eje {
+  position: relative;
+}
+.syn .columnas .eje span {
+  white-space: nowrap;
+  position: absolute;
+  right: 10px;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: var(--tenue);
+}
+.syn .columnas .plano {
+  position: relative;
+  border-bottom: 1px solid var(--borde-fuerte);
+}
+.syn .columnas .plano hr {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--rejilla);
+}
+.syn .columnas .barras {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.syn .columnas .dia {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  border-radius: 6px 6px 0 0;
+}
+.syn .columnas .dia:hover,
+.syn .columnas .dia:focus-visible {
+  background: color-mix(in srgb, var(--texto) 6%, transparent);
+}
+.syn .columnas .pila {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: min(22px, 76%);
+  height: 100%;
+  transform-origin: bottom;
+  animation: syn-subir 0.55s var(--curva) both;
+  animation-delay: calc(var(--i) * 14ms);
+}
+.syn .columnas .pila i {
+  display: block;
+  flex: none;
+  background: var(--p);
+}
+.syn .columnas .pila i:last-child {
+  border-radius: 4px 4px 0 0;
+}
+.syn .columnas .antes {
+  position: absolute;
+  left: 50%;
+  width: min(30px, 84%);
+  transform: translateX(-50%);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--texto);
+  opacity: 0.62;
+}
+.syn .columnas .pies {
+  grid-column: 2;
+  display: flex;
+  gap: 2px;
+  margin-top: 7px;
+}
+.syn .columnas .pies span {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--tenue);
+  white-space: nowrap;
+}
+.syn .lineas svg {
+  width: 100%;
+  overflow: visible;
+}
+.syn .lineas text {
+  font-size: 12px;
+  fill: var(--tenue);
+  font-family: inherit;
+}
+.syn .trazo {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: var(--l);
+  animation: syn-trazar 0.8s var(--curva) both;
+}
+.syn .plato {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  text-align: left;
+}
+.syn .plato .foto {
+  width: 44px;
+  height: 44px;
+}
+.syn .plato b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.syn .plato small {
+  font-size: 13px;
+  color: var(--suave);
+}
+.syn .quien {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+.syn .quien b {
+  display: block;
+  font-size: 15px;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.syn .quien small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--suave);
+}
+.syn .quien > span:last-child {
+  min-width: 0;
+}
+.syn .enlinea {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--queda);
+}
+.syn .vendedores li {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 92px 78px 78px 126px;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--borde);
+}
+.syn .vendedores li[data-persona] {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.syn .vendedores li[data-persona]:hover {
+  background: var(--hundido);
+}
+.syn .vendedores .via {
+  height: 12px;
+  border-radius: 0 4px 4px 0;
+  background: none;
+}
+.syn .vendedores .via i {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--personal) 78%, #fff),
+    var(--personal)
+  );
+  transform-origin: left;
+  animation: syn-crecer 0.6s var(--curva) both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+.syn .vendedores .num {
+  text-align: right;
+}
+.syn .vendedores .num b {
+  display: block;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.syn .vendedores .num small {
+  font-size: 12px;
+  color: var(--suave);
+  white-space: nowrap;
+}
+.syn .vendedores .cabecera {
+  padding: 12px 22px 8px;
+  border: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--suave);
+}
+.syn .vendedores .cabecera span {
+  text-align: right;
+}
+.syn .vendedores .cabecera span:nth-child(-n + 2) {
+  text-align: left;
+}
+.syn .aro {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.syn .aro svg circle {
+  fill: none;
+  stroke-width: 4;
+}
+.syn .aro .va {
+  stroke-linecap: round;
+  stroke-dasharray: var(--l);
+  stroke-dashoffset: var(--f);
+  animation: syn-aro 0.8s var(--curva) both;
+}
+.syn .personas li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 22px;
+  border-top: 1px solid var(--borde);
+}
+.syn .personas .acciones {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.syn .crece {
+  display: flex;
+  flex-direction: column;
+}
+.syn .crece > ul {
+  flex: 1;
+  display: grid;
+}
+.syn .vacio {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 44px 24px;
+  text-align: center;
+}
+.syn .vacio .icono {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  color: #fff;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--p) 88%, #fff),
+    color-mix(in srgb, var(--p) 80%, #000)
+  );
+  box-shadow: 0 16px 30px -14px var(--p);
+}
+.syn .vacio h3 {
+  font-size: 20px;
+}
+.syn .vacio p {
+  max-width: 50ch;
+  color: var(--suave);
+}
+.syn .envivo {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) repeat(4, minmax(0, 1fr));
+  border-radius: 20px;
+  color: #fff;
+  background: linear-gradient(120deg, #0b7d74, #0a5752);
+  box-shadow: var(--sombra);
+}
+.syn .envivo.tres-datos {
+  grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr));
+}
+.syn .sangra {
+  margin-inline: -22px;
+}
+.syn .envivo div {
+  padding: 20px 22px;
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+  min-width: 0;
+}
+.syn .envivo div:first-child {
+  border: 0;
+}
+.syn .envivo b {
+  display: block;
+  font-size: 25px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  font-variant-numeric: normal;
+}
+.syn .envivo div > span {
+  display: block;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.9);
+}
+.syn .envivo .estado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.syn .envivo .estado::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 99px;
+  background: #7ff0b7;
+}
+.syn .lista li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 22px;
+  border-top: 1px solid var(--borde);
+  font-size: 14px;
+}
+.syn .lista li > span:first-child {
+  min-width: 0;
+}
+.syn .lista li b {
+  white-space: nowrap;
+}
+.syn .lista li small {
+  display: block;
+  font-size: 13px;
+  color: var(--suave);
+}
+.syn .calendario {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  padding: 14px 22px 22px;
+}
+.syn .calendario span {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tenue);
+}
+.syn .calendario button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2px;
+  min-height: 62px;
+  padding: 8px 9px;
+  border-radius: 12px;
+  background: var(--hundido);
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+  border: 1.5px solid transparent;
+  transition: border-color 0.15s;
+}
+.syn .calendario button:hover:not(:disabled) {
+  border-color: var(--borde-fuerte);
+}
+.syn .calendario button:disabled {
+  cursor: default;
+  color: var(--tenue);
+  background: transparent;
+  font-weight: 500;
+}
+.syn .calendario button small {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.syn .calendario .ok small {
+  color: var(--bien);
+}
+.syn .calendario .falta {
+  background: var(--mal-f);
+}
+.syn .calendario .falta small {
+  color: var(--mal);
+}
+.syn .calendario .sobra {
+  background: var(--atencion-f);
+}
+.syn .calendario .sobra small {
+  color: var(--atencion);
+}
+.syn .calendario [aria-pressed='true'] {
+  border-color: var(--texto);
+}
+.syn .cuadre {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.syn .cuadre div {
+  padding: 14px 12px;
+  border-radius: 14px;
+  background: var(--hundido);
+  min-width: 0;
+}
+.syn .cuadre small {
+  display: block;
+  font-size: 13px;
+  color: var(--suave);
+}
+.syn .cuadre b {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.syn .cuadre .mal {
+  background: var(--mal-f);
+}
+.syn .cuadre .mal b {
+  color: var(--mal);
+}
+.syn .cuadre .bien {
+  background: var(--bien-f);
+}
+.syn .cuadre .bien b {
+  color: var(--bien);
+}
+.syn .canal {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.syn .canal > header {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 12px;
+  padding: 0 !important;
+}
+.syn .canal > header .sello {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  color: #fff;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--p) 88%, #fff),
+    color-mix(in srgb, var(--p) 82%, #000)
+  );
+}
+.syn .canal .parte {
+  display: flex;
+  height: 14px;
+  gap: 2px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.syn .canal .parte i {
+  background: var(--p);
+}
+.syn .canal .parte i + i {
+  background: var(--antes);
+}
+.syn .canal dl {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.syn .canal dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.syn .canal dt {
+  color: var(--suave);
+}
+.syn .canal dd {
+  font-weight: 600;
+}
+.syn .pedidos li {
+  display: grid;
+  grid-template-columns: 40px 92px minmax(0, 1fr) auto 118px;
+  gap: 4px 14px;
+  align-items: center;
+  padding: 12px 22px;
+  border-top: 1px solid var(--borde);
+  font-size: 14px;
+}
+.syn .pedidos .sello {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: #fff;
+  background: var(--p);
+}
+.syn .pedidos small {
+  display: block;
+  font-size: 13px;
+  color: var(--suave);
+}
+.syn .pedidos .chip {
+  justify-self: end;
+}
+.syn .campo label,
+.syn .campo > .de-que,
+.syn .campo legend {
+  display: block;
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.syn .campo {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.syn .propuestas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.syn .propuestas button {
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 13px;
+  border: 1px solid var(--borde);
+  background: var(--hundido);
+  font-size: 13px;
+  font-weight: 600;
+}
+.syn .propuestas button small {
+  display: block;
+  font-weight: 500;
+  color: var(--suave);
+  font-size: 12px;
+}
+.syn .propuestas button:hover {
+  border-color: var(--borde-fuerte);
+}
+.syn .tres {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.syn .tres button {
+  text-align: center;
+}
+.syn .en-su-movil {
+  padding: 18px;
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(130deg, #5b3fb4, #7a5af0);
+}
+.syn .en-su-movil small {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.9);
+}
+.syn .en-su-movil b {
+  display: block;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+  margin: 2px 0 12px;
+  font-variant-numeric: normal;
+}
+.syn .en-su-movil .via {
+  position: relative;
+  height: 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.25);
+}
+.syn .en-su-movil .via i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: #fff;
+  transform-origin: left;
+  animation: syn-crecer 0.7s var(--curva) both;
+}
+.syn .en-su-movil .via u {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 18px;
+  background: #fff;
+}
+.syn.mi-objetivo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  padding: 16px;
+  border-radius: 24px;
+  color: #fff;
+  background: linear-gradient(130deg, #5b3fb4, #7a5af0);
+}
+.syn.mi-objetivo header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+.syn.mi-objetivo header span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.2);
+}
+.syn.mi-objetivo h2 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.syn.mi-objetivo .en-su-movil {
+  margin: auto 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.syn.mi-objetivo p {
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 13px;
+}
+.syn .pista {
+  position: fixed;
+  z-index: 90;
+  max-width: 260px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: #111c1f;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.45;
+  pointer-events: none;
+  box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.syn .pista.si {
+  opacity: 1;
+}
+.syn .pista b {
+  display: block;
+}
+.syn .pista span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.syn .pista span i {
+  font-style: normal;
+  color: #c9d0d6;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.syn .pista .punto {
+  width: 9px;
+  height: 9px;
+}
+.syn .solo-movil {
+  display: none;
+}
+@keyframes syn-crecer {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes syn-subir {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes syn-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes syn-trazar {
+  from {
+    stroke-dashoffset: var(--l);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes syn-aro {
+  from {
+    stroke-dashoffset: var(--l);
+  }
+}
+/* Lo ancho es lo de la página, sin el menú: los cortes de la maqueta, menos lo que ocupa. */
+@container syn (max-width:880px) {
+  .syn .vendedores li {
+    grid-template-columns: 180px minmax(0, 1fr) 86px 74px 112px;
+  }
+  .syn .vendedores li > .mesas {
+    display: none;
+  }
+}
+@container syn (max-width:880px) {
+  .syn .c7,
+  .syn .c5 {
+    grid-column: span 12;
+  }
+}
+@container syn (max-width:640px) {
+  .syn .rejas {
+    gap: 14px;
+  }
+  .syn .rejas > * {
+    grid-column: span 12;
+  }
+  .syn .mandos {
+    flex: 1 0 100%;
+  }
+  .syn .mandos .carril {
+    flex: 1 1 auto;
+  }
+  .syn .mandos .carril button {
+    flex: 1 1 0;
+    padding: 0 10px;
+  }
+  .syn .mandos .fechas {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+  .syn .relleno {
+    padding: 18px;
+  }
+  .syn .caja > header {
+    padding: 18px 18px 0;
+  }
+  .syn .cifras {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .syn .cifra {
+    padding: 15px 18px;
+  }
+  .syn .cifra b {
+    font-size: 23px;
+  }
+  .syn .cifra:nth-child(odd) {
+    border-left: 0;
+  }
+  .syn .cifra:nth-child(n + 3) {
+    border-top: 1px solid var(--borde);
+  }
+  .syn .columnas {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .syn .columnas .barras,
+  .syn .columnas .pies {
+    gap: 1px;
+  }
+  .syn .vendedores .cabecera {
+    display: none;
+  }
+  .syn .vendedores li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 14px 18px;
+    gap: 10px 14px;
+  }
+  .syn .vendedores li[data-persona] {
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .syn .vendedores li[data-persona]:hover {
+    background: var(--hundido);
+  }
+  .syn .vendedores .via {
+    grid-column: 1/-1;
+    order: 3;
+  }
+  .syn .vendedores .hora {
+    display: none;
+  }
+  .syn .vendedores .obj {
+    grid-column: 1/-1;
+    order: 4;
+    justify-self: start;
+  }
+  .syn .personas li {
+    flex-wrap: wrap;
+    padding: 14px 18px;
+    gap: 12px;
+  }
+  .syn .personas .quien {
+    flex: 1 0 100%;
+  }
+  .syn .personas .acciones {
+    flex: 1 0 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .syn .personas .acciones .boton:only-child {
+    grid-column: 2;
+  }
+  .syn .envivo,
+  .syn .envivo.tres-datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .syn .envivo.tres-datos div:last-child {
+    grid-column: 1/-1;
+  }
+  .syn .sangra {
+    margin-inline: -18px;
+  }
+  .syn .envivo b {
+    font-size: 22px;
+  }
+  .syn .envivo div {
+    padding: 14px 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+  }
+  .syn .envivo div:first-child {
+    grid-column: 1/-1;
+    border: 0;
+  }
+  .syn .envivo div:nth-child(even) {
+    border-left: 0;
+  }
+  .syn .lista li {
+    padding: 12px 18px;
+  }
+  .syn .calendario {
+    gap: 4px;
+    padding: 12px 14px 18px;
+  }
+  .syn .calendario button {
+    min-height: 52px;
+    padding: 6px 5px;
+    align-items: center;
+  }
+  .syn .calendario button small {
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+  .syn .cuadre {
+    gap: 8px;
+  }
+  .syn .cuadre div {
+    padding: 12px 10px;
+  }
+  .syn .cuadre b {
+    font-size: 15px;
+  }
+  .syn .pedidos li {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    padding: 14px 18px;
+  }
+  .syn .pedidos .que {
+    grid-column: 2/-1;
+    order: 4;
+  }
+  .syn .pedidos .chip {
+    grid-column: 2;
+    order: 5;
+    justify-self: start;
+  }
+  .syn .solo-movil {
+    display: block;
+  }
+  .syn .no-movil {
+    display: none;
+  }
+}
+.syn .cambio.ojo {
+  color: var(--atencion);
+}
+.syn .cuadre .sobra {
+  background: var(--atencion-f);
+}
+.syn .cuadre .sobra b {
+  color: var(--atencion);
+}
+.syn .canal .gorda {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.syn .pedidos li > span {
+  min-width: 0;
+}
+.syn .pedidos b {
+  white-space: nowrap;
+}
+.syn .ajustes {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Lo que en la maqueta iba escrito en la propia pantalla. */
+.syn .cifras.dos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--borde);
+  border-bottom: 1px solid var(--borde);
+}
+.syn .cifras.dos .cifra {
+  border-top: 0;
+}
+.syn .cifras.dos .cifra + .cifra {
+  border-left: 1px solid var(--borde);
+}
+.syn .lista li.rotulo {
+  border-top: 0;
+  padding-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--suave);
+}
+.syn .lista li.rotulo + li {
+  border-top: 0;
+}
+.syn .envivo.cerrado .estado::before {
+  background: rgba(255, 255, 255, 0.55);
+}
+.syn .foto.sin-foto {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--tenue);
+  background: var(--hundido);
+}
+.syn .barra-de-uds {
+  flex: 1;
+  height: 12px;
+}
+.syn .barra-de-uds i {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--serv);
+  transform-origin: left;
+  animation: syn-crecer 0.6s var(--curva) both;
+}
+
+/* Negocio › Personal: el objetivo, las comidas y las cenas, y la ficha de cada uno. */
+.syn .meta .linea,
+.syn .meta .pie {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.syn .meta .linea {
+  font-weight: 600;
+}
+.syn .meta .pie {
+  font-size: 13px;
+  color: var(--suave);
+}
+.syn .meta .via {
+  position: relative;
+  height: 8px;
+  margin: 12px 0 6px;
+  border-radius: 99px;
+  background: var(--rejilla);
+}
+.syn .meta .via i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 99px;
+  background: var(--p);
+  transform-origin: left;
+  animation: syn-crecer 0.7s var(--curva) both;
+}
+.syn .calor {
+  display: grid;
+  gap: 3px;
+  grid-template-columns: 86px repeat(2, minmax(0, 1fr));
+}
+.syn .calor span {
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: var(--tenue);
+}
+.syn .calor .dia {
+  justify-items: start;
+  font-size: 14px;
+  color: var(--texto);
+}
+.syn .calor i {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  border-radius: 7px;
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texto);
+  animation: syn-entrar 0.35s var(--curva) both;
+  animation-delay: calc(var(--i) * 7ms);
+}
+.syn .calor i:focus-visible {
+  outline: 2px solid var(--color-foco, currentcolor);
+  outline-offset: 1px;
+}
+.syn .calor i.nada {
+  background: var(--hundido);
+  color: var(--tenue);
+  font-weight: 500;
+}
+.syn .cabecera-p {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 30px 60px 26px 22px;
+  color: #fff;
+  background: linear-gradient(130deg, #5b3fb4, #7a5af0);
+}
+.syn .de-la-ficha h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+.syn .cabecera-p h3 {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.syn .cabecera-p p {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.92);
+}
+.syn .cabecera-p .cerrar {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 99px;
+  color: #fff;
+  background: rgba(10, 14, 16, 0.6);
+}
+.syn .de-la-ficha {
+  display: grid;
+  gap: 20px;
+  padding-top: 20px;
+}
+.syn .de-la-ficha .sangra {
+  margin-inline: 0;
+}
+.syn .de-la-ficha .lista li {
+  padding-inline: 0;
+}
+
+/* La ventana de los objetivos, en Equipo › Personas. */
+.syn .cuerpo-v {
+  display: grid;
+  gap: 20px;
+  padding-top: 20px;
+}
+.syn .cuerpo-v .carril {
+  background: var(--hundido);
+}
+.syn .importe {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 1.5px solid var(--borde-fuerte);
+  background: var(--superficie);
+}
+.syn .importe:focus-within {
+  border-color: #ff7a00;
+}
+.syn .importe input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.syn .importe span {
+  color: var(--suave);
+  white-space: nowrap;
+}
+.syn .interruptor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 52px;
+  padding-top: 8px;
+  border-top: 1px solid var(--borde);
+  text-align: left;
+  font-weight: 600;
+}
+.syn .interruptor small {
+  display: block;
+  font-weight: 500;
+  color: var(--suave);
+  font-size: 13px;
+}
+.syn .interruptor i {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  border-radius: 99px;
+  background: var(--borde-fuerte);
+  transition: background 0.2s;
+}
+.syn .interruptor i::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 99px;
+  background: #fff;
+  transition: transform 0.2s var(--curva);
+}
+.syn .interruptor[aria-checked='true'] i {
+  background: var(--queda);
+}
+.syn .interruptor[aria-checked='true'] i::after {
+  transform: translateX(20px);
+}
+.syn .en-tarjeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+}
+.syn .en-tarjeta small {
+  display: block;
+  font-size: 13px;
+  color: var(--suave);
+}
+
+/* Los mandos del periodo van en la cabecera, fuera de la página: ahí manda la ventana. */
+@media (max-width: 1023px) {
+  .syn-mandos,
+  .syn-mandos .mandos {
+    width: 100%;
+  }
+  .syn-mandos .mandos .carril {
+    flex: 1 1 auto;
+  }
+  .syn-mandos .mandos .carril button {
+    flex: 1 1 0;
+    padding: 0 10px;
+  }
+  .syn-mandos .mandos .fechas {
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .syn *,
+  .syn *::before,
+  .syn *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition: none !important;
+  }
+}

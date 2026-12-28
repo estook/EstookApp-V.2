@@ -807,7 +807,7 @@ export async function avisarDelDescuadre(
           titulo: `${que.cajon} · ${laDiferenciaEnTexto(que.diferencia).toLowerCase()}`,
           detalle: que.detalle,
         }),
-        ir: `/servicio/jornada/cierre?dia=${que.fecha}`,
+        ir: `/servicio/cierres?dia=${que.fecha}`,
         quien: null,
       },
       await losQueLoQuieren(

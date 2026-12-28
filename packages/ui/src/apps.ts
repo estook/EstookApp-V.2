@@ -1,8 +1,10 @@
 import {
   IconoBorrar,
+  IconoCaja,
   IconoCalendario,
   IconoCarta,
   IconoCoctel,
+  IconoComiendo,
   IconoCubiertos,
   IconoDocumento,
   IconoEquipo,
@@ -12,11 +14,11 @@ import {
   IconoNegocio,
   IconoOrganizacion,
   IconoInicio,
+  IconoMoto,
   IconoMovil,
   IconoPanel,
   IconoPersona,
   IconoReloj,
-  IconoReparto,
   IconoServicio,
   type Icono,
 } from '@estook/iconos';
@@ -131,6 +133,8 @@ export interface Destino {
   /** El trozo de la ruta: `/almacen/productos`. */
   readonly id: string;
   readonly nombre: string;
+  /** El de la barra de abajo del móvil, si el entero no cabe con cinco destinos («Cierres»). */
+  readonly nombreCorto?: string;
   readonly icono: Icono;
   /**
    * La pregunta que contesta, en una frase.
@@ -207,7 +211,6 @@ export interface App {
 export const MODULOS: Readonly<Record<string, string>> = {
   M6: 'M6 · Almacén',
   M9: 'M9 · Escandallos',
-  M29: 'M29 · Canales de reparto e integraciones',
 };
 
 /** El nombre entero de un modulo, para decirlo en pantalla. */
@@ -540,7 +543,11 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
         nombre: 'Personas',
         icono: IconoPersona,
         queContesta: '¿Quién tiene acceso, con qué rol, y quién no ha entrado?',
-        vistas: vistas('Con acceso', 'Sin entrar todavía', 'Retirados'),
+        // La dirección sigue siendo la de siempre: la guardan los avisos y los atajos.
+        vistas: [
+          { id: 'con-acceso', nombre: 'En el equipo' },
+          ...vistas('Sin entrar todavía', 'Retirados'),
+        ],
       },
       {
         // **La Ampliación 3 · 2 (0153).** Las nóminas del equipo, mes a mes, y «Subir las
@@ -586,38 +593,18 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
     icono: IconoServicio,
     acento: 'var(--color-app-servicio)',
     forma: 'panel',
-    queHace: 'El día a día: la jornada, los empleados, las reservas, el reparto y el APPCC',
+    queHace: 'El día a día: la jornada, el APPCC, los cierres de caja, las reservas y el reparto',
     destinos: [
       {
+        // **Una sola pantalla** (0240): lo que pasa ahora, cómo ha ido el día, la cocina y las incidencias.
+        // Hasta entonces eran dos pestañas, Información y Cierre; la caja sube al menú, y lo que se vende
+        // plato a plato va en Negocio.
         id: 'jornada',
         nombre: 'Jornadas',
-        icono: IconoServicio,
-        queContesta: '¿Qué está pasando ahora mismo en el local?',
-        // **El cierre es una vista de la jornada, no un destino.** Cerrar la
-        // jornada es el final de la jornada, no otro sitio; y separarlo gastaba
-        // una de las cuatro posiciones de la app en algo que se hace una vez al
-        // día, dejando fuera el reparto.
-        //
-        // El cierre es el cierre de caja de M6½, por donde entran las ventas de quien
-        // no conecta un TPV, y desde M16a **cierra el día** en tres pasos (0105).
-        // «En marcha» es lo que pasa ahora en el local, y se refresca sola (M16a).
-        //
-        // **Caja es la del TPV de Estook** (M20C): apertura con fondo, entradas y
-        // salidas con motivo y arqueo. No es lo mismo que «Cierre», y por eso son
-        // dos vistas: la caja es lo que pasa durante el servicio, y el cierre es
-        // el resumen del día —que con el TPV propio **se rellena solo** desde
-        // ella— (Anexo, 5.5). Sin TPV de Estook, el cierre se sigue escribiendo a
-        // mano y Caja no llega nunca a tener contenido.
-        //
-        // El orden es el de la tabla de B5, que es el de un día: qué está pasando,
-        // la caja mientras se sirve, y el cierre al final. **No es el orden en el
-        // que se han construido**, y por eso se entra por `dondeEntraEnElDestino`
-        // y no por la primera. Con M16a, la primera ya es la que funciona.
-        //
-        // **Desde la pausa del 8-nov (0142)**: «En marcha» pasa a **Información** —lo que se
-        // vende, con una línea en vivo arriba si es hoy— y la vista «Caja» sale: la caja se abre
-        // y se cierra en Estook TPV (T7), y aquí se ven sus cierres, en «Cierre».
-        vistas: vistas('Información', 'Cierre'),
+        icono: IconoReloj,
+        queContesta: '¿Qué está pasando ahora, y cómo ha ido el día?',
+        permiso: 'dato.ventas',
+        vistas: [],
       },
       {
         // **El APPCC (0236)**: el día a día, los alérgenos (0238), los papeles (0239) y su historial. Lo ve quien lo lleva y quien tiene algo asignado; en el plan de gestión es una app sola.
@@ -634,13 +621,14 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
         ],
       },
       {
-        // **La pausa del 8-nov, P3 (0142)**: lo que vende cada uno y por hora fichada, con su
-        // objetivo. Entre Jornadas y Ventas, como pidió Richi. La lista, solo para quien ve las
-        // ventas; cada camarero ve el suyo, si el gerente lo deja. Solo con Estook TPV.
-        id: 'empleados',
-        nombre: 'Empleados',
-        icono: IconoEquipo,
-        queContesta: '¿Quién vende más, por hora, y cómo va cada uno con su objetivo?',
+        // **En el menú desde la 0240**, en el sitio de Empleados (Richi, 28-dic): la caja de hoy, el mes en un
+        // calendario con lo que no cuadró, y cada día entero. Se abre y se cierra en Estook TPV.
+        id: 'cierres',
+        nombre: 'Cierres de caja',
+        nombreCorto: 'Cierres',
+        icono: IconoCaja,
+        queContesta: '¿Cuadra la caja, y qué día no cuadró?',
+        permiso: 'dato.ventas',
         vistas: [],
       },
       {
@@ -655,28 +643,14 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
       // **Ventas sale de Servicio** (0145; Richi, 10-nov): Tickets y facturas vive en Negocio › Ventas,
       // con el Resumen y los Cobros. Lo de Hacienda y el dinero, en un sitio; Servicio, el día a día.
       {
-        /*
-          Delivery · el reparto, que entra por aquí.
-
-          Es el sitio, no la integración: «ninguna integración se da por disponible
-          hasta verificar sus requisitos y capacidades reales» (Evolución 1.0,
-          capítulo 16), y el módulo que la construye es M29.
-
-          Va en Servicio y no en Carta porque lo que se mira aquí son **los pedidos
-          que están entrando ahora**, que es la pregunta de Servicio: «¿qué está
-          pasando hoy?». Lo que se publica en cada canal y a qué precio es de
-          Carta, y ahí vive con su módulo.
-
-          Es lo mismo que se hizo con Fogón en M6 (decisión 0015): el sitio se
-          decide ahora, porque dónde vive algo es navegación, y dejarlo para el
-          módulo obliga a rehacer la barra cuando llegue.
-        */
+        // **Rehecha en la 0240**: lo que vende cada plataforma y lo que llega de verdad, lo que tardan y los
+        // pedidos del día. Se aceptan y se marcan en Estook TPV; aquí se consultan.
         id: 'delivery',
         nombre: 'Delivery',
-        icono: IconoReparto,
-        queContesta: '¿Qué pedidos están entrando, y de qué canal?',
+        icono: IconoMoto,
+        queContesta: '¿Qué pedidos han entrado, y cuánto deja cada plataforma?',
+        permiso: 'dato.ventas',
         vistas: [],
-        modulo: 'M29',
       },
     ],
   },
@@ -718,6 +692,26 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
             permiso: 'accion.factura_de_un_ticket',
           },
         ],
+      },
+      {
+        // **Lo que se vende, plato a plato** (0142): lo que más sale, lo que más deja, por sección y la carta en
+        // cuatro. Estaba en Servicio › Jornadas, y lo que gana un plato es de Negocio (0240).
+        id: 'platos',
+        nombre: 'Platos',
+        icono: IconoComiendo,
+        queContesta: '¿Qué se vende más, y con qué se gana más?',
+        permiso: 'dato.ventas',
+        vistas: [],
+      },
+      {
+        // **Viene de Servicio › Empleados** (0240): lo que cuesta el equipo, lo que vende cada uno y lo que se
+        // lleva el personal en cada comida y cada cena. De quien pone los objetivos, como la lista (0142).
+        id: 'personal',
+        nombre: 'Personal',
+        icono: IconoEquipo,
+        queContesta: '¿Cuánto cuesta el equipo, y cuánto vende cada uno?',
+        permiso: 'accion.poner_objetivos',
+        vistas: [],
       },
       {
         // **R2 (decisión 0053).** «Por correo al gerente: ventas, food cost, merma y

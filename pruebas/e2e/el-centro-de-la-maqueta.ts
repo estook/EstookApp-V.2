@@ -116,7 +116,7 @@ export const EL_HORNO = con(uno(3, 'El Horno', 2140, 9, 11, 29.2, 27.5, 1), {
   motivo: 'caja',
   que: 'La caja de ayer no cuadró: faltan 46,20 €',
   porque: 'La cerró Marta a las 00:40.',
-  ir: '/servicio/jornada/cierre?dia=2026-12-24',
+  ir: '/servicio/cierres?dia=2026-12-24',
   boton: 'Ver el cierre',
 });
 export const BAR_NORTE = uno(4, 'Bar Norte', 2470, 12, 14, 28.8, 26);

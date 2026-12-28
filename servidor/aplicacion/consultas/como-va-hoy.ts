@@ -96,6 +96,8 @@ export interface ComoVaHoy {
   } | null;
   /** Lo que se venderá hoy al ritmo de un día normal; nulo si no hay con qué preverlo. */
   readonly prevision: number | null;
+  /** Lo mismo con IVA, como se cobra: para la caja de hoy, en Cierres de caja (0240). */
+  readonly previsionConIva: number | null;
   /**
    * Lo que se suele vender en cada hora este día de la semana, de media, en el orden de la
    * jornada (de la hora de corte en adelante). Vacío sin mesas.
@@ -543,6 +545,7 @@ export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
               hoy: sin(objetivo.hoy),
             },
       prevision: sinElDeONulo(hoy, prevision),
+      previsionConIva: prevision,
       curva: curvaEnOrden.map((h) => ({ ...h, media: sin(h.media) })),
       semanasDeCurva: curva.jornadas,
       canales: canales.map((c) => ({ ...c, ventas: sinElDe(hoy, c.ventas) })),

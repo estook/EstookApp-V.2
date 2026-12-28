@@ -33,7 +33,7 @@ describe('lectura de permisos resueltos', () => {
   });
 
   it('la rueda solo ensena las apps que se tienen, sin huecos', () => {
-    expect(appsVisibles(camarera)).toEqual(['app.carta', 'app.calendario', 'app.servicio']);
+    expect(appsVisibles(camarera)).toEqual(['app.servicio', 'app.carta', 'app.calendario']);
     expect(appsVisibles({})).toEqual([]);
   });
 

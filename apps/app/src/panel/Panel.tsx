@@ -52,6 +52,7 @@ import { WidgetDelPanel } from './elPanel/widgets.tsx';
 import { usarMiPanel } from '../ganchos/usarMiPanel.ts';
 import { EstookEnTuMovil } from '../sinConexion/EstookEnTuMovil.tsx';
 import { usarSiLeTocaElAppcc } from '../ganchos/usarElAppccDelPanel.ts';
+import { usarMiObjetivo } from '../ganchos/usarMiObjetivo.ts';
 import { usarQueHacer } from '../ganchos/usarQueHacer.ts';
 import { ApuntarMerma } from '../almacen/ApuntarMerma.tsx';
 import { Agotados } from '../carta/Agotados.tsx';
@@ -517,7 +518,12 @@ function LosFijos({ puesto }: { readonly puesto: Puesto }) {
   const [caja, modo] = usarElModoDelPanel();
   const suyos = losFijos(puesto, (p) => puedeVer(permisos, p), yo?.cuenta?.enGestion === true);
   const leTocaElAppcc = usarSiLeTocaElAppcc(suyos.some((f) => f.id === 'appcc'));
-  const fijos = suyos.filter((f) => !SOLO_CON_ALGO.has(f.id) || leTocaElAppcc);
+  const conObjetivo = usarMiObjetivo(suyos.some((f) => f.id === 'mi-objetivo')).data?.hay === true;
+  const conAlgo: ReadonlySet<string> = new Set([
+    ...(leTocaElAppcc ? ['appcc'] : []),
+    ...(conObjetivo ? ['mi-objetivo'] : []),
+  ]);
+  const fijos = suyos.filter((f) => !SOLO_CON_ALGO.has(f.id) || conAlgo.has(f.id));
   const colocados = colocarLosFijos(fijos, modo);
   return (
     <div

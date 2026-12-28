@@ -246,7 +246,7 @@ test('al cerrar la caja, el APPCC del día es un paso más y no la para', async 
   await boton(page, '¿Qué ha pasado?').click();
   await boton(page, 'Cerrar').last().click();
 
-  await irA(page, 'servicio/jornada/cierre');
+  await irA(page, 'servicio/cierres');
   await page.getByLabel('Total facturado').fill('834,50');
   await page.getByLabel('Efectivo').fill('134,50');
   await page.getByLabel('Tarjeta').fill('700');

@@ -222,6 +222,8 @@ test.describe('d · la puesta en marcha', () => {
     // «Tus proveedores» lleva a crear uno, ya abierto.
     await puesta.getByRole('button', { name: 'Tus proveedores' }).click();
     await expect(page).toHaveURL(/proveedores/);
+    // Hasta que se abre, el Panel sigue detrás: volver antes es no haber salido, y no pregunta de nuevo.
+    await expect(page.getByText('Todavía no tienes proveedores')).toBeVisible();
     const token = await page.evaluate(() => window.localStorage.getItem('estook.sesion'));
     await ejecutarEnLaApi(request, token ?? '', 'crear_proveedor', { nombre: 'Frutas Paco' });
 

@@ -362,6 +362,31 @@ Leído el 28-dic-2026, para la [0243](../decisiones/0243-la-gestoria.md).
 
 - **RESUELTO.** Solo puede deducir quien tiene el documento que lo justifica, y es la factura ([Ley 37/1992, artículo 97](https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740#a97)). Un albarán no lo es: sus compras se enseñan aparte y sin IVA.
 
+## I · Pagar a los vendedores
+
+Leído el 28-dic-2026, para la [0245](../decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md).
+
+### I1 · Qué es un vendedor que trae clientes
+
+- **INTERPRETACIÓN.** Quien promueve ventas por cuenta de otro, «de manera continuada o estable» y cobrando, sin depender de él, es agente comercial ([Ley 12/1992, art. 1](https://www.boe.es/buscar/act.php?id=BOE-A-1992-12347)). Si no puede organizar su actividad ni su tiempo según sus criterios, se presume que hay dependencia (art. 2). Casi toda la ley es obligatoria, se pacte lo que se pacte (art. 3).
+- **PENDIENTE.** Si quien solo recomienda de vez en cuando queda fuera: depende del caso.
+
+### I2 · Cuándo y cuánto se le paga
+
+- **RESUELTO.** Puede ser una cantidad fija, una comisión o las dos (art. 11). Se le da la relación de sus comisiones y se le paga, como muy tarde, el último día del mes siguiente a cada trimestre (arts. 15 y 16).
+- **RESUELTO.** Pierde la comisión si la empresa prueba que la venta no se cumplió por algo que no es culpa de la empresa, y devuelve lo adelantado (art. 17). Si es culpa de Estook, no se le puede quitar.
+- **PENDIENTE.** Repartir en doce meses la comisión de un pago anual: la ley dice que se gana cuando la empresa cumple su parte (art. 14), y el servicio se da mes a mes, pero no habla de cuotas.
+
+### I3 · Cuando se va
+
+- **RESUELTO.** Sin fecha de fin, se avisa con un mes por cada año, hasta seis (art. 25). Cada parte puede exigir el contrato por escrito (art. 22). Si trajo clientes que siguen dando negocio, puede tener una indemnización de hasta la media anual de lo cobrado en los últimos cinco años (art. 28).
+- **PENDIENTE.** Si una comisión «mientras pague» se sigue debiendo después de irse. El art. 13 habla de ventas nuevas en los tres meses siguientes, no de cuotas de un cliente que ya estaba.
+
+### I4 · El IVA y la retención
+
+- **INTERPRETACIÓN.** Quien se limita a poner en contacto a las partes tiene un rendimiento profesional; si asume el riesgo de la venta, empresarial ([Reglamento del IRPF, art. 95.2](https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820)). La retención profesional es del 15 %, o del 7 % el año en que empieza y los dos siguientes, si lo comunica por escrito (art. 95.1).
+- **PENDIENTE.** Con qué modelos se ingresa y se resume, y el IVA de su factura: la maqueta usa el 21 %, el tipo general, sin haber buscado excepciones.
+
 ## Lo que sí o sí necesita a un profesional, y cuándo
 
 | Qué                                                                             | Cuándo                                      |
@@ -369,6 +394,7 @@ Leído el 28-dic-2026, para la [0243](../decisiones/0243-la-gestoria.md).
 | Revisar el contrato de encargado, las condiciones y la política de privacidad   | Antes del **primer cliente que pague**      |
 | Decir si Estook factura como autónomo o como sociedad, y desde cuándo le obliga | Antes del **primer cliente que pague**      |
 | Revisar el planteamiento fiscal y la declaración responsable                    | Antes de **encender la facturación** (M20B) |
+| El contrato de los vendedores, su retención y qué pasa cuando se van            | Antes del **primer pago a un vendedor**     |
 | Propinas, invitaciones y quién factura un pedido de reparto                     | Antes de **M20C** y de **M29**              |
 
 **Hasta entonces no hace falta asesor para seguir construyendo**: H, I, A3, A4, M8, M9 y M10 no dependen de ninguna de estas respuestas.

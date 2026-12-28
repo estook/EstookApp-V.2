@@ -297,6 +297,8 @@ con otra nota. Se pueden fijar arriba.
 > Estook, y **las comisiones se pactan fuera**. Lo que se escribió aquí el 16-sep —panel
 > del vendedor, asignaciones, comisiones y liquidaciones— se descartó.
 
+> **Propuesto el 28-dic, a falta del sí de Richi** ([0245](decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md)): ofertas de unos meses o para siempre, comisiones y pagos en Estook, y la rentabilidad. Lo de abajo es lo que hay hoy.
+
 ### El modelo
 
 ```

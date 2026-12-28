@@ -258,11 +258,13 @@ _La historia —lo que pidió Richi el 11-nov y el 24-nov, y cómo se construyó
 
 **Terminado cuando.** Se ficha en menos de tres segundos con un toque; un fichaje hecho lejos del local sale señalado con sus metros; y las horas de cada uno cuadran con sus fichajes.
 
-### M16a · La jornada
+### M16 · Servicio, APPCC y trazabilidad
+
+#### M16a · La jornada
 
 **M16a · La jornada** (**en producción desde el 22-oct**, [0105](decisiones/0105-m16a-la-jornada.md): lo reabre quien puede cerrar la caja, sin PIN en el propio móvil, y el cierre va en tres pasos hasta que M16b traiga el APPCC). Apertura automática de jornada · **fecha operativa en el servidor**, incluida la noche del cambio de hora · panel en vivo (desde la pausa del 8-nov, [0142](decisiones/0142-la-pausa-del-8-nov.md), «En marcha» es **Información**: lo que se vende, con lo de hoy en una línea arriba) · cierre del día en cuatro pasos y sesenta segundos · reapertura con motivo. **Terminado cuando** un cierre real se completa en menos de sesenta segundos, y la jornada de la noche del cambio de hora dura lo que tiene que durar, probada con `pnpm prueba:semana`.
 
-### M16b · El APPCC
+#### M16b · El APPCC
 
 **De dónde sale.** Lo pidió Richi el 11-nov ([0146](decisiones/0146-la-reorganizacion-del-11-nov.md), 3.4) y el 25-nov. Tres entregas: el día a día ([0237](decisiones/0237-el-appcc-el-dia-a-dia.md)), la cocina ([0238](decisiones/0238-el-appcc-la-cocina.md)) y Sanidad ([0239](decisiones/0239-el-appcc-para-sanidad.md)); la investigación de la ley y la maqueta, en la [0236](decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md).
 

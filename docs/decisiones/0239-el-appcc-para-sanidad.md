@@ -55,4 +55,14 @@ Residencias y colegios, envasar al vacío, agua de pozo o depósito, vender a ot
 - **Que un inspector lo dé por bueno.** Está hecho con la norma y las guías que se han podido leer; cada comunidad mira a su manera, y Estook no dice nunca que «vale seguro».
 - **Fogón leyendo un certificado de verdad**: se ha probado con respuestas de ejemplo, no con papeles reales.
 - **El PDF de un año entero de un local grande**: probado con pocos datos.
-- **El Centro de control con veinte restaurantes reales** apuntando a la vez. Pide lo de todos junto, no uno a uno, pero no se ha medido con datos de verdad.
+- **El Centro de control con veinte restaurantes reales.** Está medido con veinte de mentira y setenta días apuntados: lo de hoy, en un cuarto de segundo, y los treinta días, en algo más de uno.
+
+## 7 · Lo que se arregló al medirlo
+
+Con veinte restaurantes, el APPCC del Centro tardaba **más de siete segundos**. Eran tres cosas, y dos venían de las entregas 1 y 2:
+
+- **La base preguntaba el permiso en cada fila.** Ahora lo pregunta una vez por restaurante, en las quince tablas del APPCC (migración 0202, lección 413). Quién ve qué no cambia.
+- **Para decir lo de hoy se leían los 45 días de antes.** De esos días ahora solo se lee lo que toca cada semana o cada mes.
+- **Se hacía un reloj nuevo por cada registro** para saber su hora. Ahora hay uno por zona horaria, y lo aprovecha toda la app.
+
+Y **buscar los lotes de un local leía los de todos**: llevan su índice. Lo vigilan `veinte-restaurantes.prueba.ts` y `cada-consulta-lee-lo-suyo.prueba.ts`.

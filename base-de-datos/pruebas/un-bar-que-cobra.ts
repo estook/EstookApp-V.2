@@ -91,9 +91,14 @@ export function dondeEsLaUna(): string {
 
 export async function levantarUnBar({
   zonaHoraria,
-}: { readonly zonaHoraria?: string } = {}): Promise<UnBar> {
+  minutosDeMas = 0,
+}: {
+  readonly zonaHoraria?: string;
+  /** Con el reloj ya adelantado desde que se levanta. */
+  readonly minutosDeMas?: number;
+} = {}): Promise<UnBar> {
   const base = await levantarBase();
-  let desfase = 0;
+  let desfase = minutosDeMas * 60_000;
   const ahora = () => new Date(Date.now() + desfase);
   const verifacti = verifactiDeMentira();
   const fogon = modeloDeMentira();

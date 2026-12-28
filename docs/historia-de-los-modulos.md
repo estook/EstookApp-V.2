@@ -4173,3 +4173,7 @@ que tarda una persona.
 —crear, subir, firmar, leer, comprobar que sin firma no se sirve y borrar— y pasa
 los seis pasos. El cubo ya existía y la clave de servicio llevaba tiempo en
 `.env.local`.
+
+### Servicio y Negocio, entrega 4 · Las reseñas, medidas
+
+_28 de diciembre de 2026._ **Se miró antes de programar** ([0244](decisiones/0244-las-resenas-lo-medido.md), sin código). La propuesta decía que Fogón buscaría las reseñas en internet. Con diez restaurantes de verdad se vio que casi todo lo que sale es de Google o de Tripadvisor, que no dejan usarlo así, y que además es viejo y a veces de otro local. Queda el camino bueno: que el dueño conecte su ficha de Google. Hay que pedírselo a Google, y sus pasos están escritos.

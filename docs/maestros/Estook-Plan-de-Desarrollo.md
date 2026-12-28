@@ -335,7 +335,7 @@ Y sus vistas, donde las hay:
 | Negocio · Ventas          | Resumen · Cobros · Por producto · Tickets y facturas                |
 | Negocio · Informes        | Día · Semana · Mes                                                  |
 
-> **El APPCC va en todos los planes** ([0236](../decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)). En el de gestión, Servicio es solo él y se llama APPCC. **Papeles**, la vista que falta, entra con su entrega. Y Servicio y Negocio se rehacen enteros (M21): **las tablas de arriba cambian el día que cambie el código, no antes.**
+> **El APPCC va en todos los planes** ([0236](../decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)). En el de gestión, Servicio es solo él y se llama APPCC. Servicio y Negocio se rehacen enteros (M21): **las tablas de arriba cambian el día que cambie el código, no antes.**
 
 **Movimientos no va en la barra** (la experiencia, [0083](../decisiones/0083-la-experiencia.md)): es un destino construido y con su dirección, pero se llega por «Revisar movimientos», debajo de las cifras del Resumen de Almacén, por «Hacer inventario» de Productos y por el buscador. Así Almacén cabe en cuatro en la barra de abajo del móvil. Y **Compras son cuatro**: lo que se pide y lo que llega, en Pedidos; los precios, las facturas y los proveedores.
 
@@ -536,29 +536,6 @@ _Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-a
 **Terminado cuando.** Con un TPV portátil se toma nota de una mesa, sale en cocina, se imprime la cuenta en el propio aparato, se cobra, sale el ticket con su QR y la caja cuadra. Con internet cortado, nada se para. Un aparato que no puede cobrar con tarjeta lo dice al vincularlo. **Para la prueba final se alquila un Sunmi** (Richi, 6-nov).
 
 ## Lo que le falta a un restaurante
-
-### M16 · Servicio, APPCC y trazabilidad
-
-**Lo que falta es M16b · APPCC y trazabilidad**, lo más grande que queda. **La maqueta y cómo se hace, aprobados** (27-dic, [0236](../decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md)): tres entregas, dos formas de llevarlo y cuatro vistas. Donde esta ficha diga otra cosa, manda la 0236. **Las dos primeras, el día a día ([0237](../decisiones/0237-el-appcc-el-dia-a-dia.md)) y la cocina ([0238](../decisiones/0238-el-appcc-la-cocina.md)), están [hechas](../modulos-hechos.md)**, como M16a · La jornada. **Falta la 3, Sanidad.**
-
-**Lo que pidió Richi** (11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 3.4; **con su maqueta aprobada antes de construir**). **Vive en Servicio, debajo de Jornadas**, con cuatro vistas: **Hoy · Alérgenos · Papeles · Historial**. Completo, fácil e intuitivo, y **no un formulario enorme: un sistema inteligente de tareas**.
-
-- **El panel, en tarjetas:** recepción de mercancías · temperaturas · limpieza y desinfección · trazabilidad · proveedores · alérgenos · plagas · mantenimiento · higiene y formación · incidencias y acciones correctoras · documentación e informes.
-- **Quién hace qué.** El **gerente** configura: los controles, los equipos, las frecuencias, los límites, los responsables y los procedimientos. El **jefe de cocina y el jefe de sala** ejecutan y registran los de su área (recepción, temperaturas, limpieza y supervisión). **Los trabajadores** hacen controles concretos cuando se les asignan, y **nunca se les obliga a rellenar todo el APPCC**.
-- **El día a día.** La pantalla principal enseña los controles pendientes de hoy, los hechos, las incidencias abiertas, las alertas de temperatura fuera de rango, las próximas tareas y el responsable de cada una. **Cada control abre su pantalla rápida y propia**, no un formulario genérico: botones, selectores, números, foto cuando haga falta, y la confirmación de quien lo hace.
-- **Recepción de mercancías.** Proveedor, producto, fecha, lote cuando toque, temperatura si procede, estado del embalaje, caducidad, y aceptar o rechazar. **Unida a Compras y al Almacén**: recibir un pedido (M7) es ya la recepción, y nada se escribe dos veces.
-- **Automático.** Los controles, **también las limpiezas y las revisiones que se repiten**, se generan solos con las frecuencias y los horarios que pone el gerente. Estook detecta lo que no se ha hecho, **pide la acción correctora** y avisa al responsable. **Una incidencia no se cierra sin decir qué se hizo y quién lo hizo.**
-- **Historial y papeles.** Cada registro, con fecha, hora, usuario, resultado y el rastro de sus cambios. Se filtra por fechas, responsables y categorías; **los informes salen en PDF, para imprimir para Sanidad o para quien los pida**; y toda la documentación del sistema está a mano.
-- **Cómo se ve.** Moderno, visual, rápido y mínimo, con el diseño de Estook: tarjetas, indicadores de estado, calendarios y tareas pendientes. **Ni tablas interminables ni formularios largos.** Un jefe de cocina lo lleva **en segundos**, y el gerente ve cómo cumple el local.
-- **La carta de alérgenos** (Richi, 25-nov): **una sección propia, como una hoja de cálculo**: cada plato y bebida de la carta en una fila y los 14 alérgenos en columnas, con lo que lleva y lo que puede llevar por trazas. **Es el mismo dato que la Carta** (los alérgenos de cada plato, M9): lo que se marca aquí sale en la Carta, y lo de la Carta sale aquí; nunca son dos listas. Se ve entera de un vistazo, **se enseña en pantalla a quien inspecciona y se descarga en PDF y en hoja de cálculo**, con la fecha y quién la revisó. Es lo que piden el Reglamento (UE) 1169/2011 y el Real Decreto 126/2015 para la comida que se sirve sin envasar. Dónde se abre (APPCC › Alérgenos, y desde la Carta) lo enseña la maqueta de M16b.
-- **Todo, listo para Sanidad** (Richi, 25-nov): el plan de higiene, el registro de temperaturas, la limpieza, la trazabilidad, los alérgenos y el resto de controles **se pueden enseñar en pantalla y descargar** (PDF, y hoja de cálculo donde tenga sentido), por fechas.
-- **Lo que ya traía este módulo, y se queda:** el plan de APPCC versionado con plantillas · el registro en dos toques, a nombre de quien lo hace (en la tablet, pulsando su nombre) · `NO REGISTRADO` en rojo · el informe de trazabilidad de lote · y el cuarto paso del cierre del día (M16a).
-
-**No duplica** (regla 14 y la prueba de la plantilla). Antes de construir se revisa lo que existe y **se reutiliza**: las personas y sus permisos (M1 y M4), los proveedores y la recepción (M7), los productos, los lotes y las caducidades (M6 y M8) y los alérgenos de cada plato (M9). **Mantenimiento** es lo que iba a ser Cuaderno › Equipos, y **limpieza**, lo que iba a ser Calendario › Tareas: viven aquí y en ningún otro sitio. No se toca otro módulo sin necesidad.
-
-**La ley.** El Reglamento (CE) 852/2004, el Real Decreto 1021/2022 y lo sanitario que toque. **Los controles, los límites y las frecuencias se adaptan al APPCC real de cada local: Estook no se inventa límites legales universales.** Las plantillas se escriben con la norma delante, el día que se construya, y con su fuente.
-
-**Terminado cuando** un mes de APPCC se exporta listo para inspección; de un lote sale el listado de días y platos en que se sirvió; una temperatura fuera de rango no se cierra sin su acción correctora; recibir un pedido deja hecha la recepción del APPCC sin escribir nada dos veces; y un trabajador sin controles asignados no tiene nada que rellenar.
 
 ### M11 · La carta para imprimir y las plantillas
 

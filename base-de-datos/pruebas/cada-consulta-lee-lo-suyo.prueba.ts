@@ -155,6 +155,13 @@ async function loQuePidenAlgunas(): Promise<Readonly<Record<string, Record<strin
   const documento = await uno(
     `select id::text as id from facturacion.documento where local_id = $1 order by numero limit 1`,
   );
+  // Los de la retirada del APPCC que deja hecha el servicio de verdad (0239).
+  const retirada = await uno(
+    `select id::text as id from estook.appcc_retirada where local_id = $1 limit 1`,
+  );
+  const lotes = await uno(
+    `select array_to_string(lotes, ',') as id from estook.appcc_retirada where local_id = $1 limit 1`,
+  );
   const direccion = await uno(`select direccion_de_la_carta as id from estook.local where id = $1`);
   const pedido = { pedido_id: pedidoId };
   return {
@@ -169,6 +176,9 @@ async function loQuePidenAlgunas(): Promise<Readonly<Record<string, Record<strin
     el_menu_en_pdf: { menu_id: menuId, fecha: HOY, forma: 'cartel' },
     una_ficha: { plato_id: plato },
     la_ficha_en_pdf: { plato_id: plato },
+    appcc_el_lote: { lotes },
+    appcc_la_retirada: { retirada_id: retirada },
+    appcc_hoja_en_pdf: { retirada_id: retirada },
     la_carta: { direccion },
     los_agotados_de_la_carta: { direccion },
     el_documento_en_pdf: { documento_id: documento },

@@ -35,7 +35,7 @@ import {
 } from '@estook/iconos';
 import { Cargando, clases, ErrorEnCristiano } from '@estook/ui';
 import { usarLectura } from '../../ganchos/usarLectura.ts';
-import { EnGrande } from '../Hoy.tsx';
+import { EnGrande } from '../EnGrande.tsx';
 import { usarBajar } from '../../ganchos/usarBajar.ts';
 import type { ElPlanParaLeer } from './contrato.ts';
 import { diaLargo } from './losDias.ts';

@@ -30,7 +30,7 @@ import {
 } from '@estook/iconos';
 import { Cargando, clases, ErrorEnCristiano } from '@estook/ui';
 import { usarLectura } from '../../ganchos/usarLectura.ts';
-import { EnGrande } from '../Hoy.tsx';
+import { EnGrande } from '../EnGrande.tsx';
 import { usarBajar } from '../../ganchos/usarBajar.ts';
 import type { ElLoteEntero, LaRetirada } from './contrato.ts';
 import { diaLargo, entreDias } from './losDias.ts';

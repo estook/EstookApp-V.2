@@ -140,7 +140,7 @@ function LosSuyos({ datos }: { readonly datos: AppccDeLosLocales }) {
           <UnLocal
             key={l.localId}
             local={l}
-            en30Dias={datos.cuando === '30_dias'}
+            enUnMes={datos.cuando === '30_dias'}
             alEntrar={() => {
               void entrarEn(l.localId, HOY);
             }}
@@ -265,16 +265,16 @@ const COMO: Readonly<
 
 function UnLocal({
   local: l,
-  en30Dias,
+  enUnMes,
   alEntrar,
 }: {
   readonly local: UnLocalConSuAppcc;
-  readonly en30Dias: boolean;
+  readonly enUnMes: boolean;
   readonly alEntrar: () => void;
 }) {
   const { texto, tono, icono: Suyo, barra } = COMO[l.como];
   const cuenta = l.de === 0 ? null : `${String(l.hechos)} de ${String(l.de)}`;
-  const dice = l.como === 'tarde' && en30Dias ? 'Con huecos' : texto;
+  const dice = l.como === 'tarde' && enUnMes ? 'Con huecos' : texto;
   return (
     <button
       type="button"

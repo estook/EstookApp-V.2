@@ -68,8 +68,9 @@ import {
   type UnLote,
   type UnPapel,
 } from '../appcc-sanidad.ts';
-import type { losProblemas } from '../appcc.ts';
+import type { losProblemas, UnRegistro } from '../appcc.ts';
 import {
+  DIAS_DE_ANTES,
   elPlanDe,
   elPlanOFallo,
   hayAppcc,
@@ -1360,7 +1361,20 @@ async function comoVanHoy(
   hasta: FechaOperativa,
   nombres: ReadonlyMap<string, string>,
 ): Promise<readonly UnLocalConSuAppcc[]> {
-  const registrosDe = await losRegistrosDe(contexto, planes, masDias(desde, -45), hasta);
+  // De los días de antes, solo lo que no toca cada día: con veinte locales, leer el resto tardaba segundos.
+  const deVezEnCuando = [...planes.values()].flatMap((p) =>
+    p.zonas.filter((z) => z.cada !== 'dia').map((z) => z.id),
+  );
+  const deAntesDe =
+    deVezEnCuando.length === 0
+      ? new Map<string, readonly UnRegistro[]>()
+      : await losRegistrosDe(
+          contexto,
+          planes,
+          masDias(desde, -DIAS_DE_ANTES),
+          masDias(desde, -1),
+          deVezEnCuando,
+        );
   const problemasDe = await losProblemasDe(contexto, planes, desde, hasta);
   const llegadasDe = await lasLlegadasDe(contexto, [...planes.keys()], desde, hasta);
   const diasDe = await losDiasDe(contexto, planes, desde, hasta);
@@ -1369,7 +1383,10 @@ async function comoVanHoy(
     const plan = planes.get(local.id);
     const dia = hoyDe.get(local.id);
     if (plan === undefined || dia === undefined) return { ...comun, ...SIN_PREPARAR };
-    const registros = registrosDe.get(local.id) ?? [];
+    const registros = [
+      ...(deAntesDe.get(local.id) ?? []),
+      ...(diasDe.get(local.id)?.registros ?? []),
+    ];
     const cuentan = losQueCuentan(registros).filter((r) => r.dia === dia);
     const tareas = loQueToca(plan, dia, registros);
     const llegadas = (llegadasDe.get(local.id) ?? []).filter((l) => l.dia === dia);

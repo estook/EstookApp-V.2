@@ -321,6 +321,8 @@ export async function losRegistrosDe(
   planes: ReadonlyMap<string, Pick<ElPlan, 'zonaHoraria'>>,
   desde: FechaOperativa,
   hasta: FechaOperativa,
+  /** Solo lo de estas zonas: para saber si lo de cada semana o de cada mes ya se hizo. */
+  zonas: readonly string[] | null = null,
 ): Promise<ReadonlyMap<string, readonly UnRegistro[]>> {
   const filas = await contexto.sql<
     {
@@ -356,6 +358,7 @@ export async function losRegistrosDe(
       from estook.appcc_registro r
       left join estook.persona p on p.id = r.persona_id
      where r.local_id = any (${comoLista([...planes.keys()])}::text::uuid[]) and r.dia between ${desde}::date and ${hasta}::date
+       and (${zonas === null}::boolean or r.zona_id = any (${comoLista(zonas ?? [])}::text::uuid[]))
      order by r.hecho_en, r.apuntado_en, r.id
   `;
   const de = new Map<string, UnRegistro[]>([...planes.keys()].map((id) => [id, []]));
@@ -765,7 +768,7 @@ export async function losDiasDe(
   desde: FechaOperativa,
   hasta: FechaOperativa,
 ): Promise<ReadonlyMap<string, LosDias>> {
-  const registrosDe = await losRegistrosDe(contexto, planes, masDias(desde, -DIAS_DE_ANTES), hasta);
+  const registrosDe = await losRegistrosDe(contexto, planes, desde, hasta);
   const problemasDe = await losProblemasDe(contexto, planes, desde, hasta, false);
   const noAbria = await losDiasQueNoAbria(contexto, planes);
   const sinAbrir = new Set(
@@ -810,10 +813,7 @@ export async function losDiasDe(
           }),
         });
       }
-      return [
-        localId,
-        { dias, registros: registros.filter((r) => r.dia >= desde), problemas },
-      ] as const;
+      return [localId, { dias, registros, problemas }] as const;
     }),
   );
 }

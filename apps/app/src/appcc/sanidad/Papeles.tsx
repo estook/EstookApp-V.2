@@ -23,7 +23,7 @@ import {
 import { IconoAbrirFuera, IconoAnadir, IconoCamara, IconoInfo, IconoReloj } from '@estook/iconos';
 import { Cargando, ErrorEnCristiano, Hoja } from '@estook/ui';
 import { usarLectura } from '../../ganchos/usarLectura.ts';
-import { EnGrande } from '../Hoy.tsx';
+import { EnGrande } from '../EnGrande.tsx';
 import type { LosPapelesDelAppcc, UnaPersona, UnoDelLocal, UnPapel } from './contrato.ts';
 import { AlDia, ComoEsta, enDias } from './ComoEsta.tsx';
 import { ElPlan } from './ElPlan.tsx';

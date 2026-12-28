@@ -61,6 +61,8 @@ alter table estook.llamada_a_fogon add constraint llamada_a_fogon_que check (que
 drop function estook.appcc_servido_de_los_lotes(uuid, uuid[]);
 drop function estook.appcc_lotes_recibidos(uuid, date, date);
 drop function estook.appcc_buscar_lotes(uuid, text, uuid[]);
+drop index estook.lote_por_local;
+drop index estook.linea_de_albaran_por_lote;
 drop function estook.appcc_lo_que_se_cocina(uuid);
 drop function estook.appcc_el_equipo(uuid);
 
@@ -69,6 +71,22 @@ drop table estook.appcc_retirada;
 drop table estook.appcc_repaso;
 drop table estook.appcc_leido;
 drop table estook.appcc_papel;
+
+-- Las lecturas, como las dejaron la 0200 y la 0201.
+do $$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'plan', 'plan_aprobado', 'equipo', 'zona', 'encargado', 'registro', 'problema', 'paso', 'foto',
+    'freidora', 'proceso', 'proceso_fin', 'etiqueta', 'etiqueta_lote', 'plato_revisado'
+  ] loop
+    execute format(
+      'alter policy appcc_%1$s_se_lee on estook.appcc_%1$s using (estook.es_el_sistema() or estook.puede_ver(''accion.llevar_appcc'', local_id) or estook.apunta_en_el_appcc(local_id))', t);
+  end loop;
+end
+$$;
+drop function estook.locales_de_su_appcc();
 
 do $$
 begin

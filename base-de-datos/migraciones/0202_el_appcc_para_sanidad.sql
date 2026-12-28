@@ -152,10 +152,51 @@ alter table estook.appcc_repaso enable row level security;
 alter table estook.appcc_retirada enable row level security;
 alter table estook.appcc_retirada_paso enable row level security;
 
+-- El permiso, una vez por restaurante y no fila a fila (lección 413). Un año de registros de un local son miles
+-- de filas, y con veinte locales el Centro de control tardaba siete segundos. Es la misma regla de la 0200.
+create function estook.locales_de_su_appcc()
+returns setof uuid
+language plpgsql
+stable
+security definer
+rows 5
+set search_path = estook, pg_catalog, pg_temp
+as $$
+begin
+  return query
+    select distinct l.id
+      from estook.membresia m
+      join estook.local l on l.organizacion_id = m.organizacion_id
+     where m.persona_id = estook.persona_actual()
+       and (estook.puede_ver('accion.llevar_appcc', l.id) or estook.apunta_en_el_appcc(l.id));
+end
+$$;
+
+comment on function estook.locales_de_su_appcc() is
+  'Los locales donde quien pregunta lleva el APPCC o tiene algo asignado, de una vez para toda la lectura (0202).';
+
+revoke all on function estook.locales_de_su_appcc() from public;
+grant execute on function estook.locales_de_su_appcc() to estook_api;
+
+do $$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'plan', 'plan_aprobado', 'equipo', 'zona', 'encargado', 'registro', 'problema', 'paso', 'foto',
+    'freidora', 'proceso', 'proceso_fin', 'etiqueta', 'etiqueta_lote', 'plato_revisado'
+  ] loop
+    execute format(
+      'alter policy appcc_%1$s_se_lee on estook.appcc_%1$s using ((select estook.es_el_sistema()) or local_id in (select estook.locales_de_su_appcc()))', t);
+  end loop;
+end
+$$;
+
 create policy appcc_papel_se_lee on estook.appcc_papel
   for select using (
-    estook.es_el_sistema() or estook.puede_ver('accion.llevar_appcc', local_id)
-    or persona_id = estook.persona_actual()
+    (select estook.es_el_sistema())
+    or local_id in (select estook.locales_donde_ve('accion.llevar_appcc'))
+    or persona_id = (select estook.persona_actual())
   );
 create policy appcc_papel_se_pone on estook.appcc_papel
   for insert with check (
@@ -170,28 +211,31 @@ create policy appcc_papel_se_quita on estook.appcc_papel
   );
 
 create policy appcc_leido_se_lee on estook.appcc_leido
-  for select using (
-    estook.es_el_sistema() or estook.puede_ver('accion.llevar_appcc', local_id)
-    or estook.apunta_en_el_appcc(local_id)
-  );
+  for select using ((select estook.es_el_sistema()) or local_id in (select estook.locales_de_su_appcc()));
 create policy appcc_leido_se_apunta on estook.appcc_leido
   for insert with check (persona_id = estook.persona_actual() and estook.apunta_en_el_appcc(local_id));
 
 create policy appcc_repaso_se_lee on estook.appcc_repaso
-  for select using (estook.es_el_sistema() or estook.puede_ver('accion.llevar_appcc', local_id));
+  for select using (
+    (select estook.es_el_sistema()) or local_id in (select estook.locales_donde_ve('accion.llevar_appcc'))
+  );
 create policy appcc_repaso_se_apunta on estook.appcc_repaso
   for insert with check (
     persona_id = estook.persona_actual() and estook.puede_editar('accion.llevar_appcc', local_id)
   );
 
 create policy appcc_retirada_se_lee on estook.appcc_retirada
-  for select using (estook.es_el_sistema() or estook.puede_ver('accion.llevar_appcc', local_id));
+  for select using (
+    (select estook.es_el_sistema()) or local_id in (select estook.locales_donde_ve('accion.llevar_appcc'))
+  );
 create policy appcc_retirada_se_abre on estook.appcc_retirada
   for insert with check (
     abierta_por = estook.persona_actual() and estook.puede_editar('accion.llevar_appcc', local_id)
   );
 create policy appcc_retirada_paso_se_lee on estook.appcc_retirada_paso
-  for select using (estook.es_el_sistema() or estook.puede_ver('accion.llevar_appcc', local_id));
+  for select using (
+    (select estook.es_el_sistema()) or local_id in (select estook.locales_donde_ve('accion.llevar_appcc'))
+  );
 create policy appcc_retirada_paso_se_apunta on estook.appcc_retirada_paso
   for insert with check (
     persona_id = estook.persona_actual() and estook.puede_editar('accion.llevar_appcc', local_id)
@@ -278,6 +322,10 @@ revoke all on function estook.appcc_lo_que_se_cocina(uuid) from public;
 grant execute on function estook.appcc_lo_que_se_cocina(uuid) to estook_api;
 
 -- ── G · De un lote al plato ──────────────────────────────────────────────────
+
+-- Sin ellos, buscar un lote leía los de todos los restaurantes.
+create index lote_por_local on estook.lote (local_id, recibido_el);
+create index linea_de_albaran_por_lote on estook.linea_de_albaran (lote_id, id) where lote_id is not null;
 
 -- Los lotes que se llaman así, los de ese producto o proveedor, y los de lo que se hizo con esa etiqueta
 -- («CR-2712»). O unos ya sabidos, por su id. Sin un precio.

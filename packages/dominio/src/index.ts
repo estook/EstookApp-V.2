@@ -1033,6 +1033,7 @@ export {
   etiquetaDelChat,
   avisoDeAppccSinResolver,
   avisoDelTiempoDelAppcc,
+  avisoDePapelQueCaduca,
   avisoDeProblemaDelAppcc,
   laMermaAvisa,
   laNotaBaja,
@@ -2240,3 +2241,4 @@ export {
 
 export * from './appcc.ts';
 export * from './appcc-cocina.ts';
+export * from './appcc-sanidad.ts';

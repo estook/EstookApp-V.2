@@ -87,6 +87,7 @@ export const TIPOS_DE_AVISO = [
   'appcc.problema',
   'appcc.sin_resolver',
   'appcc.tiempo',
+  'appcc.papel',
 ] as const;
 
 export type TipoDeAviso = (typeof TIPOS_DE_AVISO)[number];
@@ -564,6 +565,14 @@ export const COMO_ES_EL_AVISO: Readonly<Record<TipoDeAviso, ComoEsElAviso>> = {
     correoDeFabrica: false,
     movilDeFabrica: true,
   },
+  'appcc.papel': {
+    nombre: 'Un papel de Sanidad caduca pronto',
+    explica: 'Un mes antes, una sola vez, a quien lleva el APPCC. Lo que no caduca no avisa.',
+    grupo: 'APPCC',
+    deTuEquipo: false,
+    correoDeFabrica: false,
+    movilDeFabrica: true,
+  },
 };
 
 /** El orden de los grupos en Ajustes: lo que más se usa, arriba. */
@@ -776,6 +785,14 @@ export function avisoDeProblemaDelAppcc(titulo: string, quien: string): LoQueDic
 
 export function avisoDeAppccSinResolver(titulo: string, desde: string): LoQueDiceUnAviso {
   return { titulo: `Sin resolver: ${titulo}`, detalle: `Abierto desde ${desde}.` };
+}
+
+/** Un papel que caduca de verdad, un mes antes (0239). */
+export function avisoDePapelQueCaduca(papel: string, dias: number): LoQueDiceUnAviso {
+  return {
+    titulo: `${papel}: caduca ${dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${String(dias)} días`}`,
+    detalle: 'Haz una foto al nuevo en APPCC › Papeles.',
+  };
 }
 
 /** A quien puso algo a enfriar, a recalentar o a congelar contra el anisakis (0238). */

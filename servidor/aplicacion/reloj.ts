@@ -37,6 +37,7 @@ import { cambiarLoQueSePaga, volverDeLaPausa } from './lo-que-se-paga.ts';
 import { cerrarLosQueTocan, soltarSusPlataformas } from './cerrar-un-local.ts';
 import { conSusCierres, enNombreDelSistema, hoyEnMadrid, pagoConTarjetaDePrueba } from './pago.ts';
 import { avisarDeLoSinResolver } from './appcc.ts';
+import { avisarDeLosPapeles } from './appcc-sanidad.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import { revisarDeNoche } from './fogon-revisa.ts';
 import { traducirLasCartas } from './la-carta-en-ingles.ts';
@@ -296,6 +297,13 @@ export async function latir(
     // Cada hora, los problemas del APPCC que llevan un día abiertos, a quien lleva el local (0236).
     await sinPararElReloj(contexto, 'avisar de los problemas del APPCC', () =>
       avisarDeLoSinResolver(
+        contexto,
+        cuentas.filter((c) => seLeAvisa(contexto, c, hoy)).map((c) => c.organizacion_id),
+      ),
+    );
+    // Los papeles del APPCC que caducan de verdad, un mes antes y una sola vez (0239).
+    await sinPararElReloj(contexto, 'avisar de los papeles del APPCC', () =>
+      avisarDeLosPapeles(
         contexto,
         cuentas.filter((c) => seLeAvisa(contexto, c, hoy)).map((c) => c.organizacion_id),
       ),

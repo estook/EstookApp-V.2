@@ -373,6 +373,8 @@ export const LO_QUE_PIDE_EL_AVISO: Readonly<Record<TipoDeAviso, readonly Permiso
   'appcc.sin_resolver': ['accion.configurar_appcc'],
   // Lo que empezó cada uno (0238): a él, y a nadie más.
   'appcc.tiempo': ['accion.apuntar_appcc'],
+  // Un papel que caduca (0239): a quien lleva el APPCC, que es quien los guarda.
+  'appcc.papel': ['accion.llevar_appcc'],
 };
 
 export function puedeRecibirElAviso(

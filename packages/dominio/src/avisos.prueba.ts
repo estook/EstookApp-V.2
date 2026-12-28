@@ -303,6 +303,7 @@ describe('los avisos al móvil (I · 0070)', () => {
       'appcc.sin_resolver',
       // Y lo que se enfría o se recalienta, un cuarto de hora antes de que se le pase (0238).
       'appcc.tiempo',
+      'appcc.papel',
     ]);
   });
 

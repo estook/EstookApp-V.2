@@ -90,6 +90,7 @@ const ICONO_DEL_AVISO: Readonly<Record<TipoDeAviso, Icono>> = {
   'appcc.problema': IconoAtencion,
   'appcc.sin_resolver': IconoAtencion,
   'appcc.tiempo': IconoAtencion,
+  'appcc.papel': IconoDocumento,
 };
 
 const TRAMOS: readonly TramoDeAvisos[] = ['Hoy', 'Ayer', 'Esta semana', 'Antes'];

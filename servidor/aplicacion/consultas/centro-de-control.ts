@@ -265,6 +265,7 @@ export const LO_QUE_MIRA_EL_CENTRO: readonly Permiso[] = [
     ...LO_QUE_PIDE_EL_OBJETIVO.personal,
     ...LO_QUE_PIDE_EL_OBJETIVO.merma,
     'accion.enviar_pedidos',
+    'accion.llevar_appcc',
   ]),
 ];
 
@@ -322,6 +323,8 @@ export interface UnRestaurante {
   readonly enGestion: boolean;
   /** Cuántos días están sin su total, de los que se reclaman. En los demás planes, cero. */
   readonly totalesQueFaltan: number;
+  /** Si lleva el APPCC de este restaurante: con alguno, el Centro enseña el de todos (0239). */
+  readonly llevaElAppcc: boolean;
 }
 
 export interface LaCifraDelGrupo {
@@ -556,6 +559,7 @@ export const misRestaurantes = consulta<
         plan: c.l.plan,
         enGestion: c.l.enGestion,
         totalesQueFaltan: faltan.get(c.l.id)?.length ?? 0,
+        llevaElAppcc: puede.get(c.l.id)?.ver('accion.llevar_appcc') === true,
       }))
       .sort(
         (a, b) =>

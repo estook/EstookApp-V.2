@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { masDias, fechaOperativa } from '@estook/dominio';
 import { avisarDeLosPapeles } from '../../servidor/aplicacion/appcc-sanidad.ts';
@@ -15,6 +16,7 @@ import type {
   QuienHaLeido,
   UnaHojaDeCalculo,
 } from '../../servidor/aplicacion/consultas/appcc-sanidad.ts';
+import type { AppccDeHoy } from '../../servidor/aplicacion/consultas/appcc.ts';
 import { enNombreDelSistema } from '../../servidor/aplicacion/pago.ts';
 import { almacenEnMemoria } from '../../servidor/infraestructura/almacen.ts';
 import { pdfDeMentira } from '../../servidor/infraestructura/pdf.ts';
@@ -499,16 +501,13 @@ describe('el repaso del mes, el Panel y varios locales', () => {
     expect(despues.hecho).toMatchObject({ quien: 'Rosa' });
   });
 
-  it('en el Panel: a quien lo lleva, la semana y los papeles; a quien solo apunta, lo suyo', async () => {
+  it('en el Panel, la semana y los papeles son de quien lo lleva', async () => {
     const deRosa = await leer<AppccEnElPanel>(rosa, 'appcc_en_el_panel');
     expect(deRosa.semana).toHaveLength(7);
     expect(deRosa.papeles?.faltan).toBeGreaterThan(0);
-    const deMarcos = await leer<AppccEnElPanel>(marcos, 'appcc_en_el_panel');
-    expect(deMarcos).toMatchObject({ semana: [], papeles: null });
-    // A quien no apunta no se le enseña nada: ni lo que toca ni si algo va mal.
-    const deSara = await leer<AppccEnElPanel>(sara, 'appcc_en_el_panel');
-    expect(deSara).toMatchObject({ semana: [], papeles: null });
-    expect(deSara.hoy).toMatchObject({ tareas: [], pedidos: [], problemas: [] });
+    for (const quien of [marcos, sara]) {
+      expect(elFallo(await api.consultar(quien, 'appcc_en_el_panel', {}))).toBe('sin_permiso');
+    }
   });
 
   it('por locales: el que no lo ha preparado no sale en rojo', async () => {
@@ -520,5 +519,38 @@ describe('el repaso del mes, el Panel y varios locales', () => {
     expect(elFallo(await api.consultar(sara, 'appcc_de_los_locales', { cuando: 'hoy' }))).toBe(
       'sin_permiso',
     );
+  });
+});
+
+describe('en Hoy sale lo que no puede esperar', () => {
+  it('las instrucciones sin leer, a quien le tocan; y al leerlas, se van', async () => {
+    const antes = await leer<AppccDeHoy>(marcos, 'appcc_de_hoy');
+    const [primera] = antes.porLeer;
+    if (primera !== undefined) {
+      losDatos(await hacer(marcos, 'he_leido_la_instruccion', { instruccion: primera }));
+    }
+    const despues = await leer<AppccDeHoy>(marcos, 'appcc_de_hoy');
+    expect(despues.porLeer).not.toContain(primera);
+    // A quien solo apunta no se le dice que se está retirando un producto: no lo lleva.
+    expect(despues.retiradas).toEqual([]);
+  });
+});
+
+describe('con la API puesta y la migración 0202 todavía no (lección 225)', () => {
+  it('el día a día y la cocina siguen igual, y Papeles dice que llega enseguida', async () => {
+    await base.bd.exec(
+      readFileSync(
+        new URL('../migraciones/0202_el_appcc_para_sanidad.revertir.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+    const h = await leer<AppccDeHoy>(rosa, 'appcc_de_hoy');
+    expect(h.tareas.length).toBeGreaterThan(0);
+    expect(h).toMatchObject({ porLeer: [], retiradas: [] });
+    expect(await papeles()).toMatchObject({ listo: false });
+    expect((await leer<AppccEnElPanel>(rosa, 'appcc_en_el_panel')).papeles).toBeNull();
+    const g = await leer<AppccDeLosLocales>(rosa, 'appcc_de_los_locales', { cuando: 'hoy' });
+    expect(g.papeles).toEqual([]);
+    expect(g.locales.length).toBeGreaterThan(0);
   });
 });

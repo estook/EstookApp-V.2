@@ -45,6 +45,8 @@ export interface RestauranteDePrueba {
   readonly plan?: string;
   readonly enGestion?: boolean;
   readonly totalesQueFaltan?: number;
+  /** Si lleva su APPCC (0239). */
+  readonly llevaElAppcc?: boolean;
 }
 
 const idDe = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

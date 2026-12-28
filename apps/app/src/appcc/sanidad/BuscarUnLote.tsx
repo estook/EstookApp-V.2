@@ -11,8 +11,8 @@ import {
   type TipoDeControl,
 } from '@estook/appcc';
 import { cantidad, conUnidad, enGrados } from '@estook/dominio';
-import { IconoAtencion, IconoAtras, IconoBuscar, IconoDescargar } from '@estook/iconos';
-import { Aviso, Cargando, clases, ErrorEnCristiano } from '@estook/ui';
+import { IconoAtencion, IconoAtras, IconoBuscar, IconoDescargar, IconoInfo } from '@estook/iconos';
+import { Aviso, Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarLectura } from '../../ganchos/usarLectura.ts';
 import { usarBajar } from '../../ganchos/usarBajar.ts';
 import type { ElLoteEntero, UnLote } from './contrato.ts';
@@ -119,12 +119,13 @@ export function BuscarUnLote({
               puedeRetirar && (
                 <BotonDelAppcc
                   tono="rojo"
+                  aria-label="Retirar este lote"
                   icono={<IconoAtencion size={20} />}
                   onClick={() => {
                     setRetirando(lote.data);
                   }}
                 >
-                  Retirar este lote
+                  Retirar<span className="-ml-[4px] max-md:hidden">este lote</span>
                 </BotonDelAppcc>
               )
             )}
@@ -343,10 +344,10 @@ function ElLote({ lote: l, hoy }: { readonly lote: ElLoteEntero; readonly hoy: s
               {i > 0 && (
                 <span
                   aria-hidden
-                  className="absolute bg-[linear-gradient(90deg,#14a0a2,#dd9010)] opacity-60 max-md:-top-[16px] max-md:left-[27px] max-md:h-[18px] max-md:w-[3px] md:left-[calc(-50%+36px)] md:right-[calc(50%+36px)] md:top-[27px] md:h-[4px]"
+                  className="absolute bg-[linear-gradient(90deg,#14a0a2,#dd9010)] opacity-60 max-md:-top-[16px] max-md:left-[29px] max-md:h-[18px] max-md:w-[3px] md:left-[calc(-50%+31px)] md:right-[calc(50%+31px)] md:top-[29px] md:h-[4px]"
                 />
               )}
-              <MosaicoDelControl tipo={p.tipo} tamano={56} />
+              <MosaicoDelControl tipo={p.tipo} tamano={62} />
               <span className="min-w-0 flex-1 md:mt-[4px]">
                 <b className="block text-[0.96875rem] font-bold leading-tight">{p.titulo}</b>
                 <small className="mt-[2px] block text-[0.8125rem] text-texto-suave">
@@ -415,11 +416,8 @@ function ElLote({ lote: l, hoy }: { readonly lote: ElLoteEntero; readonly hoy: s
               {l.queda === null ? 'No se sabe: míralo en la cámara.' : 'Nada, según el Almacén.'}
             </p>
           )}
-          <p
-            className={clases(
-              'flex items-start gap-[9px] bg-info-suave px-[15px] py-[12px] text-[0.84375rem] font-semibold text-info',
-            )}
-          >
+          <p className="flex items-start gap-[9px] bg-info-suave px-[15px] py-[12px] text-[0.84375rem] font-semibold text-info">
+            <IconoInfo size={18} className="mt-[1px] shrink-0" />
             {l.sinVentas
               ? 'Con Estook TPV se sabe, además, cuántos platos se sirvieron.'
               : 'Los platos se calculan gastando antes lo que antes caduca. Pueden variar.'}

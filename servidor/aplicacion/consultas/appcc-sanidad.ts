@@ -90,7 +90,6 @@ import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { enBase64, hacerElPdf, hechoEl, laMarcaDelLocal, type UnPdf } from '../documentos.ts';
 import { diaEnLargo } from '../como-se-dice-el-appcc.ts';
 import { laOrganizacionEsDeGestion } from '../pago.ts';
-import { elAppccDeHoy, type AppccDeHoy } from './appcc.ts';
 import { misLocalesDelCentro } from './centro-de-control.ts';
 import { comoLista } from '../listas.ts';
 import { loQuePuedeEnVarios } from '../lo-que-puede.ts';
@@ -869,7 +868,7 @@ export const appccHojaEnPdf = consulta<
           retirada === null
             ? null
             : {
-                abierta: `${diaEnLargo(retirada.dia, null)}, a las ${horaEnElLocal(new Date(retirada.abiertaEn), plan.zonaHoraria)}`,
+                abierta: `${diaEnLargo(fechaEnElLocal(new Date(retirada.abiertaEn), plan.zonaHoraria), null)}, a las ${horaEnElLocal(new Date(retirada.abiertaEn), plan.zonaHoraria)}`,
                 quien: retirada.quien,
                 aviso: NOMBRE_DE_QUIEN_AVISA[retirada.aviso],
                 pasos: retirada.pasos.map((p) => ({
@@ -973,7 +972,8 @@ export const appccParaSanidad = consulta<
       nombreDelLocal: local?.nombre ?? '',
       direccion: local?.direccion ?? null,
       quien: local?.quien ?? '',
-      dia: elDiaDeHoy(contexto, plan),
+      // El de la fecha de verdad, y no el de la jornada: a las dos de la madrugada ya es el día siguiente.
+      dia: fechaEnElLocal(contexto.ahora, plan.zonaHoraria),
       hora: horaEnElLocal(contexto.ahora, plan.zonaHoraria),
       empezo: plan.empezoEl,
       apartados: apartados.map(({ clave, nombre, resumen }) => ({ clave, nombre, resumen })),
@@ -1168,29 +1168,28 @@ export const appccParaSanidadEnHoja = consulta<{ desde: string; hasta: string },
 
 // ── El Panel ─────────────────────────────────────────────────────────────────
 
+/** Lo que suma el widget del Panel a «Hoy», para quien lo lleva. */
 export interface AppccEnElPanel {
-  readonly hoy: AppccDeHoy;
-  /** De lunes a domingo, solo para quien lo lleva. */
+  /** De lunes a domingo. */
   readonly semana: readonly UnDiaDelMes[];
-  /** Los papeles que faltan o caducan, para quien lo lleva. Nulo si la base no los tiene. */
+  /** Los papeles que faltan o caducan. Nulo si la base no los tiene. */
   readonly papeles: { readonly faltan: number; readonly caducan: number } | null;
 }
 
 export const appccEnElPanel = consulta<Record<string, never>, AppccEnElPanel>({
   nombre: 'appcc_en_el_panel',
   entrada: z.object({}).strict(),
-  exige: 'accion.apuntar_appcc',
+  exige: 'accion.llevar_appcc',
 
   async ejecutar(contexto) {
     const localId = elLocalDeLaSesion(contexto);
-    const hoy = await elAppccDeHoy(contexto, localId);
-    const plan = hoy.plan === null || !hoy.puede.lleva ? null : await elPlanDe(contexto, localId);
-    if (plan === null) return { hoy, semana: [], papeles: null };
-    const lunes = fechaOperativa(elLunesDe(hoy.dia));
+    const plan = (await hayAppcc(contexto)) ? await elPlanDe(contexto, localId) : null;
+    if (plan === null) return { semana: [], papeles: null };
+    const dia = jornadaDe(contexto.ahora, plan.zonaHoraria, horaDeCorte(plan.corte));
+    const lunes = fechaOperativa(elLunesDe(dia));
     const { dias } = await losDias(contexto, localId, plan, lunes, masDias(lunes, 6));
-    if (!(await haySanidad(contexto))) return { hoy, semana: dias, papeles: null };
+    if (!(await haySanidad(contexto))) return { semana: dias, papeles: null };
     const papeles = await losPapeles(contexto, [localId]);
-    const dia = fechaOperativa(hoy.dia);
     const equipo = await elEquipoDelAppcc(
       contexto,
       localId,
@@ -1204,7 +1203,6 @@ export const appccEnElPanel = consulta<Record<string, never>, AppccEnElPanel>({
       ...equipo.map((e) => e.estado.como),
     ];
     return {
-      hoy,
       semana: dias,
       papeles: {
         faltan: estados.filter((e) => e === 'falta' || e === 'caducado').length,

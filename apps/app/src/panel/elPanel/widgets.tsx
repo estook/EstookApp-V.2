@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import { Suspense, type ReactElement, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AVISAR_ANTES_DE_ENTRAR,
@@ -58,6 +58,7 @@ import { conUnidadDeUso } from '../../almacen/contrato.ts';
 import { comoSigueAgotado, type LosAgotados } from '../../carta/contrato.ts';
 import type { QueHaCambiado } from '../../escandallos/contrato.ts';
 import type { LoQueSeVende } from '../../servicio/contratoDeLoQueSeVende.ts';
+import { ElAppccEnElPanel } from '../../pantallas/lasPantallas.ts';
 import { LoQueVieneDelCalendario, TusAtajos } from './losDeAntes.tsx';
 import { usarComoVaHoy, usarLoDelPanel } from '../../ganchos/usarLoDelPanel.ts';
 import type { ComoVaHoy, LosRecomendados } from './datos.ts';
@@ -140,6 +141,12 @@ export function WidgetDelPanel({
       return <MesasAhora />;
     case 'objetivos':
       return <Objetivos />;
+    case 'appcc':
+      return (
+        <Suspense fallback={<Cargandose que="el APPCC de hoy" />}>
+          <ElAppccEnElPanel />
+        </Suspense>
+      );
     case 'almacen-pide':
       return <ElAlmacenPide />;
     case 'caducidades':

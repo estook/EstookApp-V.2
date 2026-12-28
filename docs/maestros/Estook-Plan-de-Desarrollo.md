@@ -331,7 +331,7 @@ Y sus vistas, donde las hay:
 | Calendario · Calendario   | Equipo · Personal · Propuestas                                      |
 | Equipo · Personas         | Con acceso · Sin entrar todavía · Retirados                         |
 | Servicio · Jornadas       | Información · Cierre                                                |
-| Servicio · APPCC          | Hoy · Alérgenos · Historial                                         |
+| Servicio · APPCC          | Hoy · Alérgenos · Papeles · Historial                               |
 | Negocio · Ventas          | Resumen · Cobros · Por producto · Tickets y facturas                |
 | Negocio · Informes        | Día · Semana · Mes                                                  |
 

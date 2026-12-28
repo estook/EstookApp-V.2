@@ -41,6 +41,8 @@ export function ElRepaso({ mes, hoy }: { readonly mes: string; readonly hoy: str
       color: 'linear-gradient(90deg,#f0ad4e,#c47a00)',
     },
   ].filter((b) => b.cuanto !== null);
+  // Acaba de empezar: no hay nada que mirar, y no se pide repasarlo.
+  if (barras.length === 0 && r.cosas.length === 0) return null;
 
   return (
     <section

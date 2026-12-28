@@ -321,7 +321,7 @@ export function LaRetiradaEntera({
         }
       >
         {error !== null && <ErrorEnCristiano error={error} />}
-        <pre className="whitespace-pre-wrap break-words rounded-[20px] border border-borde bg-superficie p-[16px] font-sans text-[0.90625rem] leading-relaxed">
+        <pre className="whitespace-pre-wrap break-words rounded-[20px] border border-borde bg-superficie p-[16px] text-[0.90625rem] [font-family:inherit] leading-relaxed">
           {r.avisoParaSanidad}
         </pre>
       </PantallaDeUnTiron>
@@ -445,8 +445,8 @@ export function LaRetiradaEntera({
         contenido.desde !== null &&
         contenido.hasta !== null && (
           <Nota tono="azul">
-            {String(servidos)} {servidos === 1 ? 'plato servido' : 'platos servidos'}.{' '}
-            {entreDias(contenido.desde, contenido.hasta, hoy)}.
+            {String(servidos)} {servidos === 1 ? 'plato servido' : 'platos servidos'}{' '}
+            {entreDias(contenido.desde, contenido.hasta, hoy).replace(/^./, (l) => l.toLowerCase())}
           </Nota>
         )}
       {r.sinVentas && elDeAhora !== null && (

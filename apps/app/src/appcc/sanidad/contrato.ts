@@ -9,7 +9,6 @@ import type {
   QuienAvisaDeLaRetirada,
   UnCambioDelPlan,
 } from '@estook/dominio';
-import type { AppccDeHoy } from '@estook/appcc';
 
 /**
  * Lo que contesta la API del APPCC para Sanidad (0239), tal como llega. La forma la manda
@@ -251,7 +250,6 @@ export interface LoParaSanidad {
 }
 
 export interface AppccEnElPanel {
-  readonly hoy: AppccDeHoy;
   readonly semana: readonly { readonly dia: string; readonly estado: EstadoDelDia }[];
   readonly papeles: { readonly faltan: number; readonly caducan: number } | null;
 }

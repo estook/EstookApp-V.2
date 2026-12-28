@@ -12,7 +12,9 @@ import {
   documentoDelPedido,
   documentoDelInforme,
   documentoDelRegistro,
+  documentoParaSanidad,
   escapar,
+  hojaDeUnLote,
   pieDelDocumento,
 } from './index.ts';
 
@@ -416,5 +418,61 @@ describe('el menú del día en papel (0104)', () => {
 
   it('un menú que no es de un día no dice día', () => {
     expect(documentoDelMenu({ ...datos, dia: null }, 'hoja')).not.toContain('class="dia"');
+  });
+});
+
+describe('los papeles del APPCC para Sanidad (0239)', () => {
+  const FILA = {
+    cuando: '27 dic',
+    hora: '10:06',
+    titulo: 'Mesa fría a 9 °C',
+    debajo: null,
+    dato: '9 °C',
+    como: 'mal' as const,
+    estado: 'Resuelto a las 11:02',
+    quien: 'N. P.',
+    partes: [{ que: 'Causa', texto: '<b>Puerta abierta</b>' }],
+  };
+  const APARTADO = (titulo: string) => ({
+    titulo,
+    bloques: [
+      {
+        titulo: 'Bloque',
+        debajo: null,
+        grafica: null,
+        filas: [FILA],
+        vacio: 'Nada en estas fechas',
+      },
+      { titulo: 'Otro', debajo: null, grafica: null, filas: [], vacio: 'Nada en estas fechas' },
+    ],
+  });
+
+  it('el índice enlaza cada apartado, lo vacío se dice, y lo escrito va a salvo', () => {
+    const html = documentoParaSanidad({
+      marca: MARCA,
+      hechoEl: '27 de diciembre de 2026 a las 12:31',
+      periodo: 'Del 27 de septiembre al 27 de diciembre de 2026',
+      apartados: [APARTADO('El plan'), APARTADO('Los problemas')],
+    });
+    for (const [enlace] of html.matchAll(/href="#[^"]+"/g)) {
+      expect(html).toContain(`id="${enlace.slice(7, -1)}"`);
+    }
+    expect(html.match(/href="#/g)).toHaveLength(2);
+    expect(html).toContain('Nada en estas fechas');
+    expect(html).toContain('&lt;b&gt;Puerta abierta');
+  });
+
+  it('la hoja de un lote sin servidos no pone un cero: dice que no se sabe', () => {
+    const html = hojaDeUnLote({
+      marca: MARCA,
+      hechoEl: '27 de diciembre de 2026',
+      titulo: 'Merluza · lote PL-88121',
+      datos: [['Proveedor', 'Pescados Lonja']],
+      hecho: [],
+      platos: [{ nombre: 'Merluza al horno', servidos: null }],
+      retirada: null,
+    });
+    expect(html).toContain('Merluza al horno');
+    expect(html).not.toMatch(/null|>0 servidos/);
   });
 });

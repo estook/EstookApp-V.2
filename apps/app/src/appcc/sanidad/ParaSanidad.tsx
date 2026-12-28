@@ -16,8 +16,9 @@ import {
   IconoDescargar,
   IconoInspeccion,
 } from '@estook/iconos';
-import { Aviso, Cargando, clases, ErrorEnCristiano, Hoja } from '@estook/ui';
+import { Aviso, Cargando, clases, ErrorEnCristiano, Hoja, LogoDelLocal } from '@estook/ui';
 import { usarLectura } from '../../ganchos/usarLectura.ts';
+import { usarSesion } from '../../sesion/Sesion.tsx';
 import { usarBajar } from '../../ganchos/usarBajar.ts';
 import type {
   ApartadoParaSanidad,
@@ -60,6 +61,7 @@ export function ParaSanidad({
   readonly hoy: string;
   readonly alCerrar: () => void;
 }) {
+  const { yo } = usarSesion();
   const [fechas, setFechas] = useState<Fechas>('91');
   const [otras, setOtras] = useState({
     desde: masDias(fechaOperativa(hoy), -30),
@@ -90,8 +92,15 @@ export function ParaSanidad({
       titulo="Para Sanidad"
       cabecera={
         <header className="flex shrink-0 items-center gap-[12px] border-b border-borde px-e4 pb-[10px] pt-[calc(10px+env(safe-area-inset-top))] md:px-e6">
-          <MosaicoDelControl tipo="sanidad" tamano={36} />
-          <b className="min-w-0 flex-1 truncate text-[1rem]">{datos?.nombreDelLocal ?? ''}</b>
+          <LogoDelLocal
+            nombre={yo?.local?.nombre ?? ''}
+            logo={yo?.local?.logo ?? null}
+            colorDeMarca={yo?.local?.colorDeMarca ?? null}
+            alto={36}
+          />
+          <b className="min-w-0 flex-1 truncate text-[1rem]">
+            {datos?.nombreDelLocal ?? yo?.local?.nombre ?? ''}
+          </b>
           <button
             type="button"
             onClick={alCerrar}
@@ -127,7 +136,7 @@ export function ParaSanidad({
                 ` Lo abre ${datos.quien}, ${diaLargo(datos.dia, datos.dia)} a las ${datos.hora}`}
             </p>
           </span>
-          <span className="flex gap-[10px] max-md:w-full [&>button]:max-md:flex-1">
+          <span className="flex gap-[10px] max-md:w-full [&>button:last-child]:max-md:flex-1">
             <BotonDelAppcc
               icono={<IconoDescargar size={20} />}
               cargando={bajando === 'appcc_para_sanidad_en_pdf'}
@@ -238,7 +247,8 @@ export function ParaSanidad({
           </div>
         )}
         <p className="pb-[8px] text-[0.8125rem] text-texto-suave">
-          Los registros llevan la hora en que se apuntaron. Del equipo, solo las iniciales.
+          Los registros llevan la hora en que se apuntaron; lo de madrugada cuenta en el día de ese
+          servicio. Del equipo, solo las iniciales.
         </p>
       </div>
     </Hoja>
@@ -337,7 +347,7 @@ function UnaFila({ fila: f, deQue }: { readonly fila: FilaParaSanidad; readonly 
   return (
     <li className="flex flex-wrap items-center gap-x-[14px] gap-y-[4px] border-t border-borde px-[16px] py-[10px] text-[0.90625rem]">
       {cuando !== '' && (
-        <span className="w-[7.5rem] shrink-0 text-[0.84375rem] tabular-nums text-texto-suave">
+        <span className="shrink-0 text-[0.84375rem] tabular-nums text-texto-suave max-md:basis-full md:w-[7.5rem]">
           {cuando}
         </span>
       )}

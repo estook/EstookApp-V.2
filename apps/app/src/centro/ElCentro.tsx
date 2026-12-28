@@ -12,6 +12,7 @@ import {
   IconoAvisos,
   IconoChat,
   IconoFicha,
+  IconoInspeccion,
   IconoNegocio,
   IconoPanel,
   type Icono,
@@ -46,7 +47,12 @@ import { usarLaCampana } from '../ganchos/usarLosAvisos.ts';
 import { EN_QUE_LOCAL } from '../ganchos/usarQueHacer.ts';
 import { usarSigoAqui } from '../ganchos/usarSigoAqui.ts';
 import { AvisoDeLaCuenta } from '../pago/AvisoDeLaCuenta.tsx';
-import { Ajustes, ElChat, precargarLasPantallas } from '../pantallas/lasPantallas.ts';
+import {
+  Ajustes,
+  ElAppccDeTodos,
+  ElChat,
+  precargarLasPantallas,
+} from '../pantallas/lasPantallas.ts';
 import { MiCuenta } from '../pantallas/MiCuenta.tsx';
 import { BandaDeDemostracion } from '../sesion/BandaDeDemostracion.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
@@ -67,6 +73,7 @@ export function ElCentro() {
     <Routes>
       <Route element={<Marco />}>
         <Route index element={<Resumen />} />
+        <Route path="appcc" element={<ElAppccDeTodos />} />
         <Route path="comparar" element={<Comparar />} />
         <Route path="avisos" element={<AvisosDeTodos />} />
         <Route path="chat" element={<ElChat />} />
@@ -88,6 +95,7 @@ function AlResumen() {
 }
 
 const NOMBRES: Readonly<Record<string, string>> = {
+  appcc: 'APPCC',
   comparar: 'Comparar',
   avisos: 'Avisos',
   chat: 'Chat',
@@ -131,6 +139,9 @@ function Marco() {
   });
   const sitios = [
     sitio('resumen', llevaCifras ? 'Resumen' : 'Inicio', IconoPanel),
+    ...(restaurantes?.some((r) => r.llevaElAppcc === true) === true
+      ? [sitio('appcc', 'APPCC', IconoInspeccion)]
+      : []),
     // Con uno solo del que se ven las cifras no hay con quién comparar.
     ...(llevaCifras && mios.length > 1 && (conCifras ?? 2) > 1
       ? [sitio('comparar', 'Comparar', IconoNegocio)]

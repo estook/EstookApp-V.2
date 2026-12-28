@@ -15,7 +15,8 @@ const loQueSeSale = (page: Page) =>
     const cortados = Array.from(
       document.querySelectorAll('main button, dialog[open] button, h1, h2'),
     )
-      .filter((b) => b.scrollWidth > b.clientWidth + 1)
+      // Un botón que es solo un dibujo no corta nada: lo suyo de más es dónde se puede tocar.
+      .filter((b) => b.scrollWidth > b.clientWidth + 1 && b.textContent.trim() !== '')
       .map((b) => b.textContent);
     return [...(raiz.scrollWidth > raiz.clientWidth ? ['la página'] : []), ...cortados];
   });

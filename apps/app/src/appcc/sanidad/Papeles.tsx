@@ -20,18 +20,12 @@ import {
   type InstruccionDelAppcc,
   type PapelDelAppcc,
 } from '@estook/dominio';
-import {
-  IconoAbrirFuera,
-  IconoAnadir,
-  IconoAtencion,
-  IconoCamara,
-  IconoHecho,
-  IconoReloj,
-} from '@estook/iconos';
+import { IconoAbrirFuera, IconoAnadir, IconoCamara, IconoInfo, IconoReloj } from '@estook/iconos';
 import { Cargando, ErrorEnCristiano, Hoja } from '@estook/ui';
 import { usarLectura } from '../../ganchos/usarLectura.ts';
 import { EnGrande } from '../Hoy.tsx';
 import type { LosPapelesDelAppcc, UnaPersona, UnoDelLocal, UnPapel } from './contrato.ts';
+import { AlDia, ComoEsta, enDias } from './ComoEsta.tsx';
 import { ElPlan } from './ElPlan.tsx';
 import { diaCorto, diaLargo } from './losDias.ts';
 import { PonerUnPapel, type LoQueSePone } from './PonerUnPapel.tsx';
@@ -39,7 +33,7 @@ import { UnaInstruccion } from './UnaInstruccion.tsx';
 
 /** Los papeles (0236, láminas 10 y 13): lo que falta y lo que caduca, arriba; los del local y los del equipo. */
 
-export const TIPO_DEL_PAPEL: Readonly<Record<PapelDelAppcc, TipoDeControl>> = {
+const TIPO_DEL_PAPEL: Readonly<Record<PapelDelAppcc, TipoDeControl>> = {
   registro_sanitario: 'sanidad',
   plagas: 'plaga',
   aceite_usado: 'aceite',
@@ -132,9 +126,10 @@ function LaLista({ datos }: { readonly datos: LosPapelesDelAppcc }) {
   const caducan = mirar
     .filter((m) => m.estado.como === 'caduca')
     .sort((a, b) => losDiasDe(a.estado) - losDiasDe(b.estado));
-  const guardados =
-    datos.delLocal.reduce((s, p) => s + p.papeles.length, 0) +
-    datos.delEquipo.reduce((s, p) => s + p.papeles.length, 0);
+  const alDia =
+    [...datos.delLocal, ...datos.delEquipo]
+      .filter((x) => x.estado.como === 'al_dia')
+      .reduce((suma, x) => suma + x.papeles.length, 0) + (plan?.hayQueRevisarlo === false ? 1 : 0);
 
   return (
     <div className="flex flex-col gap-[14px] lg:gap-e4">
@@ -147,15 +142,15 @@ function LaLista({ datos }: { readonly datos: LosPapelesDelAppcc }) {
             caducan[0] === undefined ? '' : `Caduca en ${enDias(losDiasDe(caducan[0].estado))}`
           }
         />
-        <Heroe
-          tono="hecho"
-          className="md:min-h-[106px]"
-          arriba="Guardados"
-          titulo={`${String(guardados)} ${guardados === 1 ? 'papel' : 'papeles'}`}
-          debajo={
-            faltan.length + caducan.length === 0 ? 'Todo al día' : 'A mano para una inspección'
-          }
-        />
+        {alDia > 0 && (
+          <Heroe
+            tono="hecho"
+            className="md:min-h-[106px]"
+            arriba="Al día"
+            titulo={`${String(alDia)} ${alDia === 1 ? 'papel' : 'papeles'}`}
+            debajo="Nada más que hacer"
+          />
+        )}
       </div>
 
       <div className="grid gap-[14px] lg:grid-cols-2 lg:items-start lg:gap-e4">
@@ -212,8 +207,9 @@ function LaLista({ datos }: { readonly datos: LosPapelesDelAppcc }) {
           titulo="Del equipo"
           junto={
             <span className="text-[0.8125rem] text-texto-suave">
-              {String(datos.delEquipo.length)}{' '}
-              {datos.delEquipo.length === 1 ? 'persona' : 'personas'}
+              {datos.delEquipo.length === 0
+                ? 'Nadie todavía'
+                : `${String(datos.delEquipo.length)} ${datos.delEquipo.length === 1 ? 'persona' : 'personas'}`}
             </span>
           }
         >
@@ -238,6 +234,7 @@ function LaLista({ datos }: { readonly datos: LosPapelesDelAppcc }) {
             />
           ))}
           <p className="flex items-start gap-[9px] bg-info-suave px-[14px] py-[12px] text-[0.84375rem] font-semibold text-info">
+            <IconoInfo size={18} className="mt-[1px] shrink-0" />
             El carné de manipulador ya no existe. Lo que se pide es formación.
           </p>
         </Lista>
@@ -295,8 +292,6 @@ function LaLista({ datos }: { readonly datos: LosPapelesDelAppcc }) {
 
 const losDiasDe = (e: ComoEstaElPapel) =>
   e.como === 'caduca' || e.como === 'caducado' ? e.dias : 0;
-const enDias = (dias: number) =>
-  dias === 0 ? 'menos de un día' : `${String(dias)} ${dias === 1 ? 'día' : 'días'}`;
 
 function DeArriba({
   tono,
@@ -344,39 +339,6 @@ function Lista({
       </TarjetaDeFilas>
     </section>
   );
-}
-
-const AlDia = () => (
-  <PastillaDelAppcc tono="bien" icono={<IconoHecho size={14} />}>
-    Al día
-  </PastillaDelAppcc>
-);
-
-export function ComoEsta({ estado }: { readonly estado: ComoEstaElPapel }) {
-  switch (estado.como) {
-    case 'al_dia':
-      return <AlDia />;
-    case 'caduca':
-      return (
-        <PastillaDelAppcc tono="ojo" icono={<IconoReloj size={14} />}>
-          {estado.dias === 0 ? 'Hoy' : enDias(estado.dias)}
-        </PastillaDelAppcc>
-      );
-    case 'caducado':
-      return (
-        <PastillaDelAppcc tono="mal" icono={<IconoAtencion size={14} />}>
-          Caducado
-        </PastillaDelAppcc>
-      );
-    case 'falta':
-      return (
-        <PastillaDelAppcc tono="mal" icono={<IconoAtencion size={14} />}>
-          Falta
-        </PastillaDelAppcc>
-      );
-    case 'sin_poner':
-      return <PastillaDelAppcc tono="nada">Sin poner</PastillaDelAppcc>;
-  }
 }
 
 function loQueDiceElPapel(p: UnoDelLocal, hoy: string): string {

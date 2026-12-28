@@ -50,11 +50,11 @@ const ROJO = '#b3261e';
 const ESTILO = `
   .cabecera { display: none; }
   .portada { height: 266mm; display: flex; flex-direction: column; break-after: page; }
-  .franja { margin: -14mm -14mm 0; background: linear-gradient(135deg, #138b8d, #0b4a55); color: #fff; padding: 18mm 16mm 16mm; }
+  .franja { margin: 0; border-radius: 6mm; background: linear-gradient(135deg, #138b8d, #0b4a55); color: #fff; padding: 14mm 12mm; }
   .franja small { display: block; font-size: 10.5pt; font-weight: 600; }
   .franja h1 { margin: 2mm 0 1.5mm; font-size: 28pt; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
   .franja p { margin: 0; font-size: 11pt; }
-  .indice { list-style: none; margin: 12mm 2mm 0; padding: 0; font-size: 11pt; }
+  .indice { list-style: none; margin: 10mm 2mm 0; padding: 0; font-size: 11pt; }
   .indice li { border-bottom: 0.3mm solid #d9dedf; }
   .indice a { display: flex; gap: 6mm; padding: 3.2mm 0; color: inherit; text-decoration: none; font-weight: 500; }
   .indice b { width: 8mm; color: ${VERDE}; font-weight: 700; }
@@ -72,7 +72,7 @@ const ESTILO = `
   .registros .estrecha { white-space: nowrap; }
   .falta { color: ${ROJO}; font-weight: 700; }
   .grafica { margin: 0 0 3mm; break-inside: avoid; }
-  .grafica svg { display: block; width: 100%; height: 34mm; }
+  .grafica svg { display: block; width: 100%; height: auto; }
   .problema { position: relative; border: 0.3mm solid #d9dedf; border-left: 1.4mm solid ${ROJO}; border-radius: 3mm; padding: 3mm 4mm; margin: 0 0 3.5mm; break-inside: avoid; }
   .problema p { margin: 0 0 1mm; }
   .problema .arriba, .problema .fin { display: flex; justify-content: space-between; gap: 6mm; }
@@ -105,7 +105,7 @@ function laGrafica(g: NonNullable<BloqueEnPapel['grafica']>): string {
   const raya = y(g.limite);
   const enGrados = (v: number) =>
     `${v.toLocaleString('es-ES', { maximumFractionDigits: 1 }).replace('-', '–')} °C`;
-  return `<div class="grafica"><svg viewBox="0 0 ${String(ANCHO)} ${String(ALTO)}" preserveAspectRatio="none">
+  return `<div class="grafica"><svg viewBox="0 0 ${String(ANCHO)} ${String(ALTO)}">
 <rect x="${String(IZQUIERDA)}" y="0" width="${String(ANCHO - IZQUIERDA)}" height="${uno(raya)}" fill="#fbe9e7"/>
 <rect x="${String(IZQUIERDA)}" y="${uno(raya)}" width="${String(ANCHO - IZQUIERDA)}" height="${uno(ALTO - raya)}" fill="#e3f4ec"/>
 <line x1="${String(IZQUIERDA)}" x2="${String(ANCHO)}" y1="${uno(raya)}" y2="${uno(raya)}" stroke="${ROJO}" stroke-width="1.4" stroke-dasharray="6 4"/>
@@ -139,8 +139,18 @@ function losRegistros(filas: readonly FilaEnPapel[]): string {
     readonly celda: (f: FilaEnPapel) => string;
     readonly estrecha?: boolean;
   }[] = [
-    { titulo: 'Día', va: hay((f) => f.cuando), celda: (f) => escapar(f.cuando ?? '–'), estrecha: true },
-    { titulo: 'Hora', va: hay((f) => f.hora), celda: (f) => escapar(f.hora ?? '–'), estrecha: true },
+    {
+      titulo: 'Día',
+      va: hay((f) => f.cuando),
+      celda: (f) => escapar(f.cuando ?? '–'),
+      estrecha: true,
+    },
+    {
+      titulo: 'Hora',
+      va: hay((f) => f.hora),
+      celda: (f) => escapar(f.hora ?? '–'),
+      estrecha: true,
+    },
     {
       titulo: 'Qué',
       va: conTitulo,
@@ -148,7 +158,12 @@ function losRegistros(filas: readonly FilaEnPapel[]): string {
         `${escapar(f.titulo)}${f.debajo === null ? '' : `<small>${escapar(f.debajo)}</small>`}`,
     },
     { titulo: 'Dato', va: hay((f) => f.dato), celda: (f) => escapar(f.dato ?? '–') },
-    { titulo: 'Quién', va: hay((f) => f.quien), celda: (f) => escapar(f.quien ?? '–'), estrecha: true },
+    {
+      titulo: 'Quién',
+      va: hay((f) => f.quien),
+      celda: (f) => escapar(f.quien ?? '–'),
+      estrecha: true,
+    },
     {
       titulo: 'Cómo está',
       va: hay((f) => f.estado),
@@ -187,7 +202,7 @@ export function documentoParaSanidad(datos: DatosParaSanidad): string {
         `<li><a href="#a${String(i + 1)}"><b>${String(i + 1)}</b><span>${escapar(a.titulo)}</span></a></li>`,
     )
     .join('')}</ol>
-  <p class="abajo">${escapar(datos.hechoEl)}, con Estook. Los registros llevan la hora en que se apuntaron. Del equipo, solo las iniciales.</p>
+  <p class="abajo">${escapar(datos.hechoEl)}, con Estook. Los registros llevan la hora en que se apuntaron; lo de madrugada cuenta en el día de ese servicio. Del equipo, solo las iniciales.</p>
 </section>
 ${datos.apartados
   .map(

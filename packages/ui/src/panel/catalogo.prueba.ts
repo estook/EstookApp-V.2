@@ -47,8 +47,9 @@ const COCINERO = con(
   'accion.fichar',
   'accion.registrar_merma',
   'accion.marcar_agotado',
+  'accion.apuntar_appcc',
 );
-const CAMARERO = con('accion.fichar', 'accion.marcar_agotado', 'app.carta');
+const CAMARERO = con('accion.fichar', 'accion.marcar_agotado', 'app.carta', 'accion.apuntar_appcc');
 
 describe('el puesto sale de los permisos, no del nombre del rol', () => {
   it('los cinco de la maqueta', () => {
@@ -145,12 +146,28 @@ describe('los añadidos, abajo y del mismo tamaño', () => {
     }
   });
 
-  it('el gerente arranca con los de la maqueta', () => {
+  it('el gerente arranca con los de la maqueta, y el APPCC lo primero', () => {
     expect(elPanelDeFabrica(GERENTE).map((w) => w.id)).toEqual([
+      'appcc',
       'objetivos',
       'repartos',
       'caducidades',
       'mis-horas',
+    ]);
+  });
+
+  it('en gestión, solo el APPCC: lo demás de cada día ya está arriba', () => {
+    expect(elPanelDeFabrica(GERENTE, true).map((w) => w.id)).toEqual(['appcc']);
+    expect(elPanelDeFabrica(COCINERO, true)).toEqual([]);
+  });
+
+  it('quien no había tocado el suyo estrena el APPCC; quien lo tocó, se queda con el suyo', () => {
+    const guardado = (...ids: string[]) => ids.map((id) => ({ id, tamano: 'chico' as const }));
+    const deFabrica = guardado('objetivos', 'repartos', 'caducidades', 'mis-horas');
+    expect(loGuardadoDeAhora(deFabrica, GERENTE).map((w) => w.id)).toContain('appcc');
+    expect(loGuardadoDeAhora(guardado('repartos', 'objetivos'), GERENTE).map((w) => w.id)).toEqual([
+      'repartos',
+      'objetivos',
     ]);
   });
 });

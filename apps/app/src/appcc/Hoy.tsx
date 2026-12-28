@@ -84,6 +84,7 @@ import {
   type UnProceso,
 } from '@estook/appcc';
 import { usarHayRed } from '../ganchos/usarLaRed.ts';
+import { usarQueHacer } from '../ganchos/usarQueHacer.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { LaRetiradaEntera } from './sanidad/Retirada.tsx';
 import { UnaInstruccion } from './sanidad/UnaInstruccion.tsx';
@@ -166,6 +167,15 @@ export function Hoy({
       problema.deQue === 'equipo' ? { que: 'medir', problema } : { que: 'resolver', problema },
     );
   };
+  // Los dos botones del widget del Panel (0239) llegan aquí con lo suyo ya abierto.
+  usarQueHacer('abrir-la-cocina', () => {
+    const tareas = deLaManana.filter((t) => !t.hecha);
+    if (tareas.length > 0) setAbierto({ que: 'abrir', tareas });
+  });
+  usarQueHacer('medir-ahora', () => {
+    const suyo = abiertos.find((p) => p.deQue === 'equipo');
+    if (suyo !== undefined) resolver(suyo);
+  });
   const limpiar = (t: TareaDeLimpieza, nombre: string) => {
     void hacer(
       'apuntar_en_el_appcc',

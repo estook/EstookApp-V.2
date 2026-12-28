@@ -208,6 +208,7 @@ export {
   FIJOS_DEL_PUESTO,
   ELIGE_EL_PUESTO,
   ANADIDOS_DE_FABRICA,
+  SOLO_CON_ALGO,
   elPuestoDe,
   losFijos,
   losIdsFijos,

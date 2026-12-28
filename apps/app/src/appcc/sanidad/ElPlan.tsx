@@ -448,7 +448,7 @@ function LoQueCambia({
           )}
           {ultimo && pasaAControlar.length > 0 && (
             <Nota tono="azul">
-              Al aprobarlo, en Hoy también sale:{' '}
+              Al aprobarlo, el local pasa a controlar esto:{' '}
               {enumerar(
                 pasaAControlar.map((h) => NOMBRE_DE_LO_QUE_HACE[h].toLocaleLowerCase('es')),
               )}

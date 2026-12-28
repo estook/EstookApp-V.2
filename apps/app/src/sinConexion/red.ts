@@ -12,6 +12,8 @@ type Oyente = () => void;
 
 const oyentes = new Set<Oyente>();
 let conRed = typeof navigator === 'undefined' ? true : navigator.onLine;
+/** Cuántas veces se ha ido la señal: con esto se sabe si algo se pidió antes del último corte. */
+let cortes = 0;
 
 function avisar(): void {
   for (const oyente of oyentes) oyente();
@@ -20,6 +22,7 @@ function avisar(): void {
 function poner(valor: boolean): void {
   if (conRed === valor) return;
   conRed = valor;
+  if (!valor) cortes += 1;
   avisar();
 }
 
@@ -114,10 +117,11 @@ function comprobarLaRed(): void {
       comprobando = false;
       return;
     }
+    const alPreguntar = cortes;
     void laApiContesta().then((contesta) => {
       comprobando = false;
-      if (contesta) marcarConRed();
-      else marcarSinRed();
+      if (!contesta) marcarSinRed();
+      else if (cortes === alPreguntar) marcarConRed();
     });
   }, ANTES_DE_COMPROBAR_MS);
 }
@@ -162,11 +166,18 @@ export function vigilarLaVuelta(direccionDeLaApi: string): void {
 /**
  * El `fetch` que usa el cliente de la app: el de siempre, apuntando si sale o no. Una
  * respuesta de error de la API **sí es red**: el servidor ha contestado.
+ *
+ * **Salvo la que ya venía de camino cuando se fue la señal** (28-dic, lección 421): llega un
+ * instante después del corte y no dice que haya vuelto. Tomándola por buena, la app seguía como
+ * si nada, con las cifras de antes y sin decirlo, hasta que fallaba lo siguiente, un minuto más
+ * tarde. Con esa, se pregunta.
  */
 export const pedirMirandoLaRed: typeof fetch = async (...argumentos) => {
+  const alSalir = cortes;
   try {
     const respuesta = await fetch(...argumentos);
-    marcarConRed();
+    if (conRed || cortes === alSalir) marcarConRed();
+    else comprobarLaRed();
     return respuesta;
   } catch (fallo) {
     // Cancelada por la propia app (se cerró la pantalla que la pidió): no dice nada de la red.

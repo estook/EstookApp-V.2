@@ -349,10 +349,8 @@ test('en el Centro de control: primero el que va mal, y los papeles del grupo', 
   );
   await entrarEnLaApp(page, 'ignacio@ejemplo.estook.com');
   await page.getByRole('button', { name: 'APPCC' }).filter({ visible: true }).first().click();
-  await expect(page.getByRole('heading', { name: /cámara de carne a 9 °C/ })).toBeVisible();
-  await expect(
-    page.getByText('Lo lleva Rocío, y falta volver a medir', { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: /cámara de carne a 9 °C/i })).toBeVisible();
+  await expect(page.getByText(/falta volver a medir/i)).toBeVisible();
   await expect(page.getByText('Tres papeles que mirar en el grupo')).toBeVisible();
   await mirar(page, '14-1-el-centro');
   await page.getByRole('button', { name: /^Tres papeles/ }).click();

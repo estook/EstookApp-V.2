@@ -4,7 +4,12 @@ import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-q
 import { coloresDeLosRestaurantes } from '@estook/ui';
 import type { PeriodoDelCentro } from '@estook/dominio';
 import { puedeVer } from '@estook/permisos';
-import { CLAVE_DE_MIS_CHATS, type MisChats, type MisRestaurantes } from '../centro/contrato.ts';
+import {
+  CLAVE_DE_MIS_CHATS,
+  type AppccDeLosLocales,
+  type MisChats,
+  type MisRestaurantes,
+} from '../centro/contrato.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /** Lo que comparten las pantallas del Centro de control (0230) y el botón de volver a él. */
@@ -23,6 +28,23 @@ export function usarMisRestaurantes(
     refetchOnWindowFocus: true,
     queryFn: async (): Promise<MisRestaurantes> => {
       const respuesta = await cliente.consultar<MisRestaurantes>('mis_restaurantes', { periodo });
+      if (!respuesta.ok) throw new Error(respuesta.error.codigo);
+      return respuesta.datos;
+    },
+  });
+}
+
+/** El APPCC de los restaurantes en los que lo lleva (0239). */
+export function usarElAppccDeTodos(cuando: 'hoy' | '30_dias'): UseQueryResult<AppccDeLosLocales> {
+  const { cliente } = usarSesion();
+  return useQuery({
+    queryKey: ['appcc_de_los_locales', cuando],
+    refetchInterval: CADA_MINUTO,
+    refetchOnWindowFocus: true,
+    queryFn: async (): Promise<AppccDeLosLocales> => {
+      const respuesta = await cliente.consultar<AppccDeLosLocales>('appcc_de_los_locales', {
+        cuando,
+      });
       if (!respuesta.ok) throw new Error(respuesta.error.codigo);
       return respuesta.datos;
     },

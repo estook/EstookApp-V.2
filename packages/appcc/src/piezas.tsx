@@ -2,6 +2,7 @@ import { useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'reac
 import { NOMBRE_DE_DONDE_SALE, type DeDondeSale } from '@estook/dominio';
 import { clases, Hoja } from '@estook/ui';
 import {
+  IconoAgotado,
   IconoAlmacen,
   IconoAnimales,
   IconoAtencion,
@@ -9,12 +10,17 @@ import {
   IconoCajon,
   IconoCamara,
   IconoCerrar,
+  IconoChat,
   IconoCongelado,
+  IconoCubiertos,
+  IconoDisgusto,
   IconoDocumento,
+  IconoEscanear,
   IconoEtiqueta,
   IconoFlechaAbajo,
   IconoFlechaDerecha,
   IconoFogon,
+  IconoFormacion,
   IconoGotas,
   IconoHecho,
   IconoHuevo,
@@ -23,6 +29,8 @@ import {
   IconoLimpieza,
   IconoPescado,
   IconoPlagas,
+  IconoReloj,
+  IconoReparar,
   IconoReparto,
   IconoSinConexion,
   IconoSubir,
@@ -65,6 +73,16 @@ const TIPOS = {
   tablet: [IconoTableta, '#14a0a2', '#0a6163'],
   alergeno: [ICONO_DEL_ALERGENO['gluten'] ?? IconoAtencion, '#cc4a86', '#8d2457'],
   foto: [IconoCamara, '#ff8a1e', '#c2410c'],
+  // Para Sanidad (0239).
+  lote: [IconoEscanear, '#4a6d78', '#22363c'],
+  plato: [IconoCubiertos, '#14a0a2', '#0a6163'],
+  arreglo: [IconoReparar, '#68777e', '#3c4a50'],
+  formacion: [IconoFormacion, '#8263d8', '#523a9c'],
+  reloj: [IconoReloj, '#8263d8', '#523a9c'],
+  no: [IconoAgotado, '#8263d8', '#523a9c'],
+  enfermo: [IconoDisgusto, '#8263d8', '#523a9c'],
+  tabla: [IconoCubiertos, '#8263d8', '#523a9c'],
+  hablar: [IconoChat, '#8263d8', '#523a9c'],
 } as const satisfies Record<string, readonly [Icono, string, string]>;
 export type TipoDeControl = keyof typeof TIPOS;
 
@@ -459,7 +477,7 @@ export function Nota({
   icono,
   children,
 }: {
-  readonly tono?: 'gris' | 'ambar';
+  readonly tono?: 'gris' | 'ambar' | 'azul';
   readonly icono?: ReactNode;
   readonly children: ReactNode;
 }) {
@@ -467,7 +485,11 @@ export function Nota({
     <p
       className={clases(
         'flex items-start gap-[9px] rounded-[14px] px-[14px] py-[11px] text-[0.84375rem] font-semibold',
-        tono === 'ambar' ? 'bg-atencion-suave text-atencion' : 'bg-borde/70 text-texto',
+        tono === 'ambar'
+          ? 'bg-atencion-suave text-atencion'
+          : tono === 'azul'
+            ? 'bg-info-suave text-info'
+            : 'bg-borde/70 text-texto',
       )}
     >
       <span aria-hidden className="mt-[1px] shrink-0">

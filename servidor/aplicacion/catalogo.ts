@@ -118,6 +118,16 @@ import {
   quitarLaTabletDelAppcc,
   verEnLaTabletDelAppcc,
 } from './comandos/appcc-tablet.ts';
+import {
+  aprobarLosCambiosDelAppcc,
+  guardarPapelDelAppcc,
+  heLeidoLaInstruccion,
+  leerPapelDelAppccConFogon,
+  pasoDeLaRetirada,
+  quitarPapelDelAppcc,
+  repasarElMesDelAppcc,
+  retirarUnProducto,
+} from './comandos/appcc-sanidad.ts';
 import { apuntarMerma, ponerFotoDeMerma } from './comandos/merma.ts';
 import { emparejarConcepto } from './comandos/desviacion.ts';
 import { elFoodCostReal, laDesviacion } from './consultas/desviacion.ts';
@@ -617,6 +627,21 @@ import {
   appccLosAlergenos,
   appccParaLaCocina,
 } from './consultas/appcc-cocina.ts';
+import {
+  appccBuscarUnLote,
+  appccDeLosLocales,
+  appccElLote,
+  appccElPlan,
+  appccElRepaso,
+  appccEnElPanel,
+  appccHojaEnPdf,
+  appccLaRetirada,
+  appccLasInstrucciones,
+  appccLosPapeles,
+  appccParaSanidad,
+  appccParaSanidadEnHoja,
+  appccParaSanidadEnPdf,
+} from './consultas/appcc-sanidad.ts';
 import { mermaDeHoy, misMermas, productosParaMerma } from './consultas/merma.ts';
 import {
   fichajesDeHoy,
@@ -896,6 +921,19 @@ export const catalogo = {
     [appccParaLaCocina.nombre]: appccParaLaCocina,
     [appccLosAlergenos.nombre]: appccLosAlergenos,
     [appccAlergenosEnPdf.nombre]: appccAlergenosEnPdf,
+    [appccLosPapeles.nombre]: appccLosPapeles,
+    [appccLasInstrucciones.nombre]: appccLasInstrucciones,
+    [appccElPlan.nombre]: appccElPlan,
+    [appccElRepaso.nombre]: appccElRepaso,
+    [appccBuscarUnLote.nombre]: appccBuscarUnLote,
+    [appccElLote.nombre]: appccElLote,
+    [appccLaRetirada.nombre]: appccLaRetirada,
+    [appccHojaEnPdf.nombre]: appccHojaEnPdf,
+    [appccParaSanidad.nombre]: appccParaSanidad,
+    [appccParaSanidadEnPdf.nombre]: appccParaSanidadEnPdf,
+    [appccParaSanidadEnHoja.nombre]: appccParaSanidadEnHoja,
+    [appccEnElPanel.nombre]: appccEnElPanel,
+    [appccDeLosLocales.nombre]: appccDeLosLocales,
     [misMermas.nombre]: misMermas,
     [productosParaMerma.nombre]: productosParaMerma,
     // M6½ · los fichajes y la ficha de cada persona. El permiso `accion.fichar`
@@ -1232,6 +1270,14 @@ export const catalogo = {
     [laTabletDelAppcc.nombre]: laTabletDelAppcc,
     [hacerEnLaTabletDelAppcc.nombre]: hacerEnLaTabletDelAppcc,
     [verEnLaTabletDelAppcc.nombre]: verEnLaTabletDelAppcc,
+    [guardarPapelDelAppcc.nombre]: guardarPapelDelAppcc,
+    [quitarPapelDelAppcc.nombre]: quitarPapelDelAppcc,
+    [leerPapelDelAppccConFogon.nombre]: leerPapelDelAppccConFogon,
+    [heLeidoLaInstruccion.nombre]: heLeidoLaInstruccion,
+    [aprobarLosCambiosDelAppcc.nombre]: aprobarLosCambiosDelAppcc,
+    [repasarElMesDelAppcc.nombre]: repasarElMesDelAppcc,
+    [retirarUnProducto.nombre]: retirarUnProducto,
+    [pasoDeLaRetirada.nombre]: pasoDeLaRetirada,
     [apuntarMerma.nombre]: apuntarMerma,
     [ficharEntrada.nombre]: ficharEntrada,
     [ficharSalida.nombre]: ficharSalida,

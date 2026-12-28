@@ -813,6 +813,11 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     // **Y la 0200 añade tres (0236, el APPCC)**: `tengo_appcc` dice sí o no de quien pregunta (la política de
     // cada tabla la usa, y sin privilegio se llamaría a sí misma); `appcc_llegadas`, los pedidos sin un precio, `appcc_las_caras`, los nombres de quien apunta, y
     // `appcc_dias_sin_abrir`, unas fechas sin sus ventas: las dos, solo a quien apunta en el APPCC de ese local.
+    // **Y la 0202 añade `locales_de_su_appcc`**, los locales donde quien pregunta lleva el APPCC o apunta en
+    // él: lo mismo que preguntaba cada fila, de una vez.
+    // **Y otras cinco (0239, el APPCC para Sanidad)**, todas solo a quien lo lleva en ese local: quién
+    // trabaja y desde cuándo (`appcc_el_equipo`), los nombres de lo que se cocina (`appcc_lo_que_se_cocina`) y,
+    // de los lotes, de dónde vinieron, en qué platos salieron y cuántos se sirvieron, sin un precio.
     // **Y la 0193 añade dos (0225)**: `locales_donde_ve` y `locales_donde_edita`, los locales donde quien
     // pregunta puede ver o cambiar algo. Son `puede_ver` y `puede_editar`, de una vez para toda la lectura y
     // no una por fila: solo dicen identificadores de locales de sus empresas.
@@ -836,9 +841,14 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'anotar_intento_de_registro',
       'anotar_intento_en_terminal',
       'aparato_por_llave',
+      'appcc_buscar_lotes',
       'appcc_dias_sin_abrir',
+      'appcc_el_equipo',
       'appcc_las_caras',
       'appcc_llegadas',
+      'appcc_lo_que_se_cocina',
+      'appcc_lotes_recibidos',
+      'appcc_servido_de_los_lotes',
       'apuntar_como_esta_la_impresora',
       'apuntar_el_alta_en_verifacti',
       'apuntar_la_autorizacion',
@@ -931,6 +941,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'lo_que_he_vendido',
       'lo_que_queda_abierto',
       'locales_de_la_caja',
+      'locales_de_su_appcc',
       'locales_del_servicio',
       'locales_donde_edita',
       'locales_donde_ve',

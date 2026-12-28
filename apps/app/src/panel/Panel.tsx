@@ -8,6 +8,7 @@ import {
   Hoja,
   NOMBRE_DEL_PUESTO,
   Rejilla,
+  SOLO_CON_ALGO,
   clases,
   colocarLosFijos,
   elCatalogoParaAnadir,
@@ -32,6 +33,7 @@ import {
   IconoEquipo,
   IconoEstrella,
   IconoFlechaArriba,
+  IconoInspeccion,
   IconoNegocio,
   IconoReloj,
   IconoReparto,
@@ -49,6 +51,7 @@ import { EscribirEnElTablon } from './EscribirEnElTablon.tsx';
 import { WidgetDelPanel } from './elPanel/widgets.tsx';
 import { usarMiPanel } from '../ganchos/usarMiPanel.ts';
 import { EstookEnTuMovil } from '../sinConexion/EstookEnTuMovil.tsx';
+import { usarSiLeTocaElAppcc } from '../ganchos/usarElAppccDelPanel.ts';
 import { usarQueHacer } from '../ganchos/usarQueHacer.ts';
 import { ApuntarMerma } from '../almacen/ApuntarMerma.tsx';
 import { Agotados } from '../carta/Agotados.tsx';
@@ -512,7 +515,9 @@ function elAlto(forma: FormaDelFijo, modo: ModoDelPanel): number {
 function LosFijos({ puesto }: { readonly puesto: Puesto }) {
   const { yo, permisos } = usarSesion();
   const [caja, modo] = usarElModoDelPanel();
-  const fijos = losFijos(puesto, (p) => puedeVer(permisos, p), yo?.cuenta?.enGestion === true);
+  const suyos = losFijos(puesto, (p) => puedeVer(permisos, p), yo?.cuenta?.enGestion === true);
+  const leTocaElAppcc = usarSiLeTocaElAppcc(suyos.some((f) => f.id === 'appcc'));
+  const fijos = suyos.filter((f) => !SOLO_CON_ALGO.has(f.id) || leTocaElAppcc);
   const colocados = colocarLosFijos(fijos, modo);
   return (
     <div
@@ -555,6 +560,7 @@ const ICONO_DEL_WIDGET: Readonly<Record<string, ReactNode>> = {
   'como-se-cobra': <IconoDinero size={20} />,
   'mesas-ahora': <IconoCubiertos size={20} />,
   objetivos: <IconoEstrella size={20} />,
+  appcc: <IconoInspeccion size={20} />,
   'almacen-pide': <IconoAlmacen size={20} />,
   caducidades: <IconoReloj size={20} />,
   'bajo-minimo': <IconoAlmacen size={20} />,

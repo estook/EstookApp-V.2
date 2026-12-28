@@ -76,4 +76,13 @@ export {
   type DatosDeLaHojaDeAlergenos,
   type PlatoDeLaHojaDeAlergenos,
 } from './alergenos.ts';
+export {
+  documentoParaSanidad,
+  hojaDeUnLote,
+  type ApartadoEnPapel,
+  type BloqueEnPapel,
+  type DatosDeLaHojaDeUnLote,
+  type DatosParaSanidad,
+  type FilaEnPapel,
+} from './appcc-sanidad.ts';
 export { DIBUJO_DEL_ALERGENO } from './dibujos-de-los-alergenos.ts';

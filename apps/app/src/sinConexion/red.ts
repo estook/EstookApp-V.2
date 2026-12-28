@@ -12,6 +12,8 @@ type Oyente = () => void;
 
 const oyentes = new Set<Oyente>();
 let conRed = typeof navigator === 'undefined' ? true : navigator.onLine;
+/** Cuántas veces se ha ido la señal: con esto se sabe si algo se pidió antes del último corte. */
+let cortes = 0;
 
 function avisar(): void {
   for (const oyente of oyentes) oyente();
@@ -20,6 +22,7 @@ function avisar(): void {
 function poner(valor: boolean): void {
   if (conRed === valor) return;
   conRed = valor;
+  if (!valor) cortes += 1;
   avisar();
 }
 
@@ -44,6 +47,15 @@ export function marcarSinRed(): void {
 /** Una llamada a la API ha contestado: hay red, diga lo que diga el navegador. */
 export function marcarConRed(): void {
   poner(true);
+}
+
+/**
+ * **Si una respuesta dice que hay señal**: la que se pidió después del último corte, siempre. La que
+ * venía de antes, solo si el navegador no dice que no la hay: con cobertura lenta, la app se da por
+ * desconectada sin estarlo, y lo que llega tarde es justo lo que lo desmiente.
+ */
+function diceQueHay(cortesAlSalir: number): boolean {
+  return cortes === cortesAlSalir || (typeof navigator !== 'undefined' && navigator.onLine);
 }
 
 export function alCambiarLaRed(oyente: Oyente): () => void {
@@ -114,10 +126,11 @@ function comprobarLaRed(): void {
       comprobando = false;
       return;
     }
+    const alPreguntar = cortes;
     void laApiContesta().then((contesta) => {
       comprobando = false;
-      if (contesta) marcarConRed();
-      else marcarSinRed();
+      if (!contesta) marcarSinRed();
+      else if (diceQueHay(alPreguntar)) marcarConRed();
     });
   }, ANTES_DE_COMPROBAR_MS);
 }
@@ -162,11 +175,18 @@ export function vigilarLaVuelta(direccionDeLaApi: string): void {
 /**
  * El `fetch` que usa el cliente de la app: el de siempre, apuntando si sale o no. Una
  * respuesta de error de la API **sí es red**: el servidor ha contestado.
+ *
+ * **Salvo la que ya venía de camino cuando se fue la señal** (28-dic, lección 421): llega un
+ * instante después del corte y no dice que haya vuelto. Tomándola por buena, la app seguía como
+ * si nada, con las cifras de antes y sin decirlo, hasta que fallaba lo siguiente, un minuto más
+ * tarde. Con esa, se pregunta.
  */
 export const pedirMirandoLaRed: typeof fetch = async (...argumentos) => {
+  const alSalir = cortes;
   try {
     const respuesta = await fetch(...argumentos);
-    marcarConRed();
+    if (diceQueHay(alSalir)) marcarConRed();
+    else comprobarLaRed();
     return respuesta;
   } catch (fallo) {
     // Cancelada por la propia app (se cerró la pantalla que la pidió): no dice nada de la red.

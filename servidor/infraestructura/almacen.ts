@@ -172,6 +172,25 @@ export function claveDeLaFotoDelAppcc(
 }
 
 /**
+ * Los papeles del APPCC (0239): el certificado de plagas, la formación de cada persona… En su propio cubo,
+ * privado, que crea la migración 0202. Se guardan tal como llegan.
+ */
+export const CUBO_DE_LOS_PAPELES_DEL_APPCC = 'papeles-del-appcc';
+
+export const TIPOS_DEL_PAPEL_DEL_APPCC: Readonly<Record<string, string>> = {
+  'application/pdf': 'pdf',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
+export const TOPE_DEL_PAPEL_DEL_APPCC = 10 * 1024 * 1024;
+
+export function claveDelPapelDelAppcc(localId: string, papelId: string, extension: string): string {
+  return `${CUBO_DE_LOS_PAPELES_DEL_APPCC}/${localId}/${papelId}.${extension}`;
+}
+
+/**
  * La foto de una persona (la experiencia, 0083): en el mismo cubo, bajo `personas/`,
  * con su marca de tiempo por lo mismo que las demás. Es una cara de 320 px, recortada
  * en cuadrado en el teléfono: unos 20 KB.

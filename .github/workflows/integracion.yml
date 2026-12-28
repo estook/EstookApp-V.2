@@ -31,63 +31,56 @@ permissions:
   contents: read
 
 jobs:
-  calidad:
-    name: Calidad
-    # Con el commit de las fotos nuevas, que no cambia nada que se compruebe aquí (ver
-    # `ya-probado`), se saltan **los pasos, no el trabajo**: la regla de `main` no acepta
-    # una comprobación obligatoria «saltada», solo «en verde» (lo vio la #185, 9-nov). Y con
-    # `!cancelled()`, si `ya-probado` fallara se corre entero.
+  # ── Calidad, en trozos a la vez (28-dic, lección 422) ──────────────────────
+  #
+  # Hasta el 28-dic iba todo en una máquina: el estilo y las reglas (6 minutos) y detrás las
+  # pruebas (de 12 a 19, según lo rápida que tocara). Con 5.500 pruebas, dos vueltas pasaron de
+  # los 25 minutos y GitHub las cortó sin que fallara ninguna: `main`, el 27-dic, y la #358.
+  # Subir el tope solo lo retrasaba. Ahora van a la vez y **no se quita ninguna**: vitest reparte
+  # los ficheros (`--shard`). «Calidad», la obligatoria, junta los trozos con su nombre de siempre.
+  #
+  # Con el commit de las fotos nuevas, que no cambia nada que se compruebe aquí (ver `ya-probado`),
+  # se saltan. Y con `!cancelled()`, si `ya-probado` fallara se corre entero.
+  comprobaciones:
+    name: Estilo y reglas
     needs: ya-probado
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.ya-probado.outputs.fotos != 'true' }}
     runs-on: ubuntu-24.04 # Fijo, como Construccion: el 19-oct-2026 `ubuntu-latest` pasa a la 26 (ver integracion.yml)
-    # 25 y no 15 (1-dic): con T6 · 3 las pruebas pasaron de 3.500 y la vuelta entera rozaba
-    # los 14 minutos; la de `main` tras la #228 iba un minuto más lenta y GitHub la cortó a los
-    # 15 cuando ya iba por las últimas, sin ningún fallo. El tope es para lo que se cuelga.
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-        if: needs.ya-probado.outputs.fotos != 'true'
 
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
-        if: needs.ya-probado.outputs.fotos != 'true'
 
       - uses: actions/setup-node@v6
-        if: needs.ya-probado.outputs.fotos != 'true'
         with:
           node-version-file: .nvmrc
           cache: pnpm
 
       - name: Instalar
-        if: needs.ya-probado.outputs.fotos != 'true'
         run: pnpm install --frozen-lockfile
 
       - name: Tipos
-        if: needs.ya-probado.outputs.fotos != 'true'
         run: pnpm tipos
 
       - name: Lint
-        if: needs.ya-probado.outputs.fotos != 'true'
         run: pnpm lint
 
       - name: Formato
-        if: needs.ya-probado.outputs.fotos != 'true'
         run: pnpm formato
 
       - name: Reglas de dependencia
-        if: needs.ya-probado.outputs.fotos != 'true'
         run: pnpm dependencias
 
       # Lo que lee una persona, en espanol de Espana. Se anadio en M4, despues de
       # ver en un movil de verdad una pantalla que decia «todavia no tengo datos»
       # al lado de otra que decia «¿Donde estas hoy?».
       - name: Textos de pantalla
-        if: needs.ya-probado.outputs.fotos != 'true'
         run: pnpm textos
 
       # Las tablas de docs/coste-por-local.md salen de un fichero con los precios. Si
       # alguien cambia un precio o un plan y no repasa el documento, esto lo para.
       - name: El coste por local cuadra con sus cuentas
-        if: needs.ya-probado.outputs.fotos != 'true'
         run: pnpm coste:comprobar
 
       # ── El camino que nadie comprobaba ──────────────────────────────────────
@@ -111,12 +104,59 @@ jobs:
       # confianza. La nuestra resuelve como resuelve Supabase —mapa y rutas
       # relativas, y nada mas— y esta probada contra el fallo real.
       - name: El grafo de Deno resuelve
-        if: needs.ya-probado.outputs.fotos != 'true'
         run: pnpm grafo
 
+  pruebas:
+    name: Pruebas ${{ matrix.trozo }} de 3
+    needs: ya-probado
+    if: ${{ !cancelled() && needs.ya-probado.outputs.fotos != 'true' }}
+    runs-on: ubuntu-24.04 # Fijo, como Construccion: el 19-oct-2026 `ubuntu-latest` pasa a la 26 (ver integracion.yml)
+    # Un trozo va en unos cinco minutos: el tope es para lo que se cuelga.
+    timeout-minutes: 20
+    strategy:
+      # Que acaben los tres aunque uno falle: así se ve todo lo rojo de una vez.
+      fail-fast: false
+      matrix:
+        trozo: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Instalar
+        run: pnpm install --frozen-lockfile
+
       - name: Pruebas
-        if: needs.ya-probado.outputs.fotos != 'true'
-        run: pnpm prueba
+        run: pnpm prueba --shard=${{ matrix.trozo }}/3
+
+  # La obligatoria. **El trabajo no se salta nunca**: la regla de `main` no acepta una
+  # comprobación obligatoria «saltada», solo «en verde» (lo vio la #185, 9-nov). Un trozo
+  # cancelado, o saltado sin ser el commit de las fotos, es un rojo.
+  calidad:
+    name: Calidad
+    needs: [ya-probado, comprobaciones, pruebas]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04 # Fijo, como Construccion: el 19-oct-2026 `ubuntu-latest` pasa a la 26 (ver integracion.yml)
+    timeout-minutes: 5
+    steps:
+      - name: El estilo, las reglas y los tres trozos, en verde
+        run: |
+          echo "Solo las fotos nuevas: ${{ needs.ya-probado.outputs.fotos }}"
+          echo "Estilo y reglas: ${{ needs.comprobaciones.result }}"
+          echo "Pruebas: ${{ needs.pruebas.result }}"
+          if [ "${{ needs.ya-probado.outputs.fotos }}" = "true" ]; then
+            echo "Este commit solo trae fotos, y el de debajo pasó «Calidad» en verde."
+            exit 0
+          fi
+          if [ "${{ needs.comprobaciones.result }}" != "success" ] || [ "${{ needs.pruebas.result }}" != "success" ]; then
+            echo "::error::Algo de «Calidad» no ha pasado. Mira «Estilo y reglas» y las «Pruebas» de arriba."
+            exit 1
+          fi
 
   # ── Lo de `main` que ya se probó en su rama (19-oct) ──────────────────────
   #

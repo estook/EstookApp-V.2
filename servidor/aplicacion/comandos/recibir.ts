@@ -816,6 +816,8 @@ const lineaQueSeDevuelve = z
     formatos: z.number().positive().max(100_000).optional(),
     /** …cuánto en unidad de uso. Uno de los dos. */
     cantidad: z.number().positive().max(10_000_000).optional(),
+    /** De qué lote sale: al retirar un producto (0239) es ese y no el que antes caduca. */
+    lote_id: z.string().uuid().optional(),
     /** Lo que se espera que abonen por esto, sin impuestos. */
     importe_centimos: z.number().int().min(0).max(100_000_000).nullable().optional(),
   })
@@ -893,6 +895,7 @@ export const devolverAlProveedor = comando<EntradaDevolverAlProveedor, { albaran
         tipo: 'salida',
         cantidad: -cuanto,
         motivo: `Devuelto a ${proveedor.nombre}: ${entrada.motivo}`,
+        loteId: linea.lote_id ?? null,
         origen: 'devolucion',
         referencia: { albaranId, numero },
         esEjemplo: producto.esEjemplo,

@@ -116,7 +116,8 @@ function enBase64(fichero: File): Promise<string> {
   });
 }
 
-async function comoSeGuarda(o: Original): Promise<{ tipo: string; contenido: string }> {
+/** Un fichero tal como se sube: el PDF, entero; la foto de la cámara, reducida. */
+export async function comoSeGuarda(o: Original): Promise<{ tipo: string; contenido: string }> {
   if (esPdf(o.fichero)) {
     return { tipo: 'application/pdf', contenido: await enBase64(o.fichero) };
   }

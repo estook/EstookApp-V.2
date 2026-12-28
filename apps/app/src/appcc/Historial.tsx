@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   BotonDelAppcc,
   elProcesoSeLlama,
@@ -33,6 +34,7 @@ import { Aviso, Cargando, clases, ErrorEnCristiano } from '@estook/ui';
 import {
   IconoAtencion,
   IconoCerrar,
+  IconoEscanear,
   IconoFlechaAbajo,
   IconoFlechaDerecha,
   IconoFlechaIzquierda,
@@ -42,6 +44,8 @@ import {
 } from '@estook/iconos';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { LosPasosDelProblema } from './Hoy.tsx';
+import { BuscarUnLote } from './sanidad/BuscarUnLote.tsx';
+import { ElRepaso } from './sanidad/ElRepaso.tsx';
 
 /** El historial (0236, lámina 11): el mes de un vistazo y, al lado, el día elegido entero. */
 
@@ -66,6 +70,24 @@ const otroMes = (mes: string, cuantos: number) => {
 };
 
 export function Historial({ datos }: { readonly datos: AppccDeHoy }) {
+  const [parametros] = useSearchParams();
+  return parametros.has('buscar') || parametros.has('lote') ? (
+    <BuscarUnLote hoy={datos.dia} puedeRetirar={datos.puede.lleva && datos.puede.apunta} />
+  ) : (
+    <ElMes datos={datos} />
+  );
+}
+
+/** El mes que toca repasar: el de la vista o, si es el de hoy y aún no acaba, el de antes. */
+function elQueSeRepasa(mes: string, hoy: string): string {
+  if (mes !== hoy.slice(0, 7)) return mes;
+  const [ano, numero] = mes.split('-').map(Number) as [number, number];
+  const quedan = new Date(Date.UTC(ano, numero, 0)).getUTCDate() - Number(hoy.slice(8));
+  return quedan < 7 ? mes : otroMes(mes, -1);
+}
+
+function ElMes({ datos }: { readonly datos: AppccDeHoy }) {
+  const navegar = useNavigate();
   const [mes, setMes] = useState(datos.dia.slice(0, 7));
   const [elegido, setElegido] = useState(datos.dia);
   const lectura = usarLectura<AppccDelMes>('appcc_del_mes', { mes }, true, true);
@@ -75,114 +97,131 @@ export function Historial({ datos }: { readonly datos: AppccDeHoy }) {
   const deEsteMes = lectura.data?.dias.some((d) => d.dia.startsWith(mes)) === true;
 
   return (
-    <div className="grid gap-e4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start">
-      <section className="rounded-[20px] border border-borde bg-superficie p-[14px] [box-shadow:var(--sombra-tarjeta)] lg:p-[18px]">
-        <div className="mb-[10px] flex items-center gap-[4px]">
-          <Mover
-            etiqueta="El mes anterior"
-            alPulsar={() => {
-              setMes(otroMes(mes, -1));
-            }}
-          >
-            <IconoFlechaIzquierda size={22} />
-          </Mover>
-          <h2 className="text-[1.125rem] font-extrabold">
-            {enTexto(`${mes}-01`, { month: 'long', year: 'numeric' })}
-          </h2>
-          <Mover
-            etiqueta="El mes siguiente"
-            apagada={mes >= datos.dia.slice(0, 7)}
-            alPulsar={() => {
-              setMes(otroMes(mes, 1));
-            }}
-          >
-            <IconoFlechaDerecha size={22} />
-          </Mover>
-        </div>
-        {lectura.isError ? (
-          <Aviso tono="mal" titulo="No se ha podido leer el historial">
-            Prueba otra vez dentro de un momento.
-          </Aviso>
-        ) : lectura.data === undefined || !deEsteMes ? (
-          <Cargando que="el historial" />
-        ) : (
-          <div className="grid grid-cols-7 gap-[5px] lg:gap-[8px]">
-            {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => (
-              <span
-                key={d}
-                aria-hidden
-                className="text-center text-[0.8125rem] font-bold text-texto-suave"
-              >
-                {d}
-              </span>
-            ))}
-            {Array.from({ length: huecos }, (_, i) => (
-              <span key={`h${String(i)}`} aria-hidden />
-            ))}
-            {lectura.data.dias.map(({ dia, estado }) => {
-              const [como, Suyo] = SE_VE[estado] ?? [
-                estado === 'cerrado'
-                  ? 'bg-borde/60 text-texto-suave'
-                  : estado === 'hoy'
-                    ? 'bg-fondo text-texto'
-                    : 'border border-dashed border-borde-fuerte/70 text-texto-suave',
-                null,
-              ];
-              const sePuede = estado !== 'por_llegar' && estado !== 'antes';
-              return (
-                <button
-                  key={dia}
-                  type="button"
-                  disabled={!sePuede}
-                  aria-pressed={dia === elegido}
-                  aria-label={`${enTexto(dia, { day: 'numeric', month: 'long' })}: ${NOMBRE_DEL_ESTADO_DEL_DIA[estado]}`}
-                  onClick={() => {
-                    setElegido(dia);
-                  }}
-                  className={clases(
-                    'relative flex aspect-square min-w-0 flex-col justify-between rounded-[12px] p-[6px] text-left lg:aspect-auto lg:h-[74px] lg:rounded-[16px] lg:p-[10px]',
-                    como,
-                    dia === elegido && 'outline-[3px] outline-offset-[1px] outline-[#0f8b8d]',
-                    dia === elegido && 'outline',
-                  )}
-                >
-                  <b className="text-[0.875rem] font-extrabold leading-none lg:text-[1rem]">
-                    {Number(dia.slice(8))}
-                  </b>
-                  {Suyo !== null && (
-                    <span className="self-end">
-                      <Suyo size={16} />
-                    </span>
-                  )}
-                  {estado === 'cerrado' && (
-                    <span className="self-end text-[0.75rem] font-bold max-lg:hidden">Cerrado</span>
-                  )}
-                </button>
-              );
-            })}
+    <div className="flex flex-col gap-e4">
+      {datos.puede.apunta && <ElRepaso mes={elQueSeRepasa(mes, datos.dia)} hoy={datos.dia} />}
+      <div className="grid gap-e4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start">
+        <section className="rounded-[20px] border border-borde bg-superficie p-[14px] [box-shadow:var(--sombra-tarjeta)] lg:p-[18px]">
+          <div className="mb-[10px] flex items-center gap-[4px]">
+            <Mover
+              etiqueta="El mes anterior"
+              alPulsar={() => {
+                setMes(otroMes(mes, -1));
+              }}
+            >
+              <IconoFlechaIzquierda size={22} />
+            </Mover>
+            <h2 className="text-[1.125rem] font-extrabold">
+              {enTexto(`${mes}-01`, { month: 'long', year: 'numeric' })}
+            </h2>
+            <Mover
+              etiqueta="El mes siguiente"
+              apagada={mes >= datos.dia.slice(0, 7)}
+              alPulsar={() => {
+                setMes(otroMes(mes, 1));
+              }}
+            >
+              <IconoFlechaDerecha size={22} />
+            </Mover>
+            <button
+              type="button"
+              onClick={() => {
+                void navegar('/servicio/appcc/historial?buscar=');
+              }}
+              aria-label="Buscar un lote"
+              className="ml-auto inline-flex min-h-toque items-center gap-[8px] rounded-redondo border border-borde-fuerte/60 bg-superficie px-[14px] text-[0.9375rem] font-bold hover:bg-fondo"
+            >
+              <IconoEscanear size={19} />
+              <span className="max-[430px]:hidden">Buscar un lote</span>
+              <span className="min-[431px]:hidden">Lote</span>
+            </button>
           </div>
-        )}
-        <div className="mt-[14px] flex flex-wrap gap-[8px]">
-          <PastillaDelAppcc tono="bien" icono={<IconoHecho size={14} />}>
-            Todo hecho
-          </PastillaDelAppcc>
-          <PastillaDelAppcc tono="ojo" icono={<IconoReloj size={14} />}>
-            Hecho tarde
-          </PastillaDelAppcc>
-          <PastillaDelAppcc tono="malSuave" icono={<IconoAtencion size={14} />}>
-            Con un problema
-          </PastillaDelAppcc>
-          <PastillaDelAppcc tono="mal" icono={<IconoCerrar size={14} />}>
-            No registrado
-          </PastillaDelAppcc>
-        </div>
-      </section>
-      <ElDia
-        key={elegido}
-        dia={elegido}
-        equipos={datos.equipos}
-        zonaHoraria={datos.plan?.zonaHoraria ?? 'Europe/Madrid'}
-      />
+          {lectura.isError ? (
+            <Aviso tono="mal" titulo="No se ha podido leer el historial">
+              Prueba otra vez dentro de un momento.
+            </Aviso>
+          ) : lectura.data === undefined || !deEsteMes ? (
+            <Cargando que="el historial" />
+          ) : (
+            <div className="grid grid-cols-7 gap-[5px] lg:gap-[8px]">
+              {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => (
+                <span
+                  key={d}
+                  aria-hidden
+                  className="text-center text-[0.8125rem] font-bold text-texto-suave"
+                >
+                  {d}
+                </span>
+              ))}
+              {Array.from({ length: huecos }, (_, i) => (
+                <span key={`h${String(i)}`} aria-hidden />
+              ))}
+              {lectura.data.dias.map(({ dia, estado }) => {
+                const [como, Suyo] = SE_VE[estado] ?? [
+                  estado === 'cerrado'
+                    ? 'bg-borde/60 text-texto-suave'
+                    : estado === 'hoy'
+                      ? 'bg-fondo text-texto'
+                      : 'border border-dashed border-borde-fuerte/70 text-texto-suave',
+                  null,
+                ];
+                const sePuede = estado !== 'por_llegar' && estado !== 'antes';
+                return (
+                  <button
+                    key={dia}
+                    type="button"
+                    disabled={!sePuede}
+                    aria-pressed={dia === elegido}
+                    aria-label={`${enTexto(dia, { day: 'numeric', month: 'long' })}: ${NOMBRE_DEL_ESTADO_DEL_DIA[estado]}`}
+                    onClick={() => {
+                      setElegido(dia);
+                    }}
+                    className={clases(
+                      'relative flex aspect-square min-w-0 flex-col justify-between rounded-[12px] p-[6px] text-left lg:aspect-auto lg:h-[74px] lg:rounded-[16px] lg:p-[10px]',
+                      como,
+                      dia === elegido && 'outline-[3px] outline-offset-[1px] outline-[#0f8b8d]',
+                      dia === elegido && 'outline',
+                    )}
+                  >
+                    <b className="text-[0.875rem] font-extrabold leading-none lg:text-[1rem]">
+                      {Number(dia.slice(8))}
+                    </b>
+                    {Suyo !== null && (
+                      <span className="self-end">
+                        <Suyo size={16} />
+                      </span>
+                    )}
+                    {estado === 'cerrado' && (
+                      <span className="self-end text-[0.75rem] font-bold max-lg:hidden">
+                        Cerrado
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className="mt-[14px] flex flex-wrap gap-[8px]">
+            <PastillaDelAppcc tono="bien" icono={<IconoHecho size={14} />}>
+              Todo hecho
+            </PastillaDelAppcc>
+            <PastillaDelAppcc tono="ojo" icono={<IconoReloj size={14} />}>
+              Hecho tarde
+            </PastillaDelAppcc>
+            <PastillaDelAppcc tono="malSuave" icono={<IconoAtencion size={14} />}>
+              Con un problema
+            </PastillaDelAppcc>
+            <PastillaDelAppcc tono="mal" icono={<IconoCerrar size={14} />}>
+              No registrado
+            </PastillaDelAppcc>
+          </div>
+        </section>
+        <ElDia
+          key={elegido}
+          dia={elegido}
+          equipos={datos.equipos}
+          zonaHoraria={datos.plan?.zonaHoraria ?? 'Europe/Madrid'}
+        />
+      </div>
     </div>
   );
 }

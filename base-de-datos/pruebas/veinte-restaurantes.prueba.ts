@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { LO_QUE_SE_COMPARA, PERIODOS_PARA_COMPARAR } from '@estook/dominio';
 import { losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
+import type { AppccDeLosLocales } from '../../servidor/aplicacion/consultas/appcc-sanidad.ts';
 import type {
   SalidaComparar,
   SalidaMisRestaurantes,
@@ -112,6 +113,19 @@ beforeAll(async () => {
     select g.id, g.local_id, d.dia::timestamptz + interval '11 hours', d.dia::timestamptz + interval '18 hours',
            d.dia, 'sin_permiso', 'sin_permiso'
       from gente g, dias d where d.g > 0`);
+  // El APPCC de los veinte (0239): cinco equipos y cinco zonas, apuntados dos veces y una vez al día.
+  await q(`insert into estook.appcc_plan (local_id, forma, abre_a, cierra_a, empezo_el)
+    select s.id, 'completo', '08:00', '23:30', (select min(dia) from dias) from suyos s`);
+  await q(`insert into estook.appcc_equipo (local_id, nombre, limite, orden, desde)
+    select s.id, 'Nevera ' || e, 4, e, (select min(dia) from dias) from suyos s, generate_series(1, 5) e`);
+  await q(`insert into estook.appcc_zona (local_id, nombre, orden, desde)
+    select s.id, 'Zona ' || z, z, (select min(dia) from dias) from suyos s, generate_series(1, 5) z`);
+  await q(`insert into estook.appcc_registro (local_id, dia, que, equipo_id, grados, limite, hecho_en)
+    select e.local_id, d.dia, 'temperatura', e.id, 3, 4, d.dia::timestamptz + v * interval '9 hours'
+      from estook.appcc_equipo e join suyos s on s.id = e.local_id, dias d, generate_series(1, 2) v`);
+  await q(`insert into estook.appcc_registro (local_id, dia, que, zona_id, hecho_en)
+    select z.local_id, d.dia, 'limpieza', z.id, d.dia::timestamptz + interval '23 hours'
+      from estook.appcc_zona z join suyos s on s.id = z.local_id, dias d`);
   await base.bd.exec('analyze');
   // El reloj de cada noche deja hecho el género de los días cerrados.
   for (const { id } of await q<{ id: string }>('select id::text as id from suyos')) {
@@ -139,6 +153,16 @@ describe('veinte restaurantes a la vez', () => {
     expect(r.grupo.genero?.valor).toBeGreaterThan(0);
     expect(r.grupo.personal?.valor).toBeGreaterThan(0);
     expect(medido[`resumen, ${periodo}`]).toBeLessThan(TOPE_MS);
+  });
+
+  it.each(['hoy', '30_dias'] as const)('el APPCC de todos, %s', async (cuando) => {
+    const r = losDatos<AppccDeLosLocales>(
+      await cronometrar(`appcc, ${cuando}`, () =>
+        api.consultar(elena, 'appcc_de_los_locales', { cuando }),
+      ),
+    );
+    expect(r.locales).toHaveLength(LOCALES);
+    expect(medido[`appcc, ${cuando}`]).toBeLessThan(TOPE_MS);
   });
 
   it.each(LO_QUE_SE_COMPARA.flatMap((que) => PERIODOS_PARA_COMPARAR.map((p) => [que, p] as const)))(

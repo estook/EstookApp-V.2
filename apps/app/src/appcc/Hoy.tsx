@@ -1,14 +1,20 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { COMO_ES_EL_PROCESO, enGrados, type ProcesoDelAppcc } from '@estook/dominio';
+import {
+  COMO_ES_EL_PROCESO,
+  enGrados,
+  LAS_INSTRUCCIONES,
+  type InstruccionDelAppcc,
+  type ProcesoDelAppcc,
+} from '@estook/dominio';
 import { clases, ErrorEnCristiano, Hoja, usarElReloj } from '@estook/ui';
 import {
   IconoAdelante,
   IconoAtencion,
   IconoCubiertos,
   IconoHecho,
+  IconoLeido,
   IconoLuna,
-  IconoReintentar,
   IconoReloj,
   IconoReproducir,
   IconoSinConexion,
@@ -77,7 +83,10 @@ import {
   type UnProceso,
 } from '@estook/appcc';
 import { usarHayRed } from '../ganchos/usarLaRed.ts';
+import { usarQueHacer } from '../ganchos/usarQueHacer.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
+import { LaRetiradaEntera } from './sanidad/Retirada.tsx';
+import { UnaInstruccion } from './sanidad/UnaInstruccion.tsx';
 import { TabletDeCocina } from './TabletDeCocina.tsx';
 
 /** Hoy (0236, láminas 1, 3, 6, 15 y 17): lo que toca, en su orden, con lo primero arriba y en grande. */
@@ -96,6 +105,8 @@ type LoAbierto =
   | { readonly que: 'etiquetar'; readonly proceso: UnProceso | null }
   | { readonly que: 'aceite'; readonly freidora: UnaFreidora }
   | { readonly que: 'tablet' }
+  | { readonly que: 'leer'; readonly instruccion: InstruccionDelAppcc }
+  | { readonly que: 'retirada'; readonly id: string }
   | { readonly que: 'algo_va_mal'; readonly id: string };
 
 export function Hoy({
@@ -155,6 +166,15 @@ export function Hoy({
       problema.deQue === 'equipo' ? { que: 'medir', problema } : { que: 'resolver', problema },
     );
   };
+  // Los dos botones del widget del Panel (0239) llegan aquí con lo suyo ya abierto.
+  usarQueHacer('abrir-la-cocina', () => {
+    const tareas = deLaManana.filter((t) => !t.hecha);
+    if (tareas.length > 0) setAbierto({ que: 'abrir', tareas });
+  });
+  usarQueHacer('medir-ahora', () => {
+    const suyo = abiertos.find((p) => p.deQue === 'equipo');
+    if (suyo !== undefined) resolver(suyo);
+  });
   const limpiar = (t: TareaDeLimpieza, nombre: string) => {
     void hacer(
       'apuntar_en_el_appcc',
@@ -402,6 +422,23 @@ export function Hoy({
         alResolver={resolver}
       />
 
+      {(datos.retiradas ?? []).length > 0 && (
+        <TarjetaDeFilas>
+          {(datos.retiradas ?? []).map((r) => (
+            <FilaDelControl
+              key={r.id}
+              tipo="mal"
+              titulo={`Retirar ${r.nombre}`}
+              debajo="Quedan pasos por hacer"
+              aLaDerecha={<FlechaDeSeguir />}
+              alPulsar={() => {
+                setAbierto({ que: 'retirada', id: r.id });
+              }}
+            />
+          ))}
+        </TarjetaDeFilas>
+      )}
+
       <div className="flex flex-col gap-[14px] lg:grid lg:grid-cols-3 lg:items-start lg:gap-e5">
         {deLaManana.length > 0 && (
           <Columna icono={<IconoSol size={20} />} titulo="Apertura">
@@ -534,6 +571,25 @@ export function Hoy({
               ),
             }))}
           />
+        </Columna>
+      )}
+
+      {(datos.porLeer ?? []).length > 0 && (
+        <Columna icono={<IconoLeido size={20} />} titulo="Para leer" junto="menos de un minuto">
+          <TarjetaDeFilas>
+            {(datos.porLeer ?? []).map((i) => (
+              <FilaDelControl
+                key={i}
+                tipo="papel"
+                titulo={LAS_INSTRUCCIONES[i].nombre}
+                debajo={`${String(LAS_INSTRUCCIONES[i].segundos)} segundos, y una sola vez`}
+                aLaDerecha={<FlechaDeSeguir />}
+                alPulsar={() => {
+                  setAbierto({ que: 'leer', instruccion: i });
+                }}
+              />
+            ))}
+          </TarjetaDeFilas>
         </Columna>
       )}
 
@@ -721,6 +777,12 @@ export function Hoy({
         <ElAceite freidora={abierto.freidora} hoy={datos.dia} alCerrar={cerrar} />
       )}
       {abierto?.que === 'tablet' && <TabletDeCocina alCerrar={cerrar} />}
+      {abierto?.que === 'leer' && (
+        <UnaInstruccion instruccion={abierto.instruccion} alCerrar={cerrar} />
+      )}
+      {abierto?.que === 'retirada' && (
+        <LaRetiradaEntera id={abierto.id} hoy={datos.dia} alCerrar={cerrar} />
+      )}
       {abierto?.que === 'algo_va_mal' && (
         <QueHaPasado
           problema={{
@@ -1318,43 +1380,6 @@ export function LosPasosDelProblema({
 }
 
 // ── Lo que se ve antes de que haya nada que ver ──────────────────────────────
-
-/** Un aviso a pantalla completa, con su icono grande: el primer día y cuando no carga. */
-export function EnGrande({
-  tipo,
-  titulo,
-  frase,
-  boton,
-  debajo,
-}: {
-  readonly tipo: 'sanidad' | 'nube';
-  readonly titulo: string;
-  readonly frase: string;
-  readonly boton?: { readonly nombre: string; readonly alPulsar: () => void };
-  readonly debajo?: string;
-}) {
-  return (
-    <div className="flex min-h-[60dvh] flex-col items-center justify-center gap-[14px] px-[20px] text-center">
-      <MosaicoDelControl tipo={tipo} tamano={92} />
-      <h2 className="max-w-[24rem] text-balance text-[1.5rem] font-extrabold leading-[1.15] tracking-[-0.02em]">
-        {titulo}
-      </h2>
-      <p className="max-w-[20rem] text-[0.96875rem] text-texto-suave">{frase}</p>
-      {boton !== undefined && (
-        <span className="w-full max-w-[17rem]">
-          <BotonDelAppcc
-            alto
-            icono={tipo === 'nube' ? <IconoReintentar size={24} /> : <IconoAdelante size={24} />}
-            onClick={boton.alPulsar}
-          >
-            {boton.nombre}
-          </BotonDelAppcc>
-        </span>
-      )}
-      {debajo !== undefined && <p className="text-[0.84375rem] text-texto-suave">{debajo}</p>}
-    </div>
-  );
-}
 
 /** Mientras llega: la forma de lo que va a salir. */
 export function CargandoHoy() {

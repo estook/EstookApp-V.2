@@ -12,6 +12,7 @@ import {
   LO_QUE_HACE_EL_LOCAL,
   LO_QUE_SE_GUARDA,
   loQueSeRevisa,
+  losPeligros,
   masDias,
   MINUTOS_PARA_DECIR_TARDE,
   MINUTOS_PARA_VOLVER_A_MEDIR,
@@ -44,6 +45,7 @@ import {
   type ElPlan,
 } from '../appcc.ts';
 import { hayCocina } from '../appcc-cocina.ts';
+import { haySanidad, loAprobado, loQueSabe } from '../appcc-sanidad.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { decodificar, esDeVerdadDeEseTipo } from '../ficheros.ts';
 import { quienesPuedenRecibirConPermiso } from '../avisos.ts';
@@ -355,6 +357,8 @@ export const aprobarElAppcc = comando<EntradaAprobarElAppcc, { readonly version:
       zonas: (queda?.zonas ?? []).filter((z) => z.hasta === null),
       encargados: queda?.encargados ?? [],
       freidoras: (queda?.freidoras ?? []).filter((f) => f.hasta === null),
+      // Los peligros, con los platos de hoy: así se sabe después qué ha cambiado en la carta (0239).
+      ...(queda === null ? {} : await losPeligrosDeHoy(contexto, localId, queda)),
     };
     await contexto.sql`
       insert into estook.appcc_plan_aprobado (local_id, version, contenido, aprobado_por, aprobado_en)
@@ -372,6 +376,14 @@ export const aprobarElAppcc = comando<EntradaAprobarElAppcc, { readonly version:
     return { version };
   },
 });
+
+/** Los peligros del plan que se aprueba, con lo que ya se dijo que un plato no lleva. */
+async function losPeligrosDeHoy(contexto: Contexto, localId: string, plan: ElPlan) {
+  if (!(await haySanidad(contexto))) return {};
+  const antes = await loAprobado(contexto, localId);
+  const sabe = await loQueSabe(contexto, localId, plan, antes?.noLlevan ?? []);
+  return { peligros: losPeligros(sabe), noLlevan: sabe.noLlevan };
+}
 
 // ── Apuntar ──────────────────────────────────────────────────────────────────
 

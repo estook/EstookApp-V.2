@@ -556,6 +556,20 @@ export function pideGuardarLaEtiqueta(nombre: string): boolean {
 }
 
 /**
+ * Pescado que se sirve crudo, por el nombre. **Un tartar puede ser de carne o de verdura**: si lo dice y no
+ * nombra ningún pescado, no lo es. La salsa tártara, tampoco.
+ */
+function llevaPescadoCrudo(plato: string): boolean {
+  if (/boqueron.*vinagre|sashimi|sushi/.test(plato)) return true;
+  const conPescado =
+    /atun|salmon|bacalao|corvina|lubina|dorada|caballa|boqueron|sardina|pez|pescado|pulpo|gamba|langostino|vieira|marisco/;
+  if (conPescado.test(plato)) return /ceviche|\btartar\b|tataki|carpaccio/.test(plato);
+  const deOtraCosa =
+    /steak|ternera|buey|vaca|wagyu|carne|solomillo|lomo|presa|pato|tomate|aguacate|remolacha|mango|sandia|seta|champinon|verdura/;
+  return /ceviche|\btartar\b|tataki/.test(plato) && !deOtraCosa.test(plato);
+}
+
+/**
  * Lo que se hace en el local, según los nombres de su carta. **Solo se propone**: quien configura lo
  * quita o lo pone. Lo que no se reconoce no se marca.
  */
@@ -565,11 +579,7 @@ export function loQueSeVeEnLaCarta(platos: readonly string[]): readonly LoQueHac
   if (alguno(/frit|croqueta|calamar|patatas brav|rebozad|empanad[ao]s?\b|churro/))
     hace.push('freir');
   if (alguno(/tortilla|mayonesa|alioli|huevo|tiramisu/)) hace.push('huevo');
-  if (
-    alguno(
-      /boqueron.*vinagre|ceviche|tartar|sashimi|sushi|tataki|carpaccio de (atun|salmon|bacalao|pulpo|gamba)/,
-    )
-  ) {
+  if (platos.some((p) => llevaPescadoCrudo(sinAcentos(p)))) {
     hace.push('pescado_crudo');
   }
   return hace;

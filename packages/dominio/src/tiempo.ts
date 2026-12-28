@@ -65,6 +65,8 @@ interface RelojLocal {
   readonly minuto: number;
 }
 
+const RELOJES_EN_PARTES = new Map<string, Intl.DateTimeFormat>();
+
 /**
  * Qué hora es en el local en ese instante. Lo resuelve `Intl`, que conoce el
  * histórico de cambios de hora de cada zona, así que el último domingo de octubre
@@ -73,15 +75,21 @@ interface RelojLocal {
 function relojDelLocal(instante: Date, zonaHoraria: string): RelojLocal {
   let partes;
   try {
-    partes = new Intl.DateTimeFormat('en-CA', {
-      timeZone: zonaHoraria,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).formatToParts(instante);
+    // Uno por zona: hacerlo es cien veces más caro que usarlo, y el APPCC lo pide por cada registro (0239).
+    let reloj = RELOJES_EN_PARTES.get(zonaHoraria);
+    if (reloj === undefined) {
+      reloj = new Intl.DateTimeFormat('en-CA', {
+        timeZone: zonaHoraria,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      });
+      RELOJES_EN_PARTES.set(zonaHoraria, reloj);
+    }
+    partes = reloj.formatToParts(instante);
   } catch {
     throw new Error(`«${zonaHoraria}» no es una zona horaria que este sistema conozca.`);
   }

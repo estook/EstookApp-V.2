@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 28 de diciembre, con el APPCC para Sanidad** ([0239](../decisiones/0239-el-appcc-para-sanidad.md), **aprobado por Richi**), sin cambiar de versión: el **Plan** (B5), la vista Papeles, y sale su ficha M16, que pasa a [las hechas](../modulos-hechos.md); los **Roles**, quién guarda los papeles, aprueba el plan y retira un producto; y el **Manifiesto** (17), que ya está hecho, y (32) que el APPCC se dice en todos los planes.
+
 **El 28 de diciembre, con la cocina del APPCC** ([0238](../decisiones/0238-el-appcc-la-cocina.md), **aprobado por Richi**), sin cambiar de versión: el **Plan** (M16), qué falta; los **Roles**, quién revisa los alérgenos y quién pone la tablet; y la **Arquitectura** (3), el paquete nuevo `packages/appcc`.
 
 **El 27 de diciembre, con el día a día del APPCC** ([0237](../decisiones/0237-el-appcc-el-dia-a-dia.md), **aprobado por Richi**), sin cambiar de versión: el **Plan** (B5 y M16), dónde vive el APPCC, también en Gestión, y qué falta; el **Manifiesto** (17), que el cierre del día ya tiene su paso; y los **Roles**, quién lo ve.

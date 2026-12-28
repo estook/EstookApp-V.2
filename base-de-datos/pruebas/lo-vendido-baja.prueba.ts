@@ -8,6 +8,7 @@ import {
   SECRETO_DEL_ADMIN_DE_EJEMPLO,
 } from '../semillas/acceso.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
+import type { ElLoteEntero } from '../../servidor/aplicacion/consultas/appcc-sanidad.ts';
 import { elFallo, entrarFichando, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 
 /**
@@ -209,7 +210,7 @@ beforeAll(async () => {
   const { zonaId } = losDatos<{ zonaId: string }>(
     await api.ejecutar(await enLaCaja(ROSA), 'crear_zona_de_sala', { nombre: 'Salón M20' }),
   );
-  for (const nombre of ['1', '2', '3', '4', '5', '6', '7']) {
+  for (const nombre of ['1', '2', '3', '4', '5', '6', '7', '8', '9']) {
     mesas.push(
       losDatos<{ mesaId: string }>(
         await api.ejecutar(await enLaCaja(ROSA), 'crear_mesa', {
@@ -700,5 +701,102 @@ describe('lo que no cuadra', () => {
       }),
     );
     expect(await sinCobrar()).toEqual(['Mesa 6']);
+  });
+});
+
+describe('de un lote al plato (el APPCC para Sanidad, 0239)', () => {
+  it('dice cuántos se sirvieron de ese lote; lo anulado no cuenta, y lo de otro lote tampoco', async () => {
+    const { proveedorId } = losDatos<{ proveedorId: string }>(
+      await api.ejecutar(rosaEnEstook, 'crear_proveedor', { nombre: 'Pescados Lonja M20' }),
+    );
+    const { productoId: merluza } = losDatos<{ productoId: string }>(
+      await api.ejecutar(rosaEnEstook, 'crear_producto', {
+        nombre: 'Merluza M20',
+        formato: 'Kilo',
+        factor: 1000,
+        unidad_de_uso: 'g',
+      }),
+    );
+    const enDias = (dias: number) =>
+      new Date(ahora.getTime() + dias * UN_DIA).toISOString().slice(0, 10);
+    for (const [lote, dias] of [
+      ['PL-1', 4],
+      ['PL-2', 9],
+    ] as const) {
+      losDatos(
+        await api.ejecutar(rosaEnEstook, 'recibir_albaran', {
+          proveedor_id: proveedorId,
+          repetido: true,
+          lineas: [
+            {
+              producto_id: merluza,
+              formatos: 1,
+              precio_centimos: 1500,
+              lote,
+              caduca_el: enDias(dias),
+            },
+          ],
+        }),
+      );
+    }
+    // Lo ve quien lleva el APPCC, con el plan aprobado.
+    losDatos(
+      await api.ejecutar(rosaEnEstook, 'aprobar_el_appcc', {
+        forma: 'sencillo',
+        apunta_temperaturas: true,
+        hace: [],
+        abre_a: null,
+        cierra_a: null,
+        no_abre_los: [],
+        equipos: [{ nombre: 'Nevera', sitio: 'cocina', guarda: ['comida_hecha'], limite: 4 }],
+        zonas: [],
+        encargados: [],
+        freidoras: [],
+      }),
+    );
+    const [alHorno] = await comoDuena<{ id: string }>(
+      `insert into estook.plato (local_id, seccion_id, nombre, precio_centimos)
+       select $1, seccion_id, 'Merluza al horno M20', 1000 from estook.plato where id = $2
+       returning id::text as id`,
+      [barCentro, plato['Hamburguesa']],
+    );
+    plato['Merluza'] = alHorno?.id ?? '';
+    losDatos(
+      await api.ejecutar(rosaEnEstook, 'guardar_ficha', {
+        plato_id: plato['Merluza'],
+        version: 0,
+        lineas: [{ producto_id: merluza, cantidad: 200, unidad: 'g' }],
+        pasos: [],
+      }),
+    );
+
+    await cobrarUnaMesa(7, [{ nombre: 'Merluza', cantidad: 3 }], 3000);
+    const anulado = await cobrarUnaMesa(8, [{ nombre: 'Merluza', cantidad: 2 }], 2000);
+    await correcto(anulado.numero);
+    losDatos(
+      await api.ejecutar(rosaEnEstook, 'anular_el_documento', {
+        documento_id: anulado.documentoId,
+        motivo: 'Se cobró la mesa que no era',
+      }),
+    );
+
+    const lotes = await comoDuena<{ id: string; codigo: string }>(
+      'select id::text as id, codigo from estook.lote where producto_id = $1',
+      [merluza],
+    );
+    const elLote = async (codigo: string) =>
+      losDatos<ElLoteEntero>(
+        await api.consultar(rosaEnEstook, 'appcc_el_lote', {
+          lotes: lotes.find((l) => l.codigo === codigo)?.id ?? '',
+        }),
+      );
+    // Se gasta antes lo que antes caduca: los tres salieron del primero, y del segundo, ninguno.
+    expect(await elLote('PL-1')).toMatchObject({
+      queda: 400,
+      sinVentas: false,
+      servidos: 3,
+      platos: [{ nombre: 'Merluza al horno M20', servidos: 3 }],
+    });
+    expect(await elLote('PL-2')).toMatchObject({ queda: 1000, servidos: 0 });
   });
 });

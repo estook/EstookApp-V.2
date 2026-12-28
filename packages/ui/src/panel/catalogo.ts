@@ -223,6 +223,14 @@ export const WIDGETS: readonly Widget[] = [
 
   // ── Almacén y cocina ──────────────────────────────────────────────────────
   {
+    id: 'appcc',
+    nombre: 'APPCC',
+    queEnsena: 'Lo que falta hoy, lo que va mal y la semana',
+    permiso: 'accion.apuntar_appcc',
+    grupo: 'almacen',
+    anadible: true,
+  },
+  {
     id: 'almacen-pide',
     nombre: 'Por pedir',
     queEnsena: 'Bajo mínimo, lo que caduca, los pedidos de hoy y lo que vale la cámara',
@@ -469,6 +477,8 @@ export const FIJOS_DEL_PUESTO: Readonly<Record<Puesto, readonly Fijo[]>> = {
   ],
   cocina: [
     { id: 'tu-dia', forma: 'tercio', destacado: true },
+    // Solo sale con algo que hacer (0239): `SOLO_CON_ALGO`.
+    { id: 'appcc', forma: 'tercio' },
     { id: 'caducidades', forma: 'tercio' },
     { id: 'agotados', forma: 'tercio' },
     { id: 'tablon', forma: 'tercio' },
@@ -476,6 +486,7 @@ export const FIJOS_DEL_PUESTO: Readonly<Record<Puesto, readonly Fijo[]>> = {
   ],
   sala: [
     { id: 'tu-dia', forma: 'tercio', destacado: true },
+    { id: 'appcc', forma: 'tercio' },
     { id: 'agotados', forma: 'tercio' },
     { id: 'para-recomendar', forma: 'tercio' },
     { id: 'tablon', forma: 'tercio' },
@@ -501,6 +512,9 @@ function losFijosDe(puesto: Puesto, enGestion: boolean): readonly Fijo[] {
   return (enGestion ? FIJOS_EN_GESTION[puesto] : undefined) ?? FIJOS_DEL_PUESTO[puesto];
 }
 
+/** Los fijos que se esconden si a esa persona no le toca nada: un hueco vacío no dice nada. */
+export const SOLO_CON_ALGO: ReadonlySet<string> = new Set(['appcc']);
+
 /** Si el puesto añade widgets abajo: el gerente y los jefes sí; la cocina y la sala, no. */
 export const ELIGE_EL_PUESTO: Readonly<Record<Puesto, boolean>> = {
   gerente: true,
@@ -510,10 +524,10 @@ export const ELIGE_EL_PUESTO: Readonly<Record<Puesto, boolean>> = {
   sala: false,
 };
 
-/** Los añadidos que trae cada puesto la primera vez, los de la maqueta. */
+/** Los añadidos que trae cada puesto la primera vez: los de la maqueta, y el APPCC a quien lo lleva (0239). */
 export const ANADIDOS_DE_FABRICA: Readonly<Record<Puesto, readonly string[]>> = {
-  gerente: ['objetivos', 'repartos', 'caducidades', 'mis-horas'],
-  'jefe-cocina': ['objetivos', 'mis-horas', 'agotados', 'tablon'],
+  gerente: ['appcc', 'objetivos', 'repartos', 'caducidades', 'mis-horas'],
+  'jefe-cocina': ['appcc', 'objetivos', 'mis-horas', 'agotados', 'tablon'],
   'jefe-sala': ['mis-horas', 'agotados', 'para-recomendar', 'tablon'],
   cocina: [],
   sala: [],
@@ -571,13 +585,16 @@ export const MUDANZAS: Readonly<Record<string, string>> = {
 
 /**
  * Los Paneles de fábrica de antes del rediseño (0084). Quien tenía guardado justo uno de estos no
- * lo había tocado: estrena los añadidos de su puesto, en vez de arrastrar lo de antes.
+ * lo había tocado: estrena los añadidos de su puesto, en vez de arrastrar lo de antes. Los dos últimos son
+ * los de fábrica hasta el APPCC (0239).
  */
 const DE_FABRICA_ANTES: readonly (readonly string[])[] = [
   ['fichar', 'ventas', 'objetivos', 'merma', 'valor-de-la-camara', 'fichajes'],
   ['fichar', 'objetivos', 'caducidades', 'bajo-minimo', 'pedidos', 'fichajes'],
   ['fichar', 'mis-horas', 'mi-turno', 'merma', 'caducidades', 'bajo-minimo'],
   ['fichar', 'mis-horas', 'mi-turno', 'menu-de-hoy', 'agotados', 'merma'],
+  ['objetivos', 'repartos', 'caducidades', 'mis-horas'],
+  ['objetivos', 'mis-horas', 'agotados', 'tablon'],
 ];
 
 /** El id de ahora de un widget guardado, sea de los de antes o no. */
@@ -633,12 +650,13 @@ export function elPanelDeFabrica(
   tienePermiso: (permiso: Permiso) => boolean,
   enGestion = false,
 ): readonly WidgetPuesto[] {
-  // En gestión, ninguno: lo de cada día ya está arriba, y quien quiera otro lo añade (maqueta 5).
-  if (enGestion) return [];
   const puesto = elPuestoDe(tienePermiso);
+  // En gestión, solo el APPCC: lo demás de cada día ya está arriba, y quien quiera otro lo añade (maqueta 5).
+  const ids = ANADIDOS_DE_FABRICA[puesto].filter((id) => !enGestion || id === 'appcc');
   return loQueSePuedePintar(
-    ANADIDOS_DE_FABRICA[puesto].map((id) => ({ id, tamano: TAMANO_DE_LOS_ANADIDOS })),
+    ids.map((id) => ({ id, tamano: TAMANO_DE_LOS_ANADIDOS })),
     tienePermiso,
+    enGestion,
   );
 }
 
@@ -750,6 +768,7 @@ const DE_QUE_APP: Readonly<Record<string, PermisoDeApp>> = {
   'accion.registrar_merma': 'app.almacen',
   'accion.marcar_agotado': 'app.carta',
   'accion.enviar_pedidos': 'app.almacen',
+  'accion.apuntar_appcc': 'app.servicio',
   'dato.ventas': 'app.negocio',
   'dato.precio_de_compra': 'app.almacen',
   'dato.coste_de_personal': 'app.equipo',

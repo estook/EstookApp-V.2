@@ -155,6 +155,8 @@ export const HORARIO_DE_AYUDA = 'de 9:00 a 22:00, de lunes a domingo';
  */
 const EL_ALMACEN_DESCUENTA = 'Vendes un plato y sus ingredientes se descuentan del almacén';
 const LOS_PLATOS_QUE_DEJAN_MAS = 'Sabes qué platos se venden más y cuáles te dejan más';
+/** Va en las fichas de todos los planes (Richi, 28-dic; 0239). */
+const EL_APPCC = 'APPCC digital: registros, trazabilidad e informe para Sanidad';
 const CADA_VENTA_AL_MOMENTO = 'Cada venta de la sala, la barra y para llevar, en Estook al momento';
 
 /** Lo primero que nota quien pasa de Gestión a Pro: las mismas frases que se leen al elegir plan. */
@@ -181,6 +183,7 @@ export const PLANES: readonly Plan[] = [
       'Sabes cuánto te cuesta y cuánto te deja cada plato',
       'Tu carta en un QR, con fotos y alérgenos',
       'Turnos, fichajes y chat del equipo',
+      EL_APPCC,
       'El total de cada día, a mano o con una foto',
       'Fogón, la IA: 120 fotos y 30 preguntas al mes',
     ],
@@ -201,6 +204,7 @@ export const PLANES: readonly Plan[] = [
       'Las ventas de tu TPV llegan a Estook sin apuntarlas',
       EL_ALMACEN_DESCUENTA,
       LOS_PLATOS_QUE_DEJAN_MAS,
+      EL_APPCC,
       'Fogón, la IA: 100 créditos al mes',
     ],
     comoSeCobra: 'Con el TPV que ya tienes. No incluye Estook TPV.',
@@ -221,6 +225,7 @@ export const PLANES: readonly Plan[] = [
       EL_ALMACEN_DESCUENTA,
       LOS_PLATOS_QUE_DEJAN_MAS,
       'Tickets y facturas como pide Hacienda',
+      EL_APPCC,
       'Fogón, la IA: 500 créditos al mes',
       'Te ayudamos a ponerlo en marcha',
     ],
@@ -242,6 +247,7 @@ export const PLANES: readonly Plan[] = [
       'El cliente paga con tarjeta en tu móvil o en un TPV Android',
       'Desde la caja de Windows mandas el importe al móvil',
       'Lo pagado con tarjeta se apunta solo en la cuenta',
+      EL_APPCC,
     ],
     comoSeCobra: 'En efectivo y con tarjeta, sin salir del TPV. Estook lo registra todo.',
   },

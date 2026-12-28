@@ -12,6 +12,7 @@ import type {
   SitioDelEquipo,
   TareaDelAppcc,
   TipoDeEtiqueta,
+  InstruccionDelAppcc,
 } from '@estook/dominio';
 
 /** Lo que contesta la API del APPCC (0236), como lo lee la app. */
@@ -133,6 +134,9 @@ export interface AppccDeHoy {
   readonly cierre: QuienLoHizo | null;
   /** Lo de la cocina (0238). Nulo si no le toca, o si la API o la base aún no lo tienen. */
   readonly cocina?: LaCocinaDeHoy | null;
+  /** Las instrucciones que le falta leer, y lo que se está retirando (0239). Una API de antes no lo manda. */
+  readonly porLeer?: readonly InstruccionDelAppcc[];
+  readonly retiradas?: readonly { readonly id: string; readonly nombre: string }[];
 }
 
 export interface UnaFreidora {

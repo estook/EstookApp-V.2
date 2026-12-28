@@ -12,6 +12,7 @@ import {
   type TipoDeEtiqueta,
 } from '@estook/dominio';
 import type { Contexto } from './contrato.ts';
+import { comoLista } from './listas.ts';
 
 /**
  * Lo que comparten las lecturas y los comandos de la cocina en el APPCC (0238): los procesos con su tiempo,
@@ -52,23 +53,29 @@ export async function conSusNombres<T>(contexto: Contexto, localId: string, leid
   return poner(leido) as T;
 }
 
-export async function lasFreidoras(
+export async function lasFreidorasDe(
   contexto: Contexto,
-  localId: string,
-): Promise<readonly FreidoraDelAppcc[]> {
-  if (!(await hayCocina(contexto))) return [];
+  locales: readonly string[],
+): Promise<ReadonlyMap<string, readonly FreidoraDelAppcc[]>> {
+  const de = new Map<string, FreidoraDelAppcc[]>(locales.map((id) => [id, []]));
+  if (!(await hayCocina(contexto))) return de;
   const filas = await contexto.sql<
-    { id: string; nombre: string; desde: string; hasta: string | null }[]
+    { local_id: string; id: string; nombre: string; desde: string; hasta: string | null }[]
   >`
-    select id::text as id, nombre, desde::text as desde, hasta::text as hasta
-      from estook.appcc_freidora where local_id = ${localId}::uuid order by orden, desde, id
+    select local_id::text as local_id, id::text as id, nombre, desde::text as desde,
+           hasta::text as hasta
+      from estook.appcc_freidora where local_id = any (${comoLista(locales)}::text::uuid[])
+     order by orden, desde, id
   `;
-  return filas.map((f) => ({
-    id: f.id,
-    nombre: f.nombre,
-    desde: fechaOperativa(f.desde),
-    hasta: f.hasta === null ? null : fechaOperativa(f.hasta),
-  }));
+  for (const f of filas) {
+    de.get(f.local_id)?.push({
+      id: f.id,
+      nombre: f.nombre,
+      desde: fechaOperativa(f.desde),
+      hasta: f.hasta === null ? null : fechaOperativa(f.hasta),
+    });
+  }
+  return de;
 }
 
 /** El día que se cambió el aceite de cada una, la última vez. */

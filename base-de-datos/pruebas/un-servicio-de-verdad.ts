@@ -318,6 +318,57 @@ export async function montarUnServicio(
     }),
   );
   losDatos(await api.ejecutar(sesion, 'poner_el_appcc_en_esta_tablet', {}));
+  // Y Sanidad (0239): un papel del local, la formación de alguien, una instrucción leída y un lote que se retira.
+  for (const papel of [
+    { que: 'plagas', de: `Plagas de ${donde.series}` },
+    { que: 'formacion', persona_id: trabajador },
+  ]) {
+    losDatos(
+      await api.ejecutar(sesion, 'guardar_papel_del_appcc', {
+        id: crypto.randomUUID(),
+        fecha: masDias(HOY, -2),
+        ...papel,
+      }),
+    );
+  }
+  losDatos(
+    await api.ejecutar(sesion, 'he_leido_la_instruccion', { instruccion: 'lavarse_las_manos' }),
+  );
+  const { proveedorId: quienLoTrajo } = losDatos<{ proveedorId: string }>(
+    await api.ejecutar(sesion, 'crear_proveedor', { nombre: `Lonja de ${donde.series}` }),
+  );
+  const { productoId: loQueSeRetira } = losDatos<{ productoId: string }>(
+    await api.ejecutar(sesion, 'crear_producto', {
+      nombre: `Merluza de ${donde.series}`,
+      formato: 'Kilo',
+      factor: 1,
+      unidad_de_uso: 'kg',
+    }),
+  );
+  losDatos(
+    await api.ejecutar(sesion, 'recibir_albaran', {
+      proveedor_id: quienLoTrajo,
+      lineas: [
+        {
+          producto_id: loQueSeRetira,
+          formatos: 4,
+          precio_centimos: 1200,
+          lote: `L-${donde.series}`,
+          caduca_el: masDias(HOY, 5),
+        },
+      ],
+    }),
+  );
+  const { lotes } = losDatos<{ lotes: { id: string }[] }>(
+    await api.consultar(sesion, 'appcc_buscar_un_lote', { texto: `L-${donde.series}` }),
+  );
+  losDatos(
+    await api.ejecutar(sesion, 'retirar_un_producto', {
+      id: crypto.randomUUID(),
+      lotes: lotes.map((l) => l.id),
+      aviso: 'proveedor',
+    }),
+  );
   // La sala: tres mesas.
   const { zonaId } = losDatos<{ zonaId: string }>(
     await api.ejecutar(gerente, 'crear_zona_de_sala', { nombre: `Salón de ${donde.series}` }),

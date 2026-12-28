@@ -1,6 +1,8 @@
 import type {
   ComoEstaAhora,
+  ComoEstaElPapel,
   LoQueSeCompara,
+  PapelDelAppcc,
   PeriodoDelCentro,
   PeriodoParaComparar,
   UnaAtencion,
@@ -38,6 +40,39 @@ export interface UnRestaurante {
   readonly plan?: string | null;
   readonly enGestion?: boolean;
   readonly totalesQueFaltan?: number;
+  /** Si lleva el APPCC de este restaurante (0239). */
+  readonly llevaElAppcc?: boolean;
+}
+
+export interface UnLocalConSuAppcc {
+  readonly localId: string;
+  readonly nombre: string;
+  readonly como: 'al_dia' | 'problema' | 'tarde' | 'cerrado' | 'sin_preparar';
+  readonly frase: string;
+  readonly hechos: number;
+  readonly de: number;
+  readonly problema: {
+    readonly titulo: string;
+    readonly hora: string;
+    readonly dia: string;
+    readonly deHoy: boolean;
+    readonly quien: string | null;
+    readonly personaId: string | null;
+    readonly pideMedir: boolean;
+  } | null;
+}
+
+export interface AppccDeLosLocales {
+  readonly cuando: 'hoy' | '30_dias';
+  readonly hora: string;
+  readonly locales: readonly UnLocalConSuAppcc[];
+  readonly papeles: readonly {
+    readonly localId: string;
+    readonly nombre: string;
+    readonly que: PapelDelAppcc;
+    readonly persona: string | null;
+    readonly estado: ComoEstaElPapel;
+  }[];
 }
 
 export interface LaCifraDelGrupo {

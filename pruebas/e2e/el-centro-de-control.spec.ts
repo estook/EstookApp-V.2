@@ -228,9 +228,27 @@ test('uno que lleva rato sin mandar nada se dice, con la hora de lo suyo', async
 });
 
 test('sin conexión: se dice y se ve lo último que se supo', async ({ page, context }) => {
+  // Una respuesta que ya venía de camino llega con la señal cortada, y no la da por vuelta (lección 421).
+  let queLlegue: () => void = () => undefined;
+  const seCorta = new Promise<void>((ya) => {
+    queLlegue = ya;
+  });
+  await page.route('**/v1/consultas/mi_movil*', async (ruta) => {
+    if (ruta.request().method() === 'OPTIONS') return ruta.fallback();
+    const respuesta = await ruta.fetch();
+    await seCorta;
+    return ruta.fulfill({ response: respuesta });
+  });
+  const pedida = page.waitForRequest('**/v1/consultas/mi_movil*');
   await enSuCentro(page, { restaurantes: LOS_CINCO });
   await expect(loDe(page)).toContainText('7.825 €');
+  await pedida;
   await context.setOffline(true);
+  await expect(page.getByRole('alert')).toContainText('de las 14:20');
+  const tarde = page.waitForResponse('**/v1/consultas/mi_movil*');
+  queLlegue();
+  await tarde;
+  await page.waitForTimeout(500);
   await expect(page.getByRole('alert')).toContainText('de las 14:20');
   await expect(loDe(page)).toContainText('1.310 €');
   await context.setOffline(false);

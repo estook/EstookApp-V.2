@@ -16,6 +16,8 @@ import {
   documentoDelInforme,
   documentoDelMenu,
   documentoDelRegistro,
+  documentoParaSanidad,
+  hojaDeUnLote,
   pieDelDocumento,
 } from '../packages/documentos/src/index.ts';
 
@@ -181,6 +183,115 @@ muestras.push(
     apaisado: false,
     pie: 'Menú del día · Bar de Ejemplo',
     html: documentoDelMenu(MENU, 'hoja'),
+  },
+);
+
+// Los del APPCC (0239): el de Sanidad, con su portada, y el expediente de un producto retirado.
+const FILA = {
+  cuando: null,
+  hora: null,
+  titulo: 'Cámara de carne',
+  debajo: null,
+  dato: null,
+  como: 'bien',
+  estado: 'Bien',
+  quien: 'N. P.',
+  partes: [],
+};
+const DIAS = Array.from({ length: 60 }, (_, i) => ({
+  dia: `${String((i % 30) + 1)} dic`,
+  grados: i === 38 ? 6.5 : 2 + (i % 4) * 0.5,
+}));
+const APPCC_HECHO = 'Hecho el 27 de diciembre de 2026 a las 12:31';
+muestras.push(
+  {
+    nombre: 'appcc-para-sanidad',
+    apaisado: false,
+    pie: 'Autocontrol · Bar de Ejemplo',
+    html: documentoParaSanidad({
+      marca: MARCA,
+      hechoEl: APPCC_HECHO,
+      periodo: 'Del 27 de septiembre al 27 de diciembre de 2026',
+      apartados: [
+        {
+          titulo: 'Problemas y cómo se resolvieron',
+          bloques: [
+            {
+              titulo: 'Problemas',
+              debajo: null,
+              grafica: null,
+              vacio: 'Ninguno',
+              filas: [
+                {
+                  ...FILA,
+                  titulo: 'Congelador a –9 °C',
+                  cuando: '4 dic',
+                  hora: '10:04',
+                  partes: [
+                    { que: 'Qué pasó', texto: 'Límite –18 °C. Se fue la luz.' },
+                    { que: 'Qué se hizo', texto: 'Se tiraron 4 kg de helado.' },
+                  ],
+                  estado: 'A –19 °C a las 12:30',
+                },
+              ],
+            },
+          ],
+        },
+        {
+          titulo: 'Registros de temperatura',
+          bloques: [
+            {
+              titulo: 'Cámara de carne',
+              debajo: 'Límite 4 °C',
+              grafica: { limite: 4, puntos: DIAS },
+              vacio: 'Ningún registro',
+              filas: DIAS.map((d) => ({
+                ...FILA,
+                cuando: d.dia,
+                hora: '10:06',
+                dato: `${String(d.grados).replace('.', ',')} °C`,
+                ...(d.grados > 4 ? { como: 'mal', estado: 'Pasado' } : {}),
+              })),
+            },
+          ],
+        },
+      ],
+    }),
+  },
+  {
+    nombre: 'appcc-producto-retirado',
+    apaisado: false,
+    pie: 'Producto retirado · Bar de Ejemplo',
+    html: hojaDeUnLote({
+      marca: MARCA,
+      hechoEl: APPCC_HECHO,
+      titulo: 'Producto retirado: Merluza',
+      datos: [
+        ['Lote', 'PL-88121'],
+        ['Proveedor', 'Pescados Lonja'],
+        ['Albarán', '4471'],
+        ['Llegó', '24 dic, 8 kg'],
+      ],
+      hecho: [{ nombre: 'Fondo de pescado', dia: '25 dic', codigo: 'E-104', cantidad: '3 l' }],
+      platos: [
+        { nombre: 'Merluza en salsa verde', servidos: '13' },
+        { nombre: 'Croquetas de merluza', servidos: null },
+      ],
+      retirada: {
+        abierta: '27 dic a las 12:31',
+        quien: 'Lucía',
+        aviso: 'El proveedor',
+        pasos: [
+          {
+            paso: 'Quitarlo de la venta',
+            dice: '2 platos fuera de la carta',
+            quien: 'Lucía',
+            cuando: '27 dic, 12:32',
+          },
+        ],
+        texto: 'Comunicación de un alimento retirado\nLote: PL-88121',
+      },
+    }),
   },
 );
 

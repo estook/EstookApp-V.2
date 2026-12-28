@@ -3916,6 +3916,10 @@ _25 de diciembre de 2026._ **Dos cosas que decidió Richi del informe final** ([
 
 _27 de diciembre de 2026._ **La cocina apunta sus controles en segundos** ([0237](decisiones/0237-el-appcc-el-dia-a-dia.md), migración 0200 y la API). «Todo bien» o «Algo va mal»; al registrar una compra se ofrece revisar el género; y el cierre de caja tiene su cuarto paso, el que esperaba desde octubre. Lo que toca no se guarda en ningún sitio: se calcula del plan, así que no hay un trabajo de noche que pueda no correr. Y nada se borra: corregir es apuntar otra vez.
 
+### M16b · El APPCC, para Sanidad
+
+_28 de diciembre de 2026._ **Todo listo para una inspección** ([0239](decisiones/0239-el-appcc-para-sanidad.md), migración 0202 y la API). Los papeles, el plan escrito que avisa cuando un plato nuevo lo cambia, seguir un lote hasta el plato y retirarlo en cinco pasos, y «Para Sanidad» en pantalla, en PDF y en hoja de cálculo, con las iniciales del equipo y nada más. En el Panel, un widget lleva a lo que toca; en el Centro de control, sale primero el restaurante que va mal. Con esto el APPCC, que esperaba desde el 11-nov, está entero.
+
 ### M16b · El APPCC, la cocina
 
 _28 de diciembre de 2026._ **Lo que se prepara para otro día, con su cuenta atrás y su etiqueta** ([0238](decisiones/0238-el-appcc-la-cocina.md), migración 0201, la API y la caja 1.18.0). Se toca al empezar a enfriar y Estook avisa antes de que se pase. La etiqueta sale por una impresora de pegatinas, se copia o va en una hoja A4, y apuntarla ya es el registro. Los alérgenos salen de las fichas y alguien los firma. Y una tablet en la pared enseña el día sin la cuenta de nadie. Una prueba sacó que en el plan de gestión la base no dejaba poner ninguna tablet.

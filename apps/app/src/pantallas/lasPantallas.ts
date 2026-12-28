@@ -90,6 +90,13 @@ export const Informes = perezosa(async () => (await import('../negocio/Informes.
 export const Resenas = perezosa(async () => (await import('../negocio/Resenas.tsx')).Resenas);
 /** El APPCC, el día a día (0236). */
 export const Appcc = perezosa(async () => (await import('../appcc/Appcc.tsx')).Appcc);
+/** Su widget del Panel y lo de todos los restaurantes (0239): traen consigo las piezas del APPCC. */
+export const ElAppccEnElPanel = perezosa(
+  async () => (await import('../panel/elPanel/ElAppcc.tsx')).ElAppccEnElPanel,
+);
+export const ElAppccDeTodos = perezosa(
+  async () => (await import('../centro/ElAppccDeTodos.tsx')).ElAppccDeTodos,
+);
 export const Ajustes = perezosa(async () => (await import('./Ajustes.tsx')).Ajustes);
 /** El chat (C1 · 0073). */
 export const ElChat = perezosa(async () => (await import('../chat/ElChat.tsx')).ElChat);

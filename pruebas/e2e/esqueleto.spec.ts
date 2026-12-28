@@ -221,7 +221,9 @@ test.describe('las siete apps', () => {
 
       const cuales = nombres.length > 0 ? nombres : [app.entra.toLowerCase()];
       for (const nombre of cuales) {
-        const id = nombre
+        // «Cierres de caja» vive en `/cierres`, y en la barra del móvil se lee «Cierres» (0241).
+        const esCierres = nombre.startsWith('cierres');
+        const id = (esCierres ? 'cierres' : nombre)
           .normalize('NFD')
           .replace(/[̀-ͯ]/g, '')
           .replace(/[^a-z0-9]+/g, '-');
@@ -229,7 +231,7 @@ test.describe('las siete apps', () => {
         // Sin distinguir mayusculas: el titulo va como se escribe y la barra lo
         // pinta en versales.
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-          new RegExp(`^${nombre}$`, 'i'),
+          new RegExp(`^${esCierres ? 'cierres de caja' : nombre}$`, 'i'),
         );
         expect(await desborda(page), `${app.nombre} · ${nombre} desborda`).toBe(false);
         abiertos += 1;
@@ -324,7 +326,7 @@ test.describe('la rueda de apps', () => {
     //
     // Esta prueba esperaba Escandallos, porque el cursor arrancaba en el primer
     // sector y una flecha lo movia al segundo. Eso era justo el fallo: arrancar
-    // resaltando Almacén se lee como «estas aqui», y desde el Panel era
+    // resaltando la primera se lee como «estas aqui», y desde el Panel era
     // mentira. Ahora el cursor arranca **en ninguna**, asi que la primera flecha
     // a la derecha lleva al primer sector y la primera a la izquierda al ultimo.
     await comoGerente(page);
@@ -336,12 +338,12 @@ test.describe('la rueda de apps', () => {
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Enter');
 
-    // Primera flecha, el primer sector; segunda, el segundo: Escandallos.
+    // Primera flecha, el primer sector; segunda, el segundo: Servicio (0240).
     //
     // Se mira **la direccion y no el titulo**: desde M6½ el titulo de la pantalla
     // es el destino —«Hoy»— y no el nombre de la app, y lo que esta prueba
     // comprueba es a que app te lleva la rueda.
-    await expect(page).toHaveURL(new RegExp('#/escandallos(/|$)'));
+    await expect(page).toHaveURL(new RegExp('#/servicio(/|$)'));
   });
 
   test('la primera flecha a la izquierda lleva a la ultima, no a la penultima', async ({
@@ -357,9 +359,9 @@ test.describe('la rueda de apps', () => {
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('Enter');
 
-    // La ultima de la rueda es Negocio (era Cuaderno hasta la 0146). Se mira la
-    // direccion: el titulo de la pantalla es el destino —«Ventas»— y no el nombre de la app.
-    await expect(page).toHaveURL(new RegExp('#/negocio(/|$)'));
+    // La ultima de la rueda es Calendario (era Negocio hasta la 0240). Se mira la
+    // direccion: el titulo de la pantalla es el destino y no el nombre de la app.
+    await expect(page).toHaveURL(new RegExp('#/calendario(/|$)'));
   });
 
   test('funciona con arrastre desde el centro', async ({ page }) => {
@@ -379,7 +381,7 @@ test.describe('la rueda de apps', () => {
     await page.mouse.move(cx, cy - caja.height * 0.35, { steps: 8 });
 
     /*
-      Y **se espera a que la rueda diga que está señalando Almacén** antes de
+      Y **se espera a que la rueda diga que está señalando Negocio** antes de
       soltar.
 
       Sin esto, la prueba suelta en el mismo instante que manda el último
@@ -392,10 +394,10 @@ test.describe('la rueda de apps', () => {
       `aria-activedescendant` es lo que la rueda usa para decir dónde está el
       dedo, así que esperar a eso es esperar exactamente a lo que hace falta.
     */
-    await expect(lienzo).toHaveAttribute('aria-activedescendant', 'sector-almacen');
+    await expect(lienzo).toHaveAttribute('aria-activedescendant', 'sector-negocio');
     await page.mouse.up();
 
-    await expect(page).toHaveURL(new RegExp('#/almacen(/|$)'));
+    await expect(page).toHaveURL(new RegExp('#/negocio(/|$)'));
   });
 
   test('los siete nombres caben dentro del circulo', async ({ page }) => {

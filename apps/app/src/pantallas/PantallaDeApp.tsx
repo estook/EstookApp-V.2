@@ -242,6 +242,7 @@ function Dentro({
     [huecoDeLosBotones],
   );
   const { permisos } = usarSesion();
+  const conApps = abrirLaRueda !== null && destinosConstruidos(app).length >= 5;
   // Las pestañas con permiso (0145): en Negocio › Ventas, cada una para quien la puede ver.
   const lasVistas = vistasQueSeEnsenan(destino, vista?.id, conAlgo).filter(
     (v) => v.permiso === undefined || puedeVer(permisos, v.permiso),
@@ -276,7 +277,12 @@ function Dentro({
         >
           <span
             aria-hidden
-            className="grid size-11 shrink-0 place-items-center rounded-grande text-white"
+            className={clases(
+              'grid size-11 shrink-0 place-items-center rounded-grande text-white',
+              // El título, «Apps» y sus botones en una fila: en los móviles más estrechos se cortaba
+              // el título, y este dibujo es lo único que sobra (0241).
+              enLinea && conApps && 'max-[379px]:hidden',
+            )}
             style={{
               background: `linear-gradient(140deg, color-mix(in srgb, ${app.acento} 92%, white), color-mix(in srgb, ${app.acento} 72%, black))`,
               boxShadow: `0 10px 24px -12px ${app.acento}`,
@@ -300,7 +306,7 @@ function Dentro({
             En el móvil, con cinco destinos, «Apps» no cabe en la barra de abajo y se
             muda aquí (26-sep, 0051): sigue a un toque, y la rueda resalta esta app.
           */}
-          {abrirLaRueda !== null && destinosConstruidos(app).length >= 5 && (
+          {conApps && (
             <button
               type="button"
               onClick={abrirLaRueda}

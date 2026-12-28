@@ -27,11 +27,16 @@
 | El objetivo de una persona manda sobre el de todos                                    | El servidor                                                              |
 | Se puede esconder a una persona sin escondérselo a las demás                          | La base, persona a persona                                               |
 | A la cocina no se le ponen objetivos de ventas                                        | El servidor: ni sale el botón ni deja guardarlo                          |
+| Con el local cerrado, Personal se ve y no se toca                                     | El servidor y la base                                                    |
 | En el plan de gestión no hay nada de esto: las ventas de cada uno salen de Estook TPV | El servidor                                                              |
 
 ## 3 · Lo que se encontró al construirlo
 
-**Los pedidos de Uber Eats y Glovo se contaban como ventas de quien pulsó «Aceptar».** Quien estaba junto a la caja parecía vender más que nadie, y en su propio Panel salía otra cifra. Venía de Servicio › Empleados. Ahora no cuentan para nadie, y una prueba mira que el gerente y la persona vean lo mismo.
+**Los pedidos de Uber Eats y Glovo se contaban como ventas de quien pulsó «Aceptar».** Quien estaba junto a la caja parecía vender más que nadie, y en su propio Panel salía otra cifra. Venía de Servicio › Empleados. Ahora no cuentan para nadie, y una prueba mira que el gerente y la persona vean lo mismo, también con una devolución.
+
+**«Tu objetivo» leía los cobros de todos los restaurantes** para saber lo devuelto. Con miles de clientes habría ido lento. Ahora lee solo los de su local.
+
+**En un móvil de 320 de ancho no cabía el título del APPCC** al tener Servicio cinco pestañas. Ahí se quita el dibujo de la app, que es adorno.
 
 ## 4 · Lo que decidió la IA
 

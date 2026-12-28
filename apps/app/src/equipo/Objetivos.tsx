@@ -72,11 +72,18 @@ export const alMesOALaSemana = (periodo: PeriodoDelObjetivo) =>
 /** Sin nadie, el objetivo de todos. */
 export function Objetivos({
   de,
-  alCerrar,
+  alCerrar: alSalir,
 }: {
   readonly de: DeQuien | null;
   readonly alCerrar: () => void;
 }) {
+  const cache = useQueryClient();
+  // Al abrirla se lee siempre de nuevo: con lo guardado de antes, quien acababa de poner un objetivo y
+  // volvía a entrar seguía viendo «El de todos», como si no se hubiera guardado.
+  const alCerrar = () => {
+    cache.removeQueries({ queryKey: ['el_objetivo_de_alguien'] });
+    alSalir();
+  };
   const lectura = usarLectura<LoDeLaVentana>(
     'el_objetivo_de_alguien',
     de === null ? {} : { persona_id: de.personaId },
@@ -240,12 +247,7 @@ function LaVentana({
       setError(respuesta.error);
       return;
     }
-    for (const cual of [
-      'los_objetivos_del_equipo',
-      'el_objetivo_de_alguien',
-      'el_personal',
-      'mi_objetivo',
-    ]) {
+    for (const cual of ['los_objetivos_del_equipo', 'el_personal', 'mi_objetivo']) {
       void cache.invalidateQueries({ queryKey: [cual] });
     }
     alCerrar();

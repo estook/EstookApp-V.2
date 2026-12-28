@@ -124,7 +124,7 @@ const semana = { periodo: 'semana', del: '2026-10-20' };
 const elPersonal = async (quien: string, entrada: Record<string, string> = semana) =>
   api.consultar(await api.entrar(quien), 'el_personal', entrada);
 const poner = async (quien: string, que: 'todos' | 'alguien', entrada: unknown) =>
-  api.ejecutar(await api.entrar(quien), `poner_el_objetivo_de_${que}`, entrada as never);
+  api.ejecutar(await api.entrar(quien), `poner_el_objetivo_de_${que}`, entrada);
 const elMio = async (quien: string) =>
   losDatos<MiObjetivo>(await api.consultar(await api.entrar(quien), 'mi_objetivo', {}));
 

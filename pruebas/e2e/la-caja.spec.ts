@@ -366,7 +366,9 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   // ── En Estook: Cierres de caja, solo para ver (vincular cerró la sesión: se vuelve a entrar) ──
   await entrarEnEstook(page, correo);
   await abrirSinQueSeCaiga(page, `${APP}#/servicio/cierres`);
-  await expect(page.getByText('Cierres de caja').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { level: 1, name: 'Cierres de caja' })).toBeVisible({
+    timeout: 15_000,
+  });
   // El calendario del mes (0240): hoy cuadra, y a su lado lo que entró. Dentro, el día entero.
   await expect(page.getByRole('button', { name: /, cuadra$/i })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Sala y barra')).toBeVisible();

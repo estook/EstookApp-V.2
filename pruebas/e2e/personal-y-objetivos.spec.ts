@@ -48,6 +48,7 @@ test('los objetivos: el de todos y el de una persona, y se leen al volver', asyn
   expect(a?.y).toBe(b?.y);
   await objetivos.click();
   const suyo = page.getByRole('dialog', { name: /^Objetivos de / });
+  await suyo.getByRole('tab', { name: 'Uno suyo' }).click();
   await suyo.getByRole('tab', { name: 'A la semana' }).click();
   await suyo.getByLabel('Ventas a la semana, sin IVA').fill('1500');
   await suyo.getByRole('button', { name: 'Guardar' }).click();

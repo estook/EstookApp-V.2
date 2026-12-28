@@ -258,7 +258,16 @@ Leído el 22-dic-2026, para la [0201](../decisiones/0201-el-camino-hasta-vender.
 - **RESUELTO.** No se pueden sacar ni guardar los contenidos de Google Maps, y las reseñas de los usuarios están entre los ejemplos (apartado 3.2.3; en el EEE, 3.3.2). **Tampoco «crear contenido» a partir de ellos.** Estook no entra en Google Maps a leerlas, no las guarda y **no se las da a Fogón para que las resuma**.
 - **RESUELTO.** Google Places da **cinco reseñas como mucho**, ordenadas por relevancia, con su autor y su enlace, que hay que enseñar. **Solo se pueden enseñar, tal cual y al momento**, sin guardarlas. Las primeras 1.000 peticiones al mes no se cobran; después, 25 $ por cada 1.000 ([precios](https://developers.google.com/maps/billing-and-pricing/pricing)).
 - **INTERPRETACIÓN.** Que Fogón busque en internet y resuma con sus palabras lo que hay en páginas abiertas es lo que ya hace «Analiza mi zona». Guardar solo el resumen y el enlace es lo prudente. Se lo mira un profesional con el resto de los papeles.
-- **PENDIENTE.** Las condiciones de cada web de opiniones (Tripadvisor, TheFork…) se miran al construirlo, con lo que salga de los diez locales de prueba.
+- **PENDIENTE.** Las condiciones de cada web de opiniones (TheFork…) se miran al construirlo, con lo que salga de los diez locales de prueba.
+
+**Ampliado el 28-dic-2026**, para la [0240](../decisiones/0240-servicio-y-negocio-la-propuesta.md). Lo de arriba vale para Google Maps y Places. **La ficha de un dueño va por otra puerta**:
+
+- **RESUELTO.** Google publicó el **8 de diciembre de 2026** su API de reseñas para quien lleva una ficha ([novedades](https://developers.google.com/my-business/content/latest-updates)). Con el permiso del dueño y el local verificado, da **todas** sus reseñas, de 50 en 50, con sus estrellas, su texto y su fecha ([guía](https://developers.google.com/my-business/content/reviews-api)). Está en versión de pruebas (`v1alpha`): puede cambiar.
+- **RESUELTO.** Para usarla hay que **pedir acceso**: llevar una ficha verificada y activa desde hace 60 días o más, tener web y rellenar un formulario ([requisitos](https://developers.google.com/my-business/content/prereqs)). Lo revisan en unos 14 días ([preguntas](https://developers.google.com/my-business/content/faq)).
+- **RESUELTO.** Sus [normas](https://developers.google.com/my-business/content/policies) dejan hacer herramientas para los dueños, piden que desconectar sea fácil y no dejan guardar lo leído más de 30 días.
+- **PENDIENTE.** Las mismas normas no dejan «manipular ni agregar» lo guardado. Hay que preguntar a Google, en la solicitud, si el resumen que hace Fogón entra ahí. **Sin su respuesta por escrito no se construye.**
+- **RESUELTO.** El resumen de reseñas que hace Google con su IA **no está disponible en España** ([lista de países](https://developers.google.com/maps/documentation/places/web-service/review-summaries)).
+- **RESUELTO.** Tripadvisor no deja guardar sus contenidos ni usarlos con una IA sin un acuerdo aparte ([guardar](https://docs.terra.tripadvisor.com/docs/caching-policy), [condiciones](https://docs.terra.tripadvisor.com/docs/api-master-terms)).
 
 ## G · Seguridad de los alimentos (APPCC)
 

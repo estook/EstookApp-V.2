@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 28 de diciembre de 2026 · **En producción, todo hasta la #356: 200 migraciones, la API y la caja para Windows 1.17.0** (mirado el 28-dic). El APPCC, entero: la cocina (#357) y Sanidad (#358), cada una en su PR.
+Última actualización: 28 de diciembre de 2026 · **En producción, todo hasta la #358: 202 migraciones y la API** (mirado el 28-dic), con el APPCC entero. La caja para Windows, en la 1.17.0: **falta publicar la 1.18.0**.
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -10,7 +10,8 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **El APPCC, hecho entero, con dos PR por fusionar y en este orden**: la cocina ([0238](docs/decisiones/0238-el-appcc-la-cocina.md), #357, rama `appcc-2-la-cocina`, con la migración 0201, la API y la caja 1.18.0) y Sanidad ([0239](docs/decisiones/0239-el-appcc-para-sanidad.md), #358, rama `appcc-3-sanidad`, con la 0202 y la API; también pone el APPCC en las fichas de los planes, arregla el aviso de «sin conexión» y reparte «Calidad» en trozos). El día a día ([0237](docs/decisiones/0237-el-appcc-el-dia-a-dia.md)) está fusionado (#356). [La maqueta](docs/maquetas/appcc.html) y la propuesta, en la [0236](docs/decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md).
+- **Servicio y Negocio** ([0240](docs/decisiones/0240-servicio-y-negocio-la-propuesta.md), **aprobada por Richi el 28-dic** con [su maqueta](docs/maquetas/servicio-y-negocio.html), y con el menú empezando por Negocio, Servicio y Equipo). La propuesta, en la rama `servicio-y-negocio-la-propuesta`, solo documentos. Lo siguiente es la entrega 1 (0240, apartado 6): el menú, Jornadas, Cierres de caja, Delivery, Negocio › Personal y los objetivos.
+- **El APPCC, entero y en producción** ([0237](docs/decisiones/0237-el-appcc-el-dia-a-dia.md), [0238](docs/decisiones/0238-el-appcc-la-cocina.md) y [0239](docs/decisiones/0239-el-appcc-para-sanidad.md); #356 a #358). Falta publicar la caja 1.18.0, la que imprime pegatinas, y que Richi lo pruebe.
 - **Cerrar un local** ([0234](docs/decisiones/0234-cerrar-un-local.md)) y **elegir plan** ([0235](docs/decisiones/0235-elegir-plan-rehecha.md)): fusionadas (#353 y #354), con la migración 0199 y la API puestas (mirado el 27-dic). Falta que Richi las pruebe.
 - Las cinco entregas de la 0227 (#347 a #351) están en producción desde el 27-dic, con su [auditoría](docs/auditorias/auditoria-2026-12-27-los-planes-y-el-dinero.md). **Gestión ya se puede contratar**, con Stripe en modo prueba. Falta que Richi las pruebe.
 - Las cuatro entregas del 25-dic (#342 a #345), también en producción y por probar.
@@ -27,15 +28,15 @@
 
 ## 1 · Dónde estamos
 
-|             |                                                                                                                                                                              |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`main`**  | Todo fusionado hasta la **#356** (28-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                                              |
-| **Base**    | Supabase, **200 de 200** migraciones (28-dic). La cocina trae la 0201, y Sanidad la 0202. Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas |
-| **API**     | Con todo lo de `main` (28-dic)                                                                                                                                               |
-| **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar                        |
-| **La caja** | Para Windows, la 1.17.0 (26-dic). La 1.18.0, con la cocina: imprime pegatinas                                                                                                |
-| **GitHub**  | Tres comprobaciones obligatorias; las de pantalla, en cuatro máquinas a la vez. Las fotos de `capturas.spec.ts` se suben solas (lección 265)                                 |
-| **Copias**  | Cada lunes, la base entera y los ficheros: cifrada, **ensayada entera** (0219) y 90 días en GitHub ([`copias-de-seguridad.md`](docs/copias-de-seguridad.md))                 |
+|             |                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`main`**  | Todo fusionado hasta la **#358** (28-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
+| **Base**    | Supabase, **202 de 202** migraciones (28-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
+| **API**     | Con todo lo de `main` (28-dic)                                                                                                                               |
+| **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar        |
+| **La caja** | Para Windows, la 1.17.0 (26-dic). La 1.18.0, que imprime pegatinas, sin publicar                                                                             |
+| **GitHub**  | Tres comprobaciones obligatorias; las de pantalla, en cuatro máquinas a la vez. Las fotos de `capturas.spec.ts` se suben solas (lección 265)                 |
+| **Copias**  | Cada lunes, la base entera y los ficheros: cifrada, **ensayada entera** (0219) y 90 días en GitHub ([`copias-de-seguridad.md`](docs/copias-de-seguridad.md)) |
 
 ---
 
@@ -43,15 +44,16 @@
 
 **Ahora:**
 
-1. **El APPCC, por orden**: probar [el día a día](docs/pasos/pasos-del-appcc-el-dia-a-dia.md) (la 121), que ya está puesto; fusionar la cocina, con [sus pasos](docs/pasos/pasos-del-appcc-la-cocina.md) (la 122); y después Sanidad, con [los suyos](docs/pasos/pasos-del-appcc-para-sanidad.md) (la 123).
-2. **Probar lo del 27-dic**, ya desplegado y por este orden: [el PIN de un gerente](docs/pasos/pasos-del-pin-de-quien-lleva-un-local.md) (la 114), [Stripe con dinero de mentira](docs/pasos/pasos-de-stripe-de-verdad.md) (la 111, desde B2; si la página no pide el NIF, no se enciende el de verdad), [subir y bajar de plan](docs/pasos/pasos-de-subir-y-bajar-de-plan.md) (la 115), [el Centro de control](docs/pasos/pasos-del-centro-de-control.md) (la 116), [que la caja sigue igual](docs/pasos/pasos-de-gestion-por-dentro.md) (la 117) y [contratar Gestión](docs/pasos/pasos-del-plan-de-gestion.md) (la 118).
-3. **Probar lo del 25-dic**, ya desplegado: [la 112](docs/pasos/pasos-de-preparado-para-crecer.md) y [la 113](docs/pasos/pasos-de-la-caja-y-el-movil-perdido.md). También la [109](docs/pasos/pasos-del-ticket-a-partes.md) y la [110](docs/pasos/pasos-de-la-cuenta-de-cada-uno.md).
-4. **Probar lo último**, ya desplegado: [cerrar un local](docs/pasos/pasos-de-cerrar-un-local.md) (la 119) y [elegir plan](docs/pasos/pasos-de-elegir-plan.md) (la 120).
-5. **Probar, por orden**: una sola lista, en [las pruebas pendientes](docs/pruebas-pendientes.md), apartado 0. Las once primeras filas son lo que hace falta antes de vender.
-6. **El correo de Estook**: verificado en Resend el 20-dic. Pedir «He olvidado mi contraseña» y ver que llega.
-7. **Uber**: si no se hizo antes del 18-dic, contestar a su caso con el aviso de la pausa, cómo se quita un retraso, cómo se acaba un pedido de prueba y las ofertas (los textos, en la [0189](docs/decisiones/0189-conectar-uber-sin-quedarse-atascado.md), apartado 5, y en [la 69](docs/pasos/pasos-de-uber-en-carta-online.md)).
-8. **Tapaya**: cerrar la tarifa, y la prueba con el móvil de su madre. En su panel, solo «Plugin», y los logos y el naranja en «App Theme» ([0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md), [0161](docs/decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md)).
-9. **Pequeñas**: borrar la clave «Estook pruebas»; poner `CORREO_REMITENTE` a `Estook <info@estook.com>` en Supabase; el logo de 1906 y la foto de las croquetas a 320 px o más, para Uber; y contestar los cambios que la IA hizo a la maqueta de la pausa del 8-nov (0142, sección 8) y cuánto dura el logo al abrir (0130).
+1. **Fusionar la propuesta de Servicio y Negocio** (solo documentos: ni migración ni despliegue).
+2. **Probar el APPCC**, ya puesto y por orden: [el día a día](docs/pasos/pasos-del-appcc-el-dia-a-dia.md) (la 121), [la cocina](docs/pasos/pasos-del-appcc-la-cocina.md) (la 122) y [Sanidad](docs/pasos/pasos-del-appcc-para-sanidad.md) (la 123).
+3. **Probar lo del 27-dic**, ya desplegado y por este orden: [el PIN de un gerente](docs/pasos/pasos-del-pin-de-quien-lleva-un-local.md) (la 114), [Stripe con dinero de mentira](docs/pasos/pasos-de-stripe-de-verdad.md) (la 111, desde B2; si la página no pide el NIF, no se enciende el de verdad), [subir y bajar de plan](docs/pasos/pasos-de-subir-y-bajar-de-plan.md) (la 115), [el Centro de control](docs/pasos/pasos-del-centro-de-control.md) (la 116), [que la caja sigue igual](docs/pasos/pasos-de-gestion-por-dentro.md) (la 117) y [contratar Gestión](docs/pasos/pasos-del-plan-de-gestion.md) (la 118).
+4. **Probar lo del 25-dic**, ya desplegado: [la 112](docs/pasos/pasos-de-preparado-para-crecer.md) y [la 113](docs/pasos/pasos-de-la-caja-y-el-movil-perdido.md). También la [109](docs/pasos/pasos-del-ticket-a-partes.md) y la [110](docs/pasos/pasos-de-la-cuenta-de-cada-uno.md).
+5. **Probar lo último**, ya desplegado: [cerrar un local](docs/pasos/pasos-de-cerrar-un-local.md) (la 119) y [elegir plan](docs/pasos/pasos-de-elegir-plan.md) (la 120).
+6. **Probar, por orden**: una sola lista, en [las pruebas pendientes](docs/pruebas-pendientes.md), apartado 0. Las once primeras filas son lo que hace falta antes de vender.
+7. **El correo de Estook**: verificado en Resend el 20-dic. Pedir «He olvidado mi contraseña» y ver que llega.
+8. **Uber**: si no se hizo antes del 18-dic, contestar a su caso con el aviso de la pausa, cómo se quita un retraso, cómo se acaba un pedido de prueba y las ofertas (los textos, en la [0189](docs/decisiones/0189-conectar-uber-sin-quedarse-atascado.md), apartado 5, y en [la 69](docs/pasos/pasos-de-uber-en-carta-online.md)).
+9. **Tapaya**: cerrar la tarifa, y la prueba con el móvil de su madre. En su panel, solo «Plugin», y los logos y el naranja en «App Theme» ([0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md), [0161](docs/decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md)).
+10. **Pequeñas**: borrar la clave «Estook pruebas»; poner `CORREO_REMITENTE` a `Estook <info@estook.com>` en Supabase; el logo de 1906 y la foto de las croquetas a 320 px o más, para Uber; y contestar los cambios que la IA hizo a la maqueta de la pausa del 8-nov (0142, sección 8) y cuánto dura el logo al abrir (0130).
 
 **IMPORTANTE, que no se olvide: el titular de Estook.** Richi se da de alta (autónomo o S.L.) **cuando llegue el primer cliente que pague, no antes** (3-dic): el código no depende de eso. Giulietta (M28) es un piloto en **NO VERI\*FACTU**: con su certificado digital, la prueba 49 hecha y la declaración responsable, que lleva el nombre y el NIF de quien hace Estook (hoy, Richi, que la firma en el admin; 0173). **Cobrar con tarjeta no se ofrece a nadie** hasta acabar Estook Pay · 2 y el piloto (0161).
 
@@ -76,6 +78,6 @@
 
 ## 3 · El siguiente paso
 
-**Una auditoría**, el 1 del [camino](docs/MAPA-de-modulos.md): van cinco entregas de código desde la del 27-dic, y no se pasa de cuatro (Plan, E5). Se hace con las dos PR del APPCC fusionadas. Después, los menús y el alta. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 123), va antes.
+**Una auditoría**, el 1 del [camino](docs/MAPA-de-modulos.md): van cinco entregas de código desde la del 27-dic, y no se pasa de cuatro (Plan, E5). El APPCC ya está fusionado, así que se puede empezar. Y **la entrega 1 de Servicio y Negocio**, que Richi ha adelantado a los menús y el alta. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 123), va antes.
 
 **Lo que decidió la IA por su cuenta**: en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6; al rehacer elegir plan, en la 0235, apartado 5; al cerrar un local, en la 0234, apartado 6; en Gestión, en la 0232, apartados 6 y 7, y en la 0231, apartado 6; en el Centro de control, en la 0230, apartado 6; en subir y bajar de plan, en la 0229, apartado 6; y en el PIN y la contraseña, en la 0228, apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

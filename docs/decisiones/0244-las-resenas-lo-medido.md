@@ -25,13 +25,15 @@ El segundo camino de la 0240, **«el resto de internet», no aporta lo que se es
 - **Lo que se encuentra es de Google o de Tripadvisor.** Google no deja sacar sus reseñas ni hacer algo nuevo con ellas, y Tripadvisor no deja usarlas con una IA sin un acuerdo ([lo investigado, F10](../legal/lo-investigado.md)). Leerlas en la web que las copia no cambia de quién son.
 - **Y engañaría al dueño**: viejas, con notas que no cuadran y a veces de otro restaurante. «Las reseñas de otro hacen más daño que ninguna» (Plan, M21).
 
-## 3 · La recomendación
+## 3 · Lo decidido
 
-**Construir solo el camino de Google**: el dueño conecta su ficha una vez y salen **todas** sus reseñas, con su fecha, sus estrellas y su texto, y seguro que son las suyas. Se quita del plan buscar en el resto de internet. La maqueta aprobada no cambia: cambia de dónde salen los datos, y sale siempre «Google».
+**Decidido por Richi el 28-dic: solo el camino de Google.** El dueño conecta su ficha una vez y salen **todas** sus reseñas, con su fecha, sus estrellas y su texto, y seguro que son las suyas. Se quita del plan buscar en el resto de internet. La maqueta aprobada no cambia: cambia de dónde salen los datos, y sale siempre «Google».
 
 Quien no conecte Google sigue viendo su nota y su evolución, como hoy.
 
-**Lo decide Richi**, porque la 0240 decía dos caminos.
+La 0240 decía dos caminos: queda este. Tampoco hay ya una primera búsqueda sola al crear la cuenta: la primera lectura es al conectar la ficha.
+
+**Lo que cuesta.** Google no cobra: «available to registered users at no charge», en [su página de precios](https://developers.google.com/my-business/content/pricing), que usa el nombre antiguo de la API. Lo único que se paga es que Fogón las lea. **Calculado, no medido**: con 50 reseñas a la semana y el modelo económico, menos de un céntimo al mes por local; con el grande, unos diez. Se mide al construirlo.
 
 ## 4 · Lo que hay que pedir a Google
 

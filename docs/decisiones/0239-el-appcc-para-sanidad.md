@@ -54,7 +54,7 @@ Residencias y colegios, envasar al vacío, agua de pozo o depósito, vender a ot
 
 - **Que un inspector lo dé por bueno.** Está hecho con la norma y las guías que se han podido leer; cada comunidad mira a su manera, y Estook no dice nunca que «vale seguro».
 - **Fogón leyendo un certificado de verdad**: se ha probado con respuestas de ejemplo, no con papeles reales.
-- **El PDF de un año entero de un local grande**: probado con pocos datos.
+- **El PDF de un año, hecho por el servicio de verdad** (Cloudflare). Aquí, con seis equipos y 6.500 registros, son 190 páginas en segundo y medio (`un-ano-para-sanidad.prueba.ts`).
 - **El Centro de control con veinte restaurantes reales.** Está medido con veinte de mentira y setenta días apuntados: lo de hoy, en un cuarto de segundo, y los treinta días, en algo más de uno.
 
 ## 7 · Lo que se arregló al medirlo

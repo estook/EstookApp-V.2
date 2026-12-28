@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 28 de diciembre de 2026 · **En producción, todo hasta la #356: 200 migraciones, la API y la caja para Windows 1.17.0** (mirado el 28-dic). El APPCC, entero: la cocina (#357) y Sanidad, cada una en su PR.
+Última actualización: 28 de diciembre de 2026 · **En producción, todo hasta la #356: 200 migraciones, la API y la caja para Windows 1.17.0** (mirado el 28-dic). El APPCC, entero: la cocina (#357) y Sanidad (#358), cada una en su PR.
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -10,7 +10,7 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **El APPCC, hecho entero, con dos PR por fusionar y en este orden**: la cocina ([0238](docs/decisiones/0238-el-appcc-la-cocina.md), #357, rama `appcc-2-la-cocina`, con la migración 0201, la API y la caja 1.18.0) y Sanidad ([0239](docs/decisiones/0239-el-appcc-para-sanidad.md), rama `appcc-3-sanidad`, con la 0202 y la API). El día a día ([0237](docs/decisiones/0237-el-appcc-el-dia-a-dia.md)) está fusionado (#356). [La maqueta](docs/maquetas/appcc.html) y la propuesta, en la [0236](docs/decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md).
+- **El APPCC, hecho entero, con dos PR por fusionar y en este orden**: la cocina ([0238](docs/decisiones/0238-el-appcc-la-cocina.md), #357, rama `appcc-2-la-cocina`, con la migración 0201, la API y la caja 1.18.0) y Sanidad ([0239](docs/decisiones/0239-el-appcc-para-sanidad.md), #358, rama `appcc-3-sanidad`, con la 0202 y la API). El día a día ([0237](docs/decisiones/0237-el-appcc-el-dia-a-dia.md)) está fusionado (#356). [La maqueta](docs/maquetas/appcc.html) y la propuesta, en la [0236](docs/decisiones/0236-el-appcc-la-investigacion-y-la-propuesta.md).
 - **Cerrar un local** ([0234](docs/decisiones/0234-cerrar-un-local.md)) y **elegir plan** ([0235](docs/decisiones/0235-elegir-plan-rehecha.md)): fusionadas (#353 y #354), con la migración 0199 y la API puestas (mirado el 27-dic). Falta que Richi las pruebe.
 - Las cinco entregas de la 0227 (#347 a #351) están en producción desde el 27-dic, con su [auditoría](docs/auditorias/auditoria-2026-12-27-los-planes-y-el-dinero.md). **Gestión ya se puede contratar**, con Stripe en modo prueba. Falta que Richi las pruebe.
 - Las cuatro entregas del 25-dic (#342 a #345), también en producción y por probar.

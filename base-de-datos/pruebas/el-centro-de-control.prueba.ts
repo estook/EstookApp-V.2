@@ -1,6 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { elLunesDe, fechaOperativa, jornadaDe, jornadasEntre, masDias } from '@estook/dominio';
+import {
+  elLunesDe,
+  fechaOperativa,
+  horaDeCorte,
+  jornadaDe,
+  jornadasEntre,
+  masDias,
+} from '@estook/dominio';
 import { losCuartosDeEsosDias, loDeCadaDia } from '../../servidor/aplicacion/cifras-del-dia.ts';
 import { guardarElGeneroDeCadaDia } from '../../servidor/aplicacion/cifras-de-noche.ts';
 import type {
@@ -58,7 +65,12 @@ const unaVenta = async (cantidad = 2) =>
   });
 
 beforeAll(async () => {
-  bar = await levantarUnBar();
+  // Con el día a punto de cambiar o recién empezado no hay un «a esta hora» con el que comparar: el bar abre
+  // con su primer cuarto ya pasado. Fallaba de tres a tres y cuarto de la noche.
+  const laDe = (minutos: number) =>
+    jornadaDe(new Date(Date.now() + minutos * 60_000), 'Europe/Madrid', horaDeCorte('03:00'));
+  bar = await levantarUnBar({ minutosDeMas: laDe(-16) === laDe(5) ? 0 : 22 });
+  expect((await porDentro((c) => elRelojYElFisco(c, bar.local))).corte).toBe('03:00');
   const [nuevo] = await bar.comoDuena<{ id: string }>(
     `insert into estook.local (organizacion_id, codigo, nombre, territorio, regimen, zona_horaria,
                                hora_de_corte, onboarding_terminado, onboarding_terminado_en)
@@ -234,14 +246,11 @@ describe('lo de cada uno, con las cuentas de siempre', () => {
   });
 
   it('el género y el personal de la semana son los del semáforo de sus objetivos', async () => {
-    // Tres días con su caja cerrada: hoy y los dos siguientes.
-    const hastaElMiercoles = async () => {
-      const hoy = await laJornada();
-      return (Date.parse(hoy) - Date.parse(elLunesDe(hoy))) / 86_400_000;
-    };
-    while ((await hastaElMiercoles()) !== 0) {
+    // Tres días con su caja cerrada, desde **el lunes que viene**. Nunca el de hoy: ya lleva las ventas de las
+    // pruebas de antes, y su cierre a mano no las cuenta. Fallaba todos los lunes.
+    do {
       bar.adelantar(DIA);
-    }
+    } while ((await laJornada()) !== elLunesDe(await laJornada()));
     await bar.comoDuena(
       `insert into estook.retribucion (organizacion_id, persona_id, forma, importe_centimos, desde)
        select l.organizacion_id, p.id, 'por_hora', 1200, current_date - 100

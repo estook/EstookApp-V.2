@@ -10,15 +10,15 @@
 de cocina y de Sanidad, y lo que cambió en la puerta de la API. **Leído por partes**: los comandos del día a día y de la cocina, y las
 consultas del APPCC, buscando que cada identificador que llega se compruebe contra el local.
 
-| Punto                            | Qué se comprobó                                                                                                                                        | Resultado |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
-| **Los negocios, separados**      | Todas las operaciones de la API lanzadas desde otra empresa, desde un aparato suyo y desde otro local de la misma cadena, con un APPCC lleno de datos | Sin fugas |
-| **Los roles**                    | Lo que ve cada puesto; que quien no lleva el APPCC no vea los papeles ni las retiradas; y que solo lo configure quien puede                            | Bien      |
-| **Cada operación, con su puerta** | Las nuevas declaran su permiso. Las de la tablet van sin sesión: piden su llave, y lo que se hace pasa por los permisos de quien se elige             | Bien      |
-| **Lo apuntado no se toca**       | La base no deja cambiar ni borrar un registro, tampoco escribiendo a pelo. De un papel solo se cambia que está quitado, y queda quién                 | Bien      |
-| **La tablet**                    | Su llave solo abre el APPCC. El PIN que pide para resolver un problema tiene el tope de intentos de los demás aparatos                                | Bien      |
-| **Cerrar un local**              | Solo quien lleva la cuenta, y lo mira también la base. Cerrado, se mira y no se toca; lo cobrado antes sin internet entra                              | Bien      |
-| **Las fechas**                   | Las pruebas de las cinco entregas en veintiséis momentos de la semana, con el cambio de hora y el de año                                              | **Bien**: 101 de 101 en los 26 momentos |
+| Punto                             | Qué se comprobó                                                                                                                                       | Resultado                               |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| **Los negocios, separados**       | Todas las operaciones de la API lanzadas desde otra empresa, desde un aparato suyo y desde otro local de la misma cadena, con un APPCC lleno de datos | Sin fugas                               |
+| **Los roles**                     | Lo que ve cada puesto; que quien no lleva el APPCC no vea los papeles ni las retiradas; y que solo lo configure quien puede                           | Bien                                    |
+| **Cada operación, con su puerta** | Las nuevas declaran su permiso. Las de la tablet van sin sesión: piden su llave, y lo que se hace pasa por los permisos de quien se elige             | Bien                                    |
+| **Lo apuntado no se toca**        | La base no deja cambiar ni borrar un registro, tampoco escribiendo a pelo. De un papel solo se cambia que está quitado, y queda quién                 | Bien                                    |
+| **La tablet**                     | Su llave solo abre el APPCC. El PIN que pide para resolver un problema tiene el tope de intentos de los demás aparatos                                | Bien                                    |
+| **Cerrar un local**               | Solo quien lleva la cuenta, y lo mira también la base. Cerrado, se mira y no se toca; lo cobrado antes sin internet entra                             | Bien                                    |
+| **Las fechas**                    | Las pruebas de las cinco entregas en veintiséis momentos de la semana, con el cambio de hora y el de año                                              | **Bien**: 101 de 101 en los 26 momentos |
 
 ## Qué salió
 

@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Servicio y Negocio, entrega 1 (28-dic), en la [0241](decisiones/0241-jornadas-cierres-personal-y-los-objetivos.md), apartado 4: dónde queda «Platos» hasta la entrega 2, que las comidas y las cenas se partan a las 17:00, desde cuánto sobra gente, un objetivo de platos por persona y las cifras que propone la ventana.
 - El APPCC, para Sanidad (28-dic), en la [0239](decisiones/0239-el-appcc-para-sanidad.md), apartados 3 y 4: el índice del PDF sin número de página, el botón «Guardar un papel», el widget fijo en cocina y sala que se esconde si no toca nada, el pescado crudo por el nombre del plato, y que Estook no manda nada a Sanidad. En el 8, la frase del APPCC en las fichas de los planes, y su fila en la tabla de Precios.
 - El APPCC, la cocina (28-dic), en la [0238](decisiones/0238-el-appcc-la-cocina.md), apartados 3 y 4: la cara en cada cosa y sin PIN, la hoja A4 de pegatinas, el botón «APPCC» en la pantalla de cocina y que un producto nuevo pida revisar el plato.
 - El APPCC, el día a día (27-dic), en la [0237](decisiones/0237-el-appcc-el-dia-a-dia.md), apartados 4 y 6: las tres tarjetas del ordenador, cuándo toca cerrar la cocina, que un problema se apunte antes de contarlo y lo que se añade a las condiciones.

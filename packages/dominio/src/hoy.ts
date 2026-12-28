@@ -157,7 +157,7 @@ export function loDeHoy(hay: LoQueHayHoy): readonly CosaDeHoy[] {
       centimos: null,
       app: 'servicio',
       tono: 'mal',
-      accion: { texto: 'Cerrarla', ir: '/servicio/jornada/cierre' },
+      accion: { texto: 'Cerrarla', ir: '/servicio/cierres' },
     });
   }
   if (hay.miTurno?.que === 'olvidada') {

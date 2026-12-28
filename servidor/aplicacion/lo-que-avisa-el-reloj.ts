@@ -402,7 +402,7 @@ async function lasCajasDeOtroDia(contexto: Contexto, local: LocalDelReloj): Prom
           titulo: laCajaDeOtroDia(caja.fecha, caja.hora),
           detalle: `${caja.cajon}. Ciérrala en el TPV contando el cajón: cada día va por separado.`,
         }),
-        ir: `/servicio/jornada/cierre?dia=${caja.fecha}`,
+        ir: `/servicio/cierres?dia=${caja.fecha}`,
         quien: null,
       },
       quienes,

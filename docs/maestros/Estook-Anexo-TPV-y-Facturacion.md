@@ -1564,7 +1564,7 @@ En el aparato nuevo
 
 - **El botón de la caja, en la pantalla del PIN, al lado de «Fichar»**: verde «Abrir caja» o ámbar «Cerrar caja», que pide el PIN de quien la lleva; y dentro, arriba en la sala (11.5).
 - **Cerrar caja en cuatro pasos a la vista**: contar (a ciegas, billete a billete, con el total sumándose), el datáfono, lo que se queda para mañana, y el resultado con la diferencia en efectivo y en tarjeta, «Imprimir el Z» y «Listo».
-- **En Estook, «Cierre» pasa a «Cierres de caja»** con Pro: Servicio › Jornadas › Cierres de caja, la lista por día con su diferencia («Cuadra», o el importe en ámbar o en rojo), «Buscar un día» y «Con diferencia»; cada cierre con quién lo empezó y lo cerró, el fondo, lo cobrado, las entradas y salidas con su motivo, lo que debería haber, lo contado, la tarjeta frente al datáfono, sus tickets y «Descargar el Z». **Ese día se quita, con Pro, el cierre a mano** (hasta entonces sigue, porque el TPV todavía no cobra).
+- **En Estook, «Cierre» pasa a «Cierres de caja»** con Pro: Servicio › Cierres de caja ([0241](../decisiones/0241-jornadas-cierres-personal-y-los-objetivos.md)), el mes en un calendario con la diferencia de cada día («Bien», o el importe en ámbar o en rojo) y «Con diferencia»; cada cierre con quién lo empezó y lo cerró, el fondo, lo cobrado, las entradas y salidas con su motivo, lo que debería haber, lo contado, la tarjeta frente al datáfono, sus tickets y «Descargar el Z». **Ese día se quita, con Pro, el cierre a mano** (hasta entonces sigue, porque el TPV todavía no cobra).
 
 **Lo que añadió Richi el 28-oct** ([0121](../decisiones/0121-la-pausa-del-tpv.md), punto 4), para T7:
 

@@ -3,31 +3,29 @@ import { abrirSinQueSeCaiga } from './abrir.ts';
 import { APP, entrarEnLaApp } from './en-la-app.ts';
 
 /**
- * **Información e Informes** (la pausa del 8-nov, P2, decisión 0142), en la pantalla:
+ * **Jornadas e Informes** (la 0142, y Jornadas en una pantalla desde la 0240), en la pantalla:
  *
- *   · Servicio entra en Jornadas › Información, con el periodo y sus flechas
- *   · la dirección de «En marcha» lleva a Información
+ *   · Servicio entra en Jornadas, con el periodo y sus flechas
+ *   · las direcciones de «En marcha» y de «Información» llevan a ella
  *   · Negocio › Informes trae horas de venta, cocina, incidencias y las semanas
  *
  * Cómo cuenta cada cifra lo prueba `lo-que-se-vende.prueba.ts` contra la base.
  */
 const ROSA = 'rosa@ejemplo.estook.com';
 
-test('Información: el periodo con sus flechas, y «En marcha» lleva aquí', async ({
-  page,
-}, info) => {
+test('Jornadas: el periodo con sus flechas, y «En marcha» lleva aquí', async ({ page }, info) => {
   await entrarEnLaApp(page, ROSA);
   await abrirSinQueSeCaiga(page, `${APP}#/servicio/jornada/en-marcha`);
-  await expect(page).toHaveURL(/#\/servicio\/jornada\/informacion/);
-  const periodo = page.getByRole('radiogroup', { name: 'Qué periodo' });
+  await expect(page).toHaveURL(/#\/servicio\/jornada$/);
+  const periodo = page.getByRole('tablist', { name: 'Qué periodo' });
   await expect(periodo).toBeVisible({ timeout: 15_000 });
-  await expect(periodo.getByRole('radio', { name: 'Día' })).toHaveAttribute('aria-checked', 'true');
+  await expect(periodo.getByRole('tab', { name: 'Día' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText('Hoy', { exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath('informacion-hoy.png'), fullPage: true });
 
   // La semana: el título cambia, y la flecha de la derecha no lleva al futuro.
-  await periodo.getByRole('radio', { name: 'Semana' }).click();
-  await expect(page.getByText(/^Del \d+/)).toBeVisible();
+  await periodo.getByRole('tab', { name: 'Semana' }).click();
+  await expect(page.getByText('Esta semana', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'El periodo siguiente' })).toBeDisabled();
   await page.getByRole('button', { name: 'El periodo anterior' }).click();
   await expect(page.getByRole('button', { name: 'El periodo siguiente' })).toBeEnabled();

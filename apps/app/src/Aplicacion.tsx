@@ -39,7 +39,7 @@ import {
 } from './sesion/Puerta.tsx';
 import { ProveedorDeSesion } from './sesion/ProveedorDeSesion.tsx';
 import { usarSesion } from './sesion/Sesion.tsx';
-import { puedeEditar, puedeVer } from '@estook/permisos';
+import { puedeVer } from '@estook/permisos';
 import { ElArranque } from './sesion/ElArranque.tsx';
 
 /**
@@ -371,7 +371,7 @@ function ALaDireccionDeAhora() {
  */
 function LoDeEmpleados() {
   const { permisos } = usarSesion();
-  return puedeVer(permisos, 'app.negocio') && puedeEditar(permisos, 'accion.poner_objetivos') ? (
+  return puedeVer(permisos, 'app.negocio') && puedeVer(permisos, 'accion.poner_objetivos') ? (
     <ALaDireccionDeAhora />
   ) : (
     <Navigate replace to="/" />

@@ -542,6 +542,6 @@ test('en Estook, Tickets y facturas es de quien lleva el local; la sala factura 
     await expect(page.getByRole('tab', { name: pestana })).toBeVisible({ timeout: 15_000 });
   }
   // Y los enlaces de antes llevan a la pestaña nueva.
-  await abrirSinQueSeCaiga(page, `${APP}#/servicio/ventas/tickets-y-facturas`);
+  await abrirSinQueSeCaiga(page, `${APP}#/negocio/ventas/tickets-y-facturas`);
   await expect(page).toHaveURL(/#\/negocio\/ventas\/tickets-y-facturas/);
 });

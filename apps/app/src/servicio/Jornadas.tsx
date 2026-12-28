@@ -36,7 +36,7 @@ import { ElDiaDeHoy } from './ElDiaDeHoy.tsx';
  * Lo que se vende plato a plato va en Negocio › Platos; quien ve las ventas y no lleva Negocio (los jefes de
  * sala y de cocina) lo abre desde aquí mismo: `?ver=platos`.
  */
-const entera = (n: number) => entero(n).toLocaleString('es-ES');
+const entera = (n: number) => entero(n).toLocaleString('es-ES', { useGrouping: 'always' });
 
 const LAS_INCIDENCIAS: Readonly<Record<LasJornadas['incidencias'][number]['cual'], string>> = {
   devueltos: 'Devueltos',

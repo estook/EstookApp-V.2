@@ -63,7 +63,8 @@ alter table estook.objetivo_de_platos enable row level security;
 
 create policy objetivo_de_platos_lectura on estook.objetivo_de_platos
   for select using (
-    persona_id = estook.persona_actual() or estook.puede_editar('accion.poner_objetivos', local_id)
+    -- `puede_ver`: con el local cerrado (0234) se siguen mirando.
+    persona_id = estook.persona_actual() or estook.puede_ver('accion.poner_objetivos', local_id)
   );
 
 -- Solo a gente de ese local, y de su carta.
@@ -125,13 +126,18 @@ begin
   return query
     with el_local as (
       select l.zona_horaria, l.hora_de_corte from estook.local l where l.id = p_local
-    ), suyas as (
-      select c.id
+    ), suyas as materialized (
+      select c.id, c.liberada_en
         from estook.cuenta c, el_local el
        where c.local_id = p_local
          and c.camarero_id = v_persona
          and c.anulada_en is null
          and c.unida_a is null
+         -- Primero por fechas a bulto, que es lo que usa su índice; el día justo, debajo.
+         and coalesce(c.liberada_en, c.anulada_en, c.abierta_en)
+               >= (p_desde::timestamp at time zone 'UTC') - interval '2 days'
+         and coalesce(c.liberada_en, c.anulada_en, c.abierta_en)
+               < (p_hasta::timestamp at time zone 'UTC') + interval '3 days'
          and ((coalesce(c.liberada_en, c.abierta_en) at time zone el.zona_horaria)
                - el.hora_de_corte::interval)::date between p_desde and p_hasta
          -- Desde la 0144, solo las cobradas (a partes iguales, cuando ya está libre).
@@ -147,16 +153,20 @@ begin
         cross join el_local el
        where r.clase = 'devolucion'
          and dr.local_id = p_local
+         and dr.preparado_en >= (p_desde::timestamp at time zone 'UTC') - interval '2 days'
+         and dr.preparado_en < (p_hasta::timestamp at time zone 'UTC') + interval '3 days'
          and facturacion.sigue_en_pie(dr.id)
          and ((dr.preparado_en at time zone el.zona_horaria) - el.hora_de_corte::interval)::date
                between p_desde and p_hasta
          and exists (
-           select 1 from estook.cobro co
-             join estook.cuenta cu on cu.id = co.cuenta_id
-            where cu.camarero_id = v_persona
-              and (co.documento_id = r.documento_id
-                   or co.documento_id in (select k.ticket_id from facturacion.canje k
-                                           where k.factura_id = r.documento_id))
+           -- El ticket devuelto, o los que se canjearon por esa factura. Cada cosa por su clave: con un
+           -- «o», leía los cobros y las mesas de todos los restaurantes.
+           select 1
+             from (select r.documento_id as id
+                   union all
+                   select k.ticket_id from facturacion.canje k where k.factura_id = r.documento_id) t
+             join estook.cobro co on co.documento_id = t.id
+            where (select cu.camarero_id from estook.cuenta cu where cu.id = co.cuenta_id) = v_persona
          )
     )
     select true,
@@ -165,12 +175,11 @@ begin
                        - (select d.importe from devuelto d))::bigint,
            (select count(*)::integer from suyas)
       from estook.linea_de_cuenta ld
-      join estook.cuenta cu on cu.id = ld.cuenta_id
+      join suyas cu on cu.id = ld.cuenta_id
       -- Lo que se cobró de cada plato, con su descuento (0184).
       left join estook.lo_cobrado_de_unas_cuentas((select array_agg(s.id) from suyas s)) co
              on co.linea_id = ld.id
-     where ld.cuenta_id in (select id from suyas)
-       and ld.quitada_en is null
+     where ld.quitada_en is null
        -- Desde la 0154 un plato puede ir en varios cobros: se mira sin repetir el plato.
        and case
              when exists (select 1 from estook.cobro_de_linea cl where cl.linea_id = ld.id) then
@@ -202,7 +211,7 @@ begin
   if v_yo is null
      or not ((p_persona = v_yo and estook.ve_lo_que_vende(p_local, v_yo))
              or (estook.puede_ver('dato.ventas', p_local)
-                 and estook.puede_editar('accion.poner_objetivos', p_local))) then
+                 and estook.puede_ver('accion.poner_objetivos', p_local))) then
     return null;
   end if;
   return (

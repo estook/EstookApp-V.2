@@ -182,7 +182,7 @@ export function ElMesDeLasCajas({ alAbrir }: { readonly alAbrir: (fecha: string)
                 <li key={d.fecha}>
                   <span>
                     {elDiaEntero(d.fecha).split(' de ')[0]}
-                    <small>Cobrado: {enDinero(d.vendido ?? d.total)}</small>
+                    <small>Vendido: {enDinero(d.vendido ?? d.total)}</small>
                   </span>
                   <button
                     type="button"
@@ -260,7 +260,10 @@ function LaCajaDeHoy({
           <b>
             <Cuenta valor={dia?.vendido ?? dia?.total ?? 0} como={enDinero} />
           </b>
-          <span>cobrado hasta ahora</span>
+          {/* Lo de Uber Eats y Glovo lo cobran ellas: con ellas, es lo vendido. */}
+          <span>
+            {(dia?.vendido ?? dia?.total) === dia?.total ? 'cobrado' : 'vendido'} hasta ahora
+          </span>
         </div>
         <div>
           <b>
@@ -456,7 +459,7 @@ function ElDiaElegido({
               <b>{enDinero(d.vendido ?? d.total)}</b>
             </li>
           </ul>
-          <div className="mandos" style={{ marginTop: 16 }}>
+          <div className="mandos chicos" style={{ marginTop: 16 }}>
             {unaSola !== undefined &&
               unaSola.cerradaEn !== null &&
               unaSola.soloEsteDia !== true && (

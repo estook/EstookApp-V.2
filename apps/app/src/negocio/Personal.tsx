@@ -80,7 +80,7 @@ interface ElPersonal {
   readonly dichos: readonly UnDicho[];
 }
 
-const enNumero = (n: number) => entero(n).toLocaleString('es-ES');
+const enNumero = (n: number) => entero(n).toLocaleString('es-ES', { useGrouping: 'always' });
 const enCiento = (n: number) =>
   `${n.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
 const enHoras = (minutos: number) => enNumero(minutos / 60);
@@ -94,7 +94,7 @@ const alMes = (periodo: ObjetivoDeVenta['periodo']) =>
 
 export function Personal() {
   const { permisos } = usarSesion();
-  const ve = puedeVer(permisos, 'dato.ventas') && puedeEditar(permisos, 'accion.poner_objetivos');
+  const ve = puedeVer(permisos, 'dato.ventas') && puedeVer(permisos, 'accion.poner_objetivos');
   const elPeriodo = usarElPeriodoDeNegocio('mes', { conAnio: true });
   const lectura = usarLectura<ElPersonal>(
     'el_personal',
@@ -223,6 +223,7 @@ function LoQueVendeCadaUno({
   readonly alAbrir: (personaId: string) => void;
 }) {
   const navegar = useNavigate();
+  const { permisos } = usarSesion();
   const [por, setPor] = useState<'ventas' | 'hora'>('ventas');
   const cuanto = (p: UnaPersona) => (por === 'ventas' ? p.ventas : (p.porHora ?? 0));
   const gente = [...d.personas].sort((a, b) => cuanto(b) - cuanto(a));
@@ -243,15 +244,17 @@ function LoQueVendeCadaUno({
             valor={por}
             alElegir={setPor}
           />
-          <button
-            type="button"
-            className="boton-chico"
-            onClick={() => {
-              void navegar('/equipo/personas');
-            }}
-          >
-            Poner objetivos
-          </button>
+          {puedeEditar(permisos, 'accion.poner_objetivos') && (
+            <button
+              type="button"
+              className="boton-chico"
+              onClick={() => {
+                void navegar('/equipo/personas');
+              }}
+            >
+              Poner objetivos
+            </button>
+          )}
         </div>
       }
     >
@@ -538,6 +541,7 @@ function SuFicha({
   readonly quien: UnaPersona;
   readonly periodo: PeriodoDeNegocio;
 }) {
+  const { permisos } = usarSesion();
   const suMismoPeriodo = p.objetivo?.periodo === periodo && p.meta !== null && p.meta > 0;
   return (
     <div className="syn">
@@ -579,9 +583,11 @@ function SuFicha({
           )}
           <div className="pie">
             <span>{suMismoPeriodo ? `Lleva el ${enNumero((100 * p.ventas) / p.meta)} %` : ''}</span>
-            <Enlace ir={`/equipo/personas?objetivos=${p.personaId}`}>
-              {p.objetivo === null ? 'Ponerlo' : 'Cambiarlo'}
-            </Enlace>
+            {puedeEditar(permisos, 'accion.poner_objetivos') && (
+              <Enlace ir={`/equipo/personas?objetivos=${p.personaId}`}>
+                {p.objetivo === null ? 'Ponerlo' : 'Cambiarlo'}
+              </Enlace>
+            )}
           </div>
         </div>
         {p.platos.length > 0 && (

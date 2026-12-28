@@ -10,7 +10,7 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **Servicio y Negocio** ([0240](docs/decisiones/0240-servicio-y-negocio-la-propuesta.md), **aprobada por Richi el 28-dic** con [su maqueta](docs/maquetas/servicio-y-negocio.html), y con el menú empezando por Negocio, Servicio y Equipo). La propuesta, en la rama `servicio-y-negocio-la-propuesta`, solo documentos. Lo siguiente es la entrega 1 (0240, apartado 6): el menú, Jornadas, Cierres de caja, Delivery, Negocio › Personal y los objetivos.
+- **Servicio y Negocio** ([0240](docs/decisiones/0240-servicio-y-negocio-la-propuesta.md), aprobada por Richi con [su maqueta](docs/maquetas/servicio-y-negocio.html)), en cuatro entregas. La propuesta es la #359, solo documentos. **La entrega 1, hecha** ([0241](docs/decisiones/0241-jornadas-cierres-personal-y-los-objetivos.md)), en la rama `servicio-y-negocio-1`, con la migración 0203 y la API: el menú, Jornadas, Cierres de caja, Delivery, Negocio › Personal y los objetivos. Esperan a que Richi las fusione, y en ese orden. Lo siguiente, la entrega 2: Resumen, Dinero con los gastos fijos, y Platos.
 - **El APPCC, entero y en producción** ([0237](docs/decisiones/0237-el-appcc-el-dia-a-dia.md), [0238](docs/decisiones/0238-el-appcc-la-cocina.md) y [0239](docs/decisiones/0239-el-appcc-para-sanidad.md); #356 a #358). Falta publicar la caja 1.18.0, la que imprime pegatinas, y que Richi lo pruebe.
 - **Cerrar un local** ([0234](docs/decisiones/0234-cerrar-un-local.md)) y **elegir plan** ([0235](docs/decisiones/0235-elegir-plan-rehecha.md)): fusionadas (#353 y #354), con la migración 0199 y la API puestas (mirado el 27-dic). Falta que Richi las pruebe.
 - Las cinco entregas de la 0227 (#347 a #351) están en producción desde el 27-dic, con su [auditoría](docs/auditorias/auditoria-2026-12-27-los-planes-y-el-dinero.md). **Gestión ya se puede contratar**, con Stripe en modo prueba. Falta que Richi las pruebe.
@@ -44,7 +44,7 @@
 
 **Ahora:**
 
-1. **Fusionar la propuesta de Servicio y Negocio** (solo documentos: ni migración ni despliegue).
+1. **Fusionar Servicio y Negocio**: primero la propuesta (la #359, solo documentos) y después la entrega 1, con [sus pasos](docs/pasos/pasos-de-servicio-y-negocio-1.md) (la 124): migración 0203, API y probar.
 2. **Probar el APPCC**, ya puesto y por orden: [el día a día](docs/pasos/pasos-del-appcc-el-dia-a-dia.md) (la 121), [la cocina](docs/pasos/pasos-del-appcc-la-cocina.md) (la 122) y [Sanidad](docs/pasos/pasos-del-appcc-para-sanidad.md) (la 123).
 3. **Probar lo del 27-dic**, ya desplegado y por este orden: [el PIN de un gerente](docs/pasos/pasos-del-pin-de-quien-lleva-un-local.md) (la 114), [Stripe con dinero de mentira](docs/pasos/pasos-de-stripe-de-verdad.md) (la 111, desde B2; si la página no pide el NIF, no se enciende el de verdad), [subir y bajar de plan](docs/pasos/pasos-de-subir-y-bajar-de-plan.md) (la 115), [el Centro de control](docs/pasos/pasos-del-centro-de-control.md) (la 116), [que la caja sigue igual](docs/pasos/pasos-de-gestion-por-dentro.md) (la 117) y [contratar Gestión](docs/pasos/pasos-del-plan-de-gestion.md) (la 118).
 4. **Probar lo del 25-dic**, ya desplegado: [la 112](docs/pasos/pasos-de-preparado-para-crecer.md) y [la 113](docs/pasos/pasos-de-la-caja-y-el-movil-perdido.md). También la [109](docs/pasos/pasos-del-ticket-a-partes.md) y la [110](docs/pasos/pasos-de-la-cuenta-de-cada-uno.md).
@@ -78,6 +78,6 @@
 
 ## 3 · El siguiente paso
 
-**Una auditoría**, el 1 del [camino](docs/MAPA-de-modulos.md): van cinco entregas de código desde la del 27-dic, y no se pasa de cuatro (Plan, E5). El APPCC ya está fusionado, así que se puede empezar. Y **la entrega 1 de Servicio y Negocio**, que Richi ha adelantado a los menús y el alta. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 123), va antes.
+**La entrega 2 de Servicio y Negocio** (el 2 del [camino](docs/MAPA-de-modulos.md)): el dinero y los platos. La auditoría que tocaba está [hecha](docs/auditorias/auditoria-2026-12-28-cerrar-un-local-y-el-appcc.md), sin fallos nuevos de seguridad; la siguiente, a las cuatro entregas (Plan, E5), y ya va una. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 124), va antes.
 
-**Lo que decidió la IA por su cuenta**: en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6; al rehacer elegir plan, en la 0235, apartado 5; al cerrar un local, en la 0234, apartado 6; en Gestión, en la 0232, apartados 6 y 7, y en la 0231, apartado 6; en el Centro de control, en la 0230, apartado 6; en subir y bajar de plan, en la 0229, apartado 6; y en el PIN y la contraseña, en la 0228, apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en Servicio y Negocio, en la 0241, apartado 4; en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6; al rehacer elegir plan, en la 0235, apartado 5; al cerrar un local, en la 0234, apartado 6; en Gestión, en la 0232, apartados 6 y 7, y en la 0231, apartado 6; en el Centro de control, en la 0230, apartado 6; en subir y bajar de plan, en la 0229, apartado 6; y en el PIN y la contraseña, en la 0228, apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

@@ -65,6 +65,14 @@
 .syn .boton-chico:hover {
   border-color: var(--texto);
 }
+/* El botón de un documento es de otra parte de la app: aquí, igual de alto que el de su lado. */
+.syn .chicos button:not(.enlace) {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
 .syn .mandos {
   display: flex;
   align-items: center;
@@ -853,6 +861,7 @@
   justify-self: end;
 }
 .syn .campo label,
+.syn .campo > .de-que,
 .syn .campo legend {
   display: block;
   padding: 0;

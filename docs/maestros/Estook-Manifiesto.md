@@ -933,7 +933,7 @@ Vacaciones, bajas, permisos y asuntos propios, con solicitud, aprobación y sald
 
 El día a día: abrir, controlar y cerrar.
 
-_Su navegación: Jornadas · Empleados · Delivery · APPCC_ (Ventas pasó a Negocio con la 0145; con M16b, APPCC sube debajo de Jornadas, 0146) — y **el cierre es una vista de la jornada**, que es lo que es: el final de la jornada, no otro sitio ([decisión 0022](../decisiones/0022-el-reparto-tiene-sitio-antes-que-conexion.md)).
+_Su navegación: Jornadas · APPCC · Cierres de caja · Reservas · Delivery_ ([0241](../decisiones/0241-jornadas-cierres-personal-y-los-objetivos.md)). Jornadas dice cómo ha ido el día en una sola pantalla; **los cierres de caja tienen su sitio en el menú**, que los pidió Richi (28-dic); y lo que vende cada persona vive en Negocio › Personal.
 
 ## Sala, cocina y cobro · Estook TPV
 

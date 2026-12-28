@@ -168,7 +168,7 @@ test('Fogón lee: la merma dicha, el albarán y el Z por foto', async ({ page, r
   await expect(apuntar).toBeEnabled();
 
   // ── El Z, por foto ───────────────────────────────────────────────────────
-  await abrirSinQueSeCaiga(page, `${APP}#/servicio/jornada/cierre`);
+  await abrirSinQueSeCaiga(page, `${APP}#/servicio/cierres`);
   await page.getByLabel('Foto del Z').setInputFiles(await unaFoto(page));
   await expect(page.getByText('Borrador de Fogón.')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByLabel('Total facturado')).toHaveValue(/1\.?234,50/);

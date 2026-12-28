@@ -20,7 +20,7 @@ import {
  *
  *   · en la caja, dos cobros (tarjeta y efectivo); por Uber Eats, dos pedidos recogidos y uno que
  *     Uber cancela; por Glovo, uno que sale. La comisión de Uber, el 30 % y 0,40 € de envase
- *   · **Servicio › Cierres de caja**: «Hoy, en vivo» con lo vendido por canal; el día, con lo vendido
+ *   · **Servicio › Cierres de caja**: la caja de hoy, abierta, y lo vendido por canal; el día, con lo vendido
  *     (la caja más las plataformas), el cuadre de la caja **sin las plataformas**, lo que se llevan
  *     como gasto con el enlace a Ajustes, y los pedidos con el cancelado
  *   · **Negocio › Ventas**: lo facturado, «Cómo se vendió» por canal y los gastos de las plataformas
@@ -272,14 +272,17 @@ test('lo vendido: la caja, Uber Eats y Glovo en Cierres de caja y en Ventas, en 
   // Sin animaciones: las barras crecen al entrar, y una foto a medias engaña.
   await page.emulateMedia({ reducedMotion: 'reduce' });
 
-  // ── Servicio › Cierres de caja, con la caja abierta: «Hoy, en vivo» ──
-  await abrirSinQueSeCaiga(page, `${APP}#/servicio/jornada/cierre`);
-  const enVivo = page.locator('.lo-vendido section').filter({ hasText: 'Hoy, en vivo' });
-  await expect(enVivo).toContainText('Vendido hasta ahora', { timeout: 20_000 });
-  await expect(enVivo).toContainText('Caja 28,50 €');
-  await expect(enVivo).toContainText('Uber Eats 49,00 € · 2 pedidos');
-  await expect(enVivo).toContainText('Glovo');
-  await expect(enVivo).toContainText('Efectivo en el cajón ahora');
+  // ── Servicio › Cierres de caja, con la caja abierta ──
+  await abrirSinQueSeCaiga(page, `${APP}#/servicio/cierres`);
+  const enVivo = page.getByRole('region', { name: 'La caja de hoy' });
+  await expect(enVivo).toContainText('Caja de hoy, abierta', { timeout: 20_000 });
+  await expect(enVivo).toContainText('vendido hasta ahora');
+  await expect(enVivo).toContainText('109,50 €');
+  await expect(enVivo).toContainText('en el cajón, con 100,00 € de fondo');
+  const deHoy = page.locator('section[aria-live=polite]');
+  await expect(deHoy).toContainText(/Sala y barra.*28,50 €/s);
+  await expect(deHoy).toContainText(/Uber Eats.*49,00 €/s);
+  await expect(deHoy).toContainText('Glovo');
   for (const ancho of ANCHOS) {
     await page.setViewportSize({ width: ancho, height: 900 });
     expect(await loQueSeSale(page), `la lista a ${String(ancho)} px`).toEqual([]);
@@ -300,9 +303,8 @@ test('lo vendido: la caja, Uber Eats y Glovo en Cierres de caja y en Ventas, en 
     para_manana: 10000,
   });
   await recargarSinQueSeCaiga(page);
-  const elDia = page.locator('.lo-vendido ul.lista2 > li').first();
-  await expect(elDia).toContainText('Cuadra', { timeout: 20_000 });
-  await elDia.click();
+  await expect(page.getByRole('button', { name: /, cuadra$/i })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: /^Ver el \S+ entero$/ }).click();
 
   // ── El día: lo vendido, el cuadre sin las plataformas, los gastos y los pedidos ──
   const vendido = page.locator('.kpi.destacado');

@@ -353,7 +353,7 @@ function LaVentana({
           )}
           {platos !== null && !cambiandoPlatos && lo.platos !== null && (
             <div className="campo">
-              <label>Vender también</label>
+              <span className="de-que">Vender también</span>
               <div className="en-tarjeta">
                 <span className="plato">
                   {lo.platos.foto === null ? (

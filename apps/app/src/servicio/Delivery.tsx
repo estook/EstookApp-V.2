@@ -67,7 +67,7 @@ const DE_CADA_ESTADO = {
 } as const;
 
 const DE_CADA_VEZ = 25;
-const enNumero = (n: number) => entero(n).toLocaleString('es-ES');
+const enNumero = (n: number) => entero(n).toLocaleString('es-ES', { useGrouping: 'always' });
 
 export function Delivery() {
   const { permisos } = usarSesion();
@@ -225,7 +225,7 @@ function ElCanal({ canal: c, orden }: { readonly canal: UnCanal; readonly orden:
               {c.seLlevan > 0 ? (
                 <>
                   Te llegan <b style={{ color: 'var(--texto)' }}>{euros(c.teLlega)}</b>; se quedan{' '}
-                  {euros(c.seLlevan)}
+                  <span style={{ whiteSpace: 'nowrap' }}>{euros(c.seLlevan)}</span>
                 </>
               ) : deLaCasa ? (
                 'Te llega todo: no hay comisión'

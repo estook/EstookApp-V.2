@@ -365,13 +365,18 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
 
   // ── En Estook: Cierres de caja, solo para ver (vincular cerró la sesión: se vuelve a entrar) ──
   await entrarEnEstook(page, correo);
-  await abrirSinQueSeCaiga(page, `${APP}#/servicio/jornada/cierre`);
+  await abrirSinQueSeCaiga(page, `${APP}#/servicio/cierres`);
   await expect(page.getByText('Cierres de caja').first()).toBeVisible({ timeout: 15_000 });
-  const elDia = page.getByRole('button', { name: /80,00.*Cuadra/ });
-  await expect(elDia).toBeVisible({ timeout: 15_000 });
+  // El calendario del mes (0240): hoy cuadra, y a su lado lo que entró. Dentro, el día entero.
+  await expect(page.getByRole('button', { name: /, cuadra$/i })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Sala y barra')).toBeVisible();
+  await expect(page.getByText('80,00 €').first()).toBeVisible();
+  const elDia = page.getByRole('button', { name: /^Ver el \S+ entero$/ });
   await expect(page.getByLabel('Total facturado')).toHaveCount(0);
   await foto('14-cierres-de-caja');
   await elDia.click();
+  await expect(page).toHaveURL(/dia=\d{4}-\d{2}-\d{2}/);
+  const elDiaAbierto = /dia=(\d{4}-\d{2}-\d{2})/.exec(page.url())?.[1] ?? '';
   // El día, como la maqueta de la 0193: lo vendido arriba y el cuadre de cada caja, con su cajón.
   await abrirElCuadre(page);
   await expect(page.getByText('Sacado')).toBeVisible();
@@ -400,13 +405,14 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   }
   await foto('18-ventas-resumen');
 
-  // Y el día, cerrado por la caja: en Información no se ofrece cerrarlo a mano.
-  await abrirSinQueSeCaiga(page, `${APP}#/servicio/jornada/informacion`);
-  await expect(page.getByText(/^Cerrado/)).toBeVisible({ timeout: 15_000 });
+  // Y el día, cerrado por la caja: en Jornadas no se ofrece cerrarlo a mano.
+  await abrirSinQueSeCaiga(page, `${APP}#/servicio/jornada`);
+  await expect(page.getByText('Ventas, sin IVA')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'Cerrar el día' })).toHaveCount(0);
-  await foto('16-informacion');
-  await page.getByRole('button', { name: 'Ver el cierre' }).click();
-  await expect(page).toHaveURL(/#\/servicio\/jornada\/cierre\?dia=\d{4}-\d{2}-\d{2}/);
+  await foto('16-jornadas');
+  // La dirección de antes, que llevan los avisos guardados, abre el mismo día.
+  await abrirSinQueSeCaiga(page, `${APP}#/servicio/jornada/cierre?dia=${elDiaAbierto}`);
+  await expect(page).toHaveURL(/#\/servicio\/cierres\?dia=\d{4}-\d{2}-\d{2}/);
   await abrirElCuadre(page);
 });
 

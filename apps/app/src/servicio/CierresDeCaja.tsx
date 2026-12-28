@@ -289,7 +289,7 @@ function UnDiaDeCaja({
           )}
           <button
             type="button"
-            className="boton-chico"
+            className="boton"
             onClick={() => {
               void navegar(`/negocio/ventas/cobros?caja=${unaSola.turnoId}`);
             }}
@@ -657,7 +657,7 @@ function ElCuadre({
           )}
           <button
             type="button"
-            className="boton-chico"
+            className="boton"
             onClick={() => {
               void navegar(`/negocio/ventas/cobros?caja=${c.turnoId}`);
             }}
@@ -697,7 +697,7 @@ function SoloEsteDia({ caja: c }: { readonly caja: UnaCaja }) {
         {c.variosDias != null && (
           <button
             type="button"
-            className="boton-chico"
+            className="boton"
             onClick={() => {
               void navegar(`?dia=${c.variosDias?.desde ?? ''}`);
             }}
@@ -707,7 +707,7 @@ function SoloEsteDia({ caja: c }: { readonly caja: UnaCaja }) {
         )}
         <button
           type="button"
-          className="boton-chico"
+          className="boton"
           onClick={() => {
             void navegar(`/negocio/ventas/cobros?caja=${c.turnoId}`);
           }}

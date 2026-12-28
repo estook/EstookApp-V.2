@@ -332,7 +332,7 @@ export function porQueNecesitaAtencion(sabe: LoQueSeSabeDeUnRestaurante): readon
       motivo: 'caja',
       que: `${cuando} no cuadró: ${laDiferenciaEnTexto(diferencia).toLowerCase()}`,
       porque: quien === null ? `Se cerró a las ${hora}.` : `La cerró ${quien} a las ${hora}.`,
-      ir: `/servicio/jornada/cierre?dia=${fecha}`,
+      ir: `/servicio/cierres?dia=${fecha}`,
       boton: 'Ver el cierre',
     });
   }

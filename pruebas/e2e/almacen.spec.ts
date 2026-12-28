@@ -1899,9 +1899,9 @@ test('el reparto tiene su sitio, con Uber Eats por su nombre y sin botón de men
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Delivery');
   await expect(page.getByText('Uber Eats').first()).toBeVisible();
-  await expect(page.getByText(/módulo 29/)).toBeVisible();
-
-  // Ni un botón que prometa una conexión que no existe.
+  // Sin conectar lo dice, y lleva a donde se conecta (0240): desde aquí no se conecta nada.
+  await expect(page.getByText('Sin conectar').first()).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Ajustes' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /Conectar/ })).toHaveCount(0);
 });
 

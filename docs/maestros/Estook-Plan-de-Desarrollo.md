@@ -470,7 +470,7 @@ _Idea de Richi del 16 y el 17-dic ([0191](../decisiones/0191-servicio-y-negocio-
 
 **Objetivo.** Entender el negocio entero sin repetir nada: qué entra, qué se va, qué funciona y qué hacer.
 
-**Hecho.** Negocio › Ventas en cuatro vistas ([0145](../decisiones/0145-cobrar-en-la-mesa-y-negocio-ventas.md), [0193](../decisiones/0193-lo-vendido-por-las-plataformas.md)) · Negocio › Informes, por día, semana y mes, con su PDF · Servicio › Empleados, con lo vendido por cada uno y por hora fichada · la nota de Google con su evolución · Jornadas, Reservas y el cierre del día · el correo de los lunes.
+**Hecho.** Negocio › Ventas en cuatro vistas ([0145](../decisiones/0145-cobrar-en-la-mesa-y-negocio-ventas.md), [0193](../decisiones/0193-lo-vendido-por-las-plataformas.md)) · Negocio › Informes, por día, semana y mes, con su PDF · la nota de Google con su evolución · Reservas y el cierre del día · el correo de los lunes · **la entrega 1** ([0241](../decisiones/0241-jornadas-cierres-personal-y-los-objetivos.md)): el menú, Jornadas, Cierres de caja, Delivery, Negocio › Personal y los objetivos de cada uno.
 
 **La propuesta y su maqueta están aprobadas** (28-dic, [0240](../decisiones/0240-servicio-y-negocio-la-propuesta.md)): **manda ella** en qué va en cada pantalla y en qué entregas se construye, y también en leer las reseñas de la ficha de Google del dueño, con su permiso.
 
@@ -478,7 +478,7 @@ _Idea de Richi del 16 y el 17-dic ([0191](../decisiones/0191-servicio-y-negocio-
 
 1. **El inventario de cada dato** que enseñan hoy el Panel, Servicio, Negocio, Informes y el correo de los lunes: dónde se repite, qué falta y cómo lo ordenan los del sector. Con una propuesta de pestañas.
 2. **Las maquetas**, pestaña a pestaña, aprobadas por Richi.
-3. **Construirlo por entregas**: **el dinero** (bruto y neto, por canal, quitando comisiones, compras y lo demás) · **los platos** (los que más y menos salen, los que más dejan, con su foto y su gráfica) · **los trabajadores** (sus objetivos, lo que vende cada uno con sus platos, sus horas y las de más; aquí se mira si hace falta el coste medio por puesto) · **las reseñas** · **la exportación**.
+3. **Construirlo por entregas**: **el dinero** (bruto y neto, por canal, quitando comisiones, compras y lo demás) · **los platos** (los que más y menos salen, los que más dejan, con su foto y su gráfica) · **las reseñas** · **la exportación**. Los trabajadores, hechos.
 
 **Las reseñas, por Fogón.** Busca en internet las del local y dice **lo que más se repite, lo bueno, lo malo, las últimas y qué hacer para mejorar**, con un reloj de satisfacción que sube o baja. **La primera búsqueda, sola, el día que se crea la cuenta; después, cada semana.** La nota de Google (media, cuántas y su evolución) sigue saliendo de Google Places, como hoy. **Fuera contestar**: se quitan la pantalla de pegar una reseña y su comando, y **el mismo día** lo que lo promete en la web (`apps/web/index.html`, `apps/web/precios/index.html` y `apps/web/src/web/web.js`), en los planes de la app (`packages/dominio/src/registro.ts`), en el Manifiesto y en la tabla de créditos.
 

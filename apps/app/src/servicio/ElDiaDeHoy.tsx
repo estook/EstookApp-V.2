@@ -24,8 +24,8 @@ export function ElDiaDeHoy({ ahoraMismo }: { readonly ahoraMismo: LoQueSeVende['
   const alCierre = (fecha: string | null) => {
     void navegar(
       fecha === null
-        ? '/servicio/jornada/cierre'
-        : `/servicio/jornada/cierre?${conEstookTpv ? 'dia' : 'fecha'}=${fecha}`,
+        ? '/servicio/cierres'
+        : `/servicio/cierres?${conEstookTpv ? 'dia' : 'fecha'}=${fecha}`,
     );
   };
   if (dia === undefined && ahoraMismo === null) return null;

@@ -126,7 +126,8 @@ export const elPersonal = consulta<z.infer<typeof entrada>, ElPersonal>({
       'accion.poner_objetivos',
       ...LO_QUE_PIDE_EL_OBJETIVO.personal,
     ]);
-    if (!puede.editar('accion.poner_objetivos')) {
+    // Verlo, y no ponerlo: con el local cerrado (0234) se sigue mirando.
+    if (!puede.ver('accion.poner_objetivos')) {
       throw new FalloDeAplicacion('sin_permiso', {
         porque: 'Lo que vende cada persona lo ve quien lleva el local.',
       });

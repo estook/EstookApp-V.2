@@ -129,7 +129,7 @@ async function soloEnGestion(contexto: Contexto, organizacionId: string): Promis
   const fila = await laSuscripcionDe(contexto, organizacionId);
   if (fila === null || !esDeGestion(paraElDominio(fila))) {
     throw new FalloDeAplicacion('ya_hecho', {
-      porque: 'Con tu plan, el día se cierra en Servicio › Jornadas.',
+      porque: 'Con tu plan, el día se cierra en Servicio › Cierres de caja.',
     });
   }
 }

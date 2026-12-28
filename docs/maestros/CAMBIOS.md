@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 28 de diciembre, con la entrega 1 de Servicio y Negocio** ([0241](../decisiones/0241-jornadas-cierres-personal-y-los-objetivos.md), **aprobado por Richi**), sin cambiar de versión: el **Plan** (B5 y M21), el menú y qué queda; el **Manifiesto** (17), la navegación de Servicio y que el cierre tiene su sitio; el **Anexo** (11.5), dónde están los cierres de caja; los **Roles**, «Tu objetivo» en el Panel de la sala; y la **Auditoría de flujos**, dónde se ve cada plato.
+
 **El 28 de diciembre, con el sí a Servicio y Negocio** ([0240](../decisiones/0240-servicio-y-negocio-la-propuesta.md), **aprobado por Richi**), sin cambiar de versión: el **Plan** (M21) dice qué está decidido y en qué entregas se construye. Las tablas de B5 cambian con el código de cada una.
 
 **El 28 de diciembre, con el APPCC para Sanidad** ([0239](../decisiones/0239-el-appcc-para-sanidad.md), **aprobado por Richi**), sin cambiar de versión: el **Plan** (B5), la vista Papeles, y sale su ficha M16, que pasa a [las hechas](../modulos-hechos.md); los **Roles**, quién guarda los papeles, aprueba el plan y retira un producto; y el **Manifiesto** (17), que ya está hecho, y (32) que el APPCC se dice en todos los planes.

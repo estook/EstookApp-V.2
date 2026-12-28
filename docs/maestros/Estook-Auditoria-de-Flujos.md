@@ -889,7 +889,7 @@ Al cerrar cada módulo se comprueban las que apliquen. **Cada línea es una prue
 - **El horario de Uber, al guardarlo en el TPV** (0199): sube solo. Estook lee la carta que hay en Uber, le cambia el horario y la devuelve; lo que esté sin subir sigue sin subir. Si Uber falla, queda guardado y se dice.
 - **Cambiar una copa** (0199): su precio, su dosis y con qué se pide, en una hoja; «Solo esta» o todas. Lo vendido no cambia.
 - **Cerrar un local** ([0234](../decisiones/0234-cerrar-un-local.md)): al pedirlo, la cuota baja el día que acaba lo pagado y por su web no se reserva desde ese día. Ese día espera a la última mesa, la última caja y la última salida; al cerrarse, su carta deja de estar, se sueltan Uber Eats y Glovo, sus cajas lo dicen sin desvincularse, sale del Centro de control y quien solo trabaja ahí ya no entra. Lo cobrado antes sin internet entra. **Volver a abrirlo** cobra ese día la diferencia y lo deja todo como estaba.
-- **Un plato, una fila** ([0198](../decisiones/0198-un-plato-una-fila.md)): lo vendido en el local y por una plataforma suma en el mismo plato en el Panel, en Información y en Por producto, con su parte del pedido.
+- **Un plato, una fila** ([0198](../decisiones/0198-un-plato-una-fila.md)): lo vendido en el local y por una plataforma suma en el mismo plato en el Panel, en Jornadas, en Platos y en Por producto, con su parte del pedido.
 - Una propina **al bote** no suma en lo que debería haber; una **en el cajón**, sí; y cada una dice a dónde fue, aunque el ajuste cambie a mitad del día (0154).
 - **Cada cifra dice si lleva IVA**: el Panel y Negocio, sin IVA; la caja y sus cierres, con IVA (0155).
 

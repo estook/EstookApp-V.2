@@ -1047,7 +1047,7 @@ En cadena, la comparativa entre locales con gestión por excepción.
 
 ## Exportar
 
-**La exportación de datos ordenados, tipo resumen de todo** (Richi, 11-nov-2026), y lo que la gestoría necesita, en su formato: desglose por tipo de IVA, ventas por método de pago, compras por proveedor, horas del periodo. En PDF, en CSV y en los formatos de A3, Sage, Contasol y Holded. Y la **auditoría consultable**: quién, qué, cuándo, antes y después.
+**La exportación de datos ordenados, tipo resumen de todo** (Richi, 11-nov-2026), y lo que la gestoría necesita, en su formato: desglose por tipo de IVA, ventas por método de pago, compras por proveedor, horas del periodo. Por trimestres, en Excel, en PDF y en los formatos de A3, Sage, Contasol y Holded ([0243](../decisiones/0243-la-gestoria.md)). Y la **auditoría consultable**: quién, qué, cuándo, antes y después.
 
 ---
 

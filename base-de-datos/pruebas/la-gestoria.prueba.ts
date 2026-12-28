@@ -1,0 +1,437 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CUENTAS_DE_FABRICA, elTrimestreDe, otroTrimestre } from '@estook/dominio';
+import { elFallo, losDatos } from './despachador.ts';
+import { levantarUnBar, ROSA, SARA, type UnBar } from './un-bar-que-cobra.ts';
+
+/**
+ * **La gestoría** (0243), contra la base y por la API entera:
+ *
+ *   · el IVA de lo emitido es el de lo vendido: con una factura canjeada, un abono, una corrección y un anulado
+ *   · los cobros son los de la caja, y no cuentan dos veces un día
+ *   · las compras, con el IVA de su papel; lo que no se sabe, se dice y no se reparte a ojo
+ *   · lo ve quien lleva la empresa y su gestoría, y nadie más; mandarlo, solo quien la lleva
+ */
+const PABLO = 'pablo@ejemplo.estook.com'; // dueño de Casa Lola, otra empresa
+const ASESORIA = 'asesoria@ejemplo.estook.com';
+const EMPRESA = {
+  clase: 'empresa',
+  nombre: 'Ejemplo Norte',
+  identificador: 'B84935048',
+  domicilio: 'Pol. Ugaldeguren 4, Zamudio',
+} as const;
+
+interface LaGestoria {
+  readonly trimestre: { id: string; enCurso: boolean; anterior: string; siguiente: string | null };
+  readonly hay: Record<'iva' | 'cobros' | 'compras' | 'horas', boolean>;
+  readonly avisos: Record<'iva' | 'cobros' | 'compras' | 'horas', readonly string[]>;
+  readonly formatos: readonly string[];
+  readonly mia: {
+    correo: string | null;
+    cuentas: Record<string, string | null>;
+    enviado: { de: string; por: string | null } | null;
+  };
+  readonly puedeEnviar: boolean;
+}
+
+let bar: UnBar;
+const laGestoria = (trimestre?: string) =>
+  bar.leer<LaGestoria>('la_gestoria', trimestre === undefined ? {} : { trimestre });
+
+/** Los ficheros de un ZIP sin comprimir, por su nombre. */
+function abrir(base64: string): Map<string, Buffer> {
+  const zip = Buffer.from(base64, 'base64');
+  const dentro = new Map<string, Buffer>();
+  let i = 0;
+  while (zip.readUInt32LE(i) === 0x04034b50) {
+    const largo = zip.readUInt32LE(i + 18);
+    const nombre = zip.readUInt16LE(i + 26);
+    const empieza = i + 30 + nombre + zip.readUInt16LE(i + 28);
+    dentro.set(
+      zip.subarray(i + 30, i + 30 + nombre).toString('utf8'),
+      zip.subarray(empieza, empieza + largo),
+    );
+    i = empieza + largo;
+  }
+  return dentro;
+}
+
+const bajar = (formato: string, que = 'iva,cobros,compras,horas', trimestre?: string) =>
+  bar.leer<{ nombre: string; tipo: string; base64: string }>('el_trimestre_en_un_fichero', {
+    formato,
+    que,
+    ...(trimestre === undefined ? {} : { trimestre }),
+  });
+
+/** Las filas de una hoja del Excel, por su nombre, con cada casilla en texto y sin su IVA de más. */
+async function laHoja(nombre: string, trimestre?: string): Promise<string[][]> {
+  const libro = abrir((await bajar('excel', undefined, trimestre)).base64);
+  const nombres = [
+    ...(libro.get('xl/workbook.xml')?.toString('utf8') ?? '').matchAll(/<sheet name="([^"]*)"/g),
+  ].map((m) => m[1]);
+  const cual = nombres.indexOf(nombre);
+  expect(cual, `${nombre}, en ${nombres.join(' | ')}`).toBeGreaterThanOrEqual(0);
+  const xml = libro.get(`xl/worksheets/sheet${String(cual + 1)}.xml`)?.toString('utf8') ?? '';
+  return [...xml.matchAll(/<row[^>]*>(.*?)<\/row>/gs)].map((fila) =>
+    [...(fila[1] ?? '').matchAll(/<c [^>]*?(?:\/>|>(.*?)<\/c>)/gs)].map((c) =>
+      (c[1] ?? '').replace(/<[^>]*>/g, ''),
+    ),
+  );
+}
+
+const delIva = async (que: string, trimestre?: string) =>
+  (await laHoja('IVA por tipos', trimestre))
+    .filter((f) => f[0] === que)
+    .map((f) => [Number(f[2]), Number(f[3])]);
+
+const unTicket = async (importe = 1100, plato = 'Hamburguesa') =>
+  bar.cobrar(await bar.pedir('mesa', [{ plato }]), { importe });
+
+beforeAll(async () => {
+  bar = await levantarUnBar();
+  await bar.comoDuena('delete from estook.linea_de_cierre');
+  await bar.comoDuena('delete from estook.cierre_de_caja where local_id = $1', [bar.local]);
+  // Rosa lleva la empresa, como quien se da de alta, y tiene su gestoría.
+  await bar.comoDuena(
+    `update estook.membresia set rol = 'direccion', alcance = 'organizacion', local_id = null
+      where persona_id = $1`,
+    [await bar.base.personaPorCorreo(ROSA)],
+  );
+  await bar.comoDuena(
+    `insert into estook.membresia (persona_id, organizacion_id, alcance, rol)
+     select $1, organizacion_id, 'organizacion', 'gestoria' from estook.local where id = $2`,
+    [await bar.base.personaPorCorreo(ASESORIA), bar.local],
+  );
+  await bar.enEstook();
+}, 120_000);
+
+afterAll(async () => {
+  await bar.base.cerrar();
+});
+
+describe('sin nada todavía', () => {
+  it('lo dice, y se puede mirar el trimestre de antes', async () => {
+    const g = await laGestoria();
+    expect(g.trimestre).toMatchObject({
+      id: elTrimestreDe(bar.ahora().toISOString().slice(0, 10)).id,
+      enCurso: true,
+      siguiente: null,
+    });
+    expect(g.hay.iva).toBe(false);
+    expect(g.mia).toEqual({ correo: null, cuentas: CUENTAS_DE_FABRICA, enviado: null });
+    expect(g.puedeEnviar).toBe(true);
+    expect(g.formatos).toEqual(['excel', 'pdf', 'a3', 'sage', 'contasol', 'holded']);
+    const antes = await laGestoria(g.trimestre.anterior);
+    expect(antes.trimestre).toMatchObject({ enCurso: false, siguiente: g.trimestre.id });
+    // Un trimestre que no ha empezado, o mal escrito, no.
+    const rosa = await bar.enEstook();
+    for (const trimestre of [otroTrimestre(g.trimestre.id, 1).id, '2026-T5']) {
+      expect(elFallo(await bar.api.consultar(rosa, 'la_gestoria', { trimestre }))).toBe(
+        'faltan_datos',
+      );
+    }
+  });
+});
+
+describe('el IVA de las ventas', () => {
+  it('es el de lo emitido: tickets, factura, abono y anulado', async () => {
+    // 33,00 € al 10 %: 30,00 de base.
+    const mesa = await bar.cobrar(
+      await bar.pedir('mesa', [
+        { plato: 'Hamburguesa', cantidad: 2 },
+        { plato: 'Caña', cantidad: 5 },
+      ]),
+      {
+        importe: 3300,
+        pagos: [
+          { forma: 'efectivo', importe: 1300, entregado: 2000 },
+          { forma: 'tarjeta', importe: 2000 },
+        ],
+      },
+    );
+    // Una botella para llevar va al 21 %: 10,00 de base.
+    await bar.cobrar(await bar.pedir('para_llevar', [{ plato: 'Botella' }]), { importe: 1210 });
+    expect(await delIva('IVA repercutido')).toEqual([
+      [30, 3],
+      [10, 2.1],
+    ]);
+
+    // Una factura en lugar del ticket: vende lo mismo, una sola vez, y ya con su cliente.
+    const canjeado = await unTicket();
+    const conEl = await delIva('IVA repercutido');
+    await bar.hacer('hacer_factura_de_tickets', {
+      ticket_ids: [canjeado.documentoId],
+      cliente: EMPRESA,
+    });
+    expect(await delIva('IVA repercutido')).toEqual(conEl);
+    expect(conEl[0]).toEqual([40, 4]);
+
+    // Una caña devuelta resta; una botella anulada, también.
+    await bar.devolver(mesa.documentoId, 'Caña', 1, 'de_mas');
+    const anulado = await unTicket();
+    await bar.haciendaDiceQueSi(anulado.documentoId);
+    await bar.hacer('anular_el_documento', {
+      documento_id: anulado.documentoId,
+      motivo: 'duplicado',
+    });
+    expect(await delIva('IVA repercutido')).toEqual([
+      [38, 3.8],
+      [10, 2.1],
+    ]);
+  });
+
+  it('cuadra con lo vendido en el Resumen, y los cobros con lo que ha entrado', async () => {
+    const r = await bar.leer<{ ahora: { vendido: number } }>('el_resumen', { periodo: 'dia' });
+    expect(r.ahora.vendido).toBe(4800);
+    const cobros = await laHoja('Cobros, con IVA');
+    expect(cobros[0]).toEqual(['Día', 'Tarjeta', 'Efectivo', 'Bizum', 'Total']);
+    // 48,00 más su IVA: 5,90.
+    expect(Number(cobros.at(-1)?.at(-1))).toBe(53.9);
+    expect(cobros).toHaveLength(3);
+  });
+
+  it('los tickets de un día van juntos; la factura y el abono, por su lado', async () => {
+    const ventas = await laHoja('Ventas emitidas');
+    expect(ventas.slice(1).map((f) => f[1])).toEqual([
+      'Factura',
+      'Abono',
+      'Tickets del día',
+      'Tickets del día',
+    ]);
+    const factura = ventas.find((f) => f[1] === 'Factura');
+    expect(factura?.[6]).toBe('B84935048');
+    // Dos: el canjeado va en su factura y el anulado no va.
+    expect(ventas.find((f) => f[1] === 'Tickets del día')?.[4]).toBe('2');
+  });
+
+  it('corregir los datos de una factura no la cuenta dos veces', async () => {
+    const antes = await delIva('IVA repercutido');
+    const hecha = await bar.hacer<{ documentoId: string }>('hacer_factura_a_mano', {
+      cliente: EMPRESA,
+      lineas: [{ nombre: 'Comida de empresa', cantidad: 1, importe: 11_000, tipo: 0.1 }],
+      cobrada: true,
+    });
+    const conElla = await delIva('IVA repercutido');
+    expect(conElla[0]?.[0]).toBe((antes[0]?.[0] ?? 0) + 100);
+    await bar.hacer('corregir_los_datos', {
+      documento_id: hecha.documentoId,
+      cliente: { ...EMPRESA, domicilio: 'Otra calle 5, Bilbao' },
+    });
+    expect(await delIva('IVA repercutido')).toEqual(conElla);
+    // Y va como factura, no como abono: es la buena.
+    expect((await laHoja('Ventas emitidas')).filter((f) => f[1] === 'Factura')).toHaveLength(2);
+  });
+
+  it('lo que Hacienda no acepta no suma, y se dice', async () => {
+    const antes = await delIva('IVA repercutido');
+    const malo = await unTicket();
+    await bar.haciendaDiceQueNo(malo.documentoId);
+    expect(await delIva('IVA repercutido')).toEqual(antes);
+    const { avisos } = await laGestoria();
+    expect(avisos.iva.join(' ')).toContain('1 documento no está aceptado por Hacienda');
+    expect(avisos.iva.join(' ')).toContain('son de prueba');
+  });
+});
+
+describe('las compras', () => {
+  it('con el IVA de su papel; lo que no se sabe, se dice', async () => {
+    const { proveedorId } = await bar.hacer<{ proveedorId: string }>('crear_proveedor', {
+      nombre: 'Carnes de la Gestoría',
+      cif: 'B00000042',
+    });
+    const fecha = bar.ahora().toISOString().slice(0, 10);
+    const factura = async (numero: string, base: number, total: number | null) => {
+      const { albaranId } = await bar.hacer<{ albaranId: string }>('recibir_albaran', {
+        proveedor_id: proveedorId,
+        numero: `ALB-${numero}`,
+        lineas: [
+          {
+            producto_id: bar.producto['Carne'],
+            formatos: 1,
+            precio_centimos: base,
+            importe_centimos: base,
+          },
+        ],
+      });
+      if (total === 0) return;
+      await bar.hacer('registrar_factura', {
+        proveedor_id: proveedorId,
+        fecha,
+        numero,
+        base_centimos: base,
+        total_centimos: total,
+        albaranes: [albaranId],
+      });
+    };
+    await factura('A-1', 20_000, 22_000);
+    await factura('A-2', 5_000, null);
+    // Y uno que todavía no trae la suya: su IVA no se deduce, y se dice.
+    await factura('A-3', 1_000, 0);
+    expect(await delIva('IVA soportado')).toEqual([[200, 20]]);
+    const suyas = (await laHoja('Facturas de compra')).slice(1);
+    expect(suyas.map((f) => [f[2], f[5]])).toEqual([
+      ['A-1', '10 %'],
+      ['A-2', 'Sin saber'],
+    ]);
+    const deCada = (await laHoja('Compras por proveedor')).find((f) =>
+      f[0]?.startsWith('Carnes de la'),
+    );
+    expect(deCada?.slice(1, 4)).toEqual(['B00000042', '2', '250']);
+    const avisos = (await laGestoria()).avisos.compras.join(' ');
+    expect(avisos).toContain('1 factura de compra no tiene claro su IVA');
+    expect(avisos).toContain('sin factura. Sin ella no se puede deducir su IVA');
+  });
+});
+
+describe('los ficheros', () => {
+  it('cada programa lleva el suyo, el Excel con todo y dónde se importa', async () => {
+    for (const [formato, suyos] of [
+      ['sage', ['facturas.xlsx']],
+      ['contasol', ['IVR.ods', 'IVS.ods']],
+      ['holded', ['libro-diario.xlsx']],
+    ] as const) {
+      const f = await bajar(formato);
+      expect(f.nombre).toMatch(new RegExp(`^prueba-bar-centro-\\d{4}-t\\d-${formato}\\.zip$`));
+      const dentro = [...abrir(f.base64).keys()];
+      expect(dentro).toEqual([...suyos, expect.stringMatching(/\.xlsx$/), 'LEEME.txt']);
+    }
+    const pdf = await bajar('pdf');
+    expect(pdf.nombre).toMatch(/\.pdf$/);
+  });
+
+  it('A3 pide antes el código de la empresa, y con él sale su fichero de 512', async () => {
+    const rosa = await bar.enEstook();
+    const pedir = () =>
+      bar.api.consultar(rosa, 'el_trimestre_en_un_fichero', { formato: 'a3', que: 'iva,compras' });
+    expect(elFallo(await pedir())).toBe('faltan_datos');
+    await bar.hacer('guardar_mi_gestoria', {
+      correo: null,
+      cuentas: { ...CUENTAS_DE_FABRICA, empresa: '00042', ventas: '7000001' },
+    });
+    const dat = abrir(losDatos<{ base64: string }>(await pedir()).base64)
+      .get('SUENLACE.DAT')
+      ?.toString('latin1');
+    expect((dat ?? '').length % 512).toBe(0);
+    expect(dat?.slice(0, 6)).toBe('500042');
+    expect(dat).toContain('7000001');
+  });
+
+  it('sin elegir nada, o con cobros solos para un programa, lo dice', async () => {
+    const rosa = await bar.enEstook();
+    for (const [formato, que] of [
+      ['excel', ''],
+      ['excel', 'nominas'],
+      ['sage', 'cobros,horas'],
+    ] as const) {
+      expect(
+        elFallo(await bar.api.consultar(rosa, 'el_trimestre_en_un_fichero', { formato, que })),
+        `${formato} ${que}`,
+      ).toBe('faltan_datos');
+    }
+  });
+});
+
+describe('enviarlo', () => {
+  const pedido = { formato: 'excel', que: ['iva', 'cobros'] };
+
+  it('a la gestoría, con copia a quien lo manda, y queda apuntado', async () => {
+    const rosa = await bar.enEstook();
+    // Sin su correo todavía, no.
+    expect(elFallo(await bar.api.ejecutar(rosa, 'enviar_a_mi_gestoria', pedido))).toBe(
+      'faltan_datos',
+    );
+    await bar.hacer('guardar_mi_gestoria', {
+      correo: 'gestoria@correo-de-prueba.com',
+      cuentas: { ...CUENTAS_DE_FABRICA, empresa: null },
+    });
+    expect(await bar.hacer('enviar_a_mi_gestoria', pedido)).toEqual({
+      enviadoA: 'gestoria@correo-de-prueba.com',
+      copiaA: ROSA,
+    });
+    const [suyo, copia] = bar.correo.mandados.slice(-2);
+    expect(suyo?.para).toBe('gestoria@correo-de-prueba.com');
+    expect(copia?.para).toBe(ROSA);
+    expect(suyo?.asunto).toMatch(/^Bar Centro · \d\.º trimestre de \d{4}$/);
+    expect(suyo?.adjuntos?.[0]?.nombre).toMatch(/\.xlsx$/);
+    const { mia, trimestre } = await laGestoria();
+    expect(mia.enviado).toMatchObject({ de: trimestre.id, por: 'Rosa' });
+  });
+});
+
+describe('quién lo ve', () => {
+  it('la gestoría lo mira y lo descarga, pero no lo manda ni cambia nada', async () => {
+    const token = await bar.api.entrar(ASESORIA);
+    const cambiada = await bar.api.ejecutar(token, 'cambiar_de_contexto', { local_id: bar.local });
+    expect(cambiada.estado).toBe('ok');
+    const g = losDatos<LaGestoria>(await bar.api.consultar(token, 'la_gestoria'));
+    expect(g.puedeEnviar).toBe(false);
+    expect(g.hay).toMatchObject({ iva: true, cobros: true, compras: true });
+    losDatos(
+      await bar.api.consultar(token, 'el_trimestre_en_un_fichero', {
+        formato: 'excel',
+        que: 'iva,cobros,compras,horas',
+      }),
+    );
+    for (const [comando, datos] of [
+      ['guardar_mi_gestoria', { correo: null, cuentas: CUENTAS_DE_FABRICA }],
+      ['enviar_a_mi_gestoria', { formato: 'excel', que: ['iva'] }],
+    ] as const) {
+      expect(elFallo(await bar.api.ejecutar(token, comando, datos)), comando).toBe('sin_permiso');
+    }
+  });
+
+  it('una camarera no, y otra empresa ve la suya, nunca esta', async () => {
+    const sara = await bar.api.entrar(SARA);
+    for (const [consulta, datos] of [
+      ['la_gestoria', {}],
+      ['el_trimestre_en_un_fichero', { formato: 'excel', que: 'iva' }],
+    ] as const) {
+      expect(elFallo(await bar.api.consultar(sara, consulta, datos)), consulta).toBe('sin_permiso');
+    }
+    const pablo = await bar.base.personaPorCorreo(PABLO);
+    await bar.base.comoPersona(pablo, async () => {
+      const { rows } = await bar.base.bd.query('select * from estook.gestoria_del_local');
+      expect(rows).toEqual([]);
+    });
+    await bar.base.comoPersona(await bar.base.personaPorCorreo(SARA), async () => {
+      const { rows } = await bar.base.bd.query('select * from estook.gestoria_del_local');
+      expect(rows).toEqual([]);
+    });
+  });
+
+  it('sin la tabla todavía, se descarga igual y al guardar lo dice (lección 225)', async () => {
+    await bar.comoDuena('alter table estook.gestoria_del_local rename to gestoria_aparte');
+    try {
+      expect((await laGestoria()).mia.correo).toBeNull();
+      expect((await bajar('excel')).nombre).toMatch(/\.xlsx$/);
+      expect(
+        elFallo(
+          await bar.api.ejecutar(await bar.enEstook(), 'guardar_mi_gestoria', {
+            correo: null,
+            cuentas: CUENTAS_DE_FABRICA,
+          }),
+        ),
+      ).toBe('todavia_no_disponible');
+    } finally {
+      await bar.comoDuena('alter table estook.gestoria_aparte rename to gestoria_del_local');
+    }
+  });
+});
+
+describe('un ticket de un trimestre y su factura en el siguiente', () => {
+  it('el trimestre cerrado no cambia, y la factura no suma otra vez: se dice', async () => {
+    const deAntes = (await laGestoria()).trimestre.id;
+    const ticket = await unTicket();
+    const cerrado = await delIva('IVA repercutido', deAntes);
+    bar.adelantar(93 * 24 * 60);
+    await bar.enEstook();
+    await bar.hacer('hacer_factura_de_tickets', {
+      ticket_ids: [ticket.documentoId],
+      cliente: EMPRESA,
+    });
+    const g = await laGestoria();
+    expect(g.trimestre.anterior).toBe(deAntes);
+    expect(await delIva('IVA repercutido', deAntes)).toEqual(cerrado);
+    expect(await delIva('IVA repercutido')).toEqual([]);
+    expect(g.avisos.iva.join(' ')).toContain('de un trimestre anterior, que ya se contó');
+  });
+});

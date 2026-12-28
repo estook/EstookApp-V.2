@@ -394,12 +394,12 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
   await expect(losCobros).toContainText('entregó 50,00 €, cambio 10,00 €');
   await foto('17-sus-tickets');
 
-  // Negocio › Dinero › Cobros: lo de hoy, con lo de cada forma arriba (0242), y sus cuatro vistas.
+  // Negocio › Dinero › Cobros: lo de hoy, con lo de cada forma arriba (0242), y sus cinco vistas.
   await abrirSinQueSeCaiga(page, `${APP}#/negocio/dinero/cobros?periodo=dia`);
   const deCadaForma = page.getByRole('region', { name: 'Cobrado de cada forma' });
   await expect(deCadaForma).toContainText(/Tarjeta\s*20\s€/, { timeout: 15_000 });
   await expect(deCadaForma).toContainText(/Efectivo\s*60\s€/);
-  for (const pestana of ['Lo que queda', 'Ventas', 'Cobros', 'Tickets y facturas']) {
+  for (const pestana of ['Lo que queda', 'Ventas', 'Cobros', 'Tickets y facturas', 'Gestoría']) {
     await expect(page.getByRole('tab', { name: pestana, exact: true })).toBeVisible();
   }
   await foto('18-los-cobros');

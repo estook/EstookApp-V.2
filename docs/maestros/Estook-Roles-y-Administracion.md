@@ -125,19 +125,12 @@ Todo lo de su local. Es quien tiene el Panel completo, quien pone los objetivos,
 
 ## 1.8 Gestoría
 
-Entra en una vista aparte, **sin rueda de apps**. Cuatro cosas:
+Entra en una vista aparte, **sin las apps del restaurante** ([0243](../decisiones/0243-la-gestoria.md)). Dos cosas:
 
-```
-GESTORIA · Bar Centro
-┌─────────────────────────────────────────────┐
-│ PERIODOS    julio ✓ cerrado · agosto ⧗      │
-│ EXPORTAR    IVA · ventas · compras · horas  │
-│ CUADRES     3 avisos de descuadre           │
-│ DOCUMENTOS  los del periodo                 │
-└─────────────────────────────────────────────┘
-```
+- **El trimestre**, para descargarlo: el IVA por tipos, las ventas por forma de cobro, las compras por proveedor y las horas del equipo; en Excel, PDF y los formatos de A3, Sage, Contasol y Holded, con lo que hay que revisar dicho.
+- **Los tickets y las facturas** del local, con su estado ante Hacienda, si cobra con Estook.
 
-**Solo lectura**, solo de los locales que se le asignen, y con descarga en PDF, CSV y en los formatos de A3, Sage, Contasol y Holded. Si el local cobra con Estook, ve también **sus tickets y facturas** con su estado ante Hacienda, y los descarga.
+**Solo lectura**, y solo de los locales que se le asignen. **Mandárselo por correo es de la dirección**, que lo hace desde Negocio › Dinero › Gestoría.
 
 **No ve** fichas técnicas, ni recetas, ni el chat, ni datos personales del equipo más allá de las horas.
 

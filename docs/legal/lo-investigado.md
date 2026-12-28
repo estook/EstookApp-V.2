@@ -343,6 +343,25 @@ Leído el 27-dic-2026, para la [0236](../decisiones/0236-el-appcc-la-investigaci
 - Las directrices de flexibilidad de Madrid de 2017, que su web no deja descargar.
 - La legionela en un bar con termo pequeño.
 
+## H · La gestoría
+
+Leído el 28-dic-2026, para la [0243](../decisiones/0243-la-gestoria.md).
+
+### H1 · El formato de cada programa
+
+| Programa     | Qué se usa                                                                                                 | De dónde sale                                                                                                                                                                                                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A3**       | El enlace contable: `SUENLACE.DAT`, registros de **512** posiciones, con la empresa en cinco cifras        | [El enlace de entrada, 16-ene-2024](https://media.a3software.com/a3responde/files/5081-Enlace_contable_de_entrada_16012024.pdf) y [su ayuda](https://taasupportportal.wolterskluwer.com/es/es-es/articulo/enlace-contable-3554295). **El de 256 posiciones, de 2016, es viejo** |
+| **Sage 50**  | El complemento «Importador Excel de facturas en asientos»: cuenta, fecha, factura, base e IVA obligatorias | [Su manual](https://grupo.sage.es/comunicados/documentacion/sage50/addons/Sage50_Importador_Asientos_Facturas.pdf)                                                                                                                                                              |
+| **Contasol** | Las hojas IVR (ventas) e IVS (compras), cada dato en su columna y sin cabecera                             | [Instrucciones para importar de Excel y Calc, rev. 9](https://sdelsol.com/pub/programas/adjuntos/1/GIP.C.01.10._CONTASOL_-_Importacion_Excel_-_Calc_1.pdf)                                                                                                                      |
+| **Holded**   | El libro diario                                                                                            | [Importar y exportar asientos](https://help.holded.com/es/articles/6895995-importar-y-exportar-tus-asientos-contables). Su plantilla de facturas pide unas claves de impuesto que solo publica para el 21 %: no se usa                                                          |
+
+- **PENDIENTE.** Nadie los ha importado en el programa de verdad: lo tiene que probar una gestoría.
+
+### H2 · Sin factura no se deduce el IVA de una compra
+
+- **RESUELTO.** Solo puede deducir quien tiene el documento que lo justifica, y es la factura ([Ley 37/1992, artículo 97](https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740#a97)). Un albarán no lo es: sus compras se enseñan aparte y sin IVA.
+
 ## Lo que sí o sí necesita a un profesional, y cuándo
 
 | Qué                                                                             | Cuándo                                      |

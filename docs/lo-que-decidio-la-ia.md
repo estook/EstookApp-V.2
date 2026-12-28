@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Servicio y Negocio, entrega 3 (28-dic), en la [0243](decisiones/0243-la-gestoria.md), apartado 4: que va por trimestres y en Excel, cómo se juntan los tickets, qué va en «Para revisar», las cuentas que vienen puestas y que en Canarias, Ceuta y Melilla no salen los programas.
 - Servicio y Negocio, entrega 2 (28-dic), en la [0242](decisiones/0242-el-resumen-el-dinero-y-los-platos.md), apartado 4: los nombres de los objetivos, hasta dónde se leen los cobros uno a uno, cuándo deja de contar un ticket anulado, desde qué food cost se propone otro precio y hasta cuánto llega un gasto fijo.
 - Servicio y Negocio, entrega 1 (28-dic), en la [0241](decisiones/0241-jornadas-cierres-personal-y-los-objetivos.md), apartado 4: dónde queda «Platos» hasta la entrega 2, que las comidas y las cenas se partan a las 17:00, desde cuánto sobra gente, un objetivo de platos por persona y las cifras que propone la ventana.
 - El APPCC, para Sanidad (28-dic), en la [0239](decisiones/0239-el-appcc-para-sanidad.md), apartados 3 y 4: el índice del PDF sin número de página, el botón «Guardar un papel», el widget fijo en cocina y sala que se esconde si no toca nada, el pescado crudo por el nombre del plato, y que Estook no manda nada a Sanidad. En el 8, la frase del APPCC en las fichas de los planes, y su fila en la tabla de Precios.

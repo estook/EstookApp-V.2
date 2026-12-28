@@ -3916,6 +3916,10 @@ _25 de diciembre de 2026._ **Dos cosas que decidió Richi del informe final** ([
 
 _27 de diciembre de 2026._ **La cocina apunta sus controles en segundos** ([0237](decisiones/0237-el-appcc-el-dia-a-dia.md), migración 0200 y la API). «Todo bien» o «Algo va mal»; al registrar una compra se ofrece revisar el género; y el cierre de caja tiene su cuarto paso, el que esperaba desde octubre. Lo que toca no se guarda en ningún sitio: se calcula del plan, así que no hay un trabajo de noche que pueda no correr. Y nada se borra: corregir es apuntar otra vez.
 
+### M21 · Servicio y Negocio, entrega 3
+
+_28 de diciembre de 2026._ **Lo del trimestre, listo para la gestoría** ([0243](decisiones/0243-la-gestoria.md), migración 0205 y la API). El IVA por tipos, los cobros de cada día, las compras de cada proveedor y las horas, en Excel, en PDF o en el fichero de A3, Sage, Contasol o Holded, que salen del manual de cada uno. Se manda desde Estook o lo descarga la propia gestoría, que por fin tiene dónde entrar. Lo que no se sabe no se inventa: sale en «Para revisar».
+
 ### M21 · Servicio y Negocio, entrega 2
 
 _28 de diciembre de 2026._ **Cuánto queda y por qué, en una pantalla** ([0242](decisiones/0242-el-resumen-el-dinero-y-los-platos.md), migración 0204 y la API). Negocio abre en su Resumen: de cada 100 € que entran, cuánto se va en género, en el equipo, en las plataformas y en los gastos fijos, que son opcionales, y cuánto queda. Dinero lo cuenta línea a línea, y Platos junta lo que estaba en tres sitios. Informes se va del menú, y una prueba guarda la lista de cada dato que enseñaba y dónde está ahora. Sumar los doce meses sacó que el año se cortaba a los 400 días.

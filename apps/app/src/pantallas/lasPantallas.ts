@@ -68,6 +68,7 @@ export const Personal = perezosa(async () => (await import('../negocio/Personal.
 // Negocio, con Resumen y Dinero (0242): lo que queda, las ventas y cada cobro con lo entregado y el cambio.
 export const Resumen = perezosa(async () => (await import('../negocio/Resumen.tsx')).Resumen);
 export const Dinero = perezosa(async () => (await import('../negocio/Dinero.tsx')).Dinero);
+export const Gestoria = perezosa(async () => (await import('../negocio/Gestoria.tsx')).Gestoria);
 export const LosCobros = perezosa(async () => (await import('../negocio/LosCobros.tsx')).LosCobros);
 // La Ampliación 5 · 2 (0153): Servicio › Reservas.
 export const Reservas = perezosa(async () => (await import('../servicio/Reservas.tsx')).Reservas);

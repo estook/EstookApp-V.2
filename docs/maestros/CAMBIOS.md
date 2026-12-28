@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 28 de diciembre, con la entrega 3 de Servicio y Negocio** ([0243](../decisiones/0243-la-gestoria.md), **aprobado por Richi**), sin cambiar de versión: el **Plan** (B5 y M21), el destino Gestoría y qué queda; el **Manifiesto** (18), en qué formatos sale; y los **Roles** (1.8), lo que ve la gestoría.
+
 **El 28 de diciembre, con la entrega 2 de Servicio y Negocio** ([0242](../decisiones/0242-el-resumen-el-dinero-y-los-platos.md), **aprobado por Richi**), sin cambiar de versión: el **Plan** (B5 y M21), los destinos de Negocio y qué queda; el **Manifiesto** (18), su navegación y que Informes se reparte; los **Roles** y la **Auditoría de flujos**, los nombres nuevos.
 
 **El 28 de diciembre, con la entrega 1 de Servicio y Negocio** ([0241](../decisiones/0241-jornadas-cierres-personal-y-los-objetivos.md), **aprobado por Richi**), sin cambiar de versión: el **Plan** (B5 y M21), el menú y qué queda; el **Manifiesto** (17), la navegación de Servicio y que el cierre tiene su sitio; el **Anexo** (11.5), dónde están los cierres de caja; los **Roles**, «Tu objetivo» en el Panel de la sala; y la **Auditoría de flujos**, dónde se ve cada plato.

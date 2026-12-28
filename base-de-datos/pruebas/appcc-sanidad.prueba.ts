@@ -47,7 +47,7 @@ let luis: string;
 let local: string;
 let idDe: (correo: string) => string;
 const inicio = new Date(Math.ceil(Date.now() / DIA) * DIA + 9 * HORA);
-let ahora = inicio;
+const ahora = inicio;
 let hoy: string;
 let loQueLee = '{}';
 

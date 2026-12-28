@@ -3,12 +3,12 @@ import type { LoDeUnaPlataforma, Plataforma } from './contrato.ts';
 
 /**
  * **Las cuentas de lo vendido por las plataformas** (M29 · 2 · 3, decisión 0193): las comparten
- * Servicio › Jornada › Cierres de caja y Negocio › Ventas › Resumen. Sus piezas, en `LoVendido.tsx`.
+ * Servicio › Cierres de caja. Sus piezas, en `LoVendido.tsx`.
  */
 
 /**
  * **Las piezas de lo vendido por las plataformas** (M29 · 2 · 3, decisión 0193; maqueta aprobada el
- * 18-dic): las comparten Servicio › Jornada › Cierres de caja y Negocio › Ventas › Resumen. Su aspecto,
+ * 18-dic): las usa Servicio › Cierres de caja. Su aspecto,
  * el de la maqueta, en `lo-vendido.css`.
  */
 
@@ -82,13 +82,6 @@ export function elDiaCorto(fecha: string): string {
   const d = new Date(`${fecha}T12:00:00Z`);
   const dia = DIAS[d.getUTCDay()] ?? '';
   return `${dia.charAt(0).toUpperCase()}${dia.slice(1)}, ${String(d.getUTCDate())} ${MESES[d.getUTCMonth()] ?? ''}`;
-}
-
-/** «2026-12-17» → «Jue 17 dic». */
-export function elDiaMini(fecha: string): string {
-  const d = new Date(`${fecha}T12:00:00Z`);
-  const dia = DIAS[d.getUTCDay()] ?? '';
-  return `${dia.charAt(0).toUpperCase()}${dia.slice(1, 3)} ${String(d.getUTCDate())} ${MESES[d.getUTCMonth()] ?? ''}`;
 }
 
 /** El día de la semana: «jueves». */

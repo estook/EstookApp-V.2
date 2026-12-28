@@ -36,18 +36,17 @@ import {
   Carta,
   Escandallos,
   Delivery,
+  Dinero,
   ElHorario,
   EquipoHoy,
-  Informes,
   LasNominas,
   QuienTieneAcceso,
   Resenas,
   Fichajes,
   TicketsYFacturas,
   LosCobros,
-  PorProducto,
   Reservas,
-  Ventas,
+  Resumen,
 } from './lasPantallas.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarAbrirLaRueda } from '../ganchos/usarLaRueda.ts';
@@ -168,14 +167,20 @@ export function PantallaDeApp() {
       vista={vista}
       alIrAVista={(id) => {
         // Lo que se mira en Análisis (`?mirar=`, 0190) sigue al cambiar de pestaña; lo demás de la
-        // dirección (una ficha abierta, un «hacer»), no.
-        const mirar = new URLSearchParams(location.search).get('mirar');
+        // dirección (una ficha abierta, un «hacer»), no. Y el periodo de Negocio (0242): quien mira
+        // noviembre en «Lo que queda» sigue en noviembre al pasar a «Ventas».
+        const antes = new URLSearchParams(location.search);
+        const sigue = new URLSearchParams();
+        for (const clave of ['mirar', ...(app.id === 'negocio' ? ['periodo', 'del', 'con'] : [])]) {
+          const valor = antes.get(clave);
+          if (valor !== null) sigue.set(clave, valor);
+        }
         const ruta = rutaDe(
           app,
           destino,
           destino.vistas.find((v) => v.id === id),
         );
-        void navegar(mirar === null ? ruta : `${ruta}?mirar=${encodeURIComponent(mirar)}`);
+        void navegar(sigue.size === 0 ? ruta : `${ruta}?${sigue.toString()}`);
       }}
     />
   );
@@ -243,7 +248,7 @@ function Dentro({
   );
   const { permisos } = usarSesion();
   const conApps = abrirLaRueda !== null && destinosConstruidos(app).length >= 5;
-  // Las pestañas con permiso (0145): en Negocio › Ventas, cada una para quien la puede ver.
+  // Las pestañas con permiso (0145): en Negocio › Dinero, cada una para quien la puede ver.
   const lasVistas = vistasQueSeEnsenan(destino, vista?.id, conAlgo).filter(
     (v) => v.permiso === undefined || puedeVer(permisos, v.permiso),
   );
@@ -405,26 +410,18 @@ function Contenido({
   }
   // La Ampliación 5 · 2 (0153): las reservas del día y la web de reservas del local.
   if (app.id === 'servicio' && destino.id === 'reservas') return <Reservas />;
-  // Negocio › Ventas en tres (0145): los cobros uno a uno, lo emitido con su estado ante Hacienda
-  // (T6 · 2 · 1, 0136; antes en Servicio) y el Resumen.
-  if (app.id === 'negocio' && destino.id === 'ventas' && vista?.id === 'cobros') {
-    return <LosCobros />;
+  // Negocio desde la 0242: el Resumen, y el Dinero con lo que queda, las ventas, los cobros uno a uno
+  // (0145) y lo emitido con su estado ante Hacienda (T6 · 2 · 1, 0136).
+  if (app.id === 'negocio' && destino.id === 'resumen') return <Resumen />;
+  if (app.id === 'negocio' && destino.id === 'dinero') {
+    if (vista?.id === 'cobros') return <LosCobros />;
+    if (vista?.id === 'tickets-y-facturas') return <TicketsYFacturas />;
+    return <Dinero vista={vista?.id === 'ventas' ? 'ventas' : 'lo-que-queda'} />;
   }
-  // M20 · 1 (0149): lo cobrado plato a plato, con lo que costó el día que se vendió.
-  if (app.id === 'negocio' && destino.id === 'ventas' && vista?.id === 'por-producto') {
-    return <PorProducto />;
-  }
-  if (app.id === 'negocio' && destino.id === 'ventas' && vista?.id === 'tickets-y-facturas') {
-    return <TicketsYFacturas />;
-  }
-  if (app.id === 'negocio' && destino.id === 'ventas') return <Ventas />;
   // El plan de gestión (0232): de lo que se vende, cuánto se va; y lo emitido con un plan de antes.
   if (app.id === 'cuentas' && destino.id === 'tickets-y-facturas') return <TicketsYFacturas />;
   if (app.id === 'cuentas') return <Cuentas />;
-  // R2 (0053): Tu día, Tu semana y Tu mes, y la nota en Google.
-  if (app.id === 'negocio' && destino.id === 'informes') {
-    return <Informes vista={vista?.id ?? 'dia'} />;
-  }
+  // R2 (0053): la nota en Google.
   if (app.id === 'negocio' && destino.id === 'resenas') return <Resenas />;
 
   // Una vista que falta dentro de un destino construido: se dice **de esa

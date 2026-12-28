@@ -1,7 +1,6 @@
-import { laDiferenciaEnTexto } from '@estook/dominio';
 import { DIRECCION_DE_ESTOOK_TPV } from '../pantallas/direccionDeEstookTpv.ts';
 import type { LoDeUnaPlataforma } from './contrato.ts';
-import { COLOR_DEL_CANAL, claseDelCuadre, enSuOrden } from './loVendido.ts';
+import { COLOR_DEL_CANAL, enSuOrden } from './loVendido.ts';
 import './lo-vendido.css';
 
 /** **La barra por canal**: la caja, Uber Eats y Glovo, cada uno con lo suyo; una luz la recorre. */
@@ -32,20 +31,6 @@ export function BarraDeCanales({
 
 export function Punto({ color }: { readonly color: string }) {
   return <i className="punto" style={{ background: color }} />;
-}
-
-export function PastillaDelCuadre({
-  diferencia,
-  chip = false,
-}: {
-  readonly diferencia: number;
-  readonly chip?: boolean;
-}) {
-  return (
-    <span className={`${chip ? 'chip-estado' : 'pill'} ${claseDelCuadre(diferencia)}`}>
-      {laDiferenciaEnTexto(diferencia)}
-    </span>
-  );
 }
 
 /**

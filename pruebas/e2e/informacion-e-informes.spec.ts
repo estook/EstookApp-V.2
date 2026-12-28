@@ -3,13 +3,13 @@ import { abrirSinQueSeCaiga } from './abrir.ts';
 import { APP, entrarEnLaApp } from './en-la-app.ts';
 
 /**
- * **Jornadas e Informes** (la 0142, y Jornadas en una pantalla desde la 0240), en la pantalla:
+ * **Jornadas** (0142, en una pantalla desde la 0240), en la pantalla:
  *
  *   · Servicio entra en Jornadas, con el periodo y sus flechas
  *   · las direcciones de «En marcha» y de «Información» llevan a ella
- *   · Negocio › Informes trae horas de venta, cocina, incidencias y las semanas
  *
- * Cómo cuenta cada cifra lo prueba `lo-que-se-vende.prueba.ts` contra la base.
+ * Negocio › Resumen, Dinero y Platos, en `lo-vendido.spec.ts`. Cómo cuenta cada cifra lo
+ * prueba `lo-que-se-vende.prueba.ts` contra la base.
  */
 const ROSA = 'rosa@ejemplo.estook.com';
 
@@ -30,14 +30,4 @@ test('Jornadas: el periodo con sus flechas, y «En marcha» lleva aquí', async 
   await page.getByRole('button', { name: 'El periodo anterior' }).click();
   await expect(page.getByRole('button', { name: 'El periodo siguiente' })).toBeEnabled();
   await page.screenshot({ path: info.outputPath('informacion-semana.png'), fullPage: true });
-});
-
-test('Informes: horas de venta, cocina, incidencias y las semanas', async ({ page }, info) => {
-  await entrarEnLaApp(page, ROSA);
-  await abrirSinQueSeCaiga(page, `${APP}#/negocio/informes/semana`);
-  // Los locales de ejemplo no tienen mesas de Estook TPV: una tarjeta lo dice, y las semanas.
-  for (const titulo of [/^Horas de venta/, /^Las semanas$/]) {
-    await expect(page.getByText(titulo).first()).toBeVisible({ timeout: 15_000 });
-  }
-  await page.screenshot({ path: info.outputPath('informes-semana.png'), fullPage: true });
 });

@@ -469,7 +469,7 @@ test('el ticket de prueba sale con su número, y en Tickets y facturas con su QR
     'imprimir_un_ticket_de_prueba',
     {},
   );
-  await abrirSinQueSeCaiga(page, `${APP}#/negocio/ventas/tickets-y-facturas`);
+  await abrirSinQueSeCaiga(page, `${APP}#/negocio/dinero/tickets-y-facturas`);
   const laPedida = page.getByRole('row').filter({ hasText: 'Pedida por el cliente' }).first();
   await expect(laPedida).toBeVisible();
   await laPedida.click();
@@ -535,13 +535,15 @@ test('en Estook, Tickets y facturas es de quien lleva el local; la sala factura 
     await abrirSinQueSeCaiga(page, `${APP}#/servicio`);
     await expect(page.getByRole('button', { name: 'Ventas', exact: true })).toHaveCount(0);
   }
-  // Quien lleva el local, en Negocio › Ventas, con sus tres pestañas.
+  // Quien lleva el local, en Negocio › Dinero, con sus cuatro vistas (0242).
   await entrarEnLaApp(page, 'rosa@ejemplo.estook.com');
-  await abrirSinQueSeCaiga(page, `${APP}#/negocio/ventas`);
-  for (const pestana of ['Resumen', 'Cobros', 'Tickets y facturas']) {
-    await expect(page.getByRole('tab', { name: pestana })).toBeVisible({ timeout: 15_000 });
+  await abrirSinQueSeCaiga(page, `${APP}#/negocio/dinero`);
+  for (const pestana of ['Lo que queda', 'Ventas', 'Cobros', 'Tickets y facturas']) {
+    await expect(page.getByRole('tab', { name: pestana, exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
   }
   // Y los enlaces de antes llevan a la pestaña nueva.
   await abrirSinQueSeCaiga(page, `${APP}#/negocio/ventas/tickets-y-facturas`);
-  await expect(page).toHaveURL(/#\/negocio\/ventas\/tickets-y-facturas/);
+  await expect(page).toHaveURL(/#\/negocio\/dinero\/tickets-y-facturas/);
 });

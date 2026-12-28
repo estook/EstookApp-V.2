@@ -1,6 +1,6 @@
 /*
  * **Lo vendido por las plataformas** (M29 · 2 · 3, decisión 0193; maqueta aprobada el 18-dic,
- * versión 3): Servicio › Jornada › Cierres de caja y Negocio › Ventas › Resumen.
+ * versión 3): Servicio › Cierres de caja.
  *
  * Copiado de la maqueta (`docs/maquetas/m29-2-3-lo-vendido-por-las-plataformas.html`), como la puerta
  * (0175): todo cuelga de `.lo-vendido`, así que no toca nada del resto de la app. Los colores de la
@@ -44,16 +44,6 @@
 .lo-vendido h3 {
   margin: 0;
 }
-.lo-vendido .pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-weight: 800;
-  font-size: 13.5px;
-  white-space: nowrap;
-}
 .lo-vendido .cuadra {
   background: var(--bienbg);
   color: var(--bien);
@@ -65,11 +55,6 @@
 .lo-vendido .descuadra.mucho {
   background: var(--negbg);
   color: var(--neg);
-}
-.lo-vendido .fila .q.izq {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 .lo-vendido .volver {
   min-width: 44px;
@@ -122,14 +107,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-.lo-vendido .leyenda {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  font-size: 13px;
-  color: var(--ink2);
-  margin-top: 10px;
 }
 .lo-vendido table {
   width: 100%;
@@ -450,93 +427,6 @@
   border-top: 1px solid var(--line2);
   border-bottom: 0;
 }
-.lo-vendido .lista2 {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.lo-vendido .lista2 li {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) 132px 112px 18px;
-  align-items: center;
-  gap: 6px 16px;
-  padding: 12px 10px;
-  margin: 0;
-  border-radius: 12px;
-  border-bottom: 1px solid var(--line);
-  cursor: pointer;
-  transition: background 0.2s;
-}
-.lo-vendido .lista2 li:last-child {
-  border-bottom: 0;
-}
-.lo-vendido .lista2 li:hover {
-  background: var(--servbg);
-}
-.lo-vendido .lista2 .dia {
-  font-weight: 700;
-}
-.lo-vendido .lista2 .horas {
-  display: block;
-  font-size: 13px;
-  color: var(--ink3);
-  font-weight: 500;
-}
-.lo-vendido .lista2 .reparto {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.lo-vendido .lista2 .reparto .barra {
-  margin-top: 0;
-  height: 8px;
-}
-.lo-vendido .lista2 .chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  font-size: 12.5px;
-  color: var(--ink3);
-}
-.lo-vendido .lista2 .chips span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.lo-vendido .lista2 > li > .pill {
-  justify-self: center;
-}
-.lo-vendido .lista2 .tot {
-  font-weight: 800;
-  font-size: 17px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.lo-vendido .lista2 .flecha {
-  color: var(--ink3);
-  font-weight: 700;
-}
-.lo-vendido .vivo {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 14px;
-}
-.lo-vendido .latido {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--bien);
-  box-shadow: 0 0 0 0 var(--bien);
-  animation: lv-latido 2s ease-out infinite;
-}
-@keyframes lv-latido {
-  70% {
-    box-shadow: 0 0 0 8px transparent;
-  }
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
 .lo-vendido .prevision {
   display: flex;
   flex-wrap: wrap;
@@ -552,95 +442,6 @@
   white-space: nowrap;
   flex-shrink: 0;
 }
-.lo-vendido .grafica2 {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  height: 190px;
-  padding-top: 10px;
-  border-bottom: 1px solid var(--line2);
-}
-.lo-vendido .grafica2 .col {
-  flex: 1 1 0;
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 2px;
-  cursor: pointer;
-  border-radius: 6px 6px 0 0;
-  transition: opacity 0.2s;
-  height: 100%;
-  justify-content: flex-start;
-}
-.lo-vendido .grafica2:hover .col {
-  opacity: 0.45;
-}
-.lo-vendido .grafica2 .col:hover {
-  opacity: 1;
-}
-.lo-vendido .grafica2 .col i {
-  display: block;
-  border-radius: 4px;
-  transform-origin: bottom;
-  animation: lv-creceY 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  animation-delay: calc(var(--n) * 22ms);
-}
-@keyframes lv-creceY {
-  from {
-    transform: scaleY(0);
-  }
-}
-.lo-vendido .ejes {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--ink3);
-  margin-top: 6px;
-}
-.lo-vendido .tarjeta:has(.grafica2) {
-  overflow: visible;
-}
-.lo-vendido .globo {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  z-index: 3;
-  min-width: 210px;
-  background: var(--ink);
-  color: var(--fondo);
-  border-radius: 12px;
-  padding: 10px 12px;
-  font-size: 13px;
-  pointer-events: none;
-  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.6);
-  transform: translate(-50%, calc(-100% - 10px));
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-.lo-vendido .globo.si {
-  opacity: 1;
-}
-.lo-vendido .globo b {
-  display: block;
-  margin-bottom: 4px;
-}
-.lo-vendido .globo div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.lo-vendido .globo .ir {
-  margin-top: 6px;
-  opacity: 0.75;
-}
-.lo-vendido table.clic tbody tr {
-  cursor: pointer;
-  transition: background 0.2s;
-}
-.lo-vendido table.clic tbody tr:hover {
-  background: var(--negbg);
-}
 .lo-vendido .ver {
   color: var(--neg);
   font-weight: 700;
@@ -651,31 +452,8 @@
   }
 }
 @media (max-width: 980px) {
-  .lo-vendido .dos-col,
-  .lo-vendido .vivo {
+  .lo-vendido .dos-col {
     grid-template-columns: 1fr;
-  }
-}
-@media (max-width: 1100px) {
-  .lo-vendido .lista2 li {
-    grid-template-columns: minmax(0, 1fr) auto 18px;
-  }
-  .lo-vendido .lista2 .reparto {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-  .lo-vendido .lista2 > li > .pill {
-    grid-column: 1;
-    grid-row: 3;
-    justify-self: start;
-  }
-  .lo-vendido .lista2 .tot {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .lo-vendido .lista2 .flecha {
-    grid-column: 3;
-    grid-row: 1;
   }
 }
 @media (max-width: 720px) {
@@ -798,9 +576,6 @@
 .lo-vendido .barra i {
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(0, 0, 0, 0.06));
 }
-.lo-vendido .grafica2 .col i {
-  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.18), rgba(0, 0, 0, 0.08));
-}
 .lo-vendido .resultado {
   background: linear-gradient(135deg, var(--bienbg), transparent 140%);
   border: 1px solid light-dark(rgba(19, 91, 56, 0.16), rgba(78, 201, 138, 0.2));
@@ -809,7 +584,7 @@
   background: linear-gradient(135deg, var(--servbg), transparent 160%);
   border: 1px solid light-dark(rgba(10, 89, 90, 0.14), rgba(99, 201, 198, 0.2));
 }
-.lo-vendido .mas[hidden],
+
 .lo-vendido .ver-mas[hidden] {
   display: none;
 }
@@ -839,20 +614,9 @@
   font-weight: 500;
   color: var(--ink3);
 }
-@keyframes lv-aparece {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-.lo-vendido .mas.recien {
-  animation: lv-aparece 0.35s ease-out both;
-}
 @media (prefers-reduced-motion: reduce) {
   .lo-vendido .barra i,
-  .lo-vendido .barra::after,
-  .lo-vendido .grafica2 .col i,
-  .lo-vendido .latido {
+  .lo-vendido .barra::after {
     animation: none;
   }
 }
@@ -870,30 +634,4 @@
 }
 .lo-vendido details.plegado[open] > summary {
   margin-bottom: 6px;
-}
-.lo-vendido .lista2 li > button {
-  display: contents;
-  text-align: left;
-}
-
-/* **Día a día con pocos días** (0193): la columna no pasa de su ancho y el día sin abrir se ve vacío. */
-.lo-vendido .grafica2 {
-  justify-content: center;
-}
-.lo-vendido .grafica2 .col {
-  max-width: 64px;
-}
-.lo-vendido .grafica2 .col.vacia {
-  cursor: default;
-}
-.lo-vendido .ejes.uno {
-  justify-content: center;
-}
-.lo-vendido .globo .suma {
-  border-top: 1px solid rgba(127, 127, 127, 0.4);
-  margin-top: 4px;
-  padding-top: 4px;
-}
-.lo-vendido .globo .suma b {
-  margin: 0;
 }

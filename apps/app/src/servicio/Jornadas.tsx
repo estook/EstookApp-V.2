@@ -229,7 +229,7 @@ function LoDelPeriodo({
               <h3>{unDia ? 'El ritmo del día' : 'Día a día'}</h3>
               <p>{unDia ? 'Lo vendido cada media hora.' : 'Lo vendido cada día.'}</p>
             </div>
-            {conNegocio && <Enlace ir="/negocio/informes/mes">Las horas fuertes</Enlace>}
+            {conNegocio && <Enlace ir="/negocio/dinero/ventas">Las horas fuertes</Enlace>}
           </header>
           <div className="relleno" style={{ paddingTop: 18 }}>
             {unDia ? (

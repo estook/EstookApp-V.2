@@ -428,7 +428,7 @@ export const ACCIONES: readonly Accion[] = [
     queHace: 'Lo que ha entrado cada día, y cuánto se ha ido en género',
     icono: IconoDinero,
     permiso: { cual: 'dato.ventas', como: 'ver' },
-    ir: '/negocio/ventas',
+    ir: '/negocio/dinero/ventas',
     enGestion: 'no',
   },
   {

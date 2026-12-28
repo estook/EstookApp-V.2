@@ -418,22 +418,22 @@ describe('el registro de jornada y los PDF (0068)', () => {
     ).toBe('sin_permiso');
   });
 
-  it('el informe también sale en PDF, y sin motor se dice que no está encendido', async () => {
+  it('el Resumen de Negocio también sale en PDF, y sin motor se dice que no está encendido', async () => {
     const pdf = losDatos<{ nombre: string }>(
-      await api.consultar(rosa, 'mi_informe_en_pdf', { tipo: 'semana' }),
+      await api.consultar(rosa, 'el_resumen_en_pdf', { periodo: 'semana' }),
     );
-    expect(pdf.nombre).toMatch(/^tu-semana-\d{4}-\d{2}-\d{2}\.pdf$/);
-    expect(motor.hechos.at(-1)?.html).toContain('Tu semana');
+    expect(pdf.nombre).toMatch(/\.pdf$/);
+    expect(motor.hechos.at(-1)?.html).toContain('Vendido');
 
     const rosaSinMotor = await sinMotor.entrar(ROSA);
     expect(
-      elFallo(await sinMotor.consultar(rosaSinMotor, 'mi_informe_en_pdf', { tipo: 'semana' })),
+      elFallo(await sinMotor.consultar(rosaSinMotor, 'el_resumen_en_pdf', { periodo: 'semana' })),
     ).toBe('pdf_sin_encender');
   });
 
   it('si el motor está ocupado, se dice y no se rompe nada', async () => {
     motor.ocupar(1);
-    expect(elFallo(await api.consultar(rosa, 'mi_informe_en_pdf', { tipo: 'dia' }))).toBe(
+    expect(elFallo(await api.consultar(rosa, 'el_resumen_en_pdf', { periodo: 'dia' }))).toBe(
       'pdf_no_disponible',
     );
   });

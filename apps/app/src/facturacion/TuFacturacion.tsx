@@ -215,7 +215,7 @@ export function TuFacturacion() {
             <Aviso tono="info" titulo="La facturación es de Estook TPV, que es de Pro">
               {e === null
                 ? 'Con Pro, aquí se da de alta para hacer tickets y facturas.'
-                : 'Se queda como estaba: tus tickets y facturas siguen en Negocio › Ventas, y ahí puedes hacer la factura de un ticket ya cobrado o corregirlo. Para cambiar el alta, pasa a Pro.'}
+                : 'Se queda como estaba: tus tickets y facturas siguen en Negocio › Dinero, y ahí puedes hacer la factura de un ticket ya cobrado o corregirlo. Para cambiar el alta, pasa a Pro.'}
             </Aviso>
           )}
 
@@ -244,7 +244,7 @@ export function TuFacturacion() {
 
           {lo.como.estado === 'lista' ? (
             <Aviso tono="bien" titulo="Lista">
-              El alta está terminada. Las facturas se hacen en Negocio › Ventas › Tickets y
+              El alta está terminada. Las facturas se hacen en Negocio › Dinero › Tickets y
               facturas.
             </Aviso>
           ) : (

@@ -65,15 +65,10 @@ export const CierreDeCaja = perezosa(
 export const Jornadas = perezosa(async () => (await import('../servicio/Jornadas.tsx')).Jornadas);
 export const Platos = perezosa(async () => (await import('../negocio/Platos.tsx')).Platos);
 export const Personal = perezosa(async () => (await import('../negocio/Personal.tsx')).Personal);
-export const Ventas = perezosa(async () => (await import('../servicio/Ventas.tsx')).Ventas);
-// Negocio › Ventas › Por producto (M20 · 1, 0149): lo cobrado plato a plato, con lo que costó.
-export const PorProducto = perezosa(
-  async () => (await import('../servicio/PorProducto.tsx')).PorProducto,
-);
-// Negocio › Ventas › Cobros (0145): cada cobro con lo entregado y el cambio.
-export const LosCobros = perezosa(
-  async () => (await import('../servicio/LosCobros.tsx')).LosCobros,
-);
+// Negocio, con Resumen y Dinero (0242): lo que queda, las ventas y cada cobro con lo entregado y el cambio.
+export const Resumen = perezosa(async () => (await import('../negocio/Resumen.tsx')).Resumen);
+export const Dinero = perezosa(async () => (await import('../negocio/Dinero.tsx')).Dinero);
+export const LosCobros = perezosa(async () => (await import('../negocio/LosCobros.tsx')).LosCobros);
 // La Ampliación 5 · 2 (0153): Servicio › Reservas.
 export const Reservas = perezosa(async () => (await import('../servicio/Reservas.tsx')).Reservas);
 
@@ -83,7 +78,6 @@ export const TicketsYFacturas = perezosa(
   async () => (await import('../facturacion/TicketsYFacturas.tsx')).TicketsYFacturas,
 );
 export const Delivery = perezosa(async () => (await import('../servicio/Delivery.tsx')).Delivery);
-export const Informes = perezosa(async () => (await import('../negocio/Informes.tsx')).Informes);
 export const Resenas = perezosa(async () => (await import('../negocio/Resenas.tsx')).Resenas);
 /** El APPCC, el día a día (0236). */
 export const Appcc = perezosa(async () => (await import('../appcc/Appcc.tsx')).Appcc);

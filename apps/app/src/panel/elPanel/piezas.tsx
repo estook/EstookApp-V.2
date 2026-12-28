@@ -208,12 +208,13 @@ const CON_CENTIMOS = new Intl.NumberFormat('es-ES', {
 /** «12.392 €», sin céntimos: lo de una semana o una gráfica. */
 export function euros(centimos: number): string {
   // Intl redondea al pintar: el importe sigue en céntimos enteros (regla 9).
-  return `${EUROS.format(centimos / 100)} €`;
+  // El € va pegado con un espacio que no se parte: nunca se queda solo en la línea de abajo.
+  return `${EUROS.format(centimos / 100)}\u00a0€`;
 }
 
 /** «1.842,30 €», con céntimos. */
 export function eurosConCentimos(centimos: number): string {
-  return `${CON_CENTIMOS.format(centimos / 100)} €`;
+  return `${CON_CENTIMOS.format(centimos / 100)}\u00a0€`;
 }
 
 /**

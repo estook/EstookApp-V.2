@@ -101,12 +101,12 @@ async function cobrarUnaMesa(
 }
 
 /** Hacienda dice «Correcto» de un documento, y el reloj lo lee. */
-async function correcto(numero: string): Promise<void> {
+async function correcto(numero: string, operacion = 'Alta', dice = 'Correcto'): Promise<void> {
   const registro = verifacti.registros.find(
-    (x) => x.numero === numero.slice(-6) && numero.startsWith(x.serie) && x.operacion === 'Alta',
+    (x) => x.numero === numero.slice(-6) && numero.startsWith(x.serie) && x.operacion === operacion,
   );
-  if (registro === undefined) throw new Error(`Verifacti no tiene el alta de ${numero}`);
-  verifacti.decirHacienda(registro.uuid, 'Correcto');
+  if (registro === undefined) throw new Error(`Verifacti no tiene ${operacion} de ${numero}`);
+  verifacti.decirHacienda(registro.uuid, dice);
   ahora = new Date(ahora.getTime() + 3 * 60 * 1000);
   await api.despachador.repasarDocumentos(
     { tokenDeSesion: null, correlacionId: crypto.randomUUID() },
@@ -375,6 +375,8 @@ describe('lo que vuelve', () => {
       [cobroId],
     );
     expect(anula?.n).toBe(2);
+    // Y cuando Hacienda lo da por anulado deja de ser una venta, en todas las pantallas a la vez.
+    await correcto(numero, 'Anulación', 'Anulado');
   });
 
   it('«Se cobró de más» devuelve lo suyo; «Mal hecho», nada', async () => {
@@ -487,35 +489,21 @@ describe('lo que se lee', () => {
     expect(hoy.totales.tarjeta).toBe(4050 + 1200 + 1200 + 3600 - 2400);
   });
 
-  it('Por producto dice lo cobrado, al céntimo, y su coste de aquel día', async () => {
+  it('Negocio › Platos dice lo cobrado, al céntimo, y lo que dejó con el coste de aquel día', async () => {
     const r = losDatos<{
-      conCoste: boolean;
-      productos: {
-        nombre: string;
-        uds: number;
-        ventas: number;
-        coste: number | null;
-        sinEscandallo: boolean;
-      }[];
-      ventas: number;
-      coste: number | null;
-      ventasConCoste: number | null;
-      foodCost: number | null;
-      sinEscandallo: number;
-    }>(await api.consultar(rosaEnEstook, 'lo_vendido_por_producto', { dias: '1' }));
-    expect(r.conCoste).toBe(true);
-    const hamburguesa = r.productos.find((p) => p.nombre === 'Hamburguesa M20');
-    const pulpo = r.productos.find((p) => p.nombre === 'Pulpo M20');
+      conMargen: boolean;
+      platos: { nombre: string; uds: number; ventas: number; margen: number | null }[];
+    }>(await api.consultar(rosaEnEstook, 'los_platos', { periodo: 'dia' }));
+    expect(r.conMargen).toBe(true);
+    const hamburguesa = r.platos.find((p) => p.nombre === 'Hamburguesa M20');
+    const pulpo = r.platos.find((p) => p.nombre === 'Pulpo M20');
     // 2 + 1 + 1 + 2 + 3 hamburguesas cobradas; las 2 del ticket anulado no cuentan, y de las 3 de la mesa
     // 4 se devolvieron 2 («de más» y «mal hecha»): 9 − 2 − 2 = 5 (la Auditoría 3, 16.1).
     expect(hamburguesa?.uds).toBe(5);
-    expect(pulpo).toMatchObject({ uds: 1, coste: null, sinEscandallo: true });
-    // La tabla suma exactamente su total.
-    expect(r.ventas).toBe(r.productos.reduce((s, p) => s + p.ventas, 0));
-    expect(r.sinEscandallo).toBe(1);
+    expect(pulpo).toMatchObject({ uds: 1, margen: null });
     // Cada hamburguesa costó 180 g × 12 €/kg + 40 g × 2 €/kg = 2,24 €. Salieron 9, volvieron las 2 del
     // ticket anulado y la «cobrada de más»; la «mal hecha» se cocinó: 9 − 2 − 1 = 6.
-    expect(hamburguesa?.coste).toBe(6 * 224);
+    expect((hamburguesa?.ventas ?? 0) - (hamburguesa?.margen ?? 0)).toBe(6 * 224);
   });
 
   it('Almacén › Ventas: una fila por producto, y en qué platos (0203)', async () => {
@@ -532,7 +520,7 @@ describe('lo que se lee', () => {
     const deRosa = losDatos<Ventas>(
       await api.consultar(rosaEnEstook, 'ventas_del_almacen', { cuando: 'hoy' }),
     );
-    // Las mismas 6 que en «Por producto»: 9 cobradas, menos las 2 del ticket anulado y la «de más». La
+    // Las mismas 6 que en Negocio › Platos: 9 cobradas, menos las 2 del ticket anulado y la «de más». La
     // «mal hecha» se cocinó y sigue contando.
     expect(deRosa.platos).toBe(6);
     expect(deRosa.productos.find((p) => p.id === carne)).toMatchObject({
@@ -606,10 +594,10 @@ describe('lo que se lee', () => {
     losDatos(
       await api.ejecutar(rosaEnEstook, 'archivar_plato', { plato_id: plato['Hamburguesa'] }),
     );
-    const r = losDatos<{ productos: { nombre: string; uds: number }[] }>(
-      await api.consultar(rosaEnEstook, 'lo_vendido_por_producto', { dias: '1' }),
+    const r = losDatos<{ platos: { nombre: string; uds: number }[] }>(
+      await api.consultar(rosaEnEstook, 'los_platos', { periodo: 'dia' }),
     );
-    expect(r.productos.find((p) => p.nombre === 'Hamburguesa M20')?.uds).toBe(5);
+    expect(r.platos.find((p) => p.nombre === 'Hamburguesa M20')?.uds).toBe(5);
   });
 });
 

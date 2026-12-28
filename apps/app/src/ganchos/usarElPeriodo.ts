@@ -3,7 +3,7 @@ import { esPeriodoDelServicio, type PeriodoDelServicio } from '@estook/dominio';
 
 /**
  * El día, la semana o el mes, con flechas para ir atrás (la pausa del 8-nov, 0142): lo comparten
- * Servicio › Jornadas › Información, Negocio › Informes y Servicio › Empleados.
+ * Servicio › Jornadas.
  *
  * Va en la dirección (`?periodo=semana&del=2026-11-02`), como Informes desde R2: el enlace del
  * correo del lunes, abierto el jueves, sigue enseñando esa semana.

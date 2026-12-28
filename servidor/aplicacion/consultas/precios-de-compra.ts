@@ -593,8 +593,22 @@ export async function loQueMasHaSubido(
   contexto: Contexto,
   localId: string,
 ): Promise<string | null> {
-  const sabe = await loQueSeSabe(contexto, localId, null, (hoy) => masDias(hoy, -DIAS_DEL_CAMBIO));
-  const [primero] = sabe.productos
+  const [primero] = await lasSubidas(contexto, localId);
+  if (primero === undefined) return null;
+  const { producto, cambio } = primero;
+  return `${producto.nombre}, de ${comoHaPasado(
+    cambio.antesMilesimas,
+    cambio.ahoraMilesimas,
+    producto.unidadDeUso,
+  ).replace(' → ', ' a ')}`;
+}
+
+/** Lo que ha subido frente a hace un mes, primero lo que más se nota en el dinero. */
+async function lasSubidas(contexto: Contexto, localId: string, productoId: string | null = null) {
+  const sabe = await loQueSeSabe(contexto, localId, productoId, (hoy) =>
+    masDias(hoy, -DIAS_DEL_CAMBIO),
+  );
+  return sabe.productos
     .flatMap((p) => {
       const lo = loDeUnProducto(sabe, p);
       return lo.proveedores.flatMap(({ cambio, alMes }) =>
@@ -610,13 +624,124 @@ export async function loQueMasHaSubido(
       );
     })
     .sort((a, b) => porDinero(a.alMes, b.alMes) || b.cambio.variacion - a.cambio.variacion);
-  if (primero === undefined) return null;
-  const { producto, cambio } = primero;
-  return `${producto.nombre}, de ${comoHaPasado(
-    cambio.antesMilesimas,
-    cambio.ahoraMilesimas,
-    producto.unidadDeUso,
-  ).replace(' → ', ' a ')}`;
+}
+
+/** Un producto que ha subido y lo que deja con él un plato, antes y ahora (0242). */
+export interface UnaSubidaQueSeNota {
+  readonly productoId: string;
+  readonly producto: string;
+  /** «18 %» */
+  readonly variacion: string;
+  /** «11,90 a 14,05 €/kg» */
+  readonly deCuantoACuanto: string;
+  readonly desde: string;
+  /** Lo que cuesta de más al mes, en céntimos. Nulo si no se sabe cuánto se compra. */
+  readonly alMes: number | null;
+  /** El plato que más lo nota, o el que se pregunta. Nulo si ninguno de la carta lo lleva. */
+  readonly plato: {
+    readonly id: string;
+    readonly nombre: string;
+    /** Lo que cuesta y lo que deja una ración, sin IVA, en céntimos. */
+    readonly costaba: number;
+    readonly cuesta: number;
+    readonly dejaba: number;
+    readonly deja: number;
+  } | null;
+}
+
+/**
+ * **La subida que más se nota** en el local o, si se pregunta por uno, en ese plato (0242, Negocio › Resumen y
+ * la ficha de un plato). Las mismas cuentas que Almacén › Precios. Nula si no ha subido nada.
+ */
+export async function laSubidaQueMasSeNota(
+  contexto: Contexto,
+  localId: string,
+  platoId: string | null = null,
+): Promise<UnaSubidaQueSeNota | null> {
+  const subidas = await lasSubidas(contexto, localId);
+  if (subidas.length === 0) return null;
+  const [libro, cuenta, local] = await Promise.all([
+    elLibroDelLocal(contexto, localId, true),
+    loDeLaCuenta(contexto, localId),
+    elRelojYElFisco(contexto, localId),
+  ]);
+  const haceUnMes = new Date(contexto.ahora.getTime() - DIAS_DEL_CAMBIO * 24 * 60 * 60 * 1000);
+  const [todos, entonces] = await Promise.all([
+    losPlatos(contexto, localId, null, libro),
+    elLibroDeOtroDia(contexto, localId, haceUnMes, local.zonaHoraria, libro),
+  ]);
+  const platos = todos.filter((p) => p.activo && (platoId === null || p.id === platoId));
+  const loQueDejaCon = (conQue: typeof libro, plato: (typeof platos)[number]) => {
+    const e = elEscandalloDe(
+      libro.recetaDelPlato.get(plato.id),
+      plato,
+      conQue.libro,
+      cuenta,
+      loQueSeEligeDe(conQue, plato.id),
+    );
+    return e.costeCentimos === null || e.precioSinIvaCentimos === null
+      ? null
+      : { coste: e.costeCentimos, deja: e.precioSinIvaCentimos - e.costeCentimos };
+  };
+  for (const { producto, cambio, alMes } of subidas) {
+    const suyo = libro.libro.productos.get(producto.id);
+    const conElDeAntes =
+      suyo === undefined
+        ? null
+        : {
+            ...libro,
+            libro: {
+              ...libro.libro,
+              productos: new Map(libro.libro.productos).set(producto.id, {
+                ...suyo,
+                costeMilesimas:
+                  entonces.libro.productos.get(producto.id)?.costeMilesimas ??
+                  cambio.antesMilesimas,
+              }),
+            },
+          };
+    const [elQueMas] =
+      conElDeAntes === null
+        ? []
+        : platos
+            .filter((plato) =>
+              loLleva(libro.recetaDelPlato.get(plato.id)?.lineas ?? [], producto.id, libro.libro),
+            )
+            .flatMap((plato) => {
+              const antes = loQueDejaCon(conElDeAntes, plato);
+              const ahora = loQueDejaCon(libro, plato);
+              return antes === null || ahora === null || antes.deja <= ahora.deja
+                ? []
+                : [{ plato, antes, ahora }];
+            })
+            .sort((a, b) => b.antes.deja - b.ahora.deja - (a.antes.deja - a.ahora.deja));
+    // De un plato en concreto, solo vale la que lleva él; en el local, la que más dinero se nota.
+    if (platoId !== null && elQueMas === undefined) continue;
+    return {
+      productoId: producto.id,
+      producto: producto.nombre,
+      variacion: comoVariacion(cambio.variacion).replace(/^\+/, ''),
+      deCuantoACuanto: comoHaPasado(
+        cambio.antesMilesimas,
+        cambio.ahoraMilesimas,
+        producto.unidadDeUso,
+      ).replace(' → ', ' a '),
+      desde: cambio.desde,
+      alMes,
+      plato:
+        elQueMas === undefined
+          ? null
+          : {
+              id: elQueMas.plato.id,
+              nombre: elQueMas.plato.nombre,
+              costaba: elQueMas.antes.coste,
+              cuesta: elQueMas.ahora.coste,
+              dejaba: elQueMas.antes.deja,
+              deja: elQueMas.ahora.deja,
+            },
+    };
+  }
+  return null;
 }
 
 // ── Un producto ──────────────────────────────────────────────────────────────

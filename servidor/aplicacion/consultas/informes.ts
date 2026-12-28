@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import {
   LAS_CIFRAS_DEL_INFORME,
   NOMBRE_DE_LO_QUE_SE_JUZGA,
@@ -8,7 +7,6 @@ import {
   elPeriodoDelInforme,
   fechaOperativa,
   lasFlechasDelInforme,
-  lasCifrasDelCorreo,
   lasTresFrases,
   losDiasEntre,
   type CifraDelInforme,
@@ -19,10 +17,8 @@ import {
   type PeriodoDelInforme,
   type TipoDeInforme,
 } from '@estook/dominio';
-import { documentoDelInforme } from '@estook/documentos';
 import { LO_QUE_PIDE_EL_INDICADOR, type Permiso } from '@estook/permisos';
-import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
-import { hacerElPdf, hechoEl, laMarcaDelLocal, type UnPdf } from '../documentos.ts';
+import { type Contexto } from '../contrato.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
 import { calcularElIndicador, laJornada, type DiaDelIndicador } from './indicador.ts';
 import { elSemaforoDeLaSemana } from './objetivos.ts';
@@ -30,14 +26,13 @@ import { elSemaforoDeLaSemana } from './objetivos.ts';
 /**
  * Los informes · Tu día, Tu semana y Tu mes (entrega R2, mejora 16 · decisión 0053).
  *
- * Negocio → Informes. Cada uno es un periodo **cerrado** —ayer, la semana de lunes
+ * Lo que llega por correo y por aviso; en la app, Negocio › Resumen (0242). Cada uno es un periodo **cerrado** —ayer, la semana de lunes
  * a domingo que acaba de pasar, el mes pasado— frente al de antes, con las cifras
  * **contadas por el mismo camino que las tarjetas** (`calcularElIndicador`), las
  * tres frases del dominio y, en la semana, el semáforo de los objetivos.
  *
- * Lo usan dos: esta consulta, que es la pantalla, y el reloj, que a las ocho lo
- * cuenta **a nombre de quien lo va a recibir** y le deja el aviso y el correo. Por
- * eso el informe sale de una función y no del cuerpo de la consulta.
+ * Lo cuenta el reloj, a las ocho, **a nombre de quien lo va a recibir**, y le deja el
+ * aviso y el correo.
  *
  * Cada cifra, con su permiso (`LO_QUE_PIDE_EL_INDICADOR`): lo que no se puede ver
  * no se cuenta, igual que en las tarjetas.
@@ -135,113 +130,4 @@ export async function elInforme(
     }),
     semaforo: semaforo === null || semaforo.length === 0 ? null : semaforo,
   };
-}
-
-// ── La consulta ─────────────────────────────────────────────────────────────
-
-const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha se escribe así: 2026-09-21.');
-
-export const entradaMiInforme = z
-  .object({
-    tipo: z.enum(TIPOS_DE_INFORME),
-    /**
-     * Un día de dentro del periodo que se quiere ver. Sin él, el último cerrado. Va
-     * por fecha y no por «cuántos atrás» para que el enlace del correo del lunes, si
-     * se abre el jueves, siga enseñando la semana de la que habla.
-     */
-    del: fecha.optional(),
-  })
-  .strict();
-
-export type EntradaMiInforme = z.infer<typeof entradaMiInforme>;
-
-export const miInforme = consulta<EntradaMiInforme, ElInforme>({
-  nombre: 'mi_informe',
-  noEnGestion: true,
-  entrada: entradaMiInforme,
-  exige: 'app.negocio',
-
-  async ejecutar(contexto, entrada) {
-    return elInforme(
-      contexto,
-      elLocalDelInforme(contexto),
-      entrada.tipo,
-      entrada.del === undefined ? null : fechaOperativa(entrada.del),
-    );
-  },
-});
-
-function elLocalDelInforme(contexto: Contexto): string {
-  const localId = contexto.sesion?.localId;
-  if (!localId) {
-    throw new FalloDeAplicacion('faltan_datos', {
-      porque: 'Hay que estar dentro de un local para ver sus informes. Elige uno primero.',
-    });
-  }
-  return localId;
-}
-
-// ── El informe en PDF (H1 · 0068) ───────────────────────────────────────────
-
-/**
- * El mismo informe de la pantalla, en PDF: lo pidió Richi para los informes (27-sep,
- * «ventas y Tu semana ya; el PDF, con Horarios»). **Las mismas cifras**, contadas por
- * `elInforme` a nombre de quien lo pide: lo que no ve en la app no sale en el papel.
- */
-export const miInformeEnPdf = consulta<EntradaMiInforme, UnPdf>({
-  nombre: 'mi_informe_en_pdf',
-  noEnGestion: true,
-  entrada: entradaMiInforme,
-  exige: 'app.negocio',
-
-  async ejecutar(contexto, entrada) {
-    const localId = elLocalDelInforme(contexto);
-    // Se mira antes de contar nada: sin motor, contar el informe sería trabajo tirado.
-    if (contexto.pdf === null) throw new FalloDeAplicacion('pdf_sin_encender');
-
-    const informe = await elInforme(
-      contexto,
-      localId,
-      entrada.tipo,
-      entrada.del === undefined ? null : fechaOperativa(entrada.del),
-    );
-    const marca = await laMarcaDelLocal(contexto, localId);
-
-    const html = documentoDelInforme({
-      marca,
-      titulo: informe.titulo,
-      periodo: informe.periodo.nombre,
-      comparado: informe.periodo.comparado,
-      hechoEl: hechoEl(contexto.ahora, marca.zonaHoraria),
-      cifras: lasCifrasDelCorreo(informe.cifras, informe.periodo),
-      frases: [informe.frases.mejor, informe.frases.peor, informe.frases.mirar].filter(
-        (f): f is string => f !== null,
-      ),
-      semaforo:
-        informe.semaforo === null
-          ? null
-          : informe.semaforo.map((c) => ({
-              nombre: c.nombre,
-              valor: c.valorEnTexto,
-              objetivo: c.objetivoEnTexto,
-              semaforo: c.semaforo,
-              porque: c.porque.length === 0 ? null : c.porque.join(' '),
-            })),
-    });
-
-    return hacerElPdf(contexto, html, {
-      nombre: `${nombreDeFichero(informe.titulo)}-${informe.periodo.desde}.pdf`,
-      pie: `${informe.titulo} · ${marca.nombreDelLocal} · ${informe.periodo.nombre}`,
-    });
-  },
-});
-
-/** «Tu semana» → «tu-semana», para el nombre del fichero. */
-export function nombreDeFichero(texto: string): string {
-  return texto
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
 }

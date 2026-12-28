@@ -12,7 +12,7 @@ import {
 /**
  * Tu día, Tu semana y Tu mes, en PDF (R2 · 0053; el PDF, con H · 0068).
  *
- * Es la misma pantalla de Negocio → Informes, en papel: las cifras con su flecha, las
+ * Es la misma pantalla de Negocio › Resumen, en papel: las cifras con su flecha, las
  * tres frases y, en la semana, el semáforo de los objetivos. **Lo que no se ve en la
  * app no sale aquí**: las cifras llegan ya filtradas por lo que puede ver quien lo pide.
  */

@@ -475,7 +475,7 @@ function ElDiaElegido({
                 type="button"
                 className="boton-chico"
                 onClick={() => {
-                  void navegar(`/negocio/ventas/cobros?caja=${unaSola.turnoId}`);
+                  void navegar(`/negocio/dinero/cobros?caja=${unaSola.turnoId}`);
                 }}
               >
                 Sus tickets

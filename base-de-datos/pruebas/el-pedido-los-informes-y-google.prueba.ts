@@ -279,27 +279,25 @@ describe('el reloj, el lunes a las ocho', () => {
     expect(suyos.some((c) => c.asunto.startsWith('Tu día'))).toBe(false);
   });
 
-  it('la semana del informe es la misma que enseña Negocio → Informes', async () => {
+  it('la semana del informe es la misma que enseña Negocio › Resumen', async () => {
     // Se mira **el lunes a las ocho**, como el reloj, y no a la hora de verdad
     // (lección 128): un lunes entre las 00:00 y la hora de corte el local sigue en la
     // jornada del domingo, la semana todavía no está cerrada y Negocio enseña la de
     // antes. Es lo correcto en la app; la prueba no podía depender de a qué hora pasa.
-    const informe = losDatos<{
-      periodo: { desde: string; hasta: string };
-      cifras: { indicador: string; total: number | null; anterior: number | null }[];
+    const semana = losDatos<{
+      desde: string;
+      hasta: string;
+      ahora: { vendido: number };
+      antes: { vendido: number } | null;
     }>(
-      await apiEl(`${LUNES}T07:10:00Z`).consultar(rosa, 'mi_informe', {
-        tipo: 'semana',
+      await apiEl(`${LUNES}T07:10:00Z`).consultar(rosa, 'el_resumen', {
+        periodo: 'semana',
         del: masDias(LUNES, -3),
       }),
     );
-    expect(informe.periodo).toMatchObject({
-      desde: masDias(LUNES, -7),
-      hasta: masDias(LUNES, -1),
-    });
-    const ventas = informe.cifras.find((c) => c.indicador === 'ventas');
+    expect(semana).toMatchObject({ desde: masDias(LUNES, -7), hasta: masDias(LUNES, -1) });
     // Sin IVA (16.3): 3.700 € y 2.100 € al 10 % son 3.363,64 € y 1.909,09 €.
-    expect(ventas).toMatchObject({ total: 336_364, anterior: 190_909 });
+    expect([semana.ahora.vendido, semana.antes?.vendido]).toEqual([336_364, 190_909]);
   });
 
   it('lo bajo mínimo no llega si nadie lo enciende', async () => {
@@ -435,7 +433,9 @@ describe('la nota en Google', () => {
   it('la nota la ve quien ve Negocio, y nadie más', async () => {
     expect(elFallo(await api.consultar(marcos, 'mi_nota_en_google'))).toBe('sin_permiso');
     expect(elFallo(await api.ejecutar(marcos, 'mirar_mi_nota_de_google', {}))).toBe('sin_permiso');
-    expect(elFallo(await api.consultar(marcos, 'mi_informe', { tipo: 'dia' }))).toBe('sin_permiso');
+    expect(elFallo(await api.consultar(marcos, 'el_resumen', { periodo: 'dia' }))).toBe(
+      'sin_permiso',
+    );
   });
 
   it('nadie escribe la nota de un local a mano: solo el sistema', async () => {

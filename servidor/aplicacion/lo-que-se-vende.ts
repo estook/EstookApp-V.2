@@ -17,7 +17,7 @@ import { MOTIVO_DE_VOLVER_SIN_COBRAR } from './sala.ts';
 
 /**
  * Lo que se vende y cómo va el servicio, leído de las mesas de Estook TPV (la pausa del 8-nov,
- * 0142). Lo comparten Servicio › Jornadas › Información, Negocio › Informes y Servicio › Empleados.
+ * 0142). Lo comparten Servicio › Jornadas, Negocio y el Panel.
  *
  * Se lee con las dos funciones de la 0112, que solo dan las mesas a quien ve las ventas de ese
  * local. **Desde M20C · 1 (0156, migración 0144) es lo cobrado**: un plato cuenta si se cobró y su
@@ -522,11 +522,11 @@ export async function loQueCostoCadaPlato(
 export async function losCostesDeLosPlatos(
   contexto: Contexto,
   localId: string,
-  platos: readonly string[],
+  platos: readonly string[] | 'todos',
 ): Promise<ReadonlyMap<string, number | null>> {
   const libro = await elLibroDelLocal(contexto, localId, true);
   const costes = new Map<string, number | null>();
-  for (const id of new Set(platos)) {
+  for (const id of new Set(platos === 'todos' ? libro.recetaDelPlato.keys() : platos)) {
     const receta = libro.recetaDelPlato.get(id);
     if (receta === undefined || receta.lineas.length === 0) {
       costes.set(id, null);

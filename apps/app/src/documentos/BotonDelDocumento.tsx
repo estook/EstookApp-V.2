@@ -96,7 +96,7 @@ export function BotonDelDocumento({
   ancho = false,
   chico = false,
 }: {
-  /** La consulta que lo hace: `mi_informe_en_pdf`, `registro_de_jornada`. */
+  /** La consulta que lo hace: `el_resumen_en_pdf`, `registro_de_jornada`. */
   readonly consulta: string;
   readonly parametros: Record<string, string>;
   readonly texto: string;

@@ -428,7 +428,7 @@ Y a todo el que ficha, **Fichar arriba del todo**: es lo primero que se hace al 
 
 # 7 · Estook Pulse · quitado
 
-**Quitado el 11-nov-2026** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.7). Richi: «fuera del plan Estook Pulse; se elimina». No hay un número de «salud del negocio»: cómo va el local lo dicen el Panel, Negocio › Ventas e Informes.
+**Quitado el 11-nov-2026** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.7). Richi: «fuera del plan Estook Pulse; se elimina». No hay un número de «salud del negocio»: cómo va el local lo dicen el Panel y Negocio › Resumen.
 
 > **La regla que se queda: nunca se enseña un número solo.** Cada cifra lleva de dónde sale, de qué periodo es y con qué se compara.
 
@@ -1023,7 +1023,7 @@ Al cerrar se calcula el consumo teórico, se descuenta del almacén, se guarda l
 
 Cómo va, por qué, y qué hacer.
 
-_Su navegación: Ventas · Informes · Reseñas_ (Pulse y Costes se quitaron el 11-nov-2026, 0146)
+_Su navegación: Resumen · Dinero · Platos · Personal · Reseñas_ ([0242](../decisiones/0242-el-resumen-el-dinero-y-los-platos.md)). Pulse y Costes se quitaron el 11-nov-2026 (0146), y Informes, el 28-dic: lo suyo está en el Resumen y en Dinero.
 
 ## Resumen
 
@@ -1035,7 +1035,7 @@ En cadena, la comparativa entre locales con gestión por excepción.
 
 ## Costes · quitado
 
-**Quitado como destino el 11-nov-2026** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.6): ya estaba en bastantes sitios. El food cost, en Ventas; las mermas, en Almacén; lo que no deja margen, en Escandallos; lo gastado, en Consumo. **Dónde se va el margen** se dice dentro de Informes, con cada línea llevando a la app donde se arregla.
+**Quitado como destino el 11-nov-2026** ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 1.6): ya estaba en bastantes sitios. El food cost, en Ventas; las mermas, en Almacén; lo que no deja margen, en Escandallos; lo gastado, en Consumo. **Dónde se va el margen** se dice en Dinero › Lo que queda ([0242](../decisiones/0242-el-resumen-el-dinero-y-los-platos.md)), con cada línea llevando a donde se arregla.
 
 ## Reseñas y Competencia
 

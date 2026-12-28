@@ -444,7 +444,7 @@ export const comoVaHoy = consulta<Record<string, never>, ComoVaHoy>({
             from estook.pago_vigente p
             join estook.cobro c on c.id = p.cobro_id
             join estook.local l on l.id = c.local_id
-           -- El día del cobro, no el de su caja (lección 277): igual que Negocio › Ventas › Cobros.
+           -- El día del cobro, no el de su caja (lección 277): igual que Negocio › Dinero › Cobros.
            where c.local_id = ${localId}::uuid and c.id <> all(${anulados}::uuid[])
              -- Antes de la jornada exacta, los de esos días con holgura, por su índice (0205).
              and c.cobrado_en >= (${hoy}::date::timestamp at time zone 'UTC') - interval '2 days'

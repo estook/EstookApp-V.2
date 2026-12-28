@@ -2243,6 +2243,34 @@ export * from './appcc.ts';
 export * from './appcc-cocina.ts';
 export * from './appcc-sanidad.ts';
 
+// ── Lo que te queda: a dónde va cada euro, los gastos fijos y las horas fuertes (0242) ──
+export {
+  DIAS_PARA_VER_EL_RITMO,
+  MUCHO_FOOD_COST,
+  NOMBRE_DE_LA_PARTE,
+  PARTES_DEL_DINERO,
+  aEsteRitmo,
+  diasDelMes,
+  elDiaQueSeCubre,
+  elPrecioQueHaceFalta,
+  lasHorasFuertes,
+  loQueCambiaEnLosGastos,
+  loQueHayQueVender,
+  loQueQueda,
+  losDiasQueCuentan,
+  losGastosFijosDe,
+  type ElDineroDeUnPeriodo,
+  type LasHorasFuertes,
+  type LoQueCambiaEnLosGastos,
+  type LosDiasQueCuentan,
+  type ParteDelDinero,
+  type UnDiaDelRitmo,
+  type UnDiaParaContar,
+  type UnGastoEscrito,
+  type UnGastoFijo,
+  type UnGastoGuardado,
+} from './lo-que-queda.ts';
+
 // ── Servicio y Negocio, rehechos (0240) · el periodo, lo normal de un día y su ritmo ──
 export {
   CON_QUE_SE_COMPARA,

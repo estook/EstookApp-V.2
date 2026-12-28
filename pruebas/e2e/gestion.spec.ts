@@ -97,7 +97,7 @@ test('una cuenta de Gestión: se paga, se pone el total, y se pasa a Pro', async
   // «69,00 €» ya se lee antes de pagar: lo que dice que se ha cambiado es el plan.
   await expect(page.getByText('Estook Pro · 1 restaurante')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'Ver qué cambia con Pro' })).toHaveCount(0);
-  await irA(page, 'negocio/ventas');
+  await irA(page, 'negocio/resumen');
   await expect(page.getByRole('heading', { level: 1 }).first()).not.toHaveText('Cuentas');
 
   // Y volver: se dice lo que se deja de tener, y no entra hasta acabar lo pagado.

@@ -81,7 +81,7 @@ export interface UnCierre {
   readonly fecha: string;
   /** Lo cobrado ese día, **con IVA**: lo que dice la caja. */
   readonly totalCentimos: number;
-  /** Lo mismo **sin IVA** (la Auditoría 3, 16.3), para Negocio › Ventas › Resumen. */
+  /** Lo mismo **sin IVA** (la Auditoría 3, 16.3), para Negocio. */
   readonly sinIvaCentimos: number;
   readonly efectivoCentimos: number | null;
   readonly tarjetaCentimos: number | null;

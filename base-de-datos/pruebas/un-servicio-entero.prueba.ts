@@ -346,28 +346,31 @@ describe('un servicio entero', () => {
     expect(cobros.totales.efectivo).toBe(5450 - 934 - 933);
   });
 
-  it('lo vendido por producto, sin IVA y con su coste a mano', async () => {
+  it('Negocio › Platos: lo vendido, sin IVA y con lo que deja a mano', async () => {
     const r = losDatos<{
-      ventas: number;
-      productos: { nombre: string; uds: number; ventas: number; coste: number | null }[];
-    }>(await api.consultar(rosaEnEstook, 'lo_vendido_por_producto', { dias: '1' }));
-    const hamburguesa = r.productos.find((p) => p.nombre === 'Hamburguesa del servicio');
-    const jamon = r.productos.find((p) => p.nombre === 'Jamón al corte del servicio');
+      platos: { nombre: string; uds: number; ventas: number; margen: number | null }[];
+    }>(await api.consultar(rosaEnEstook, 'los_platos', { periodo: 'dia' }));
+    const hamburguesa = r.platos.find((p) => p.nombre === 'Hamburguesa del servicio');
+    const jamon = r.platos.find((p) => p.nombre === 'Jamón al corte del servicio');
     // Las ventas, sin IVA (A4, 1A): 3 × 12,00 = 36,00 / 1,10 = 32,73. Cada hamburguesa cuesta
     // 180 g × 1,2 c/g + 40 g × 0,2 c/g = 216 + 8 = 2,24 €.
-    expect(hamburguesa).toMatchObject({ uds: 3, ventas: 3273, coste: 3 * 224 });
+    expect(hamburguesa).toMatchObject({ uds: 3, ventas: 3273, margen: 3273 - 3 * 224 });
     // El jamón: 13,50 / 1,10 = 12,27 de venta, y 150 g × 4 c/g = 6,00 € de coste.
-    expect(jamon).toMatchObject({ ventas: 1227, coste: 600 });
-    expect(r.ventas).toBe(r.productos.reduce((s, p) => s + p.ventas, 0));
+    expect(jamon).toMatchObject({ ventas: 1227, margen: 1227 - 600 });
+    // Y el Resumen dice lo mismo que la suma de los platos.
+    const resumen = losDatos<{ ahora: { vendido: number } }>(
+      await api.consultar(rosaEnEstook, 'el_resumen', { periodo: 'dia' }),
+    );
+    expect(resumen.ahora.vendido).toBe(r.platos.reduce((s, p) => s + p.ventas, 0));
   });
 
   // **Era un fallo** (la Auditoría 3, 16.1): «Por producto» no restaba lo devuelto, y «Cobros» sí. Se
   // cobraron 3 cañas y se devolvió 1: salen 2 (5,00 / 1,10 = 4,55).
-  it('lo devuelto se resta de lo vendido por producto', async () => {
-    const r = losDatos<{ productos: { nombre: string; uds: number; ventas: number }[] }>(
-      await api.consultar(rosaEnEstook, 'lo_vendido_por_producto', { dias: '1' }),
+  it('lo devuelto se resta de lo vendido de cada plato', async () => {
+    const r = losDatos<{ platos: { nombre: string; uds: number; ventas: number }[] }>(
+      await api.consultar(rosaEnEstook, 'los_platos', { periodo: 'dia' }),
     );
-    expect(r.productos.find((p) => p.nombre === 'Caña del servicio')).toMatchObject({
+    expect(r.platos.find((p) => p.nombre === 'Caña del servicio')).toMatchObject({
       uds: 2,
       ventas: 455,
     });

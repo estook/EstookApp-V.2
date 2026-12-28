@@ -584,7 +584,12 @@ describe('las apps en el plan de gestión (0232)', () => {
   };
 
   it('de Servicio, solo el APPCC (0236); con Cuentas en el sitio de Negocio, y sin lo que sale de cada venta', () => {
-    expect(vistas('servicio')).toEqual(['appcc', 'appcc/hoy', 'appcc/historial']);
+    expect(vistas('servicio')).toEqual([
+      'appcc',
+      'appcc/hoy',
+      'appcc/alergenos',
+      'appcc/historial',
+    ]);
     expect(EL_APPCC.nombre).toBe('APPCC');
     expect(APPS.map(laAppEnGestion).filter((a) => a?.id === 'cuentas')).toHaveLength(1);
     expect(vistas('carta')).not.toContain('analisis');

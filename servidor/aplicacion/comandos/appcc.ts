@@ -612,7 +612,7 @@ export const apuntarEnElAppcc = comando<EntradaApuntarEnElAppcc, SalidaApuntarEn
             });
           }
         }
-        if (!bien && polares !== null) {
+        if (!bien) {
           problemas.push(
             await abrirProblema(contexto, donde, cuando, {
               id: cosa.problema_id ?? crypto.randomUUID(),

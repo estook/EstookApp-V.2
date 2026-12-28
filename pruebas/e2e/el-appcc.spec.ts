@@ -204,11 +204,12 @@ test('al registrar una compra se ofrece revisar el género, y «Más tarde» lo 
     proveedor_id: proveedorId,
     lineas: [{ producto_id: productoId, cantidad: 8 }],
   });
-  const { hoy } = await consultarEnLaApi<{ hoy: string }>(request, token, 'compras_de_hoy');
+  // El día del local, no el del calendario: de madrugada, hasta la hora de corte, todavía es ayer.
+  const { dia } = await consultarEnLaApi<{ dia: string }>(request, token, 'appcc_de_hoy');
   await ejecutarEnLaApi(request, token, 'enviar_pedido', {
     pedido_id: pedidoId,
     canal: 'telefono',
-    llega_el: hoy,
+    llega_el: dia,
   });
 
   // Antes de llegar ya sale en Hoy, sin nada que hacer todavía.

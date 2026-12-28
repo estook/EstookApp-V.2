@@ -77,11 +77,11 @@ El detalle entero está en el **Anexo TPV y facturación**, capítulos 1 y 4, y 
 
 ## 6 · Alimentos
 
-| Obligación                        | Norma                                                | Cómo está Estook                                                                                        | Qué falta                                                             |
-| --------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Informar de los catorce alérgenos | Reglamento (UE) 1169/2011 · RD 126/2015 · CONFIRMADO | Se calculan de las fichas. **La obligación es del local**                                               | Origen y versión de cada alérgeno, y el aviso de las trazas (M9, M12) |
-| Autocontrol basado en el APPCC    | Reglamento (CE) 852/2004, art. 5 · CONFIRMADO        | Construido el día a día (0237); faltan la cocina y los papeles ([lo investigado, G](lo-investigado.md)) | Las entregas 2 y 3. Estook da la herramienta; el plan es del local    |
-| Trazabilidad                      | Reglamento (CE) 178/2002, art. 18 · CONFIRMADO       | Lotes y caducidades en el almacén                                                                       | El informe de trazabilidad de un lote (M16b)                          |
+| Obligación                        | Norma                                                | Cómo está Estook                                                                                                | Qué falta                                                             |
+| --------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Informar de los catorce alérgenos | Reglamento (UE) 1169/2011 · RD 126/2015 · CONFIRMADO | Se calculan de las fichas. **La obligación es del local**                                                       | Origen y versión de cada alérgeno, y el aviso de las trazas (M9, M12) |
+| Autocontrol basado en el APPCC    | Reglamento (CE) 852/2004, art. 5 · CONFIRMADO        | Construidos el día a día (0237) y la cocina (0238); faltan los papeles ([lo investigado, G](lo-investigado.md)) | La entrega 3. Estook da la herramienta; el plan es del local          |
+| Trazabilidad                      | Reglamento (CE) 178/2002, art. 18 · CONFIRMADO       | Lotes y caducidades en el almacén                                                                               | El informe de trazabilidad de un lote (M16b)                          |
 
 ## 7 · La inteligencia artificial
 

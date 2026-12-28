@@ -123,6 +123,17 @@ llave echada). Solo con sensor se sabe de verdad; sin sensor, la caja dice «Se 
 | **Incorporadas en un TPV Windows**              | Las de los todo en uno (Posiflex, Aures, Elo…)                                                       | ESC/POS                        | USB o COM por dentro                                 | Salen como una USB o un COM más                                                                                                              |
 | **Incorporadas en un TPV Android**              | Sunmi, iMin, PAX, Landi, Telpo, Urovo, Newland                                                       | El SDK de cada uno             | Por dentro                                           | **T8**                                                                                                                                       |
 
+### Las de pegatinas (28-dic, [0238](decisiones/0238-el-appcc-la-cocina.md))
+
+Para las etiquetas de la cocina, con la caja 1.18.0 o más. No sacan comandas ni tickets. **[con la de verdad]**: ninguna probada.
+
+| Marca          | Modelos           | Idioma                  | Lo que hay que saber                                                                                                                                                    |
+| -------------- | ----------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Brother QL** | QL-800, 810W, 820 | Raster de Brother       | La pegatina va entera como imagen, a 300 puntos por pulgada. El rollo tiene un ancho fijo: Estook usa los de 62, 54 y 50 mm. Por USB o por la red                       |
+| **TSC**        | TE200, DA210      | TSPL, y sus compatibles | Se le dice el tamaño y el hueco entre pegatinas, y la imagen, a 203 puntos por pulgada; las de 300, por su controlador. Muchas marcas blancas de etiquetas lo entienden |
+
+Fuentes: [Brother, raster de la serie QL-800](https://download.brother.com/welcome/docp100278/cv_ql800_eng_raster_101.pdf) y [TSC, TSPL/TSPL2](https://fs.tscprinters.com/system/files/31-0000001-00_tspl_tspl2_programming_3_0.pdf).
+
 ## 6 · Lo que no se puede, dicho claro
 
 - **Desde el navegador o un iPad no se imprime directo**: ni Estook ni nadie (es una protección del

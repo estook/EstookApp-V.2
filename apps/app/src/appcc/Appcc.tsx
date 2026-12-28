@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { Cargando } from '@estook/ui';
 import { IconoAnadir } from '@estook/iconos';
 import { usarElHuecoDeLosBotones } from '../ganchos/laCabecera.ts';
@@ -23,6 +24,7 @@ export function Appcc({ vista }: { readonly vista: string }) {
 
 function ElAppcc({ vista }: { readonly vista: string }) {
   const hoy = usarElAppccDeHoy();
+  const navegar = useNavigate();
   const [apuntando, setApuntando] = useState(false);
   const [configurando, setConfigurando] = useState(false);
   const datos = hoy.datos;
@@ -48,10 +50,12 @@ function ElAppcc({ vista }: { readonly vista: string }) {
 
   return (
     <>
-      {conPlan && vista !== 'historial' && vista !== 'alergenos' && (
+      {conPlan && datos.puede.apunta && (
         <BotonDeApuntar
           alPulsar={() => {
             setApuntando(true);
+            // Lo que se apunta sale en Hoy: desde las otras vistas, se va allí.
+            if (vista !== 'hoy') void navegar('/servicio/appcc/hoy');
           }}
         />
       )}

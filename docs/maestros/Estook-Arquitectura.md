@@ -126,6 +126,7 @@ estook/
 │   ├── iconos/               los SVG, ya descargados
 │   ├── cliente-api/          la única salida a red del navegador
 │   ├── permisos/             el vocabulario de permisos (la matriz vive en la base)
+│   ├── appcc/                las pantallas del APPCC, para Estook, el TPV y la tablet (M16b)
 │   ├── documentos/           las plantillas de los documentos             (H y M11)
 │   ├── impresion/            el formato intermedio a ESC/POS              (T5)
 │   └── utiles/               fechas, dinero, unidades y formatos

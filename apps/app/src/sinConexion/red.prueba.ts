@@ -71,6 +71,15 @@ describe('si hay señal', () => {
     expect(red.hayRed()).toBe(true);
   });
 
+  it('con cobertura lenta, sin corte, lo que llega tarde sí dice que hay señal', async () => {
+    const red = await abrir();
+    const pedida = red.pedirMirandoLaRed('lo-de-antes');
+    red.marcarSinRed();
+    contestar.get('lo-de-antes')?.(new Response('{}'));
+    await pedida;
+    expect(red.hayRed()).toBe(true);
+  });
+
   it('lo que se pide ya sin señal y contesta, sí la da por vuelta', async () => {
     const red = await abrir();
     seCorta();

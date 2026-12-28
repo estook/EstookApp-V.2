@@ -79,5 +79,5 @@ Lo vigila `los-planes-se-dicen-igual.prueba.ts`.
 
 ## 9 · Lo que paró GitHub
 
-- **Un fallo de la app, de antes de esta entrega.** Una respuesta que ya venía de camino al irse la señal se tomaba por «ha vuelto», y el Centro de control enseñaba lo último que sabía sin avisar. Ahora se pregunta a la API antes de darlo por bueno (`red.ts`, lección 421). El TPV se corrige solo en unos segundos, con la petición siguiente, y no se ha tocado.
+- **Un fallo de la app, de antes de esta entrega.** Una respuesta que ya venía de camino al irse la señal se tomaba por «ha vuelto», y el Centro de control enseñaba lo último que sabía sin avisar. Ahora, si el móvil dice que no hay red, se pregunta a la API antes de darlo por bueno (`red.ts`, lección 421). El TPV se corrige solo en unos segundos, con la petición siguiente, y no se ha tocado.
 - **«Calidad» se cortaba a los 25 minutos.** Va en trozos a la vez: «Estilo y reglas» y «Pruebas», 1 a 3. «Calidad» los junta y sigue siendo la obligatoria (lección 422).

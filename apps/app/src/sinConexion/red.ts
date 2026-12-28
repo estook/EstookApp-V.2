@@ -49,6 +49,15 @@ export function marcarConRed(): void {
   poner(true);
 }
 
+/**
+ * **Si una respuesta dice que hay señal**: la que se pidió después del último corte, siempre. La que
+ * venía de antes, solo si el navegador no dice que no la hay: con cobertura lenta, la app se da por
+ * desconectada sin estarlo, y lo que llega tarde es justo lo que lo desmiente.
+ */
+function diceQueHay(cortesAlSalir: number): boolean {
+  return cortes === cortesAlSalir || (typeof navigator !== 'undefined' && navigator.onLine);
+}
+
 export function alCambiarLaRed(oyente: Oyente): () => void {
   oyentes.add(oyente);
   return () => {
@@ -121,7 +130,7 @@ function comprobarLaRed(): void {
     void laApiContesta().then((contesta) => {
       comprobando = false;
       if (!contesta) marcarSinRed();
-      else if (cortes === alPreguntar) marcarConRed();
+      else if (diceQueHay(alPreguntar)) marcarConRed();
     });
   }, ANTES_DE_COMPROBAR_MS);
 }
@@ -176,7 +185,7 @@ export const pedirMirandoLaRed: typeof fetch = async (...argumentos) => {
   const alSalir = cortes;
   try {
     const respuesta = await fetch(...argumentos);
-    if (conRed || cortes === alSalir) marcarConRed();
+    if (diceQueHay(alSalir)) marcarConRed();
     else comprobarLaRed();
     return respuesta;
   } catch (fallo) {

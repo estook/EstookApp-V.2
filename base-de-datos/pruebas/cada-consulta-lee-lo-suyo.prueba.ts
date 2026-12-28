@@ -165,6 +165,7 @@ async function loQuePidenAlgunas(): Promise<Readonly<Record<string, Record<strin
   const direccion = await uno(`select direccion_de_la_carta as id from estook.local where id = $1`);
   const pedido = { pedido_id: pedidoId };
   return {
+    el_trimestre_en_un_fichero: { formato: 'excel', que: 'iva,cobros,compras,horas' },
     un_local: { id: bar.local },
     un_pedido: pedido,
     pedido_en_pdf: pedido,

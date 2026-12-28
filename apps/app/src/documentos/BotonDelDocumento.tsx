@@ -94,6 +94,7 @@ export function BotonDelDocumento({
   texto,
   tono = 'secundario',
   ancho = false,
+  chico = false,
 }: {
   /** La consulta que lo hace: `mi_informe_en_pdf`, `registro_de_jornada`. */
   readonly consulta: string;
@@ -102,6 +103,8 @@ export function BotonDelDocumento({
   readonly tono?: 'principal' | 'secundario' | 'texto';
   /** De lado a lado: el botón principal de una hoja en el móvil. */
   readonly ancho?: boolean;
+  /** El pequeño, junto a otros botones de una tarjeta. */
+  readonly chico?: boolean;
 }) {
   const { cliente } = usarSesion();
   const [pidiendo, setPidiendo] = useState(false);
@@ -130,7 +133,8 @@ export function BotonDelDocumento({
         <Boton
           tono={tono}
           ancho={ancho}
-          icono={<IconoDocumento size={18} />}
+          {...(chico ? { tamano: 's' as const } : {})}
+          icono={<IconoDocumento size={chico ? 16 : 18} />}
           cargando={pidiendo}
           textoCargando="Haciéndolo"
           onClick={() => {

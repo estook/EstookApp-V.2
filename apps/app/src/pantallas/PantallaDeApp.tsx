@@ -158,7 +158,7 @@ export function PantallaDeApp() {
   // Un destino con vistas siempre tiene una en la direccion: asi el enlace se
   // puede copiar y compartir, y volver atras devuelve a la vista de antes.
   if (vista !== undefined && vista.id !== idDeLaVista) {
-    return <Navigate to={rutaDe(app, destino, vista)} replace />;
+    return <Navigate to={`${rutaDe(app, destino, vista)}${location.search}`} replace />;
   }
 
   return (

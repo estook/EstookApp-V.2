@@ -309,4 +309,40 @@ describe('los objetivos', () => {
       ),
     ).toBe('no_existe');
   });
+
+  it('un pedido de una plataforma no es de quien lo aceptó, ni para el gerente ni en su Panel', async () => {
+    const deSara = async () =>
+      losDatos<ElPersonal>(await elPersonal(ROSA)).personas.find((p) => p.personaId === sara);
+    const antes = await deSara();
+    const { rows } = await base.bd.query<{ id: string }>(
+      `insert into estook.cuenta (local_id, tipo, nombre, camarero_id, abierta_en, liberada_en)
+       values ($1, 'reparto', 'Uber 7K2QF', $2, '2026-10-20T19:05:00Z', '2026-10-20T19:50:00Z')
+       returning id`,
+      [local, sara],
+    );
+    await base.bd.query(
+      `insert into estook.linea_de_cuenta
+         (id, cuenta_id, local_id, nombre, cantidad, precio_centimos, destino, pedida_en)
+       values (gen_random_uuid(), $1, $2, 'Pedido de Uber Eats 7K2QF', 1, 5500, 'ninguno',
+               '2026-10-20T19:05:00Z')`,
+      [rows[0]?.id, local],
+    );
+    await base.bd.query(
+      `insert into estook.pedido_de_uber
+         (id, local_id, cuenta_id, codigo, estado, llego_en, aceptado_en, total_centimos,
+          sin_iva_centimos, comision_porcentaje, comision_centimos, envase_centimos)
+       values ('uno-de-prueba', $1, $2, '7K2QF', 'aceptado', '2026-10-20T19:05:00Z',
+               '2026-10-20T19:05:00Z', 5500, 5000, 30, 1650, 0)`,
+      [local, rows[0]?.id],
+    );
+    const ahora = await deSara();
+    expect(ahora).toMatchObject({ ventas: antes?.ventas, mesas: antes?.mesas });
+    losDatos(
+      await poner(ROSA, 'alguien', { persona_id: sara, suyo: null, lo_ve: true, platos: null }),
+    );
+    losDatos(
+      await poner(ROSA, 'todos', { periodo: 'mes', centimos: 400_000, cada_uno_lo_ve: true }),
+    );
+    expect((await elMio(SARA)).lleva).toBe(ahora?.ventas);
+  });
 });

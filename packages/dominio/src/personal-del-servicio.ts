@@ -115,7 +115,7 @@ export function loQueDicenLosNumeros(
     const media = resto.reduce((s, p) => s + p.porHora * p.minutos, 0) / horas;
     if (mejor !== undefined && mejor.porHora > media * 1.05) {
       dichos.push({
-        titulo: `${mejor.nombre} vende más por hora que nadie`,
+        titulo: `${mejor.nombre.split(' ')[0] ?? mejor.nombre} vende más por hora que nadie`,
         debajo: `${euros(mejor.porHora / 100)} a la hora; los demás, ${euros(media / 100)} de media.`,
       });
     }

@@ -385,7 +385,7 @@ async function losDatosDe(
         horas: string | null;
       }[]
     >`
-      select p.id::text as id, p.nombre, r.nombre as puesto, p.foto_clave as foto,
+      select p.id::text as id, concat_ws(' ', p.nombre, p.apellidos) as nombre, r.nombre as puesto, p.foto_clave as foto,
              coalesce(re.horas_semanales, fl.horas_semanales)::text as horas
         from estook.persona p
         join estook.local l on l.id = ${localId}::uuid

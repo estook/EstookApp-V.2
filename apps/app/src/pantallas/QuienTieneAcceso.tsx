@@ -91,7 +91,7 @@ function comoEsta(acceso: Acceso): { texto: string; tono: 'bien' | 'atencion' | 
 /**
  * Qué estados enseña cada vista.
  *
- * «Con acceso» lleva los dos primeros y no solo el primero: **quien fue invitado y
+ * «En el equipo» lleva los dos primeros y no solo el primero: **quien fue invitado y
  * no ha entrado tiene acceso** —su PIN vale—, y dejarlo fuera hacía que alguien
  * desapareciera de la lista justo después de invitarlo.
  */
@@ -382,16 +382,15 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
         titulo={comoSeCuentaElEquipo(alaVista.length, vista)}
         accion={
           objetivos.data !== undefined && deLaVista?.includes('fuera') !== true ? (
-            <Boton
-              tono="secundario"
-              onClick={() => {
+            <BotonPequeno
+              alPulsar={() => {
                 setObjetivosDe('todos');
               }}
             >
               {objetivos.data.deTodos === null
                 ? 'Poner un objetivo a todos'
                 : 'Cambiar el de todos'}
-            </Boton>
+            </BotonPequeno>
           ) : undefined
         }
         pegado

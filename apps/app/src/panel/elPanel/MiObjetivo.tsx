@@ -1,3 +1,4 @@
+import { IconoNegocio } from '@estook/iconos';
 import { LoQueLleva } from '../../negocio/LoQueLleva.tsx';
 import { usarMiObjetivo } from '../../ganchos/usarMiObjetivo.ts';
 
@@ -10,23 +11,23 @@ export function MiObjetivo() {
   if (mio?.hay !== true) return null;
   const { objetivo, platos } = mio;
   return (
-    <section
-      aria-label="Tu objetivo"
-      className="syn flex h-full flex-col justify-between gap-e3 rounded-mayor bg-[linear-gradient(130deg,#5b3fb4,#7a5af0)] p-e4 text-white"
-    >
-      <h3 className="text-cuerpo font-semibold">Tu objetivo</h3>
+    <section aria-label="Tu objetivo" className="syn mi-objetivo">
+      <header>
+        <span aria-hidden>
+          <IconoNegocio size={17} />
+        </span>
+        <h2>Tu objetivo</h2>
+      </header>
       {objetivo !== null && (
-        <div className="[&_.en-su-movil]:rounded-none [&_.en-su-movil]:bg-none [&_.en-su-movil]:p-0">
-          <LoQueLleva
-            mio
-            hoy={mio.hoy}
-            de={{ desde: objetivo.desde, hasta: objetivo.hasta, lleva: mio.lleva }}
-            meta={objetivo}
-          />
-        </div>
+        <LoQueLleva
+          mio
+          hoy={mio.hoy}
+          de={{ desde: objetivo.desde, hasta: objetivo.hasta, lleva: mio.lleva }}
+          meta={objetivo}
+        />
       )}
       {platos !== null && (
-        <p className="border-t border-white/25 pt-e3 text-secundario">
+        <p>
           <b>
             {platos.lleva.toLocaleString('es-ES')} de {platos.unidades.toLocaleString('es-ES')}
           </b>{' '}

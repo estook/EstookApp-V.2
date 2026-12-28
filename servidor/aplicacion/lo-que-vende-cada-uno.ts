@@ -133,8 +133,11 @@ export async function loQueVendeCadaUno(
     platos: Map<string, { platoId: string | null; nombre: string; uds: number }>;
   }
   const deCadaUno = new Map<string, Suyo>();
+  // Un pedido de Uber Eats o Glovo lleva a quien pulsó «Aceptar»: no lo ha vendido esa persona, y en su Panel
+  // tampoco cuenta (`lo_que_he_vendido` mira lo cobrado en el local).
+  const dePlataforma = new Set(mesas.filter((m) => m.tipo === 'reparto').map((m) => m.cuentaId));
   for (const l of lineas) {
-    if (!seVendio(l) || l.camareroId === null) continue;
+    if (!seVendio(l) || l.camareroId === null || dePlataforma.has(l.cuentaId)) continue;
     const uno: Suyo = deCadaUno.get(l.camareroId) ?? {
       conIva: 0,
       mesas: 0,
@@ -154,7 +157,8 @@ export async function loQueVendeCadaUno(
     if (uno !== undefined) uno.conIva = Math.max(0, uno.conIva - d.importe);
   }
   for (const m of mesas) {
-    const uno = !seCobro(m) || m.camareroId === null ? undefined : deCadaUno.get(m.camareroId);
+    if (!seCobro(m) || m.camareroId === null || dePlataforma.has(m.cuentaId)) continue;
+    const uno = deCadaUno.get(m.camareroId);
     if (uno !== undefined) uno.mesas += 1;
   }
   return {

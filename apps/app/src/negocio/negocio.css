@@ -44,6 +44,27 @@
   gap: 20px;
   grid-template-columns: minmax(0, 1fr);
 }
+/* La página tiene una columna: las de doce son de .rejas. Sin esto, una caja suelta crea las otras once. */
+.syn.syn-pagina > .syn-dentro > * {
+  grid-column: 1;
+}
+.syn .boton-chico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--borde-fuerte) 75%, transparent);
+  border-radius: 12px;
+  background: var(--superficie);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 0.15s;
+}
+.syn .boton-chico:hover {
+  border-color: var(--texto);
+}
 .syn .mandos {
   display: flex;
   align-items: center;
@@ -914,6 +935,46 @@
   height: 18px;
   background: #fff;
 }
+.syn.mi-objetivo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  padding: 16px;
+  border-radius: 24px;
+  color: #fff;
+  background: linear-gradient(130deg, #5b3fb4, #7a5af0);
+}
+.syn.mi-objetivo header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+.syn.mi-objetivo header span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.2);
+}
+.syn.mi-objetivo h2 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.syn.mi-objetivo .en-su-movil {
+  margin: auto 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.syn.mi-objetivo p {
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 13px;
+}
 .syn .pista {
   position: fixed;
   z-index: 90;
@@ -984,7 +1045,8 @@
     stroke-dashoffset: var(--l);
   }
 }
-@container syn (max-width:1023px) {
+/* Lo ancho es lo de la página, sin el menú: los cortes de la maqueta, menos lo que ocupa. */
+@container syn (max-width:880px) {
   .syn .vendedores li {
     grid-template-columns: 180px minmax(0, 1fr) 86px 74px 112px;
   }
@@ -992,19 +1054,7 @@
     display: none;
   }
 }
-@container syn (min-width:1024px) and (max-width:1190px) {
-  .syn .c7,
-  .syn .c5 {
-    grid-column: span 12;
-  }
-  .syn .vendedores li {
-    grid-template-columns: 180px minmax(0, 1fr) 86px 74px 112px;
-  }
-  .syn .vendedores li > .mesas {
-    display: none;
-  }
-}
-@container syn (max-width:860px) {
+@container syn (max-width:880px) {
   .syn .c7,
   .syn .c5 {
     grid-column: span 12;
@@ -1317,8 +1367,13 @@
   color: #fff;
   background: linear-gradient(130deg, #5b3fb4, #7a5af0);
 }
+.syn .de-la-ficha h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
 .syn .cabecera-p h3 {
   font-size: 21px;
+  font-weight: 700;
   line-height: 1.2;
 }
 .syn .cabecera-p p {

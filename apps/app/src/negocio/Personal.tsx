@@ -10,7 +10,7 @@ import {
 } from '@estook/dominio';
 import { puedeEditar, puedeVer } from '@estook/permisos';
 import { IconoCerrar, IconoCubiertos } from '@estook/iconos';
-import { Aviso, Avatar, Boton, Cargando, PanelLateral } from '@estook/ui';
+import { Aviso, Avatar, Cargando, PanelLateral } from '@estook/ui';
 import { usarElPeriodoDeNegocio } from '../ganchos/usarElPeriodoDeNegocio.ts';
 import { usarLaPista } from '../ganchos/usarLaPista.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
@@ -243,14 +243,15 @@ function LoQueVendeCadaUno({
             valor={por}
             alElegir={setPor}
           />
-          <Boton
-            tono="secundario"
+          <button
+            type="button"
+            className="boton-chico"
             onClick={() => {
               void navegar('/equipo/personas');
             }}
           >
             Poner objetivos
-          </Boton>
+          </button>
         </div>
       }
     >

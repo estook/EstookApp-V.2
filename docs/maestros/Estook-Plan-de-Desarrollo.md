@@ -329,7 +329,7 @@ Y sus vistas, donde las hay:
 | Carta · Comida            | Comida · Agotados                                                   |
 | Carta · Análisis          | Equilibrio · Tu zona                                                |
 | Calendario · Calendario   | Equipo · Personal · Propuestas                                      |
-| Equipo · Personas         | Con acceso · Sin entrar todavía · Retirados                         |
+| Equipo · Personas         | En el equipo · Sin entrar todavía · Retirados                       |
 | Servicio · APPCC          | Hoy · Alérgenos · Papeles · Historial                               |
 | Negocio · Ventas          | Resumen · Cobros · Por producto · Tickets y facturas                |
 | Negocio · Informes        | Día · Semana · Mes                                                  |

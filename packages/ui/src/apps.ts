@@ -543,7 +543,11 @@ const CATALOGO: Record<AppDeLaRueda, App> = {
         nombre: 'Personas',
         icono: IconoPersona,
         queContesta: '¿Quién tiene acceso, con qué rol, y quién no ha entrado?',
-        vistas: vistas('Con acceso', 'Sin entrar todavía', 'Retirados'),
+        // La dirección sigue siendo la de siempre: la guardan los avisos y los atajos.
+        vistas: [
+          { id: 'con-acceso', nombre: 'En el equipo' },
+          ...vistas('Sin entrar todavía', 'Retirados'),
+        ],
       },
       {
         // **La Ampliación 3 · 2 (0153).** Las nóminas del equipo, mes a mes, y «Subir las

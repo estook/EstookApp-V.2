@@ -269,13 +269,15 @@ export function Cambio({
   const texto = igual
     ? 'Igual'
     : `${x > 0 ? '+' : '−'}${UN_DECIMAL.format(Math.abs(x))} ${puntos ? 'puntos' : '%'}`;
+  // «al domingo anterior», nunca «a el».
+  const frenteA = `frente ${frente.startsWith('el ') ? `al ${frente.slice(3)}` : `a ${frente}`}`;
   return (
     <span
       className={clases('cambio', !igual && (x > 0 !== alReves ? 'bien' : 'mal'))}
-      title={`Frente a ${frente}`}
+      title={`F${frenteA.slice(1)}`}
     >
       {texto}
-      <span className="sr-only"> frente a {frente}</span>
+      <span className="sr-only"> {frenteA}</span>
     </span>
   );
 }

@@ -2,7 +2,7 @@ import { useRef, useState, type CSSProperties } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { enDinero, laCajaDeOtroDia, laDiferenciaEnTexto } from '@estook/dominio';
 import { IconoAdelante } from '@estook/iconos';
-import { Aviso, Boton, Cargando, clases } from '@estook/ui';
+import { Aviso, Cargando, clases } from '@estook/ui';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { elDiaDeLaSemana, elDiaEntero, elPeriodoEnCorto } from '../negocio/elPeriodo.ts';
 import { Carril, Cuenta, LasFechas, Pagina } from '../negocio/piezas.tsx';
@@ -464,17 +464,19 @@ function ElDiaElegido({
                   consulta={'el_z_en_pdf'}
                   parametros={{ turno_id: unaSola.turnoId }}
                   texto="Informe Z"
+                  chico
                 />
               )}
             {unaSola !== undefined && (
-              <Boton
-                tono="secundario"
+              <button
+                type="button"
+                className="boton-chico"
                 onClick={() => {
                   void navegar(`/negocio/ventas/cobros?caja=${unaSola.turnoId}`);
                 }}
               >
                 Sus tickets
-              </Boton>
+              </button>
             )}
             <button
               type="button"

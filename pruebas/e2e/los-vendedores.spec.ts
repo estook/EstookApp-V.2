@@ -721,3 +721,23 @@ test('aunque se toque «Nuevo vendedor» antes de que llegue la lista, se pregun
   await expect(page.getByRole('button', { name: 'Siguiente' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Crear el vendedor' })).toHaveCount(0);
 });
+
+test('en el móvil, «Nuevo vendedor» no se mueve cuando llega la lista', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await entrarEnElAdmin(page);
+  let llega = () => {};
+  const espera = new Promise<void>((resuelve) => {
+    llega = resuelve;
+  });
+  await page.route('**/v1/consultas/**', async (ruta) => {
+    const pedido = ruta.request();
+    if (`${pedido.url()}${pedido.postData() ?? ''}`.includes('admin_los_vendedores')) await espera;
+    await ruta.continue();
+  });
+  await irALaSeccion(page, 'Vendedores');
+  const nuevo = page.getByRole('button', { name: 'Nuevo vendedor' });
+  const antes = await nuevo.boundingBox();
+  llega();
+  await expect(page.getByText(/, sin IVA/)).toBeVisible();
+  expect((await nuevo.boundingBox())?.y).toBe(antes?.y);
+});

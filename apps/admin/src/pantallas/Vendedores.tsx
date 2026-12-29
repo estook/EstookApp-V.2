@@ -224,7 +224,10 @@ export function Vendedores({ alVerLosDeLaWeb }: { readonly alVerLosDeLaWeb: () =
               ? `${mayuscula(elMesEnLetra(comisiones.mes))}, sin IVA`
               : datos !== undefined && datos.vendedores.length > 0
                 ? `${clientes(traidos)} con vendedor · ${String(datos.sinVendedor)} de la web`
-                : undefined
+                : // Su línea, desde el principio: al llegar empujaba el botón en el móvil y el toque se perdía.
+                  consulta.isPending
+                  ? '\u00a0'
+                  : undefined
         }
       >
         {(!enCodigos || hayQuienVenda) && (

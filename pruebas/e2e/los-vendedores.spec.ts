@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
-import { sinCodigoDeVendedor } from './cuenta-nueva.ts';
+import { cuentaNueva, sinCodigoDeVendedor } from './cuenta-nueva.ts';
 import { entrarEnElAdmin, irALaSeccion } from './entrar-en-el-admin.ts';
 
 /**
@@ -304,6 +304,25 @@ test('sin enlace se pregunta primero, y un código que no vale se avisa sin fren
   // Y se puede volver atrás, a ponerlo.
   await page.getByRole('button', { name: 'Atrás' }).click();
   await expect(page.getByLabel('Tu código')).toBeVisible();
+});
+
+test('quien no puso el código al registrarse lo pone al elegir plan, y los precios bajan', async ({
+  page,
+  request,
+}, info) => {
+  const codigo = `LEO${unico()}`;
+  await unVendedorConCodigo(page, `Leo ${unico()}`, codigo);
+
+  const app = await page.context().newPage();
+  const correo = `tarde-${unico()}-${info.project.name}@correo-de-prueba.com`;
+  await cuentaNueva(app, request, correo, 'Bar que llega tarde');
+  const pro = app.getByRole('list', { name: 'Los planes' }).locator('.plan.pro');
+  await expect(pro).not.toContainText('55,20');
+  await app.getByRole('button', { name: '¿Tienes un código de vendedor?' }).click();
+  await app.getByLabel('Tu código').fill(codigo.toLowerCase());
+  await app.getByRole('button', { name: 'Aplicar' }).click();
+  await expect(app.getByText(`Con ${codigo}: 20 % menos los 5 primeros meses`)).toBeVisible();
+  await expect(pro).toContainText('55,20');
 });
 
 test('el descuento para todos sale igual en los precios de la web', async ({ page }) => {

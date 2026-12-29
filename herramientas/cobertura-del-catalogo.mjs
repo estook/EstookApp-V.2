@@ -69,6 +69,8 @@ const LA_DEUDA = {
     'Necesita las once condiciones cumplidas, que son de todo Estook. Contra la base: sin las once no pasa y no llama a Verifacti; con las once, sí.',
   'comando:admin_alargar_la_prueba':
     'Solo se alarga una prueba en marcha, y la prueba nace de la oferta, que es una para todo Estook: encenderla desde una prueba de pantalla cambiaría las cuentas que crean las demás a la vez. La prueba contra el Stripe de mentira en `los-clientes.prueba.ts`. Se paga cuando las pruebas de pantalla tengan una base por navegador.',
+  'comando:admin_cambiar_el_descuento_general':
+    'El descuento para todos es uno para todo Estook: guardarlo desde una prueba de pantalla rebajaría los precios que miran las demás a la vez. En la pantalla se prueba con la respuesta puesta (`los-vendedores.spec.ts`), y contra la base en `las-ofertas.prueba.ts`.',
   'consulta:recetas_de_referencia':
     'No la consume ninguna pantalla todavía: quien copia una receta a una ficha técnica es M9. Se paga en M9.',
   'comando:cambiar_mi_idioma':

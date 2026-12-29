@@ -4,7 +4,7 @@
 
 ## 1 · Fusionar, por este orden
 
-- **Dónde:** en GitHub, primero la PR de **las ventas por horas de madrugada** y después la de **los códigos y el descuento para todos**.
+- **Dónde:** en GitHub, primero la **#366** (las ventas por horas) y después la **#367** (los códigos y el descuento para todos).
 - **Qué debe salir antes:** las tres comprobaciones obligatorias en verde. Si alguna está en rojo, no fusiones y dime cuál.
 
 ## 2 · Traer los cambios y poner la migración

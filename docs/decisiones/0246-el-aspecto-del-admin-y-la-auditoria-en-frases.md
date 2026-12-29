@@ -38,7 +38,7 @@
 3. **«Oferta general»** es el nombre de la sección desde ya, aunque el descuento general llega en la entrega 2: hoy tiene la oferta de prueba.
 4. **Quien entra varias veces el mismo día ocupa una línea**, con cuántas fueron. Al pasar por la hora se ven todas.
 5. **De qué color es cada cosa**: verde lo del dinero (lo cobrado, la oferta y la facturación), violeta lo de los clientes, naranja lo de los vendedores, azul los accesos, y rojo lo que quita algo a alguien (cancelar, dar de baja, quitar el acceso).
-6. **El tema es de cada navegador**, no de la persona: guardarlo en la cuenta pedía una migración para muy poco.
+6. **Empieza en claro**, aunque el ordenador esté en oscuro, y se elige con su botón. **Es de cada navegador**, no de la persona: guardarlo en la cuenta pedía una migración para muy poco.
 7. **El coste de Fogón ya lleva su «€»**, que faltaba.
 
 ## 5 · El efecto rebote, mirado

@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import type { DescuentoGeneral, PlanConOferta } from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
+import { sabeDeOfertas } from '../la-oferta.ts';
 import { comoLista } from '../listas.ts';
 import { hoyEnMadrid } from '../pago.ts';
 
@@ -347,6 +349,47 @@ export interface OfertaEnElAdmin {
   readonly cambiadaEn: string;
   /** Nulo si no la ha cambiado nadie desde que existe. */
   readonly cambiadaPor: string | null;
+  /** El descuento para todos (0247), encendido o no. Nulo si la base todavía no lo conoce. */
+  readonly descuento: DescuentoEnElAdmin | null;
+}
+
+export interface DescuentoEnElAdmin extends DescuentoGeneral {
+  readonly activo: boolean;
+  /** El día que dejó de ofrecerse la última vez. Antes de treinta días, el admin avisa (0245). */
+  readonly acaboEl: string | null;
+}
+
+async function elDescuentoEnElAdmin(contexto: Contexto): Promise<DescuentoEnElAdmin | null> {
+  if (!(await sabeDeOfertas(contexto))) return null;
+  const [g] = await contexto.sql<
+    {
+      activo: boolean;
+      porcentaje: number;
+      meses: number | null;
+      planes: string[];
+      hasta: string | null;
+      apagado_en: string | null;
+    }[]
+  >`
+    select activo, porcentaje::float8 as porcentaje, meses, planes,
+           to_char(hasta, 'YYYY-MM-DD') as hasta, apagado_en::text as apagado_en
+      from plataforma.descuento_general where unica
+  `;
+  if (g === undefined) return null;
+  // El que acababa un día y ya ha pasado está apagado, aunque nadie lo apagara.
+  const haPasado = g.activo && g.hasta !== null && g.hasta < hoyEnMadrid(contexto.ahora);
+  return {
+    activo: g.activo && !haPasado,
+    porcentaje: g.porcentaje,
+    meses: g.meses,
+    planes: g.planes as PlanConOferta[],
+    hasta: g.hasta,
+    acaboEl: haPasado
+      ? g.hasta
+      : g.apagado_en === null
+        ? null
+        : hoyEnMadrid(new Date(g.apagado_en)),
+  };
 }
 
 export const ofertaEnElAdmin = consulta<Record<string, never>, OfertaEnElAdmin>({
@@ -354,8 +397,8 @@ export const ofertaEnElAdmin = consulta<Record<string, never>, OfertaEnElAdmin>(
   entrada: z.object({}).strict(),
   soloAdmin: true,
 
-  async ejecutar({ sql }) {
-    const filas = await sql<
+  async ejecutar(contexto) {
+    const filas = await contexto.sql<
       { activa: boolean; dias: number; cambiada_en: Date; cambiada_por: string | null }[]
     >`
       select o.activa, o.dias, o.cambiada_en, p.nombre as cambiada_por
@@ -370,6 +413,7 @@ export const ofertaEnElAdmin = consulta<Record<string, never>, OfertaEnElAdmin>(
       dias: fila.dias,
       cambiadaEn: fila.cambiada_en.toISOString(),
       cambiadaPor: fila.cambiada_por,
+      descuento: await elDescuentoEnElAdmin(contexto),
     };
   },
 });

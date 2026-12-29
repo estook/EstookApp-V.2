@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/require-await -- hace de Stripe, que contesta por la red: el puerto es asíncrono aunque aquí la respuesta esté en memoria */
-import { centimos, conIva, laCuotaSinIva, porFraccion } from '@estook/dominio';
+import { centimos, conIva, conSuDescuento, laCuotaSinIva, porFraccion } from '@estook/dominio';
 import {
   StripeNoContesta,
-  elCuponDelPorcentaje,
+  elIdDelCupon,
+  loQueDescuentaElCupon,
   firmarComoStripe,
   traducirCobro,
   traducirSuscripcion,
@@ -44,11 +45,19 @@ interface SuscripcionGuardada {
     }[];
   };
   trial_end: number | null;
+  start_date: number;
   cancel_at_period_end: boolean;
   cancel_at: null;
   default_payment_method: { card: { brand: string; last4: string } };
-  /** El cupón puesto, como los `discounts` de Stripe: se gasta en el primer cobro. */
-  cupon: string | null;
+  /**
+   * El cupón puesto. Uno de una vez se gasta en el primer cobro que lo encuentra; uno de unos meses, al
+   * pasar los suyos; y uno de siempre sigue hasta que se cambie, como en Stripe.
+   */
+  discounts: { id: string; source: { type: 'coupon'; coupon: string }; quedan: number | null }[];
+  /** Lo que descontó su última factura, en tanto por ciento: al cambiar, se abona lo pagado de verdad. */
+  pagoConMenos: number;
+  /** Sin prueba, el primer cobro es al pagar: su factura se avisa con el primer `cobrar`. */
+  porAvisar: { cupon: string | null } | null;
   default_tax_rates: string[];
   /** Un cambio que el banco no ha aprobado: espera a que se pague (0223). */
   pending_update: object | null;
@@ -61,6 +70,7 @@ interface SuscripcionGuardada {
       start_date: number;
       end_date: number;
       items: { price: PrecioDeMentira; quantity: number }[];
+      discounts: SuscripcionGuardada['discounts'];
     }[];
   } | null;
 }
@@ -102,7 +112,7 @@ export interface PagosDeMentira extends Pagos {
   avisarDeQueAcabaLaPrueba(organizacionId: string): Promise<void>;
   /** Espera a que se lean los avisos que ya han salido, tarde lo que tarde el ordenador. */
   queLleguenLosAvisos(): Promise<void>;
-  /** Los cupones creados, y el que lleva puesto la suscripción de una organización. */
+  /** Los cupones creados, y el que lleva puesto la suscripción de una organización: el de la próxima. */
   readonly cupones: ReadonlySet<string>;
   /** Con qué datos sale la factura de un cliente, si se han puesto (0231). */
   laFacturaDe(cliente: string): DatosDeLaFactura | null;
@@ -178,17 +188,19 @@ export function pagosDeMentira(
   ): { readonly nuevo: number; readonly descontado: number } | null {
     const linea = s.items.data[0];
     if (linea === undefined || s.status === 'trialing' || c.sinCobrar === true) return null;
-    const deAntes = (linea.price.unit_amount ?? 0) * linea.quantity;
+    // Lo que queda de lo ya pagado, con el descuento con que se pagó; lo nuevo, con el que se pida.
+    const cupon = c.cupon === undefined ? elPuesto(s) : c.cupon;
+    const deAntes = conSuDescuento((linea.price.unit_amount ?? 0) * linea.quantity, s.pagoConMenos);
     const claveNueva = c.precio === undefined ? linea.price.lookup_key : clavePorPrecio(c.precio);
-    const deAhora =
+    const deAhora = conSuDescuento(
       (c.precio === undefined ? (linea.price.unit_amount ?? 0) : (importes.get(c.precio) ?? 0)) *
-      (c.cantidad ?? linea.quantity);
-    const deAntesDura = dura(linea.price.lookup_key);
-    const queda = Math.min(
-      1,
-      Math.max(0, (linea.current_period_end - (c.momento ?? ahoraS())) / deAntesDura),
+        (c.cantidad ?? linea.quantity),
+      cupon === null ? 0 : (loQueDescuentaElCupon(cupon) ?? 0),
     );
-    const lleno = dura(claveNueva) !== deAntesDura ? 1 : queda;
+    const acaba = linea.current_period_end;
+    const empezo = mueve(acaba, linea.price.lookup_key, -1);
+    const queda = Math.min(1, Math.max(0, (acaba - (c.momento ?? ahoraS())) / (acaba - empezo)));
+    const lleno = esAnual(claveNueva) !== esAnual(linea.price.lookup_key) ? 1 : queda;
     return {
       nuevo: porFraccion(centimos(deAhora), lleno),
       descontado: porFraccion(centimos(deAntes), queda),
@@ -208,7 +220,39 @@ export function pagosDeMentira(
     unit_amount: importes.get(id) ?? null,
     tax_behavior: 'exclusive',
   });
-  const dura = (clave: string) => (clave.includes('-ano') ? 365 : 30) * 86_400;
+  const esAnual = (clave: string) => clave.includes('-ano');
+  /** Un periodo más, o uno menos, **por el calendario**: el que paga el 31 paga el 28 en febrero. */
+  const mueve = (instante: number, clave: string, veces = 1) => {
+    const d = new Date(instante * 1000);
+    const dia = d.getUTCDate();
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() + (esAnual(clave) ? 12 : 1) * veces);
+    const ultimo = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+    d.setUTCDate(Math.min(dia, ultimo));
+    return Math.floor(d.getTime() / 1000);
+  };
+  const elPuesto = (s: SuscripcionGuardada) => s.discounts[0]?.source.coupon ?? null;
+  /** Cuántos cobros aguanta un cupón, por su nombre: `-1`, uno; `-3`, tres; `-siempre`, todos. */
+  const puesto = (cupon: string | null): SuscripcionGuardada['discounts'] => {
+    if (cupon === null) return [];
+    const veces = Number(/-(\d+)$/.exec(cupon)?.[1]);
+    return [
+      {
+        id: nuevo('di'),
+        source: { type: 'coupon', coupon: cupon },
+        quedan: Number.isNaN(veces) ? null : veces,
+      },
+    ];
+  };
+  /** Sale una factura: dice con qué descuento, y el cupón gasta un cobro. */
+  const gastar = (s: SuscripcionGuardada): string | null => {
+    const cupon = elPuesto(s);
+    s.pagoConMenos = cupon === null ? 0 : (loQueDescuentaElCupon(cupon) ?? 0);
+    s.discounts = s.discounts
+      .map((d) => ({ ...d, quedan: d.quedan === null ? null : d.quedan - 1 }))
+      .filter((d) => d.quedan === null || d.quedan > 0);
+    return cupon;
+  };
   /** Los que han salido y todavía no se han leído. */
   const porLlegar = new Set<Promise<void>>();
   /** Se mandan un momento después: quien ha pedido el cambio ya tiene su respuesta. */
@@ -242,8 +286,8 @@ export function pagosDeMentira(
       };
     },
 
-    async prepararElCupon(porcentaje) {
-      const id = elCuponDelPorcentaje(porcentaje);
+    async prepararElCupon(cupon) {
+      const id = elIdDelCupon(cupon);
       cupones.add(id);
       return id;
     },
@@ -251,7 +295,7 @@ export function pagosDeMentira(
     cupones,
 
     elCuponDe(organizacionId) {
-      return deLaOrganizacion(organizacionId).cupon;
+      return elPuesto(deLaOrganizacion(organizacionId));
     },
 
     elCuponDelPago(sesion) {
@@ -299,22 +343,27 @@ export function pagosDeMentira(
               id: nuevo('si'),
               quantity: datos.cantidad,
               price: elPrecio(datos.precio),
-              current_period_end:
-                ahoraS() +
-                (conPrueba ? datos.diasDePrueba * 86_400 : dura(clavePorPrecio(datos.precio))),
+              current_period_end: conPrueba
+                ? ahoraS() + datos.diasDePrueba * 86_400
+                : mueve(ahoraS(), clavePorPrecio(datos.precio)),
             },
           ],
         },
         trial_end: conPrueba ? ahoraS() + datos.diasDePrueba * 86_400 : null,
+        start_date: ahoraS(),
         cancel_at_period_end: false,
         cancel_at: null,
         default_payment_method: { card: { brand: 'visa', last4: '4242' } },
-        // Sin prueba, el cupón de la página se gasta en el primer cobro, que es ya.
-        cupon: conPrueba ? null : datos.cupon,
+        discounts: puesto(datos.cupon),
+        pagoConMenos: 0,
+        porAvisar: null,
         default_tax_rates: [datos.iva],
         pending_update: null,
         schedule: null,
       };
+      // La primera factura sale ya: con prueba es de cero euros, y también gasta un cupón de una vez.
+      const conEl = gastar(suscripcion);
+      if (!conPrueba) suscripcion.porAvisar = { cupon: conEl };
       suscripciones.set(suscripcion.id, suscripcion);
       abiertaPor.set(id, suscripcion.id);
       await avisar('checkout.session.completed', {
@@ -369,7 +418,7 @@ export function pagosDeMentira(
         throw new Error('Con un cambio esperando al banco, Stripe no deja programar otro.');
       }
       const acaba = linea.current_period_end;
-      const empezo = acaba - dura(linea.price.lookup_key);
+      const empezo = mueve(acaba, linea.price.lookup_key, -1);
       s.schedule = {
         id: s.schedule?.id ?? nuevo('sub_sched'),
         status: 'active',
@@ -379,11 +428,13 @@ export function pagosDeMentira(
             start_date: empezo,
             end_date: acaba,
             items: [{ price: linea.price, quantity: linea.quantity }],
+            discounts: s.discounts,
           },
           {
             start_date: acaba,
-            end_date: acaba + dura(clavePorPrecio(cambio.precio)),
+            end_date: mueve(acaba, clavePorPrecio(cambio.precio)),
             items: [{ price: elPrecio(cambio.precio), quantity: cambio.cantidad }],
+            discounts: cambio.cupon === undefined ? s.discounts : puesto(cambio.cupon),
           },
         ],
       };
@@ -401,26 +452,30 @@ export function pagosDeMentira(
     async cobrar(organizacionId) {
       const s = deLaOrganizacion(organizacionId);
       s.status = 'active';
-      s.trial_end = null;
       // Lo programado entra al acabar lo pagado: el periodo nuevo ya es suyo.
       const viene = s.schedule?.phases[1];
       const suLinea = s.items.data[0];
-      if (viene?.items[0] !== undefined && suLinea !== undefined) {
+      const { porAvisar } = s;
+      const empieza = s.schedule !== null;
+      s.porAvisar = null;
+      if (porAvisar !== null && s.schedule === null) {
+        // La de cuando pagó: no empieza otro periodo.
+      } else if (viene?.items[0] !== undefined && suLinea !== undefined) {
         suLinea.price = viene.items[0].price;
         suLinea.quantity = viene.items[0].quantity;
         suLinea.current_period_end = viene.end_date;
+        s.discounts = viene.discounts;
         s.schedule = null;
+      } else if (suLinea !== undefined) {
+        suLinea.current_period_end = mueve(suLinea.current_period_end, suLinea.price.lookup_key);
       }
-      // Un cupón `once` se gasta en el primer cobro que lo encuentra puesto.
-      const gastado = s.cupon;
-      s.cupon = null;
+      const gastado = porAvisar === null || empieza ? gastar(s) : porAvisar.cupon;
       // La factura, con lo que dice la de Stripe (A4): el precio por los locales, el
       // descuento del cupón y **el IVA aparte** (0135), sumado como lo suma Stripe.
       const linea = s.items.data[0];
       const bruto = (linea?.price.unit_amount ?? 0) * (linea?.quantity ?? 1);
-      const porcentaje = Number(/(\d+)$/.exec(gastado ?? '')?.[1] ?? 0);
-      const base = porFraccion(centimos(bruto), (100 - porcentaje) / 100);
-      const total = conIva(base, 0.21);
+      const base = conSuDescuento(bruto, s.pagoConMenos);
+      const total = conIva(centimos(base), 0.21);
       const factura = {
         id: nuevo('in'),
         object: 'invoice',
@@ -517,16 +572,23 @@ export function pagosDeMentira(
         if (cambios.precio !== undefined) {
           const nueva = clavePorPrecio(cambios.precio);
           // Al cambiar de cada cuánto se paga, el periodo empieza hoy, como en Stripe. En la prueba, no.
-          if (s.status !== 'trialing' && dura(nueva) !== dura(linea.price.lookup_key)) {
-            linea.current_period_end = ahoraS() + dura(nueva);
+          if (s.status !== 'trialing' && esAnual(nueva) !== esAnual(linea.price.lookup_key)) {
+            linea.current_period_end = mueve(ahoraS(), nueva);
           }
           linea.price = elPrecio(cambios.precio);
         }
         if (cambios.cantidad !== undefined) linea.quantity = cambios.cantidad;
+        if (cambios.cupon !== undefined) s.discounts = puesto(cambios.cupon);
+        // Lo que queda del periodo ya está pagado así.
+        if (s.status !== 'trialing') {
+          const suyo = elPuesto(s);
+          s.pagoConMenos = suyo === null ? 0 : (loQueDescuentaElCupon(suyo) ?? 0);
+        }
       };
       // Un cambio nuevo anula el que esperaba al banco, y su factura: solo se paga uno.
       const loCambia = cambios.precio !== undefined || cambios.cantidad !== undefined;
-      if (loCambia) {
+      if (loCambia || cambios.cupon !== undefined) {
+        // También cambiar solo el descuento, como en Stripe: anula la subida que esperaba al banco.
         esperan.delete(s.id);
         s.pending_update = null;
       }
@@ -565,12 +627,13 @@ export function pagosDeMentira(
           });
         }
       }
-      cambiar();
+      if (loCambia) cambiar();
+      else if (cambios.cupon !== undefined) s.discounts = puesto(cambios.cupon);
       if (cambios.cancelarAlAcabar !== undefined) s.cancel_at_period_end = cambios.cancelarAlAcabar;
       if (cambios.pruebaHasta !== undefined) {
         s.trial_end = Math.trunc(cambios.pruebaHasta.getTime() / 1000);
+        if (linea !== undefined) linea.current_period_end = s.trial_end;
       }
-      if (cambios.cupon !== undefined) s.cupon = cambios.cupon;
       // Después, por su cuenta, como Stripe: esto se llama dentro de un comando, y la
       // API de pruebas atiende de una en una. Esperar aquí al aviso sería esperarse a
       // sí mismo.

@@ -73,7 +73,7 @@ describe('el esquema plataforma', () => {
     expect(sinRls.map((f) => f.relname)).toEqual([]);
   });
 
-  it('sus funciones con privilegio son exactamente dieciocho, y no las ejecuta cualquiera', async () => {
+  it('sus funciones con privilegio son exactamente veinte, y no las ejecuta cualquiera', async () => {
     // Las mismas razones que las de `estook`, contadas aparte: si un día son
     // cuatro, que sea a propósito. La tercera es de la 0042: `oferta_vigente`, que
     // la pantalla de crear cuenta lee antes de que haya sesión. Y la 0049 (A2) añade
@@ -104,6 +104,10 @@ describe('el esquema plataforma', () => {
     //
     // **Y la 0190 (0221) añade una**: contar un intento fallido. Es de un disparador: nadie la llama,
     // y quien falla no puede leer ni cambiar la cuenta.
+    //
+    // **Y la 0206 (0247) añade dos**: `el_descuento_general`, lo que se anuncia a todos en los precios de la
+    // web y de la app, y que se lee sin haber entrado; y `poner_mi_codigo`, con la que quien lleva la
+    // facturación pone el código de su vendedor antes de su primer pago. Mira ella quién llama y si ha pagado.
     expect(definer.map((f) => f.proname)).toEqual([
       'apuntar_la_cuota_de_stripe',
       'apuntar_la_llegada',
@@ -111,6 +115,7 @@ describe('el esquema plataforma', () => {
       'contar_la_visita',
       'contar_un_intento_fallido',
       'dar_acceso',
+      'el_descuento_general',
       'la_empresa_para_real',
       'las_empresas',
       'lo_que_da_el_codigo',
@@ -122,6 +127,7 @@ describe('el esquema plataforma', () => {
       'pasar_a_real',
       'pedir_cambio_de_correo',
       'poner_la_empresa_de_pruebas',
+      'poner_mi_codigo',
       'quitar_la_empresa_de_pruebas',
     ]);
     for (const fila of definer) {

@@ -3,6 +3,7 @@ import {
   comoCodigoDeVendedor,
   conLaLlegada,
   elDescuentoEnPalabras,
+  elEnlaceALaWeb,
   elEnlaceDelCodigo,
   elNombreDeLaWeb,
   esDescuentoValido,
@@ -85,8 +86,19 @@ describe('por dónde llegó', () => {
 });
 
 describe('el enlace de un código y lo que trae', () => {
-  it('el enlace del QR es siempre el de producción, a la portada', () => {
-    expect(elEnlaceDelCodigo('JUAN26')).toBe('https://estook.com/?ref=JUAN26');
+  it('el del QR abre «Crea tu cuenta» en producción; el de la web, la portada, como los de antes', () => {
+    expect(elEnlaceDelCodigo('JUAN26')).toBe('https://estook.com/app/?ref=JUAN26#/crear-cuenta');
+    expect(elEnlaceALaWeb('JUAN26')).toBe('https://estook.com/?ref=JUAN26');
+    // Lo que lee la app de su propio enlace.
+    const { search } = new URL(elEnlaceDelCodigo('JUAN26'));
+    expect(laLlegadaDelEnlace(search, '')).toEqual({ codigo: 'JUAN26' });
+  });
+
+  it('una visita ya contada en la web lo dice al pasar a la app, y sin código no hay nada que contar', () => {
+    const alPasar = conLaLlegada('/app/#/crear-cuenta', { codigo: 'JUAN26', contada: true });
+    expect(alPasar).toBe('/app/?ref=JUAN26&v=1#/crear-cuenta');
+    expect(laLlegadaDelEnlace('?ref=JUAN26&v=1', '')).toEqual({ codigo: 'JUAN26', contada: true });
+    expect(conLaLlegada('/app/', { contada: true })).toBe('/app/');
   });
 
   it('de la dirección sale el código, las marcas y la web de la que se venía', () => {

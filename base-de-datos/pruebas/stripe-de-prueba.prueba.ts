@@ -55,8 +55,8 @@ describe.skipIf(!HAY_CLAVE)('Estook y el Stripe de prueba', () => {
 
   it('también con días gratis y con un descuento', async () => {
     const pagos = pagosDeStripe(CLAVE);
-    const cupon = await pagos?.prepararElCupon(50);
-    expect(await pagos?.prepararElCupon(50)).toBe(cupon);
+    const cupon = await pagos?.prepararElCupon({ porcentaje: 50, dura: 'una_vez' });
+    expect(await pagos?.prepararElCupon({ porcentaje: 50, dura: 'una_vez' })).toBe(cupon);
     expect(await stripe('GET', `/coupons/${cupon ?? ''}`)).toMatchObject({
       percent_off: 50,
       duration: 'once',

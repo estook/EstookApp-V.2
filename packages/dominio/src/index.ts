@@ -936,6 +936,7 @@ export {
   comoCodigoDeVendedor,
   conLaLlegada,
   elDescuentoEnPalabras,
+  elEnlaceALaWeb,
   elEnlaceDelCodigo,
   elNombreDeLaWeb,
   esDescuentoValido,
@@ -950,6 +951,48 @@ export type {
   MarcasDeLaLlegada,
   OrigenDeLlegada,
 } from './vendedores.ts';
+
+// ── Las ofertas: los códigos de los vendedores y el descuento general (0247) ──
+export {
+  DIAS_GRATIS_COMO_MUCHO,
+  ESCALONES_COMO_MUCHO,
+  MESES_COMO_MUCHO,
+  PASO_DEL_DESCUENTO,
+  PLANES_CON_OFERTA,
+  TIPOS_DE_CODIGO,
+  comoEscalones,
+  conSuDescuento,
+  duranteEnLetra,
+  elCodigoQueSePropone,
+  elMesDelCliente,
+  elPorcentajeEnLetra,
+  elPrecioConOferta,
+  elPrecioEnLetra,
+  elTramoEnLetra,
+  esPorcentajeDeOferta,
+  laNotaDelPrecio,
+  laOfertaEnPalabras,
+  laRaizDelCodigo,
+  loMismoEnTodos,
+  loQueDescuentaElCobro,
+  loQueDescuentaElMes,
+  loQueLeDaSuCodigo,
+  loQueLeQueda,
+  losEscalonesDelGeneral,
+  losTramosDelPlan,
+  porQueNoValeLaOferta,
+  valeAlAno,
+} from './ofertas.ts';
+export type {
+  DescuentoGeneral,
+  EscalonDeOferta,
+  MenosPorPlan,
+  Oferta,
+  PlanConOferta,
+  PrecioConOferta,
+  TipoDeCodigo,
+  TramoDelPlan,
+} from './ofertas.ts';
 
 // ── A4 · las ventas (0077) ───────────────────────────────────────────────────
 export {

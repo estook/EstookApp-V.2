@@ -26,8 +26,6 @@ import { variable } from '@estook/utiles';
 import {
   AVISOS_QUE_SE_PIDEN,
   StripeNoContesta,
-  traducirCobro,
-  traducirDevolucion,
   type CatalogoDeStripe,
   type CobroDeStripe,
   type PrecioQueHaceFalta,
@@ -552,109 +550,6 @@ export async function elCatalogo(contexto: Contexto): Promise<CatalogoDeStripe> 
   });
 }
 
-// ── El descuento del primer mes (A3 · 0076) ──────────────────────────────────
-
-/**
- * El cupón de Stripe de un tanto por ciento: el guardado, o se crea y se guarda. Uno
- * por tanto por ciento y modo, para todos los códigos que den lo mismo.
- */
-export async function elCuponDe(contexto: Contexto, porcentaje: number): Promise<string> {
-  const pagos = losPagos(contexto);
-  // La fila de este modo tiene que existir para guardar el cupón en ella.
-  await elCatalogo(contexto);
-  return enNombreDelSistema(contexto, async () => {
-    const filas = await contexto.sql<{ cupon: string | null }[]>`
-      select cupones ->> ${String(porcentaje)} as cupon from plataforma.stripe
-       where modo = ${pagos.modo}
-    `;
-    const guardado = filas[0]?.cupon ?? null;
-    if (guardado !== null) return guardado;
-    const cupon = await conStripe(contexto, () => pagos.prepararElCupon(porcentaje));
-    await contexto.sql`
-      update plataforma.stripe
-         set cupones = cupones || jsonb_build_object(${String(porcentaje)}::text, ${cupon}::text)
-       where modo = ${pagos.modo}
-    `;
-    return cupon;
-  });
-}
-
-export interface DescuentoDeLaLlegada {
-  /** El código con que llegó. */
-  readonly codigo: string;
-  /** El tanto por ciento del primer cobro mensual. */
-  readonly porcentaje: number;
-  /** Si ya se puso en Stripe, al acabar la prueba. */
-  readonly puestoEn: string | null;
-}
-
-/**
- * El descuento del código con que llegó una organización, si lo hay. **Aunque el
- * código se haya cerrado después**: lo prometido a quien se registró con él se
- * cumple (0076). Lo lee el sistema: quien paga no ve nada de los vendedores.
- */
-export async function elDescuentoDe(
-  contexto: Contexto,
-  organizacionId: string,
-): Promise<DescuentoDeLaLlegada | null> {
-  return enNombreDelSistema(contexto, async () => {
-    const filas = await contexto.sql<
-      { codigo: string; descuento: number; puesto_en: string | null }[]
-    >`
-      select c.codigo, c.descuento, l.descuento_puesto_en::text as puesto_en
-        from plataforma.llegada l
-        join plataforma.codigo_de_vendedor c on c.id = l.codigo_id
-       where l.organizacion_id = ${organizacionId} and c.descuento > 0
-    `;
-    const fila = filas[0];
-    return fila === undefined
-      ? null
-      : { codigo: fila.codigo, porcentaje: fila.descuento, puestoEn: fila.puesto_en };
-  });
-}
-
-/** El descuento que se gastó en un cobro de prueba no se gastó (0222): vuelve a valer. */
-export async function olvidarElDescuentoDePrueba(
-  contexto: Contexto,
-  organizacionId: string,
-): Promise<void> {
-  await enNombreDelSistema(
-    contexto,
-    () => contexto.sql`
-      update plataforma.llegada set descuento_puesto_en = null
-       where organizacion_id = ${organizacionId}::uuid
-    `,
-  );
-}
-
-/**
- * Con prueba, el descuento se pone **cuando Stripe avisa de que la prueba acaba**:
- * así cae en el primer cobro de verdad y no en la factura de cero euros del principio,
- * que se lo gastaría. Una sola vez, y solo en el pago mensual: alargar la prueba
- * después no lo pone dos veces.
- */
-async function ponerElDescuentoAlAcabarLaPrueba(
-  contexto: Contexto,
-  organizacionId: string,
-  suscripcion: SuscripcionDeStripe,
-): Promise<boolean> {
-  if (suscripcion.estadoDeStripe !== 'trialing') return false;
-  if (delNombreDelPrecio(suscripcion.clave)?.intervalo !== 'mes') return false;
-  const descuento = await elDescuentoDe(contexto, organizacionId);
-  if (descuento === null || descuento.puestoEn !== null) return false;
-
-  const pagos = losPagos(contexto);
-  const cupon = await elCuponDe(contexto, descuento.porcentaje);
-  await conStripe(contexto, () =>
-    pagos.cambiarSuscripcion(suscripcion.id, { linea: suscripcion.linea, cupon }),
-  );
-  await contexto.sql`
-    update plataforma.llegada set descuento_puesto_en = now()
-     where organizacion_id = ${organizacionId}
-  `;
-  return true;
-}
-
 // ── Lo que dice Stripe, guardado ─────────────────────────────────────────────
 
 /** Los planes salen de la lista: uno nuevo que faltara aquí se pagaría y no se abriría (0231). */
@@ -723,6 +618,10 @@ function laPausaQueEmpiezaOAcaba(
 
 const SIGUE_VIVA: readonly EstadoDeSuscripcion[] = ['activa', 'prueba', 'impago'];
 
+/** Si Stripe la sigue cobrando, o la va a cobrar. */
+export const sigueViva = (s: Pick<SuscripcionDeStripe, 'estadoDeStripe'>): boolean =>
+  SIGUE_VIVA.includes(elEstadoDeStripe(s.estadoDeStripe));
+
 /**
  * **Si esta suscripción ya no es la de la cuenta** (0212). Quien se fue y volvió tiene dos en Stripe: la
  * de antes, acabada, y la de ahora. Un aviso de la de antes que llega tarde (Stripe lo reintenta tres
@@ -744,11 +643,10 @@ async function laLlevaOtraSuscripcion(
   if (fila === undefined || suya === null || suya === s.id) return false;
   // Quien paga de verdad no pasa a una de prueba, aunque se haya vuelto a la clave de prueba (0222).
   if (fila.stripe_modo !== modo) return fila.stripe_modo === 'real';
-  const estaViva = SIGUE_VIVA.includes(elEstadoDeStripe(s.estadoDeStripe));
-  if (!estaViva) return true;
+  if (!sigueViva(s)) return true;
   if (!SIGUE_VIVA.includes(fila.estado as EstadoDeSuscripcion)) return false;
   const deAhora = await conStripe(contexto, () => losPagos(contexto).leerSuscripcion(suya));
-  if (!SIGUE_VIVA.includes(elEstadoDeStripe(deAhora.estadoDeStripe))) return false;
+  if (!sigueViva(deAhora)) return false;
   await apuntarUnFallo(new Error('Una cuenta tiene dos suscripciones vivas en Stripe'), {
     mensaje: 'a este cliente se le cobra dos veces: hay que cancelar una en Stripe',
     correlacionId: contexto.correlacionId,
@@ -904,100 +802,4 @@ export async function cambiarLaSuscripcion(
       ${organizacionId}::uuid, ${JSON.stringify(cambios)}::text::jsonb, ${quien}, ${porque}
     )
   `;
-}
-
-/** Si esa cuenta sigue en Estook. Lo que venga escrito en Stripe puede no ser ni un identificador. */
-async function existeLaCuenta(contexto: Contexto, organizacionId: string): Promise<boolean> {
-  const filas = await contexto.sql<{ organizacion_id: string }[]>`
-    select organizacion_id from estook.los_clientes() where organizacion_id::text = ${organizacionId}
-  `;
-  return filas.length > 0;
-}
-
-// ── El aviso de Stripe ───────────────────────────────────────────────────────
-
-/** De qué suscripción habla un aviso, sea cual sea su tipo. */
-export function laSuscripcionDelAviso(objeto: Record<string, unknown>): string | null {
-  if (objeto['object'] === 'subscription')
-    return typeof objeto['id'] === 'string' ? objeto['id'] : null;
-  if (typeof objeto['subscription'] === 'string') return objeto['subscription'];
-  // Desde 2025, la factura dice su suscripción dentro de `parent`.
-  const padre = objeto['parent'] as
-    { subscription_details?: { subscription?: unknown } } | undefined;
-  const suya = padre?.subscription_details?.subscription;
-  return typeof suya === 'string' ? suya : null;
-}
-
-/**
- * Un aviso de Stripe, ya con la firma comprobada: se apunta una vez, se vuelve a
- * leer la suscripción a Stripe y se guarda. Devuelve qué ha hecho, para el registro.
- */
-export async function aplicarElAviso(
-  contexto: Contexto,
-  evento: {
-    readonly id: string;
-    readonly type: string;
-    readonly data: { readonly object: Record<string, unknown> };
-  },
-): Promise<'repetido' | 'aplicado' | 'sin_suscripcion' | 'sin_organizacion'> {
-  const pagos = losPagos(contexto);
-  return enNombreDelSistema(contexto, async () => {
-    const nuevo = await contexto.sql<{ id: string }[]>`
-      insert into plataforma.aviso_de_stripe (id, tipo) values (${evento.id}, ${evento.type})
-      on conflict (id) do nothing
-      returning id
-    `;
-    if (nuevo.length === 0) return 'repetido';
-
-    // Lo devuelto (A4 · 0077) no habla de ninguna suscripción: es de un cargo.
-    if (evento.type === 'charge.refunded') {
-      const devolucion = traducirDevolucion(evento.data.object);
-      if (devolucion === null) return 'sin_organizacion';
-      return (await apuntarLaDevolucion(contexto, devolucion, pagos.modo))
-        ? 'aplicado'
-        : 'sin_organizacion';
-    }
-    // Lo cobrado (A4 · 0077), con lo que dice la factura firmada; y después, como
-    // siempre, el estado de la suscripción leído de Stripe.
-    if (evento.type === 'invoice.paid') {
-      const cobro = traducirCobro(evento.data.object);
-      if (cobro !== null) await apuntarElCobro(contexto, cobro, pagos.modo);
-    }
-
-    const id = laSuscripcionDelAviso(evento.data.object);
-    if (id === null) return 'sin_suscripcion';
-
-    const suscripcion = await conStripe(contexto, () => pagos.leerSuscripcion(id));
-    const organizacionId =
-      suscripcion.organizacionId ??
-      (typeof evento.data.object['client_reference_id'] === 'string'
-        ? evento.data.object['client_reference_id']
-        : null);
-    if (organizacionId === null) return 'sin_organizacion';
-    if (!(await existeLaCuenta(contexto, organizacionId))) {
-      // Contestar con un error haría que Stripe lo repitiera días, y la cuenta no va a volver. Pero si
-      // su suscripción sigue viva se le está cobrando a alguien que ya no está: se avisa a Estook.
-      if (SIGUE_VIVA.includes(elEstadoDeStripe(suscripcion.estadoDeStripe))) {
-        await apuntarUnFallo(new Error('Stripe cobra a una cuenta que ya no existe'), {
-          mensaje: 'hay que cancelar su suscripción en Stripe',
-          correlacionId: contexto.correlacionId,
-          extra: { organizacion: organizacionId, suscripcion: id },
-        });
-      }
-      return 'sin_organizacion';
-    }
-
-    await aplicarLoDeStripe(
-      contexto,
-      organizacionId,
-      suscripcion,
-      pagos.modo,
-      'stripe',
-      evento.type,
-    );
-    if (evento.type === 'customer.subscription.trial_will_end') {
-      await ponerElDescuentoAlAcabarLaPrueba(contexto, organizacionId, suscripcion);
-    }
-    return 'aplicado';
-  });
 }

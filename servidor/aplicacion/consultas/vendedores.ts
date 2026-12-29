@@ -1,6 +1,13 @@
 import { z } from 'zod';
-import { elEnlaceDelCodigo, lasCifrasDelVendedor, type CifrasDeUnVendedor } from '@estook/dominio';
+import {
+  elEnlaceALaWeb,
+  elEnlaceDelCodigo,
+  lasCifrasDelVendedor,
+  type CifrasDeUnVendedor,
+  type Oferta,
+} from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
+import { laOfertaDeLaFila } from '../la-oferta.ts';
 import { hoyEnMadrid } from '../pago.ts';
 import { losClientes, sinLoBuscable, type ClienteEnLista } from './clientes.ts';
 
@@ -16,12 +23,17 @@ export interface CodigoDeUnVendedor {
   readonly id: string;
   readonly codigo: string;
   readonly campana: string | null;
-  /** El tanto por ciento del primer mes. Cero: sin descuento. */
-  readonly descuento: number;
+  /** Lo que da: sin descuento, uno fijo, uno escalonado o días gratis (0247). */
+  readonly oferta: Oferta;
+  /** Vale una sola vez, y el último día que se puede usar. */
+  readonly unaVez: boolean;
+  readonly valeHasta: string | null;
   readonly creadoEn: string;
   readonly cerradoEn: string | null;
-  /** El enlace de su QR: siempre el de producción. */
+  /** El de su QR, que abre «Crea tu cuenta» con el código puesto. Siempre el de producción. */
   readonly enlace: string;
+  /** El que abre la web, con el código viajando en él: el de los folletos de antes. */
+  readonly enlaceALaWeb: string;
   /** Cuántos clientes de verdad han llegado con él. */
   readonly traidos: number;
   /** Cuántas veces se ha abierto su enlace (A4 · 0077, 3B), desde siempre. */
@@ -55,9 +67,9 @@ interface FilaDeCodigo {
   vendedor_id: string;
   codigo: string;
   campana: string | null;
-  descuento: number;
   creado_en: string;
   cerrado_en: string | null;
+  entero: Record<string, unknown>;
 }
 
 /** Los clientes de verdad de cada vendedor, de la lista de Clientes. */
@@ -95,9 +107,9 @@ async function losVendedores(contexto: Contexto): Promise<{
      order by baja_en is not null, nombre
   `;
   const codigos = await contexto.sql<FilaDeCodigo[]>`
-    select id, vendedor_id, codigo, campana, descuento, creado_en::text as creado_en,
-           cerrado_en::text as cerrado_en
-      from plataforma.codigo_de_vendedor
+    select c.id, c.vendedor_id, c.codigo, c.campana, c.creado_en::text as creado_en,
+           c.cerrado_en::text as cerrado_en, to_jsonb(c) as entero
+      from plataforma.codigo_de_vendedor c
      order by cerrado_en is not null, creado_en desc
   `;
   const { clientes } = await losClientes(contexto);
@@ -124,10 +136,13 @@ async function losVendedores(contexto: Contexto): Promise<{
           id: c.id,
           codigo: c.codigo,
           campana: c.campana,
-          descuento: c.descuento,
+          oferta: laOfertaDeLaFila(c.entero),
+          unaVez: c.entero['una_vez'] === true,
+          valeHasta: typeof c.entero['vale_hasta'] === 'string' ? c.entero['vale_hasta'] : null,
           creadoEn: c.creado_en,
           cerradoEn: c.cerrado_en,
           enlace: elEnlaceDelCodigo(c.codigo),
+          enlaceALaWeb: elEnlaceALaWeb(c.codigo),
           traidos: suyos.filter((x) => x.vendedor?.codigo === c.codigo).length,
           visitas: visitasDe.get(c.id) ?? 0,
         })),

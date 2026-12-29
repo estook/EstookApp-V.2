@@ -1,27 +1,33 @@
 import { z } from 'zod';
 import {
+  CORREO_DE_AYUDA,
   LOCALES_SIN_HABLAR_CON_NOSOTROS,
+  comoCodigoDeVendedor,
   claveDelPrecio,
+  duranteEnLetra,
+  elPrecioConOferta,
+  elPrecioEnLetra,
+  laCuota,
   porQueNoSePausaEnLetra,
   comoEsElNif,
   porQueNoSePuedePausar,
   type CodigoDePlan,
+  type EscalonDeOferta,
   type Intervalo,
+  type LoQuePaga,
 } from '@estook/dominio';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { decidirDestino, guardarContexto } from '../acceso.ts';
 import { laOrganizacionDeLaSesion } from '../alta.ts';
+import { elCuponDeLaPagina, guardarSuOferta, laQueSeLleva, susOfertas } from '../la-oferta.ts';
 import {
   aplicarLoDeStripe,
   cambiarLaSuscripcion,
   conStripe,
   conSusCierres,
   elCatalogo,
-  elCuponDe,
-  elDescuentoDe,
   laAppPublica,
   laSuscripcionDe,
-  olvidarElDescuentoDePrueba,
   losPagos,
   losPlanesAbiertos,
   type FilaDeSuscripcion,
@@ -90,20 +96,31 @@ async function noSiEsProximamente(
 }
 
 /**
- * El texto junto al botón de pagar de Stripe: la renovación y cómo cancelar (0048,
- * ocho). Con prueba y un descuento de código, se dice que el descuento va en el primer
- * cobro: la página de Stripe no puede enseñarlo, porque se pone al acabar la prueba.
+ * El texto junto al botón de pagar de Stripe: la renovación y cómo cancelar (0048, ocho). Y con una oferta,
+ * **lo que se paga y lo que viene después** (0247): la página de Stripe no siempre sabe contarlo entero.
  */
-function elAvisoDelPago(diasDePrueba: number | null, descuentoAlAcabar: number | null): string {
+function elAvisoDelPago(diasDePrueba: number | null, oferta: string | null): string {
   const renovacion =
     'La suscripción se renueva sola al final de cada periodo, al precio de tu plan más IVA. La cancelas cuando quieras en Estook, en Ajustes → Suscripción, y sigue hasta el final de lo pagado, que no se devuelve.';
-  const conDescuento =
-    descuentoAlAcabar === null
-      ? ''
-      : ` Con tu código, ese primer cobro lleva un ${String(descuentoAlAcabar)} % de descuento.`;
+  const conOferta = oferta === null ? '' : `${oferta} `;
   return diasDePrueba === null
-    ? renovacion
-    : `Hoy no se cobra nada: tu prueba dura ${String(diasDePrueba)} días y el primer cobro es al acabar.${conDescuento} Si cancelas antes, no se te cobra nada. ${renovacion}`;
+    ? `${conOferta}${renovacion}`
+    : `Hoy no se cobra nada: tu prueba dura ${String(diasDePrueba)} ${diasDePrueba === 1 ? 'día' : 'días'} y el primer cobro es al acabar. ${conOferta}Si cancelas antes, no se te cobra nada. ${renovacion}`;
+}
+
+/** «Con tu oferta pagas 55,20 € más IVA al mes el primer mes, y después 69 €.» Nulo sin descuento. */
+function loQuePagaConSuOferta(
+  escalones: readonly EscalonDeOferta[],
+  { plan, intervalo, locales }: LoQuePaga,
+): string | null {
+  const p = elPrecioConOferta(escalones, plan, intervalo, laCuota(plan, intervalo, locales) ?? 0);
+  if (p.antes === null) return null;
+  const despues = p.despues.map((x) => `${elPrecioEnLetra(x)} €`);
+  const luego =
+    despues.length === 0
+      ? ''
+      : `, y después ${despues.length === 1 ? (despues[0] ?? '') : `${despues.slice(0, -1).join(', ')} y ${despues.at(-1) ?? ''}`}`;
+  return `Con tu oferta pagas ${elPrecioEnLetra(p.precio)} € más IVA ${intervalo === 'mes' ? 'al mes' : 'al año'} ${duranteEnLetra(p.meses, intervalo)}${luego}.`;
 }
 
 export async function laMia(
@@ -157,6 +174,8 @@ export const entradaEmpezarAPagar = z
      * nosotros.
      */
     locales: z.number().int().min(1).max(LOCALES_SIN_HABLAR_CON_NOSOTROS).optional(),
+    /** Con dos ofertas, cuál: la del código de su vendedor o la que hay para todos (0247). */
+    oferta: z.enum(['codigo', 'general']).optional(),
   })
   .strict();
 
@@ -230,23 +249,24 @@ export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url
         `persona:${contexto.personaId ?? ''}`,
         desdeCero ? 'lo de antes era con una tarjeta de prueba' : 'el cliente de Stripe',
       );
-      if (desdeCero) await olvidarElDescuentoDePrueba(contexto, organizacionId);
     }
 
     if (entrada.factura !== undefined) await ponerLaFactura(contexto, cliente, entrada.factura);
 
     const primeraVez = fila.stripeSuscripcion === null || desdeCero;
-    const diasDePrueba = primeraVez ? fila.diasDePrueba : null;
-    // El descuento del código con que llegó (0076): la primera vez y en el pago
-    // mensual. Sin prueba, va en esta página; con prueba, se pone al acabarla.
-    const descuento =
-      primeraVez && entrada.intervalo === 'mes'
-        ? await elDescuentoDe(contexto, organizacionId)
-        : null;
-    const cupon =
-      descuento !== null && diasDePrueba === null
-        ? await elCuponDe(contexto, descuento.porcentaje)
-        : null;
+    // Su oferta, solo la primera vez (0076, 0247): quien ya pagó y vuelve paga el precio normal.
+    const oferta = primeraVez
+      ? laQueSeLleva(await susOfertas(contexto, organizacionId, fila.diasDePrueba), entrada.oferta)
+      : null;
+    const diasDePrueba = primeraVez ? (oferta?.dias ?? fila.diasDePrueba) : null;
+    const escalones = oferta?.escalones ?? [];
+    await guardarSuOferta(contexto, organizacionId, oferta);
+    const cupon = await elCuponDeLaPagina(
+      contexto,
+      escalones,
+      { plan, intervalo: entrada.intervalo },
+      diasDePrueba !== null,
+    );
     const app = laAppPublica();
     const pago = await conStripe(contexto, () =>
       pagos.crearPago({
@@ -260,13 +280,52 @@ export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url
         cancelar: `${app}?pago=cancelado`,
         aviso: elAvisoDelPago(
           diasDePrueba,
-          descuento !== null && diasDePrueba !== null ? descuento.porcentaje : null,
+          loQuePagaConSuOferta(escalones, { plan, intervalo: entrada.intervalo, locales }),
         ),
         cupon,
+        conOferta: escalones.length > 0,
         pideElNif: plan !== 'gestion',
       }),
     );
     return { url: pago.url };
+  },
+});
+
+// ── El código de su vendedor, hasta el primer pago ───────────────────────────
+
+/**
+ * Poner o cambiar el código en «Elige tu plan» (0245): a quien se le pasó al crear la cuenta. **Hasta su
+ * primer pago**, y solo quien lleva la facturación; después lo pone un administrador de Estook, con motivo.
+ */
+export const ponerMiCodigo = comando<{ codigo: string }, { codigo: string }>({
+  nombre: 'poner_mi_codigo',
+  entrada: z.object({ codigo: z.string().trim().min(1).max(40) }).strict(),
+  exige: 'dato.facturacion',
+  sinPagar: true,
+
+  async ejecutar(contexto, entrada) {
+    const { organizacionId, fila } = await laMia(contexto);
+    if (fila.deLaCasa || (fila.stripeSuscripcion !== null && !fila.conTarjetaDePrueba)) {
+      throw new FalloDeAplicacion('ya_hecho', {
+        porque: `El código se pone antes del primer pago. Escríbenos a ${CORREO_DE_AYUDA} y lo miramos.`,
+      });
+    }
+    const codigo = comoCodigoDeVendedor(entrada.codigo);
+    const [fijado] =
+      codigo === null
+        ? []
+        : await contexto.sql<{ codigo: string | null }[]>`
+            select plataforma.poner_mi_codigo(
+              ${organizacionId}::uuid, ${codigo}, ${fila.conTarjetaDePrueba}
+            ) as codigo
+          `;
+    if (fijado?.codigo == null) {
+      throw new FalloDeAplicacion('no_existe', {
+        campos: ['codigo'],
+        porque: 'Ese código no existe o ya no vale. Puedes seguir sin él.',
+      });
+    }
+    return { codigo: fijado.codigo };
   },
 });
 

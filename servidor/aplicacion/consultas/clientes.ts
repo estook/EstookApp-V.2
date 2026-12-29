@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   aQuePasa,
+  comoEscalones,
   comoEstaLaCuenta,
   cuotaAlMes,
   esDeLosQuePagan,
@@ -8,6 +9,7 @@ import {
   estaEnPausa,
   fechaEnLetra,
   laCuota,
+  laOfertaEnPalabras,
   type ActividadDeCliente,
   type CodigoDePlan,
   type ComoEstaLaCuenta,
@@ -19,6 +21,7 @@ import {
 } from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { comoLista } from '../listas.ts';
+import { laOfertaDeLaFila, sabeDeOfertas } from '../la-oferta.ts';
 import { hoyEnMadrid, pagoConTarjetaDePrueba } from '../pago.ts';
 
 /**
@@ -283,8 +286,8 @@ export const entradaLosClientes = z
     alta: z.enum(['30', '90', 'antes']).optional(),
     /** Por tramos: la última vez que entró alguien de su gente. */
     acceso: z.enum(['hoy', '7', '30', 'mas', 'nunca']).optional(),
-    /** Con qué vendedor vino (A3), o «ninguno». */
-    vendedor: z.union([z.string().uuid(), z.literal('ninguno')]).optional(),
+    /** Con qué vendedor vino (A3); «alguno», los de vendedores, y «ninguno», los de la web (0247). */
+    vendedor: z.union([z.string().uuid(), z.enum(['ninguno', 'alguno'])]).optional(),
     orden: z.enum(ORDENES).optional(),
     sentido: z.enum(['asc', 'desc']).optional(),
     desde: z.coerce.number().int().min(0).max(100_000).optional(),
@@ -299,6 +302,8 @@ export interface SalidaLosClientes {
   readonly hayMas: boolean;
   /** Cuántos hay en cada pestaña, con lo buscado y filtrado. */
   readonly porPestana: Readonly<Record<PestanaDeClientes, number>>;
+  /** Cuántos vienen de un vendedor y cuántos de la web (0247), con lo buscado, lo filtrado y la pestaña. */
+  readonly porOrigen: { readonly todos: number; readonly vendedores: number; readonly web: number };
   /** El día de la última foto del uso. Nulo: todavía ninguna. */
   readonly foto: string | null;
   /**
@@ -344,7 +349,11 @@ export function losQueCaben(
       (e.alta === undefined || enElTramoDeAlta(e.alta, c.diasDeCliente)) &&
       (e.acceso === undefined || enElTramoDeAcceso(e.acceso, c.diasSinEntrar)) &&
       (e.vendedor === undefined ||
-        (e.vendedor === 'ninguno' ? c.vendedor === null : c.vendedor?.id === e.vendedor)),
+        (e.vendedor === 'ninguno'
+          ? c.vendedor === null
+          : e.vendedor === 'alguno'
+            ? c.vendedor !== null
+            : c.vendedor?.id === e.vendedor)),
   );
 }
 
@@ -419,6 +428,11 @@ export const adminLosClientes = consulta<EntradaLosClientes, SalidaLosClientes>(
       PESTANAS.map((p) => [p, caben.filter((c) => estaEnLaPestana(p, c)).length]),
     ) as Record<PestanaDeClientes, number>;
     const enLaPestana = caben.filter((c) => estaEnLaPestana(pestana, c));
+    const { vendedor: _, ...sinOrigen } = e;
+    const deCualquiera = losQueCaben(clientes, sinOrigen).filter((c) =>
+      estaEnLaPestana(pestana, c),
+    );
+    const conVendedor = deCualquiera.filter((c) => c.vendedor !== null).length;
     const ordenados = ordenar(enLaPestana, e.orden ?? 'alta', e.sentido ?? 'desc');
     const desde = e.desde ?? 0;
     const trozo = ordenados.slice(desde, desde + CLIENTES_POR_VEZ);
@@ -427,6 +441,11 @@ export const adminLosClientes = consulta<EntradaLosClientes, SalidaLosClientes>(
       total: ordenados.length,
       hayMas: desde + CLIENTES_POR_VEZ < ordenados.length,
       porPestana,
+      porOrigen: {
+        todos: deCualquiera.length,
+        vendedores: conVendedor,
+        web: deCualquiera.length - conVendedor,
+      },
       foto,
       cobro: loQueSeCobra(clientes),
     };
@@ -510,19 +529,52 @@ export interface FichaDeCliente {
   /** Lo que hay que saber en diez segundos, en frases cortas. */
   readonly alertas: readonly string[];
   /**
-   * Cómo llegó (A3 · 0076): las marcas del enlace, el descuento de su código y si el
-   * vendedor lo puso a mano un admin. Nulo: llegó antes de A3 y nadie lo ha puesto.
+   * Cómo llegó (A3 · 0076): las marcas del enlace, la oferta que lleva (0247) y si el
+   * vendedor se puso después de crear la cuenta. Nulo: llegó antes de A3 y nadie lo ha puesto.
    */
   readonly llegada: {
     readonly fuente: string | null;
     readonly medio: string | null;
     readonly campana: string | null;
     readonly web: string | null;
-    readonly descuento: number | null;
-    readonly descuentoPuestoEn: string | null;
+    /** Lo que da su código y, si ya eligió plan, el descuento que se llevó: ese no cambia. */
+    readonly oferta: {
+      readonly de: 'codigo' | 'general';
+      readonly enPalabras: string;
+      /** Si ya la eligió al pagar. Si no, es la que da su código. */
+      readonly elegida: boolean;
+    } | null;
     readonly puestoPor: string | null;
     readonly puestoEn: string | null;
   } | null;
+}
+
+/** La oferta que lleva, o la que da su código si todavía no ha elegido plan (0247). */
+async function suOfertaDicha(
+  contexto: Contexto,
+  organizacionId: string,
+  codigo: Record<string, unknown> | null,
+): Promise<NonNullable<FichaDeCliente['llegada']>['oferta']> {
+  if (await sabeDeOfertas(contexto)) {
+    const [suya] = await contexto.sql<{ de: 'codigo' | 'general'; escalones: unknown }[]>`
+      select de, escalones from plataforma.oferta_del_cliente
+       where organizacion_id = ${organizacionId}::uuid and suscripcion is not null
+    `;
+    if (suya !== undefined) {
+      const escalones = comoEscalones(suya.escalones);
+      const tipo = escalones.length > 1 ? 'escalonado' : 'fijo';
+      return {
+        de: suya.de,
+        enPalabras: laOfertaEnPalabras({ tipo, escalones, dias: null }),
+        elegida: true,
+      };
+    }
+  }
+  if (codigo === null) return null;
+  const da = laOfertaDeLaFila(codigo);
+  return da.tipo === 'sin'
+    ? null
+    : { de: 'codigo', enPalabras: laOfertaEnPalabras(da), elegida: false };
 }
 
 /** «El 12 de enero de 2027 pasa a pagar al mes» (0227). Sin la migración 0195, nada. */
@@ -629,14 +681,12 @@ export const adminUnCliente = consulta<{ organizacion_id: string }, FichaDeClien
         medio: string | null;
         campana: string | null;
         web: string | null;
-        descuento: number | null;
-        descuento_puesto_en: string | null;
+        codigo: Record<string, unknown> | null;
         puesto_por: string | null;
         puesto_en: string | null;
       }[]
     >`
-      select l.fuente, l.medio, l.campana, l.web, c.descuento,
-             l.descuento_puesto_en::text as descuento_puesto_en,
+      select l.fuente, l.medio, l.campana, l.web, to_jsonb(c) as codigo,
              p.nombre as puesto_por, l.puesto_en::text as puesto_en
         from plataforma.llegada l
         left join plataforma.codigo_de_vendedor c on c.id = l.codigo_id
@@ -715,9 +765,7 @@ export const adminUnCliente = consulta<{ organizacion_id: string }, FichaDeClien
               medio: llegada.medio,
               campana: llegada.campana,
               web: llegada.web,
-              descuento:
-                llegada.descuento === null || llegada.descuento === 0 ? null : llegada.descuento,
-              descuentoPuestoEn: llegada.descuento_puesto_en,
+              oferta: await suOfertaDicha(contexto, id, llegada.codigo),
               puestoPor: llegada.puesto_por,
               puestoEn: llegada.puesto_en,
             },

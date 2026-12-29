@@ -4,7 +4,7 @@
 
 ## 1 · Fusionar
 
-- **Dónde:** en GitHub, la **#PR**.
+- **Dónde:** en GitHub, la **#372**.
 - **Qué debe salir antes:** las tres comprobaciones obligatorias en verde. Si alguna está en rojo, no fusiones y dime cuál.
 
 ## 2 · Desplegar la API

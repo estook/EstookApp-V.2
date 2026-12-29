@@ -404,6 +404,12 @@ function ComoLlego({
           El vendedor lo puso {l.puestoPor} el {fechaCorta(l.puestoEn)}.
         </p>
       )}
+      {l?.volvioSinVendedor != null && (
+        <p className="pb-e1 text-etiqueta text-texto-suave">
+          Se fue y volvió el {fechaCorta(l.volvioSinVendedor.en)}. Lo trajo{' '}
+          {l.volvioSinVendedor.loTrajo}, que ya estaba de baja: ahora no es de ningún vendedor.
+        </p>
+      )}
     </Bloque>
   );
 }

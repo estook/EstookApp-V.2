@@ -23,7 +23,7 @@ import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { lasComisiones, loDeCadaCliente, type LoQueGanaConUnCliente } from '../comisiones.ts';
 import { comoLista } from '../listas.ts';
 import { laOfertaDeLaFila, sabeDeOfertas } from '../la-oferta.ts';
-import { hoyEnMadrid, pagoConTarjetaDePrueba } from '../pago.ts';
+import { hoyEnMadrid, pagoConTarjetaDePrueba, sabeDeQuienVuelve } from '../pago.ts';
 
 /**
  * Los clientes, en el admin (A2 · decisión 0041 · panel de administración 2).
@@ -550,7 +550,29 @@ export interface FichaDeCliente {
     } | null;
     readonly puestoPor: string | null;
     readonly puestoEn: string | null;
+    /** Se fue del todo y volvió cuando su vendedor ya estaba de baja (0250): qué día, y quién era. */
+    readonly volvioSinVendedor: { readonly en: string; readonly loTrajo: string } | null;
   } | null;
+}
+
+/** Nulo si no ha vuelto así, si después se le ha puesto otro vendedor, o sin la 0209. */
+async function siVolvioSinVendedor(
+  contexto: Contexto,
+  organizacionId: string,
+): Promise<NonNullable<FichaDeCliente['llegada']>['volvioSinVendedor']> {
+  if (!(await sabeDeQuienVuelve(contexto))) return null;
+  const filas = await contexto.sql<
+    { en: string; porque: string | null; vendedor: string | null }[]
+  >`
+    select q.desde::text as en, q.porque, v.nombre as vendedor
+      from plataforma.quien_lo_trajo q
+      left join plataforma.vendedor v on v.id = q.vendedor_id
+     where q.organizacion_id = ${organizacionId}::uuid
+     order by q.id desc limit 2
+  `;
+  const [ultima, deAntes] = filas;
+  if (ultima?.porque !== 'vuelve' || deAntes?.vendedor == null) return null;
+  return { en: new Date(ultima.en).toISOString(), loTrajo: deAntes.vendedor };
 }
 
 /** La oferta que lleva, o la que da su código si todavía no ha elegido plan (0247). */
@@ -772,6 +794,7 @@ export const adminUnCliente = consulta<{ organizacion_id: string }, FichaDeClien
               oferta: await suOfertaDicha(contexto, id, llegada.codigo),
               puestoPor: llegada.puesto_por,
               puestoEn: llegada.puesto_en,
+              volvioSinVendedor: await siVolvioSinVendedor(contexto, id),
             },
     };
   },

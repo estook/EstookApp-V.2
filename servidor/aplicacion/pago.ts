@@ -657,6 +657,50 @@ async function laLlevaOtraSuscripcion(
 }
 
 /**
+ * **Se fue del todo y vuelve** (0250): Stripe trae una suscripción nueva y viva, y la que tenía ya acabó. Eso
+ * último lo ha mirado antes `laLlevaOtraSuscripcion`. La Pausa sigue siendo la misma suscripción, y pasar de
+ * una tarjeta de prueba a pagar de verdad no es volver.
+ */
+const vuelveDelTodo = (
+  habia: LoQueHabia | undefined,
+  s: SuscripcionDeStripe,
+  modo: 'prueba' | 'real',
+): boolean =>
+  habia !== undefined &&
+  habia.stripe_suscripcion !== null &&
+  habia.stripe_suscripcion !== s.id &&
+  habia.stripe_modo === modo &&
+  sigueViva(s);
+
+/** Si la base sabe quitarle el vendedor a quien vuelve (0209). La API puede ir antes que la migración. */
+export async function sabeDeQuienVuelve(contexto: Pick<Contexto, 'sql'>): Promise<boolean> {
+  const [base] = await contexto.sql<{ lista: boolean }[]>`
+    select to_regprocedure('plataforma.vuelve_sin_vendedor(uuid, timestamptz)') is not null as lista
+  `;
+  return base?.lista === true;
+}
+
+/**
+ * Si su vendedor sigue con Estook, quien vuelve sigue siendo suyo. Si está de baja, vuelve sin vendedor desde
+ * que empieza la suscripción nueva: lo que ganó con la de antes no se toca. Lo mira la base.
+ */
+async function siSuVendedorYaNoEsta(
+  contexto: Contexto,
+  organizacionId: string,
+  s: SuscripcionDeStripe,
+): Promise<void> {
+  if (!(await sabeDeQuienVuelve(contexto))) return;
+  await enNombreDelSistema(
+    contexto,
+    () => contexto.sql`
+      select plataforma.vuelve_sin_vendedor(
+        ${organizacionId}::uuid, ${s.primerCobro ?? contexto.ahora.toISOString()}::timestamptz
+      )
+    `,
+  );
+}
+
+/**
  * Guarda en la suscripción lo que dice Stripe, **leído de Stripe** y no del aviso.
  * El estado lo traduce el dominio; el impago cuenta desde el primer fallo.
  */
@@ -704,6 +748,7 @@ export async function aplicarLoDeStripe(
       ${organizacionId}::uuid, ${JSON.stringify(cambios)}::text::jsonb, ${quien}, ${porque}
     )
   `;
+  if (vuelveDelTodo(habia, s, modo)) await siSuVendedorYaNoEsta(contexto, organizacionId, s);
   // Los locales que se van a cerrar, el mismo día que lo pedido (0234). Da igual que el aviso venga
   // repetido o tarde: se mira lo que ha dicho Stripe ahora.
   if (await sabeCerrarLocales(contexto)) {

@@ -4193,3 +4193,7 @@ _29 de diciembre de 2026._ **Lo que gana cada vendedor, y qué se le paga** ([02
 ### El admin y los vendedores · El contrato de cada comisión
 
 _29 de diciembre de 2026._ **El contrato que firmó cada vendedor, junto a la comisión que se pactó con él** ([0249](decisiones/0249-el-contrato-de-cada-comision.md), migración 0208). Se sube en PDF al darlo de alta, al cambiarle la comisión o después, y si falta se dice. Los de antes no se borran. Solo los abren los administradores.
+
+### El admin y los vendedores · El cliente que se va y vuelve
+
+_29 de diciembre de 2026._ **Quien se va del todo y vuelve lo hace sin su descuento, y sin vendedor si el suyo está de baja** ([0250](decisiones/0250-el-cliente-que-se-va-y-vuelve.md), migración 0209). Si su vendedor sigue con Estook, sigue siendo suyo. Lo ya ganado no cambia.

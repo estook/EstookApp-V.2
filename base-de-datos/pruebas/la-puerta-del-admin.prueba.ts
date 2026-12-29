@@ -73,7 +73,7 @@ describe('el esquema plataforma', () => {
     expect(sinRls.map((f) => f.relname)).toEqual([]);
   });
 
-  it('sus funciones con privilegio son exactamente veinte, y no las ejecuta cualquiera', async () => {
+  it('sus funciones con privilegio son exactamente veintiuna, y no las ejecuta cualquiera', async () => {
     // Las mismas razones que las de `estook`, contadas aparte: si un día son
     // cuatro, que sea a propósito. La tercera es de la 0042: `oferta_vigente`, que
     // la pantalla de crear cuenta lee antes de que haya sesión. Y la 0049 (A2) añade
@@ -108,6 +108,9 @@ describe('el esquema plataforma', () => {
     // **Y la 0206 (0247) añade dos**: `el_descuento_general`, lo que se anuncia a todos en los precios de la
     // web y de la app, y que se lee sin haber entrado; y `poner_mi_codigo`, con la que quien lleva la
     // facturación pone el código de su vendedor antes de su primer pago. Mira ella quién llama y si ha pagado.
+    //
+    // **Y la 0209 (0250) añade una**: `vuelve_sin_vendedor`, que deja sin vendedor a quien se fue del todo y
+    // vuelve cuando el suyo está de baja. La llama el sistema al leer lo de Stripe, y lo comprueba ella.
     expect(definer.map((f) => f.proname)).toEqual([
       'apuntar_la_cuota_de_stripe',
       'apuntar_la_llegada',
@@ -129,6 +132,7 @@ describe('el esquema plataforma', () => {
       'poner_la_empresa_de_pruebas',
       'poner_mi_codigo',
       'quitar_la_empresa_de_pruebas',
+      'vuelve_sin_vendedor',
     ]);
     for (const fila of definer) {
       expect(fila.publico, `${fila.proname} la puede ejecutar cualquiera`).toBe(false);

@@ -14,6 +14,7 @@ beforeAll(async () => {
   m = await montarLasOfertas();
   // De la última a la suya.
   for (const una of [
+    '0209_el_cliente_que_vuelve',
     '0208_el_contrato_de_la_comision',
     '0207_las_comisiones',
     '0206_las_ofertas',

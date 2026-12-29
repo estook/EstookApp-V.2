@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { APP, consultarEnLaApi, ejecutarEnLaApi, entrarEnLaApp, tokenDe } from './en-la-app.ts';
-import { entrarEnElAdmin } from './entrar-en-el-admin.ts';
+import { entrarEnElAdmin, irALaSeccion } from './entrar-en-el-admin.ts';
 
 /**
  * **T6 · 1 · El alta de facturación**, desde la pantalla (decisión 0126; maquetas de T6,
@@ -177,7 +177,7 @@ test('la empresa de pruebas se pone y se quita desde el admin, y el local tambi�
   // Bar Darsena es uno y ninguna otra prueba lo usa: en un solo navegador, para no pisarse.
   test.skip(info.project.name !== 'escritorio', 'Bar Darsena es uno: se prueba en el escritorio');
   await entrarEnElAdmin(page);
-  await page.getByRole('button', { name: 'Facturación', exact: true }).click();
+  await irALaSeccion(page, 'Facturación');
   const enQueLocal = page.getByLabel('En qué local');
   const darsena = await enQueLocal
     .locator('option', { hasText: 'Bar Darsena' })
@@ -231,8 +231,7 @@ test('un camarero no ve la facturación en Ajustes', async ({ page }) => {
 
 test('el admin prueba la conexión con Verifacti y ve las once condiciones', async ({ page }) => {
   await entrarEnElAdmin(page);
-  await page.getByRole('button', { name: 'Facturación', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Facturación' })).toBeVisible();
+  await irALaSeccion(page, 'Facturación');
   await page.getByRole('button', { name: 'Probar la conexión' }).click();
   await expect(page.getByText(/Verifacti va por la versión 1\.0\.0/)).toBeVisible();
   await expect(page.getByText(/^\d+ de 11$/)).toBeVisible();

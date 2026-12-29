@@ -1,9 +1,17 @@
 import { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Boton, Cargando, Deshacer, Logo, ProveedorDeDeshacer } from '@estook/ui';
+import {
+  Cargando,
+  Deshacer,
+  DONDE_SE_GUARDA_EL_DEL_ADMIN,
+  ProveedorDeDeshacer,
+  usarTema,
+  type Tema,
+} from '@estook/ui';
 import type { Entorno } from '@estook/utiles';
+import { Armazon } from './armazon/Armazon.tsx';
+import type { Seccion } from './armazon/secciones.ts';
 import { Catalogo } from './catalogo/Catalogo.tsx';
-import { soloLaHora } from './datos/cliente.ts';
 import { Administradores } from './pantallas/Administradores.tsx';
 import { Auditoria } from './pantallas/Auditoria.tsx';
 import { OfertaDePrueba } from './pantallas/Oferta.tsx';
@@ -28,7 +36,7 @@ import { usarSesion } from './sesion/Sesion.tsx';
  * cualquiera. Ahora **todo va detrás de la puerta**: el catálogo es una sección
  * más, al lado de quién tiene acceso y de lo que se ha hecho. Los clientes llegaron
  * con A2 y son lo primero que se ve; los vendedores, con A3 (0076); las ventas, con A4
- * (0077), al lado de los clientes.
+ * (0077), al lado de los clientes. El menú y el aspecto de hoy, de la 0245 (`armazon/`).
  *
  * El proveedor de deshacer está aquí y no dentro de una pantalla porque la barra
  * vive en la raíz: si estuviera dentro, navegar se la llevaría.
@@ -63,10 +71,12 @@ export function Aplicacion(props: AplicacionProps) {
  */
 function LaPuerta(props: AplicacionProps) {
   const { yo, cargando } = usarSesion();
+  // Aquí, y no dentro: también la puerta va en el tema elegido.
+  const { tema, poner } = usarTema(DONDE_SE_GUARDA_EL_DEL_ADMIN);
 
   if (cargando) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-fondo">
+      <main className="zona-admin flex min-h-dvh items-center justify-center">
         <Cargando que="Comprobando quién eres" />
       </main>
     );
@@ -75,25 +85,18 @@ function LaPuerta(props: AplicacionProps) {
   if (yo.faltaElCodigo) return <EscribirElCodigo />;
   if (yo.debeCambiarClave) return <PonerMiContrasena />;
   if (!yo.conDobleFactor) return <MontarElSegundoFactor />;
-  return <Dentro {...props} />;
+  return <Dentro {...props} tema={tema} alCambiarTema={poner} />;
 }
 
-const SECCIONES = [
-  { id: 'clientes', nombre: 'Clientes' },
-  { id: 'ventas', nombre: 'Ventas' },
-  { id: 'vendedores', nombre: 'Vendedores' },
-  { id: 'administradores', nombre: 'Administradores' },
-  { id: 'oferta', nombre: 'Oferta' },
-  { id: 'fogon', nombre: 'Fogón' },
-  { id: 'facturacion', nombre: 'Facturación' },
-  { id: 'auditoria', nombre: 'Auditoría' },
-  { id: 'diseno', nombre: 'Sistema de diseño' },
-] as const;
-
-type Seccion = (typeof SECCIONES)[number]['id'];
-
-function Dentro({ entorno, sesionId }: AplicacionProps) {
-  const { yo, salir } = usarSesion();
+function Dentro({
+  entorno,
+  sesionId,
+  tema,
+  alCambiarTema,
+}: AplicacionProps & {
+  readonly tema: Tema;
+  readonly alCambiarTema: (tema: Tema) => void;
+}) {
   const [seccion, setSeccion] = useState<Seccion>('clientes');
   // La pestaña con que se abre Clientes, y una vuelta para que se abra de nuevo con
   // ella aunque ya estuviera montada (A4: tocar una cifra de Ventas).
@@ -103,75 +106,11 @@ function Dentro({ entorno, sesionId }: AplicacionProps) {
   }>({ pestana: 'todos', vez: 0 });
 
   return (
-    <div className="min-h-dvh bg-fondo">
-      {/*
-        En el ordenador, una sola línea. En el móvil, dos: arriba la marca y
-        «Salir», y debajo las secciones en una tira que se desliza. Antes se partían
-        en tres líneas y la cabecera se comía un tercio de la pantalla (repaso de A1).
-      */}
-      <div className="border-b border-borde bg-superficie pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex max-w-[64rem] flex-wrap items-center gap-x-e4 px-e4 pt-e3 md:flex-nowrap md:py-e3">
-          <div className="flex shrink-0 items-center gap-e2">
-            <Logo alto={24} />
-            <span className="text-etiqueta font-medium uppercase tracking-wide text-texto-suave">
-              Admin
-            </span>
-          </div>
-
-          <nav
-            aria-label="Secciones del admin"
-            className={[
-              'order-last -mx-e4 flex w-[calc(100%+var(--spacing-e4)*2)] gap-e1 overflow-x-auto px-e4 py-e2',
-              '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-              // En el ordenador, la tira se desliza también si no cabe: con seis secciones
-              // (A3 añadió Vendedores), a 1280 px se montaba sobre la marca y la sesión.
-              'md:order-none md:mx-0 md:w-auto md:min-w-0 md:flex-1 md:p-0',
-            ].join(' ')}
-          >
-            {SECCIONES.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => {
-                  setSeccion(s.id);
-                }}
-                aria-current={s.id === seccion ? 'page' : undefined}
-                className={[
-                  'inline-flex min-h-toque shrink-0 items-center rounded-medio px-e3 text-cuerpo',
-                  s.id === seccion
-                    ? 'bg-naranja-suave text-texto'
-                    : 'text-texto-suave hover:bg-fondo hover:text-texto',
-                ].join(' ')}
-              >
-                {s.nombre}
-              </button>
-            ))}
-          </nav>
-
-          <div className="ml-auto flex shrink-0 items-center gap-e3">
-            {/*
-              Quién y hasta cuándo, al pasar por «Salir»: con seis secciones (A3) la línea
-              no cabía, y «Sistema de diseño» se quedaba fuera de la vista.
-            */}
-            <Boton
-              tono="texto"
-              {...(yo === null
-                ? {}
-                : { title: `${yo.nombre} · sesión hasta las ${soloLaHora(yo.caducaEn)}` })}
-              onClick={() => {
-                void salir();
-              }}
-            >
-              Salir
-            </Boton>
-          </div>
-        </div>
-      </div>
-
+    <Armazon seccion={seccion} alIr={setSeccion} tema={tema} alCambiarTema={alCambiarTema}>
       {seccion === 'diseno' ? (
-        <Catalogo entorno={entorno} sesionId={sesionId} />
+        <Catalogo key={tema} entorno={entorno} sesionId={sesionId} enOscuro={tema === 'oscuro'} />
       ) : (
-        <main className="mx-auto max-w-[64rem] px-e4 py-e5">
+        <div className="zona-admin">
           {seccion === 'clientes' ? (
             <Clientes key={deClientes.vez} pestanaInicial={deClientes.pestana} />
           ) : seccion === 'ventas' ? (
@@ -194,8 +133,8 @@ function Dentro({ entorno, sesionId }: AplicacionProps) {
           ) : (
             <Auditoria />
           )}
-        </main>
+        </div>
       )}
-    </div>
+    </Armazon>
   );
 }

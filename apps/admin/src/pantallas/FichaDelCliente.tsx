@@ -679,6 +679,8 @@ const LO_QUE_HIZO: Readonly<Record<string, string>> = {
   reanudar: 'Deshizo la cancelación',
   pedir_cambio_de_correo: 'Pidió cambiar un correo de acceso',
   poner_el_vendedor: 'Cambió con qué vendedor vino',
+  encender_fogon: 'Encendió Fogón',
+  apagar_fogon: 'Apagó Fogón',
 };
 
 function Actividad({ ficha }: { readonly ficha: FichaDeCliente }) {

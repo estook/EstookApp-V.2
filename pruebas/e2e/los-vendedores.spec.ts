@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
-import { entrarEnElAdmin } from './entrar-en-el-admin.ts';
+import { entrarEnElAdmin, irALaSeccion } from './entrar-en-el-admin.ts';
 
 /**
  * A3 · Los vendedores (decisión 0076 · migración 0058), desde la pantalla.
@@ -25,11 +25,7 @@ function unico(): string {
 
 /** La sección Vendedores del admin. */
 async function aVendedores(page: Page) {
-  await page
-    .getByRole('navigation', { name: 'Secciones del admin' })
-    .getByRole('button', { name: 'Vendedores' })
-    .click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Vendedores' })).toBeVisible();
+  await irALaSeccion(page, 'Vendedores');
 }
 
 /** Da de alta a un vendedor con un código del 50 % y devuelve el código. */
@@ -123,10 +119,7 @@ test('quien llega por el enlace ve el descuento, crea su cuenta con el código, 
     .getByRole('button', { name: 'Cerrar', exact: true })
     .first()
     .click();
-  await page
-    .getByRole('navigation', { name: 'Secciones del admin' })
-    .getByRole('button', { name: 'Clientes' })
-    .click();
+  await irALaSeccion(page, 'Clientes');
   await page.getByLabel('Buscar').fill(codigo);
   await expect(page.getByRole('heading', { name: '1 cliente', exact: true })).toBeVisible();
   await page
@@ -189,10 +182,7 @@ test('se edita, se le pone a un cliente que se olvidó del código, se cierra el
   await ficha.getByRole('button', { name: 'Cerrar', exact: true }).first().click();
 
   // Ponérselo a un cliente que se olvidó del código.
-  await page
-    .getByRole('navigation', { name: 'Secciones del admin' })
-    .getByRole('button', { name: 'Clientes' })
-    .click();
+  await irALaSeccion(page, 'Clientes');
   await page.getByLabel('Buscar').fill(negocio);
   await expect(page.getByRole('heading', { name: '1 cliente', exact: true })).toBeVisible();
   await page

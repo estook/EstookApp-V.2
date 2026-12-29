@@ -336,6 +336,52 @@ describe('B8 en el tema oscuro', () => {
 });
 
 /**
+ * El admin (0245) lleva sus propios grises y estados, más oscuros en claro y más claros en oscuro.
+ * Lo que no dice `admin.css` sale del claro o del oscuro de siempre, así que se mide lo que queda.
+ */
+const ADMIN = readFileSync(fileURLToPath(new URL('../estilos/admin.css', import.meta.url)), 'utf8');
+
+describe.each(['claro', 'oscuro'] as const)('B8 en el admin, en %s', (tema) => {
+  const corte = ADMIN.indexOf("data-tema='oscuro'");
+  const bloque = tema === 'claro' ? ADMIN.slice(0, corte) : ADMIN.slice(corte);
+  const suyo = (nombre: string): string => {
+    const propio = new RegExp(`--${nombre}:\\s*(#[0-9a-fA-F]{6})`).exec(bloque)?.[1];
+    if (propio !== undefined) return propio;
+    const deSiempre = nombre.replace(/^color-/, '');
+    return tema === 'claro' ? color(deSiempre) : oscuro(deSiempre);
+  };
+
+  it('los tres tonos de texto se leen sobre el fondo y sobre la tarjeta', () => {
+    for (const tono of ['texto', 'texto-suave', 'texto-tenue']) {
+      for (const donde of ['fondo', 'superficie']) {
+        expect(
+          contraste(suyo(`color-${tono}`), suyo(`color-${donde}`)),
+          `${tono} sobre ${donde}`,
+        ).toBeGreaterThanOrEqual(TEXTO);
+      }
+    }
+  });
+
+  it('los cuatro estados se leen, y también sobre su propio fondo', () => {
+    for (const estado of ['bien', 'atencion', 'mal', 'info']) {
+      for (const donde of ['superficie', 'fondo', `${estado}-suave`]) {
+        expect(
+          contraste(suyo(`color-${estado}`), suyo(`color-${donde}`)),
+          `${estado} sobre ${donde}`,
+        ).toBeGreaterThanOrEqual(TEXTO);
+      }
+    }
+  });
+
+  it('el naranja y el violeta de la Auditoría se leen sobre su fondo', () => {
+    expect(contraste(suyo('tinta-naranja'), suyo('color-naranja-suave'))).toBeGreaterThanOrEqual(
+      TEXTO,
+    );
+    expect(contraste(suyo('tinta-violeta'), suyo('tinte-violeta'))).toBeGreaterThanOrEqual(TEXTO);
+  });
+});
+
+/**
  * El modo cocina · AAA, y por qué el listón sube.
  *
  * B8 pide 4,5:1 en texto, que es el AA de WCAG y es lo que cumple la aplicación

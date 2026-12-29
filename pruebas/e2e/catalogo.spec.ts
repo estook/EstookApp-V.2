@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { entrarEnElAdmin } from './entrar-en-el-admin.ts';
+import { entrarEnElAdmin, irALaSeccion } from './entrar-en-el-admin.ts';
 
 /**
  * M3 · el catálogo del sistema de diseño.
@@ -45,8 +45,7 @@ const FAMILIAS = [
  */
 async function abrir(page: Page) {
   await entrarEnElAdmin(page);
-  await page.getByRole('button', { name: 'Sistema de diseño', exact: true }).click();
-  await page.getByRole('heading', { level: 1, name: 'Sistema de diseño' }).waitFor();
+  await irALaSeccion(page, 'Sistema de diseño');
 }
 
 async function irA(page: Page, familia: string) {

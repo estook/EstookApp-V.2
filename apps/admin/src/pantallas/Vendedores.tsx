@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { IconoMas } from '@estook/iconos';
 import {
   Boton,
   Botones,
@@ -41,6 +42,7 @@ import {
   type LosVendedores,
   type VendedorEnLista,
 } from '../datos/vendedores.ts';
+import { Cabecera } from '../armazon/Cabecera.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
@@ -84,27 +86,25 @@ export function Vendedores() {
   const traidos = datos?.vendedores.reduce((suma, v) => suma + v.cifras.traidos, 0) ?? 0;
 
   return (
-    <div className="flex flex-col gap-e4">
-      <div className="flex items-start justify-between gap-e3">
-        <div className="min-w-0">
-          <h1 className="text-pantalla font-semibold">Vendedores</h1>
-          {datos !== undefined && datos.vendedores.length > 0 && (
-            <p className="text-secundario text-texto-suave">
-              {clientes(traidos)} con vendedor · {String(datos.sinVendedor)} sin él
-            </p>
-          )}
-        </div>
-        <div className="shrink-0">
-          <Boton
-            tono="principal"
-            onClick={() => {
-              setNuevo(true);
-            }}
-          >
-            Nuevo vendedor
-          </Boton>
-        </div>
-      </div>
+    <div className="flex flex-col gap-e5">
+      <Cabecera
+        titulo="Vendedores"
+        frase={
+          datos !== undefined && datos.vendedores.length > 0
+            ? `${clientes(traidos)} con vendedor · ${String(datos.sinVendedor)} sin él`
+            : undefined
+        }
+      >
+        <Boton
+          tono="principal"
+          icono={<IconoMas size={20} />}
+          onClick={() => {
+            setNuevo(true);
+          }}
+        >
+          Nuevo vendedor
+        </Boton>
+      </Cabecera>
 
       {consulta.isPending ? (
         <Cargando que="los vendedores" lineas={4} />
@@ -127,7 +127,7 @@ export function Vendedores() {
           }
         />
       ) : (
-        <ul className="grid grid-cols-1 gap-e3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-e4 sm:grid-cols-2 xl:grid-cols-3">
           {datos.vendedores.map((v) => (
             <li key={v.id}>
               <TarjetaDeVendedor

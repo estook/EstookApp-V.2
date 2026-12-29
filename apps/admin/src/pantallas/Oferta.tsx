@@ -4,6 +4,7 @@ import { Aviso, Boton, Campo, Cargando, ErrorEnCristiano, Interruptor, Tarjeta }
 import { FalloDeLaApi, type ErrorDeLaApi } from '@estook/cliente-api';
 import { DIAS_DE_OFERTA_MAXIMOS, DIAS_DE_OFERTA_MINIMOS } from '@estook/dominio';
 import { fechaYHora } from '../datos/cliente.ts';
+import { Cabecera } from '../armazon/Cabecera.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
@@ -80,13 +81,10 @@ export function OfertaDePrueba() {
 
   return (
     <div className="flex flex-col gap-e5">
-      <div>
-        <h1 className="text-pantalla font-semibold">Oferta de prueba</h1>
-        <p className="text-secundario text-texto-suave">
-          Si quien crea su cuenta tiene días de prueba gratis (con la tarjeta puesta, sin cobrarle
-          hasta el final) o paga al empezar.
-        </p>
-      </div>
+      <Cabecera
+        titulo="Oferta general"
+        frase="Si quien crea su cuenta tiene días de prueba gratis (con la tarjeta puesta, sin cobrarle hasta el final) o paga al empezar."
+      />
 
       {consulta.isLoading ? (
         <Cargando que="La oferta" lineas={2} />
@@ -94,85 +92,87 @@ export function OfertaDePrueba() {
         <ErrorEnCristiano error={consulta.error.error} />
       ) : (
         consulta.data !== undefined && (
-          <Tarjeta
-            titulo={consulta.data.activa ? 'Encendida' : 'Apagada'}
-            origen={
-              consulta.data.cambiadaPor === null
-                ? 'Sin cambiar desde que existe'
-                : `La cambió ${consulta.data.cambiadaPor} el ${fechaYHora(consulta.data.cambiadaEn)}`
-            }
-          >
-            <div className="flex flex-col gap-e4">
-              <Aviso
-                tono={consulta.data.activa ? 'bien' : 'info'}
-                titulo={
-                  consulta.data.activa
-                    ? `Las cuentas nuevas entran con ${consulta.data.dias} días de prueba`
-                    : 'Las cuentas nuevas pagan al empezar'
-                }
-              >
-                {consulta.data.activa
-                  ? 'La web y la pantalla de crear cuenta lo anuncian.'
-                  : 'Al crear la cuenta, eligen su plan antes de entrar.'}
-              </Aviso>
+          <div className="max-w-[44rem]">
+            <Tarjeta
+              titulo={consulta.data.activa ? 'Encendida' : 'Apagada'}
+              origen={
+                consulta.data.cambiadaPor === null
+                  ? 'Sin cambiar desde que existe'
+                  : `La cambió ${consulta.data.cambiadaPor} el ${fechaYHora(consulta.data.cambiadaEn)}`
+              }
+            >
+              <div className="flex flex-col gap-e4">
+                <Aviso
+                  tono={consulta.data.activa ? 'bien' : 'info'}
+                  titulo={
+                    consulta.data.activa
+                      ? `Las cuentas nuevas entran con ${consulta.data.dias} días de prueba`
+                      : 'Las cuentas nuevas pagan al empezar'
+                  }
+                >
+                  {consulta.data.activa
+                    ? 'La web y la pantalla de crear cuenta lo anuncian.'
+                    : 'Al crear la cuenta, eligen su plan antes de entrar.'}
+                </Aviso>
 
-              <Interruptor
-                etiqueta="Oferta de prueba encendida"
-                puesto={activa}
-                disabled={!puedeCambiar}
-                alCambiar={(puesto) => {
-                  setActiva(puesto);
-                  setGuardada(false);
-                }}
-                ayuda="Solo cambia las cuentas que se creen a partir de ahora."
-              />
+                <Interruptor
+                  etiqueta="Oferta de prueba encendida"
+                  puesto={activa}
+                  disabled={!puedeCambiar}
+                  alCambiar={(puesto) => {
+                    setActiva(puesto);
+                    setGuardada(false);
+                  }}
+                  ayuda="Solo cambia las cuentas que se creen a partir de ahora."
+                />
 
-              <Campo
-                etiqueta="Días de prueba"
-                tipo="numero"
-                name="dias"
-                inputMode="numeric"
-                value={dias}
-                disabled={!puedeCambiar}
-                onChange={(evento) => {
-                  setDias(evento.target.value.replace(/[^0-9]/g, '').slice(0, 2));
-                  setGuardada(false);
-                }}
-                {...(diasValen
-                  ? { ayuda: `Entre ${DIAS_DE_OFERTA_MINIMOS} y ${DIAS_DE_OFERTA_MAXIMOS}.` }
-                  : {
-                      error: `Tienen que ser entre ${DIAS_DE_OFERTA_MINIMOS} y ${DIAS_DE_OFERTA_MAXIMOS} días.`,
-                    })}
-              />
+                <Campo
+                  etiqueta="Días de prueba"
+                  tipo="numero"
+                  name="dias"
+                  inputMode="numeric"
+                  value={dias}
+                  disabled={!puedeCambiar}
+                  onChange={(evento) => {
+                    setDias(evento.target.value.replace(/[^0-9]/g, '').slice(0, 2));
+                    setGuardada(false);
+                  }}
+                  {...(diasValen
+                    ? { ayuda: `Entre ${DIAS_DE_OFERTA_MINIMOS} y ${DIAS_DE_OFERTA_MAXIMOS}.` }
+                    : {
+                        error: `Tienen que ser entre ${DIAS_DE_OFERTA_MINIMOS} y ${DIAS_DE_OFERTA_MAXIMOS} días.`,
+                      })}
+                />
 
-              {error && <ErrorEnCristiano error={error} />}
-              {guardada && (
-                <p role="status" className="text-secundario text-bien">
-                  Guardado. Queda apuntado en la auditoría.
-                </p>
-              )}
+                {error && <ErrorEnCristiano error={error} />}
+                {guardada && (
+                  <p role="status" className="text-secundario text-bien">
+                    Guardado. Queda apuntado en la auditoría.
+                  </p>
+                )}
 
-              {puedeCambiar ? (
-                <div>
-                  <Boton
-                    tono="principal"
-                    cargando={guardando}
-                    textoCargando="Guardando"
-                    disabled={!cambiado || !diasValen}
-                    onClick={() => {
-                      void guardar();
-                    }}
-                  >
-                    Guardar
-                  </Boton>
-                </div>
-              ) : (
-                <p className="text-secundario text-texto-suave">
-                  Solo la cambia un admin con acceso total.
-                </p>
-              )}
-            </div>
-          </Tarjeta>
+                {puedeCambiar ? (
+                  <div>
+                    <Boton
+                      tono="principal"
+                      cargando={guardando}
+                      textoCargando="Guardando"
+                      disabled={!cambiado || !diasValen}
+                      onClick={() => {
+                        void guardar();
+                      }}
+                    >
+                      Guardar
+                    </Boton>
+                  </div>
+                ) : (
+                  <p className="text-secundario text-texto-suave">
+                    Solo la cambia un admin con acceso total.
+                  </p>
+                )}
+              </div>
+            </Tarjeta>
+          </div>
         )
       )}
     </div>

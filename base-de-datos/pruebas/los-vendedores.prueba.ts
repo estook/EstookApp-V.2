@@ -555,6 +555,42 @@ describe('lo que hace el admin', () => {
     expect(fila?.origen).toBe('sin_saber');
   });
 
+  it('la auditoría del admin dice sobre quién fue cada cosa, y se filtra por lo que es (0245)', async () => {
+    interface Linea {
+      accion: string;
+      tema: string;
+      sobreQuien: string | null;
+    }
+    const leer = async (entrada: Record<string, string>) =>
+      losDatos<{ lineas: Linea[]; hoy: string }>(
+        await api.consultar(admin, 'admin_auditoria', entrada),
+      );
+
+    const [org] = await comoDuena<{ nombre: string }>(
+      'select nombre from estook.organizacion where id = $1',
+      [await organizacionDe('raul@bar-directo.com')],
+    );
+    const deVendedores = (await leer({ tema: 'vendedores' })).lineas;
+    // El vendedor, por su nombre; y el cliente al que se le puso, por el suyo.
+    expect(deVendedores.find((l) => l.accion === 'crear_codigo')?.sobreQuien).toMatch(/Juan|Pedro/);
+    expect(
+      deVendedores.filter((l) => l.accion === 'poner_el_vendedor').map((l) => l.sobreQuien),
+    ).toContain(org?.nombre);
+    expect(new Set(deVendedores.map((l) => l.tema))).toEqual(new Set(['vendedores']));
+
+    const accesos = (await leer({ tema: 'accesos' })).lineas;
+    expect(accesos.map((l) => l.accion)).toContain('entrar');
+    expect(accesos.map((l) => l.accion)).not.toContain('crear_codigo');
+
+    // Sin filtro sale todo, y el día de hoy lo dice el servidor.
+    const todo = await leer({});
+    expect(new Set(todo.lineas.map((l) => l.tema)).size).toBeGreaterThan(1);
+    expect(todo.hoy).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(elFallo(await api.consultar(admin, 'admin_auditoria', { tema: 'otra' }))).toBe(
+      'faltan_datos',
+    );
+  });
+
   it('cerrar un código: no vale para nadie nuevo, ni se reabre; quien vino con él lo conserva', async () => {
     const [elDeJuan] = (await losVendedores()).filter((v) => v.id === juan);
     const id = elDeJuan?.codigos.find((c) => c.codigo === 'JUAN26')?.id ?? '';

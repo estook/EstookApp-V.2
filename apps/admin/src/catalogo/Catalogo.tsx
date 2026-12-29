@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { estadoDeLasBanderas } from '@estook/utiles';
 import type { Entorno } from '@estook/utiles';
-import { Logo, Tarjeta } from '@estook/ui';
+import { Tarjeta } from '@estook/ui';
 import { LasCapas } from './piezas/LasCapas.tsx';
 import { LosAvisos } from './piezas/LosAvisos.tsx';
 import { LosBotones } from './piezas/LosBotones.tsx';
@@ -43,6 +43,8 @@ import { LoQueNavega } from './piezas/LoQueNavega.tsx';
 export interface CatalogoProps {
   readonly entorno: Entorno;
   readonly sesionId: string;
+  /** El tema del admin: el catálogo empieza en él, y al salir la página vuelve a él. */
+  readonly enOscuro: boolean;
 }
 
 const SECCIONES = [
@@ -54,34 +56,30 @@ const SECCIONES = [
   { id: 'navegar', nombre: 'Navegar', Pieza: LoQueNavega },
 ] as const;
 
-export function Catalogo({ entorno, sesionId }: CatalogoProps) {
+export function Catalogo({ entorno, sesionId, enOscuro }: CatalogoProps) {
   const [seccion, setSeccion] = useState<string>(SECCIONES[0].id);
   const actual = SECCIONES.find((s) => s.id === seccion) ?? SECCIONES[0];
-  const [oscuro, setOscuro] = useState(false);
+  const [oscuro, setOscuro] = useState(enOscuro);
 
   // ── Verlo en oscuro (entrega V) ──────────────────────────────────────────
   //
-  // El admin no elige tema: solo la app lo hace, y lo guarda en el aparato. Pero
-  // las piezas de aquí son las de la app, y **se tienen que poder mirar en los dos
-  // temas**, que es la mitad del repaso del oscuro. Así que esto pone el tema en
-  // la página mientras se mira el catálogo, sin guardarlo en ningún sitio —la app
-  // comparte el almacén del navegador y no se le puede cambiar el suyo desde
-  // aquí—, y al salir deja la página como estaba.
+  // Las piezas de aquí son las de la app, y **se tienen que poder mirar en los dos
+  // temas**, que es la mitad del repaso del oscuro. Así que esto pone el tema en la
+  // página mientras se mira el catálogo, sin guardarlo en ningún sitio, y al salir
+  // la deja en el que tenga elegido el admin (0245).
   useEffect(() => {
     const pagina = document.documentElement;
-    const antes = pagina.dataset['tema'];
     pagina.dataset['tema'] = oscuro ? 'oscuro' : 'claro';
     return () => {
-      if (antes === undefined) delete pagina.dataset['tema'];
-      else pagina.dataset['tema'] = antes;
+      pagina.dataset['tema'] = enOscuro ? 'oscuro' : 'claro';
     };
-  }, [oscuro]);
+  }, [oscuro, enOscuro]);
 
   return (
-    <div className="min-h-dvh bg-fondo">
-      <header className="sticky top-0 z-40 border-b border-borde bg-superficie pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex max-w-[64rem] flex-wrap items-center gap-x-e4 gap-y-e2 px-e4 py-e3">
-          <Logo alto={26} />
+    <div>
+      {/* Pegada arriba solo en el ordenador: en el móvil ahí va la marca del admin. */}
+      <header className="z-10 rounded-mayor border border-borde bg-superficie min-[861px]:sticky min-[861px]:top-e4">
+        <div className="flex flex-wrap items-center gap-x-e4 gap-y-e2 px-e4 py-e3">
           {/* Con un mínimo de ancho: en un móvil de 320 px el selector de al lado le
               dejaba cero, y el título desaparecía. Así, el que baja es el selector. */}
           <div className="min-w-[10rem] flex-1">
@@ -121,7 +119,7 @@ export function Catalogo({ entorno, sesionId }: CatalogoProps) {
 
         <nav
           aria-label="Familias de componentes"
-          className="mx-auto flex max-w-[64rem] gap-e1 overflow-x-auto px-e4 pb-e2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex gap-e1 overflow-x-auto px-e4 pb-e2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {SECCIONES.map((s) => (
             <button
@@ -144,7 +142,7 @@ export function Catalogo({ entorno, sesionId }: CatalogoProps) {
         </nav>
       </header>
 
-      <main className="mx-auto flex max-w-[64rem] flex-col gap-e5 px-e4 py-e5">
+      <div className="flex flex-col gap-e5 pt-e5">
         {/* Las piezas de la familia, juntas: es lo que fotografían las capturas
             (entrega V). Lo de debajo lleva la sesión, que cambia en cada visita. */}
         <div data-familia={actual.id} className="flex flex-col gap-e5">
@@ -169,7 +167,7 @@ export function Catalogo({ entorno, sesionId }: CatalogoProps) {
             </dd>
           </dl>
         </Tarjeta>
-      </main>
+      </div>
     </div>
   );
 }

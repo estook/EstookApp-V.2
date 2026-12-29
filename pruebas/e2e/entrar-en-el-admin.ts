@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import {
   ADMIN_DE_EJEMPLO,
@@ -32,6 +32,32 @@ export async function entrarEnElAdmin(page: Page): Promise<void> {
 
   // Se entra en Clientes, que es para lo que se abre el admin (A2).
   await expect(page.getByRole('heading', { level: 1, name: 'Clientes' })).toBeVisible();
+}
+
+/**
+ * Ir a una sección del menú (0245): a la izquierda en el ordenador y, en el móvil, en la barra de
+ * abajo o, si no es de las tres que van en ella, dentro de «Más».
+ */
+export async function irALaSeccion(page: Page, seccion: string): Promise<void> {
+  const menu = page.getByRole('navigation', { name: 'Secciones del admin' });
+  const directo = menu.getByRole('button', { name: seccion, exact: true });
+  if (await directo.isVisible()) await directo.click();
+  else await (await abrirMas(page)).getByRole('button', { name: seccion, exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: seccion, exact: true })).toBeVisible();
+}
+
+export async function salirDelAdmin(page: Page): Promise<void> {
+  const salir = page.getByRole('button', { name: 'Salir', exact: true });
+  if (!(await salir.isVisible())) await abrirMas(page);
+  await salir.click();
+}
+
+async function abrirMas(page: Page): Promise<Locator> {
+  await page
+    .getByRole('navigation', { name: 'Secciones del admin' })
+    .getByRole('button', { name: 'Más', exact: true })
+    .click();
+  return page.getByRole('dialog', { name: 'Más' });
 }
 
 // ── El código de seis dígitos, como lo calcula una aplicación de autenticación ─

@@ -905,6 +905,16 @@ describe('el admin', () => {
     ).toBe('empresa_sin_terminar');
     const ikatz = lo.empresas.find((e) => e.nombre === 'IKATZ RESTAURACION SL');
     losDatos(await api.ejecutar(admin, 'admin_pasar_a_real', { empresa_id: ikatz?.id }));
+
+    // Y en la auditoría del admin, la empresa y el local salen por su nombre (0245).
+    const { lineas } = losDatos<{ lineas: { accion: string; sobreQuien: string | null }[] }>(
+      await api.consultar(admin, 'admin_auditoria', { tema: 'dinero' }),
+    );
+    for (const accion of ['pasar_a_real', 'poner_la_empresa_de_pruebas']) {
+      expect(lineas.find((l) => l.accion === accion)?.sobreQuien, accion).toEqual(
+        expect.any(String),
+      );
+    }
     expect(verifacti.llamadas).toContain('alta prod B12345674');
     const [entorno] = await comoDuena<{ entorno: string }>(
       'select entorno from estook.empresa where id = $1',

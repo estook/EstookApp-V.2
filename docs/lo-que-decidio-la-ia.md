@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- El aspecto del admin y la Auditoría (29-dic), en la [0246](decisiones/0246-el-aspecto-del-admin-y-la-auditoria-en-frases.md), apartado 4: que Rentabilidad no salga hasta la entrega 4, dónde queda Salir, «Oferta general» desde ya, los accesos repetidos en una línea y de qué color es cada cosa.
 - Servicio y Negocio, entrega 3 (28-dic), en la [0243](decisiones/0243-la-gestoria.md), apartado 4: que va por trimestres y en Excel, cómo se juntan los tickets, qué va en «Para revisar», las cuentas que vienen puestas y que en Canarias, Ceuta y Melilla no salen los programas.
 - Servicio y Negocio, entrega 2 (28-dic), en la [0242](decisiones/0242-el-resumen-el-dinero-y-los-platos.md), apartado 4: los nombres de los objetivos, hasta dónde se leen los cobros uno a uno, cuándo deja de contar un ticket anulado, desde qué food cost se propone otro precio y hasta cuánto llega un gasto fijo.
 - Servicio y Negocio, entrega 1 (28-dic), en la [0241](decisiones/0241-jornadas-cierres-personal-y-los-objetivos.md), apartado 4: dónde queda «Platos» hasta la entrega 2, que las comidas y las cenas se partan a las 17:00, desde cuánto sobra gente, un objetivo de platos por persona y las cifras que propone la ventana.

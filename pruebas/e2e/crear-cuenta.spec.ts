@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
-import { entrarEnElAdmin } from './entrar-en-el-admin.ts';
+import { entrarEnElAdmin, irALaSeccion } from './entrar-en-el-admin.ts';
 
 /**
  * Crear cuenta y entrar con Google (decisión 0042), como lo hace una persona.
@@ -269,11 +269,7 @@ test('la oferta se enciende desde el admin y la puerta la anuncia', async ({ pag
   test.skip(info.project.name !== 'escritorio', UNA_VEZ);
 
   await entrarEnElAdmin(page);
-  await page
-    .getByRole('navigation', { name: 'Secciones del admin' })
-    .getByRole('button', { name: 'Oferta' })
-    .click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Oferta de prueba' })).toBeVisible();
+  await irALaSeccion(page, 'Oferta general');
 
   const interruptor = page.getByRole('switch', { name: 'Oferta de prueba encendida' });
   const guardar = page.getByRole('button', { name: 'Guardar', exact: true });

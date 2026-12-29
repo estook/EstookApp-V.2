@@ -1,11 +1,13 @@
 import { z } from 'zod';
-import { consulta, FalloDeAplicacion } from '../contrato.ts';
+import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
+import { comoLista } from '../listas.ts';
+import { hoyEnMadrid } from '../pago.ts';
 
 /**
  * Lo que lee la puerta del admin (0041, entrega A1).
  *
  * Tres consultas: quién soy dentro del admin, quién más tiene acceso, y lo que se
- * ha hecho. Ninguna lee un dato de un restaurante.
+ * ha hecho. De un restaurante solo se lee cómo se llama, para decir sobre quién fue.
  */
 
 // ── Quién soy en el admin ────────────────────────────────────────────────────
@@ -158,6 +160,10 @@ export const accesosAlAdmin = consulta<Record<string, never>, readonly AccesoAlA
 
 // ── Lo que se ha hecho ───────────────────────────────────────────────────────
 
+/** De qué va cada línea: con qué color sale y en qué filtro cae (0245). */
+export const TEMAS_DE_LA_AUDITORIA = ['dinero', 'clientes', 'vendedores', 'accesos'] as const;
+export type TemaDeLaAuditoria = (typeof TEMAS_DE_LA_AUDITORIA)[number];
+
 export interface LineaDelAdmin {
   readonly id: string;
   readonly ocurridoEn: string;
@@ -167,7 +173,8 @@ export interface LineaDelAdmin {
   readonly accion: string;
   readonly entidad: string;
   readonly entidadId: string | null;
-  /** El nombre de la persona afectada, cuando la entidad es una persona. */
+  readonly tema: TemaDeLaAuditoria;
+  /** Cómo se llama la persona, el vendedor, el cliente, el local o la empresa. Nulo si ya no está. */
   readonly sobreQuien: string | null;
   readonly antes: Record<string, unknown> | null;
   readonly despues: Record<string, unknown> | null;
@@ -183,8 +190,13 @@ const POR_TANDA = 50;
  * no se trae entera (regla 51).
  */
 export const auditoriaDelAdmin = consulta<
-  { readonly antesDe?: string | undefined },
-  { readonly lineas: readonly LineaDelAdmin[]; readonly hayMas: boolean }
+  { readonly antesDe?: string | undefined; readonly tema?: TemaDeLaAuditoria | undefined },
+  {
+    readonly lineas: readonly LineaDelAdmin[];
+    readonly hayMas: boolean;
+    /** El día de hoy, para decir «Hoy» y «Ayer»: lo da el servidor, como toda fecha (regla 10). */
+    readonly hoy: string;
+  }
 >({
   nombre: 'admin_auditoria',
   // Por la dirección todo llega como texto.
@@ -194,11 +206,13 @@ export const auditoriaDelAdmin = consulta<
         .string()
         .regex(/^\d{1,18}$/)
         .optional(),
+      tema: z.enum(TEMAS_DE_LA_AUDITORIA).optional(),
     })
     .strict(),
   soloAdmin: true,
 
-  async ejecutar({ sql }, entrada) {
+  async ejecutar(contexto, entrada) {
+    const { sql } = contexto;
     const filas = await sql<
       {
         id: string;
@@ -208,6 +222,7 @@ export const auditoriaDelAdmin = consulta<
         accion: string;
         entidad: string;
         entidad_id: string | null;
+        tema: TemaDeLaAuditoria;
         sobre_quien: string | null;
         antes: Record<string, unknown> | null;
         despues: Record<string, unknown> | null;
@@ -222,31 +237,44 @@ export const auditoriaDelAdmin = consulta<
              a.accion,
              a.entidad,
              a.entidad_id,
-             sp.nombre as sobre_quien,
+             t.tema,
+             coalesce(sp.nombre, v.nombre) as sobre_quien,
              a.antes,
              a.despues,
              a.motivo,
              a.ip
         from plataforma.auditoria a
         left join estook.persona p on p.id = a.persona_id
+        cross join lateral (
+          select case
+                   when a.entidad in ('sesion', 'administrador') then 'accesos'
+                   when a.entidad = 'vendedor' or a.accion = 'poner_el_vendedor' then 'vendedores'
+                   when a.entidad in ('cliente', 'clientes', 'fogon') then 'clientes'
+                   else 'dinero'
+                 end as tema
+        ) t
         -- El identificador se saca del texto antes de buscar por él (lección 366): buscándolo escrito,
         -- la base leía a las personas de todos los restaurantes por cada línea (0225).
         left join lateral (
           select case
-                   when a.entidad = 'administrador' and a.entidad_id ~ '^[0-9a-f-]{36}$'
+                   when a.entidad in ('administrador', 'vendedor') and a.entidad_id ~ '^[0-9a-f-]{36}$'
                    then a.entidad_id::uuid
                  end as id offset 0
         ) de_quien on true
-        left join estook.persona sp on sp.id = de_quien.id
-       where ${entrada.antesDe ?? null}::bigint is null or a.id < ${entrada.antesDe ?? null}::bigint
+        left join estook.persona sp on a.entidad = 'administrador' and sp.id = de_quien.id
+        left join plataforma.vendedor v on a.entidad = 'vendedor' and v.id = de_quien.id
+       where (${entrada.antesDe ?? null}::bigint is null or a.id < ${entrada.antesDe ?? null}::bigint)
+         and (${entrada.tema ?? null}::text is null or t.tema = ${entrada.tema ?? null}::text)
        order by a.id desc
        limit ${POR_TANDA + 1}
     `;
 
     const hayMas = filas.length > POR_TANDA;
+    const tanda = filas.slice(0, POR_TANDA);
+    const nombres = await comoSeLlaman(contexto, tanda);
 
     return {
-      lineas: filas.slice(0, POR_TANDA).map((f) => ({
+      lineas: tanda.map((f) => ({
         id: f.id,
         ocurridoEn: f.ocurrido_en.toISOString(),
         quien: f.quien,
@@ -254,16 +282,62 @@ export const auditoriaDelAdmin = consulta<
         accion: f.accion,
         entidad: f.entidad,
         entidadId: f.entidad_id,
-        sobreQuien: f.sobre_quien,
+        tema: f.tema,
+        sobreQuien: f.sobre_quien ?? nombres.get(f.entidad_id ?? '') ?? null,
         antes: f.antes,
         despues: f.despues,
         motivo: f.motivo,
         ip: f.ip,
       })),
       hayMas,
+      hoy: hoyEnMadrid(contexto.ahora),
     };
   },
 });
+
+/**
+ * Cómo se llaman los clientes, los locales y las empresas de una tanda. Son de un restaurante, y el
+ * admin no lee sus tablas: se piden a las funciones que ya usan Clientes y Facturación, y **solo si
+ * en la tanda hay alguno**, que casi nunca lo hay de los dos últimos.
+ */
+async function comoSeLlaman(
+  { sql }: Contexto,
+  tanda: readonly { readonly entidad: string; readonly entidad_id: string | null }[],
+): Promise<ReadonlyMap<string, string>> {
+  const deUna = (entidad: string) => [
+    ...new Set(
+      tanda
+        .filter((f) => f.entidad === entidad && ES_UN_ID.test(f.entidad_id ?? ''))
+        .map((f) => f.entidad_id ?? ''),
+    ),
+  ];
+  const clientes = deUna('cliente');
+  const locales = deUna('local');
+  const empresas = deUna('empresa');
+  const filas = [
+    ...(clientes.length === 0
+      ? []
+      : await sql<{ id: string; nombre: string }[]>`
+          select organizacion_id::text as id, nombre from estook.los_clientes()
+           where organizacion_id = any (${comoLista(clientes)}::text::uuid[])
+        `),
+    ...(locales.length === 0
+      ? []
+      : await sql<{ id: string; nombre: string }[]>`
+          select local_id::text as id, local as nombre from plataforma.los_locales_de_la_casa()
+           where local_id = any (${comoLista(locales)}::text::uuid[])
+        `),
+    ...(empresas.length === 0
+      ? []
+      : await sql<{ id: string; nombre: string }[]>`
+          select empresa_id::text as id, nombre from plataforma.las_empresas()
+           where empresa_id = any (${comoLista(empresas)}::text::uuid[])
+        `),
+  ];
+  return new Map(filas.map((f) => [f.id, f.nombre]));
+}
+
+const ES_UN_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 // ── La oferta de prueba (0042) ───────────────────────────────────────────────
 

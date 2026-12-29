@@ -11,6 +11,7 @@ import {
   type CodigoDePlan,
   type Comision,
   type ComisionPactada,
+  type LoQueHayParaLaCuenta,
 } from '@estook/dominio';
 import type { Contexto } from './contrato.ts';
 import { hoyEnMadrid, sabeDeComisiones } from './pago.ts';
@@ -77,6 +78,8 @@ export interface LasComisiones {
   readonly laDeCadaCliente: ReadonlyMap<string, Comision | null>;
   /** De los que están de baja, hasta cuándo ganan. */
   readonly gananHasta: ReadonlyMap<string, Date>;
+  /** Los cobros, las devoluciones y de quién es cada cliente: con lo mismo se cuenta la rentabilidad (0251). */
+  readonly conLoQueSeCuenta: LoQueHayParaLaCuenta;
 }
 
 /** Lo que hace falta saber de un cliente: es una fila de la lista de Clientes. */
@@ -141,6 +144,7 @@ export async function laCuenta(
   readonly comisiones: readonly ComisionPactada[];
   readonly gananHasta: ReadonlyMap<string, Date>;
   readonly laDeCadaCliente: ReadonlyMap<string, Comision | null>;
+  readonly conLoQueSeCuenta: LoQueHayParaLaCuenta;
 }> {
   const { sql } = contexto;
   const cobros = await sql<
@@ -185,50 +189,48 @@ export async function laCuenta(
   const cuentan = new Map(
     clientes.filter((c) => !c.esEjemplo && !c.deLaCasa).map((c) => [c.organizacionId, c]),
   );
-  const apuntes = losApuntesDeLasComisiones(
-    {
-      cobros: cobros.flatMap((c) => {
-        const cliente = cuentan.get(c.organizacion_id);
-        if (cliente === undefined) return [];
-        const cobradoEn = new Date(c.cobrado_en);
-        const desde = c.desde === null ? cobradoEn : new Date(c.desde);
-        return [
-          {
-            id: c.id,
-            organizacionId: c.organizacion_id,
-            cobradoEn,
-            importe: c.importe,
-            sinIva: c.sin_iva,
-            // De los de antes de la 0207 no se apuntó de qué eran: se cuentan como lo que paga hoy.
-            plan: (c.plan ?? cliente.plan) as CodigoDePlan | null,
-            locales: c.locales ?? 1,
-            desde,
-            hasta:
-              c.hasta !== null
-                ? new Date(c.hasta)
-                : cliente.intervalo === 'ano'
-                  ? new Date(`${masMeses(hoyEnMadrid(desde), 12)}T12:00:00Z`)
-                  : null,
-          },
-        ];
-      }),
-      devoluciones: devoluciones.map((d) => ({
-        id: d.id,
-        organizacionId: d.organizacion_id,
-        devueltoEn: new Date(d.devuelto_en),
-        importe: d.importe,
-        cobroId: d.cobro_id,
-      })),
-      quienLosTrajo: quienes.map((q) => ({
-        organizacionId: q.organizacion_id,
-        vendedorId: q.vendedor_id,
-        desde: new Date(q.desde),
-      })),
-      comisiones,
-      gananHasta,
-    },
-    contexto.ahora,
-  );
+  const conLoQueSeCuenta: LoQueHayParaLaCuenta = {
+    cobros: cobros.flatMap((c) => {
+      const cliente = cuentan.get(c.organizacion_id);
+      if (cliente === undefined) return [];
+      const cobradoEn = new Date(c.cobrado_en);
+      const desde = c.desde === null ? cobradoEn : new Date(c.desde);
+      return [
+        {
+          id: c.id,
+          organizacionId: c.organizacion_id,
+          cobradoEn,
+          importe: c.importe,
+          sinIva: c.sin_iva,
+          // De los de antes de la 0207 no se apuntó de qué eran: se cuentan como lo que paga hoy.
+          plan: (c.plan ?? cliente.plan) as CodigoDePlan | null,
+          locales: c.locales ?? 1,
+          desde,
+          hasta:
+            c.hasta !== null
+              ? new Date(c.hasta)
+              : cliente.intervalo === 'ano'
+                ? new Date(`${masMeses(hoyEnMadrid(desde), 12)}T12:00:00Z`)
+                : null,
+        },
+      ];
+    }),
+    devoluciones: devoluciones.map((d) => ({
+      id: d.id,
+      organizacionId: d.organizacion_id,
+      devueltoEn: new Date(d.devuelto_en),
+      importe: d.importe,
+      cobroId: d.cobro_id,
+    })),
+    quienLosTrajo: quienes.map((q) => ({
+      organizacionId: q.organizacion_id,
+      vendedorId: q.vendedor_id,
+      desde: new Date(q.desde),
+    })),
+    comisiones,
+    gananHasta,
+  };
+  const apuntes = losApuntesDeLasComisiones(conLoQueSeCuenta, contexto.ahora);
   // Van por orden: manda el último.
   const laDeCadaCliente = new Map(
     quienes.map((q) => [
@@ -238,7 +240,7 @@ export async function laCuenta(
         : laComisionQueTenia(comisiones, q.vendedor_id, new Date(q.desde)),
     ]),
   );
-  return { apuntes, comisiones, gananHasta, laDeCadaCliente };
+  return { apuntes, comisiones, gananHasta, laDeCadaCliente, conLoQueSeCuenta };
 }
 
 export async function lasClavesCerradas(
@@ -274,7 +276,7 @@ export async function lasComisiones(
   const modo = elModo(contexto);
   const mes = elMesDe(contexto.ahora);
   const cerrado = await loCerrado(contexto, modo);
-  const { apuntes, comisiones, gananHasta, laDeCadaCliente } = await laCuenta(
+  const { apuntes, comisiones, gananHasta, laDeCadaCliente, conLoQueSeCuenta } = await laCuenta(
     contexto,
     modo,
     clientes,
@@ -333,6 +335,7 @@ export async function lasComisiones(
     ultimoCerrado: cerrado.ultimo,
     laDeCadaCliente,
     gananHasta,
+    conLoQueSeCuenta,
     pactada,
     lineas: [
       ...cerradas.map((c): LineaDeComision => ({

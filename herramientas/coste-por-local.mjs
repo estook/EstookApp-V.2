@@ -40,6 +40,7 @@ const EUROS_POR_DOLAR = 0.9;
  */
 const IVA = 0.21;
 const PLANES = {
+  gestion: { nombre: 'Gestión', sinIva: 14.99, creditos: 0 },
   esencial: { nombre: 'Esencial', sinIva: 39, creditos: 100 },
   pro: { nombre: 'Pro', sinIva: 69, creditos: 500 },
   pay: { nombre: 'Pay', sinIva: 79, creditos: 500 },
@@ -75,7 +76,14 @@ const TOKENS_POR_CREDITO = { cache: 6000, entrada: 1500, salida: 400 };
 const USO_NORMAL = 0.4;
 const PARTE_AL_GRANDE_EN_PRO = 0.3;
 
-/** COMPROBADO el 30-sep-2026 · stripe.com/es/pricing. */
+/**
+ * MEDIDO el 26-dic-2026 con el modelo de hoy (0231, apartado 3): lo que cuestan las 120 fotos y las 30
+ * preguntas de Gestión, de media y en lo más caro que salió. Con papeles inventados: con los de un
+ * proveedor de verdad no está medido.
+ */
+const CUPO_DE_GESTION_MEDIDO = { deMedia: 0.1, loMasCaro: 0.23 };
+
+/** COMPROBADO el 30-sep-2026, y otra vez el 29-dic-2026 · stripe.com/es/pricing. */
 const STRIPE = { normal: 0.015, premium: 0.028, fijo: 0.25, suscripciones: 0.007 };
 
 /** DOCUMENTO: Manifiesto 32, «Lo que cuesta servir a un local». */
@@ -188,6 +196,11 @@ const creditoCon = (m) =>
 const conTope = (euros) => Math.min(euros, TOPE_DE_IA);
 
 const ia = {
+  // Las fotos y las preguntas de Gestión no van por créditos.
+  gestion: {
+    normal: conTope(CUPO_DE_GESTION_MEDIDO.deMedia * USO_NORMAL),
+    tope: conTope(CUPO_DE_GESTION_MEDIDO.loMasCaro),
+  },
   // Esencial usa el modelo económico; Pro reparte (Manifiesto 20, «cada tarea, a su modelo»).
   esencial: {
     normal: conTope(PLANES.esencial.creditos * USO_NORMAL * creditoCon(MODELOS.economico)),
@@ -209,6 +222,8 @@ const stripe = (plan, tipo) => conIva(plan) * (STRIPE[tipo] + STRIPE.suscripcion
 const verifacti = (ticketsAlDia, porNif) =>
   porNif + Math.max(0, ticketsAlDia * 30 - VERIFACTI.incluidas) * VERIFACTI.extra;
 const base = GOOGLE_PLACES + INFRAESTRUCTURA + CONECTOR;
+/** Gestión no analiza la zona ni se conecta a un TPV ajeno (0231): solo le toca el servidor. */
+const BASE_DE_GESTION = INFRAESTRUCTURA;
 
 const fila = (celdas) => `| ${celdas.join(' | ')} |`;
 const tabla = (cabecera, filas) =>
@@ -220,19 +235,22 @@ function casos() {
   const caso = (nombre, plan, costeIa, tarjeta, tickets) => {
     const v = tickets === undefined ? 0 : verifacti(tickets, verifactiPorNif(CLIENTES_CON_TPV));
     const s = stripe(plan, tarjeta);
-    const total = costeIa + base + s + v;
+    const suBase = plan === PLANES.gestion ? BASE_DE_GESTION : base;
+    const total = costeIa + suBase + s + v;
     const ingreso = sinIva(plan);
     lista.push([
       nombre,
       euros(ingreso),
       euros(costeIa),
-      euros(base),
+      euros(suBase),
       euros(s),
       v ? euros(v) : '—',
       `**${euros(total)}**`,
       `**${euros(ingreso - total)} · ${porCiento((ingreso - total) / ingreso)}**`,
     ]);
   };
+  caso('Gestión · uso normal', PLANES.gestion, ia.gestion.normal, 'normal');
+  caso('Gestión · gasta todas sus fotos y preguntas', PLANES.gestion, ia.gestion.tope, 'premium');
   caso('Esencial · uso normal', PLANES.esencial, ia.esencial.normal, 'normal');
   caso('Esencial · gasta todos sus créditos', PLANES.esencial, ia.esencial.tope, 'premium');
   caso('Pro sin TPV · uso normal', pro, ia.pro.normal, 'normal');

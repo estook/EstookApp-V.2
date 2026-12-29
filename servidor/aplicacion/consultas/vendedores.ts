@@ -33,7 +33,14 @@ import {
 import { hacerElPdf, hechoEl, type UnPdf } from '../documentos.ts';
 import { laOfertaDeLaFila } from '../la-oferta.ts';
 import { hoyEnMadrid } from '../pago.ts';
-import { losClientes, sinLoBuscable, type ClienteEnLista } from './clientes.ts';
+import {
+  loQueQuedaEsteMes,
+  porCadaCliente,
+  porCadaVendedor,
+  suMesAMes,
+  type LoQueNosDeja,
+} from '../rentabilidad.ts';
+import { losClientes, sinLoBuscable, soloDe, type ClienteEnLista } from './clientes.ts';
 
 /**
  * Los vendedores, en el admin (A3 · decisión 0076).
@@ -192,6 +199,11 @@ export interface SalidaLosVendedores {
   readonly deLaWeb: CifrasDeUnVendedor;
   /** Lo que se paga a cada uno (0248). Nulo: la base todavía no conoce las comisiones. */
   readonly comisiones: LasComisionesEnLista | null;
+  /**
+   * Lo que nos deja cada uno este mes, antes de los gastos fijos (0251), y con «web», los que llegaron solos.
+   * Quien no está, nada. Nulo: la base todavía no conoce la rentabilidad.
+   */
+  readonly dejan: Readonly<Record<string, LoQueNosDeja>> | null;
 }
 
 /** Lo de un vendedor en el mes en curso, sin IVA. */
@@ -276,6 +288,7 @@ export const adminLosVendedores = consulta<Record<string, never>, SalidaLosVende
     const { vendedores, clientes } = await losVendedores(contexto);
     const deLaWeb = clientes.filter((c) => c.vendedor === null && !c.esEjemplo);
     const comisiones = await lasComisiones(contexto, clientes);
+    const este = await loQueQuedaEsteMes(contexto, comisiones, clientes);
     return {
       vendedores,
       sinVendedor: deLaWeb.length,
@@ -284,6 +297,7 @@ export const adminLosVendedores = consulta<Record<string, never>, SalidaLosVende
         comisiones === null
           ? null
           : lasDeLaLista(comisiones, vendedores, await sabeDeContratos(contexto)),
+      dejan: este === null ? null : porCadaVendedor(este),
     };
   },
 });
@@ -296,6 +310,15 @@ export interface FichaDeVendedor {
   readonly clientes: readonly ClienteEnLista[];
   /** Lo que gana y lo que se le ha pagado (0248). Nulo: la base todavía no conoce las comisiones. */
   readonly comisiones: LasDeUnVendedor | null;
+  /** Lo que nos deja (0251). Nulo: la base todavía no conoce la rentabilidad. */
+  readonly deja: LoQueDejaUnVendedor | null;
+}
+
+export interface LoQueDejaUnVendedor {
+  /** Hasta doce meses, del más antiguo al que está en curso. */
+  readonly meses: readonly (LoQueNosDeja & { readonly mes: string })[];
+  /** Cada cliente suyo, este mes. */
+  readonly clientes: Readonly<Record<string, LoQueNosDeja>>;
 }
 
 export interface LasDeUnVendedor extends EsteMesDeUnVendedor {
@@ -328,10 +351,18 @@ export const adminUnVendedor = consulta<{ vendedor_id: string }, FichaDeVendedor
       b.alta.localeCompare(a.alta),
     );
     const c = await lasComisiones(contexto, clientes);
+    const este = await loQueQuedaEsteMes(contexto, c, clientes);
     return {
       vendedor,
       clientes: suyos.map(sinLoBuscable),
       comisiones: c === null ? null : await lasSuyas(contexto, c, vendedor, suyos),
+      deja:
+        c === null || este === null
+          ? null
+          : {
+              meses: await suMesAMes(contexto, c.modo, este, vendedor.id),
+              clientes: soloDe(porCadaCliente(este), suyos),
+            },
     };
   },
 });

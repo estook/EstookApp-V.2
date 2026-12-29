@@ -61,6 +61,8 @@ En las cuentas de abajo, el de 10 clientes, más las facturas que pasen de 3.000
 
 | Caso                                                 | Ingreso sin IVA | IA     | Google, servidor y conector | Stripe | Verifacti | Coste total | Margen             |
 | ---------------------------------------------------- | --------------- | ------ | --------------------------- | ------ | --------- | ----------- | ------------------ |
+| Gestión · uso normal                                 | 14,99 €         | 0,04 € | 0,55 €                      | 0,65 € | —         | **1,24 €**  | **13,75 € · 92 %** |
+| Gestión · gasta todas sus fotos y preguntas          | 14,99 €         | 0,23 € | 0,55 €                      | 0,88 € | —         | **1,66 €**  | **13,33 € · 89 %** |
 | Esencial · uso normal                                | 39,00 €         | 0,01 € | 1,85 €                      | 1,29 € | —         | **3,15 €**  | **35,85 € · 92 %** |
 | Esencial · gasta todos sus créditos                  | 39,00 €         | 0,04 € | 1,85 €                      | 1,90 € | —         | **3,79 €**  | **35,21 € · 90 %** |
 | Pro sin TPV · uso normal                             | 69,00 €         | 0,46 € | 1,85 €                      | 2,09 € | —         | **4,40 €**  | **64,60 € · 94 %** |

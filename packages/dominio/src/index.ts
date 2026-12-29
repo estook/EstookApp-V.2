@@ -991,6 +991,28 @@ export type {
   TramoDelPlan,
 } from './ofertas.ts';
 
+// ── Lo que nos queda (0251) ──────────────────────────────────────────────────
+export {
+  LO_QUE_COBRA_STRIPE,
+  LO_QUE_COBRA_VERIFACTI,
+  LO_QUE_CUESTA_EL_SERVIDOR,
+  laCuentaDelMes,
+  lasCuotasDeVerifacti,
+  loQueNosCuesta,
+  loQueDeja,
+  loQueNosQueda,
+  loQueSeQuedaStripe,
+  losApuntesDelMes,
+  losQueSiguen,
+} from './rentabilidad.ts';
+export type {
+  ClienteDeLaCuenta,
+  GastoFijo,
+  LaCuentaDeUnMes,
+  LoDeUnCliente,
+  LoMedidoDeUnaEmpresa,
+} from './rentabilidad.ts';
+
 // ── La comisión de los vendedores y sus pagos (0248) ─────────────────────────
 export {
   TOPE_DEL_CONTRATO,

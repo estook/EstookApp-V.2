@@ -21,6 +21,7 @@ import { mandarLosCorreosDeLosAvisos } from './avisos.ts';
 import { guardarElGeneroDeCadaDia, guardarLasCifrasDeCadaDia } from './cifras-de-noche.ts';
 import { hacerLaFotoDelUso } from './clientes.ts';
 import { MESES_QUE_SE_GUARDA_UN_CLIENTE, limpiarLoDeLasReservas } from './clientes-del-local.ts';
+import { cerrarLosMesesDeLaRentabilidad } from './cerrar-la-rentabilidad.ts';
 import { cerrarLosMesesDeComisiones } from './cerrar-las-comisiones.ts';
 import { limpiarLoDeGlovo } from './glovo.ts';
 import { borrarLasHojasCaducadas } from './hojas-de-compra.ts';
@@ -412,6 +413,10 @@ export async function latir(
     // El día 1 se cierra el mes anterior de las comisiones, y ya no cambia (0248). Los demás no hace nada.
     await sinPararElReloj(contexto, 'cerrar el mes de las comisiones', () =>
       cerrarLosMesesDeComisiones(contexto),
+    );
+    // Y con ellas, lo que nos ha dejado ese mes (0251). Los gastos fijos los confirma un administrador.
+    await sinPararElReloj(contexto, 'guardar la rentabilidad del mes', () =>
+      cerrarLosMesesDeLaRentabilidad(contexto),
     );
 
     if (fila.ultimo_diario === hoy || laHoraEnMadrid(contexto.ahora) < HORA_DEL_DIARIO) {

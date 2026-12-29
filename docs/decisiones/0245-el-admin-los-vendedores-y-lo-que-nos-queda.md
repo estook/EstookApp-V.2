@@ -1,6 +1,6 @@
-# 0245 · El admin: los vendedores, las ofertas y lo que nos queda, la propuesta
+# 0245 · El admin: los vendedores, las ofertas y lo que nos queda
 
-**28 de diciembre de 2026.** Lo pidió Richi: ofertas para cada restaurante, varios tipos de comisión, saber cuánto se paga a cada vendedor y cuánto queda, la rentabilidad y un admin que se lea bien. **Es una propuesta: falta el sí de Richi** (apartado 9), y hasta entonces no se programa ninguna pantalla.
+**28 de diciembre de 2026.** Lo pidió Richi: ofertas para cada restaurante, varios tipos de comisión, saber cuánto se paga a cada vendedor y cuánto queda, la rentabilidad y un admin que se lea bien. **Aprobada por Richi el 29-dic con su maqueta** («sí, así me gusta»). Se construye en cuatro entregas (apartado 8).
 
 **Segunda versión, 29 de diciembre.** Richi: «no has entendido del todo, los descuentos no son generales». La primera ponía una lista común de ofertas y cuatro tipos de comisión fijos. Son **tres cosas distintas**, y ahora van separadas: un **descuento general** que se enciende y sale en los precios de la web y de la app; **los códigos de cada vendedor**, cada uno con su oferta; y **la comisión de cada vendedor, a medida**, porque se negocia con cada uno.
 
@@ -8,9 +8,11 @@
 
 **Cuarta versión, el mismo día.** A Richi le gusta, y pidió pulirla: **códigos sin descuento**, los primeros y en otro color, porque quien vende sin rebajar también hay que saber quién es; el **pago inicial, el último**; los **plazos escritos en meses**, los que sean, sin lista donde elegir; y quitar lo que salía repetido o descolocado.
 
+**Con el sí, tres cosas más** (29-dic), ya en la maqueta: qué pasa cuando un vendedor se va, comprobar cada local antes de pagarle, y separar los clientes que trae un vendedor de los que llegan por la web (apartados 3 y 5).
+
 La maqueta: [`el-admin-y-los-vendedores.html`](../maquetas/el-admin-y-los-vendedores.html), navegable, en claro y oscuro, con «Verlo en el móvil» y «Qué cambia aquí».
 
-**Cambia, si Richi dice que sí**, dos cosas de la [0076](0076-a3-los-vendedores.md): las comisiones dejan de llevarse fuera de Estook, y el descuento deja de ser solo del primer mes. **Sigue igual** que el vendedor no entra en Estook.
+**Cambia** dos cosas de la [0076](0076-a3-los-vendedores.md): las comisiones dejan de llevarse fuera de Estook, y el descuento deja de ser solo del primer mes. **Sigue igual** que el vendedor no entra en Estook.
 
 ## 1 · Lo que hay hoy
 
@@ -23,7 +25,7 @@ La maqueta: [`el-admin-y-los-vendedores.html`](../maquetas/el-admin-y-los-vended
 
 **La captura está sobreexpuesta entera; los colores de la página son otros.** Medido el 28-dic en `estook.com/admin`: el fondo es crema (`#f1efea`) y el gris de los textos, `#5a6568`, con un contraste de 5,2 a 6 (lo mínimo recomendado es 4,5). En la captura el fondo sale blanco puro y el naranja del logo sale **amarillo**. Al aclarar los colores reales unas 5,75 veces salen casi los mismos números de la captura: es lo que pasa al capturar una pantalla con HDR.
 
-**Sin comprobar**: cómo se ve en la pantalla de Richi, que es lo que importa. Se le pregunta.
+**En la pantalla de Richi se ve bien** (lo dijo el 29-dic): era la captura.
 
 **Lo que sí está mal en el código**, y se arregla en la maqueta:
 
@@ -41,7 +43,7 @@ La maqueta: [`el-admin-y-los-vendedores.html`](../maquetas/el-admin-y-los-vended
 | **La ficha**       | **Se modifica**: de un panel estrecho a una pantalla, con sus códigos, su comisión, la cuenta de cada cliente y sus pagos                                                       |
 | **Oferta general** | **Se modifica** la sección «Oferta»: sigue con los días gratis para todos y **se agrega** el descuento para todos                                                               |
 | **Rentabilidad**   | **Se agrega**                                                                                                                                                                   |
-| **Clientes**       | **Se agregan** lo que cuesta cada uno, la comisión y lo que nos queda                                                                                                           |
+| **Clientes**       | **Se agregan** de dónde viene cada uno (su vendedor o la web, con su filtro), lo que cuesta, la comisión y lo que nos queda                                                     |
 | **Auditoría**      | **Se modifica**: cada línea es una frase, por días, con filtros. Se guarda lo mismo                                                                                             |
 | **Crear cuenta**   | El código de vendedor, **lo primero que se pregunta** (0199, punto 25), y también en «Elige tu plan». Apartado 4                                                                |
 | **Lo demás**       | Ventas, Fogón, Facturación, Administradores y Sistema de diseño hacen lo mismo, con el aspecto nuevo                                                                            |
@@ -117,14 +119,23 @@ Se enciende en «Oferta general» y **sale en los precios de la web y de la app*
 | ------------------------------------ | -------------------------------------------------------------------------------- |
 | **Se renegocia su comisión**         | Vale para los clientes que traiga desde ese día. Los de antes conservan la suya  |
 | **Días gratis**                      | No hay comisión, porque no hay cobro. El mes 1 es el del primer cobro            |
-| **El restaurante se da de baja**     | La comisión se para con el último cobro. Lo ya ganado no se devuelve             |
+| **Paga otra vez**                    | Vuelve a contar desde ese cobro. Lo ya ganado no se devuelve                     |
 | **Cambia de plan o abre otro local** | La comisión sigue por el mismo mes, sobre lo nuevo que paga                      |
 | **Se pone en Pausa**                 | Lo mismo, sobre los 9 €. Los meses siguen contando                               |
-| **No paga**                          | No hay comisión hasta que pague                                                  |
+| **No paga, o se da de baja**         | No hay comisión por él, y se ve al ir a pagar al vendedor                        |
 | **Se le devuelve un cobro**          | Se resta en el mes siguiente. Ejemplo: 69 € al 20 % son 13,80 € menos            |
 | **Paga el año entero**               | Se reparte en doce meses: 759 € son 63,25 € al mes, y cada mes con su porcentaje |
 | **Un admin cambia quién lo trajo**   | El nuevo gana desde el siguiente cobro. Lo pagado no se toca                     |
-| **El vendedor se va**                | Se cierran sus códigos y se elige ahí qué pasa con sus clientes (apartado 9)     |
+| **El vendedor se va**                | Se cierran sus códigos y se dice por qué se va (debajo)                          |
+
+**Cuando un vendedor se va** (Richi, 29-dic). Al darlo de baja se elige:
+
+- **Ha fallado a su contrato**: deja de ganar ese día, y todo lo que paguen sus locales se queda en Estook. Se escribe qué ha pasado, y queda guardado.
+- **Se va sin haber fallado**: sigue ganando los meses que se escriban, solo por los locales que paguen. Vienen puestos doce, y con 0 deja de ganar ese día.
+
+En los dos casos, lo que ya había ganado se le paga, y sus locales siguen con Estook sin notar nada. **La ley encaja con esa diferencia** ([Ley 12/1992](https://www.boe.es/buscar/act.php?id=BOE-A-1992-12347)): quien ha incumplido se va sin aviso y sin indemnización (arts. 26 y 30); quien no, puede tener derecho a las dos cosas (arts. 25 y 28). Lo que se elija tiene que ser lo que diga su contrato.
+
+**Antes de pagar, se comprueba cada local** (Richi, 29-dic). Al abrir el pago de un mes se miran los cobros de ese mes: qué locales pagaron, cuáles no y cuáles se dieron de baja. **Solo cuentan los que pagaron**, y los demás salen arriba, en rojo y con su porqué. Sale de lo que Stripe ya avisa a Estook en cada cobro; no se escribe nada a mano.
 
 **El pago.** El día 1 se cierra el mes anterior y no cambia más. **Estook no mueve dinero**: hace la cuenta, Richi paga desde su banco con la factura del vendedor, y aquí se apunta qué día y con qué factura. No se guarda su cuenta del banco. La factura la hace él: Estook no la emite.
 
@@ -156,12 +167,14 @@ Leído el 28-dic en las fuentes oficiales; entero, en [lo investigado, I](../leg
 - **Retención**: quien solo pone en contacto a las partes cobra como profesional, con un 15 %, o un 7 % el año en que empieza y los dos siguientes ([Reglamento del IRPF, art. 95](https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820)).
 - **Queda dudoso, y es de un asesor antes del primer pago**: si un vendedor concreto es agente o solo recomienda; si una comisión «mientras pague» sigue debiéndose cuando se va; repartir en doce meses la del pago anual; y con qué modelos se ingresa la retención.
 
-## 8 · En qué entregas se construiría
+## 8 · En qué entregas se construye
 
 1. **El aspecto del admin y la Auditoría.** Sin migración.
 2. **Los códigos de cada vendedor, el registro con el código y el descuento general.** Con migración y API. Los códigos de hoy siguen valiendo tal cual.
 3. **La comisión de cada vendedor y los pagos.** Con migración y API. Va después, porque sale de lo que se paga con los descuentos.
 4. **La rentabilidad**, con lo que cuesta cada cliente. Con migración y API. La última, porque resta las comisiones.
+
+De dónde viene cada cliente (un vendedor o la web) va en la 2, con los códigos. Dar de baja a un vendedor y comprobar sus locales, en la 3, con los pagos.
 
 **Al construir se mira** todo lo que lee esto (0186): cada sitio que enseña un precio (la portada y la tabla de Precios de la web, que está escrita a mano; «Elige tu plan», Suscripción y el alta), porque el general tiene que salir en todos igual; Ventas y el correo del lunes; la ficha del cliente; y la portada, que hoy dice «el primer mes». Los clientes no ven nunca su vendedor ni la comisión.
 
@@ -169,14 +182,12 @@ Leído el 28-dic en las fuentes oficiales; entero, en [lo investigado, I](../leg
 
 **Contestado el 29-dic**: la oferta la lleva el código, y el código se lo da el vendedor. Los porcentajes no son fijos: cada vendedor, los suyos. Las comisiones son de tres tipos. Hay códigos sin descuento. Los plazos, en meses y escritos. El código, lo primero al registrarse, y también al elegir plan.
 
-**Falta:**
+**Y con su sí**, el mismo día: la maqueta se construye así; un vendedor que ha fallado a su contrato deja de ganar y todo se queda en Estook; un local que no paga o se va no cuenta, y se comprueba antes de pagar; y los clientes de la web se separan de los de los vendedores.
 
-1. **La maqueta**: ¿se construye así?
-2. **Cuando un vendedor se va, ¿sigue ganando por los clientes que trajo?** Recomendación: elegirlo al darlo de baja (sigue unos meses, se para, o sigue como estaba), con **doce meses** ya puestos. Tiene que decir lo mismo que su contrato, visto antes por un asesor.
-3. **En tu pantalla, ¿el admin se ve tan claro como en la captura?**
+**Falta, y no para la obra:** que un asesor vea el contrato de los vendedores antes del primer pago (apartado 7).
 
 ## 10 · Lo comprobado y lo que no
 
 - **La maqueta**, medida en cinco anchos (de 340 a 1.920 px), en claro y en oscuro: nada se sale, ningún texto cortado y ningún contraste por debajo de 4,5 (3 en los títulos grandes). Los colores de las gráficas se distinguen también con daltonismo. Las cifras salen de una sola cuenta: la suma de los vendedores es la del total.
 - **Los clientes, los vendedores y las cifras son inventados.** El coste por local es el del documento, en parte supuesto.
-- **Sin comprobar**: lo marcado [VERIFICAR] y cómo se ve hoy el admin en la pantalla de Richi. Lo que cuesta un local de Gestión no está calculado todavía.
+- **Sin comprobar**: lo marcado [VERIFICAR]. Lo que cuesta un local de Gestión no está calculado todavía.

@@ -382,6 +382,9 @@ Leído el 28-dic-2026, para la [0245](../decisiones/0245-el-admin-los-vendedores
 - **RESUELTO.** Sin fecha de fin, se avisa con un mes por cada año, hasta seis (art. 25). Cada parte puede exigir el contrato por escrito (art. 22). Si trajo clientes que siguen dando negocio, puede tener una indemnización de hasta la media anual de lo cobrado en los últimos cinco años (art. 28).
 - **PENDIENTE.** Si una comisión «mientras pague» se sigue debiendo después de irse. El art. 13 habla de ventas nuevas en los tres meses siguientes, no de cuotas de un cliente que ya estaba.
 
+- **RESUELTO** (leído el 29-dic). **Si el vendedor ha incumplido**, la empresa puede acabar el contrato en cualquier momento, sin aviso, por escrito y diciendo la causa (art. 26), y no hay indemnización; tampoco si se va él sin que la empresa tenga la culpa (art. 30).
+- **RESUELTO** (leído el 29-dic). **Si el cliente no paga** y no es culpa de la empresa, el vendedor pierde esa comisión, y si ya la había cobrado, la devuelve (art. 17).
+
 ### I4 · El IVA y la retención
 
 - **INTERPRETACIÓN.** Quien se limita a poner en contacto a las partes tiene un rendimiento profesional; si asume el riesgo de la venta, empresarial ([Reglamento del IRPF, art. 95.2](https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820)). La retención profesional es del 15 %, o del 7 % el año en que empieza y los dos siguientes, si lo comunica por escrito (art. 95.1).

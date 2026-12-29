@@ -5,7 +5,7 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
-**El 28 de diciembre, con la propuesta del admin y los vendedores** ([0245](../decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md), **a falta del sí de Richi**), sin cambiar de versión: el **Plan** (M26) dice qué está propuesto.
+**El 28 de diciembre, con la propuesta del admin y los vendedores** ([0245](../decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md), **aprobado por Richi el 29-dic**), sin cambiar de versión: el **Plan** (M26) dice qué se construye.
 
 **El 28 de diciembre, al medir las reseñas** ([0244](../decisiones/0244-las-resenas-lo-medido.md)), sin cambiar de versión: el **Plan** (M21) dice qué salió con los diez locales, que Richi elige solo el camino de Google y qué falta.
 

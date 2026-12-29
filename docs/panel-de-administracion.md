@@ -297,7 +297,7 @@ con otra nota. Se pueden fijar arriba.
 > Estook, y **las comisiones se pactan fuera**. Lo que se escribió aquí el 16-sep —panel
 > del vendedor, asignaciones, comisiones y liquidaciones— se descartó.
 
-> **Propuesto el 28-dic, a falta del sí de Richi** ([0245](decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md)): un descuento general en la web y en la app, códigos de cada vendedor con su oferta (sin descuento, fija, escalonada o días gratis), la comisión de cada uno (cuota lineal, pago escalonado o pago inicial), los pagos y la rentabilidad. Lo de abajo es lo que hay hoy.
+> **Aprobado por Richi el 29-dic, por construir** ([0245](decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md)): un descuento general en la web y en la app, códigos de cada vendedor con su oferta (sin descuento, fija, escalonada o días gratis), la comisión de cada uno (cuota lineal, pago escalonado o pago inicial), los pagos y la rentabilidad. Lo de abajo es lo que hay hoy.
 
 ### El modelo
 

@@ -2171,6 +2171,61 @@
         }
       }
 
+      .cuantos {
+        font-weight: 500;
+        opacity: 0.8;
+      }
+      .deweb .ic {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+      }
+      .porques {
+        display: grid;
+        gap: 10px;
+      }
+      .porques button {
+        padding: 14px 18px;
+        border: 1px solid var(--borde-f);
+        border-radius: 16px;
+      }
+      .porques button[aria-pressed='true'] {
+        border-color: var(--naranja);
+        box-shadow: inset 0 0 0 1px var(--naranja);
+        background: var(--naranja-s);
+      }
+      .compro {
+        border-radius: 16px;
+        padding: 14px 16px;
+        background: var(--bien-s);
+        color: var(--bien);
+        display: grid;
+        gap: 10px;
+      }
+      .compro p {
+        display: flex;
+        gap: 12px;
+      }
+      .compro small {
+        display: block;
+        font-size: 14px;
+        font-weight: 400;
+      }
+      .compro li {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 0;
+        border-top: 1px solid color-mix(in srgb, var(--bien) 26%, transparent);
+      }
+      .compro .no {
+        color: var(--mal);
+      }
+      .compro summary {
+        cursor: pointer;
+        font-weight: 600;
+        min-height: 28px;
+      }
       .hoja > * {
         flex: none;
       }
@@ -2709,6 +2764,7 @@
         ['Sidrería Haritz', 'IKER-ESCALONADO', 'pay', 11],
         ['Bar Kaia', 'IKER10-12M', 'pro', 6, 'impago'],
         ['Gastrobar Nueve', 'IKER20-15DIAS', 'pay', 3],
+        ['Bar Ondarreta', 'IKER10-12M', 'pro', 4, 'ido'],
         ['La Bodeguilla', 'IKER', 'pro', 25],
         ['Pizzería Trastevere', 'NURIA20-3M', 'pro', 3],
         ['Café Central', 'NURIA20-3M', 'esencial', 2],
@@ -2742,7 +2798,10 @@
       /** Lo de un cliente en un mes (t: hace cuántos meses). */
       function mes(c, t = 0) {
         const k = c.k - t;
-        if (k < 1) return { k, pagado: 0, cuesta: 0, com: 0, pc: 0, fijo: 0, dev: 0, comdev: 0 };
+        // Quien se fue en octubre no paga, no cuesta y no da comisión desde noviembre.
+        const ido = c.e === 'ido' && t < 2;
+        if (k < 1 || ido)
+          return { k, ido, pagado: 0, cuesta: 0, com: 0, pc: 0, fijo: 0, dev: 0, comdev: 0 };
         const o = c.o ? cod(c.o) : null;
         const impago = c.e === 'impago' && t === 0;
         const pagado = impago ? 0 : cuota(c.p, o, k);
@@ -2773,10 +2832,13 @@
           com,
           cuesta: cues,
           queda: pagado - com - cues,
-          n: m.filter((x) => x.k > 0 && !x.impago).length,
+          n: m.filter((x) => x.k > 0 && !x.impago && !x.ido).length,
         };
       }
       const de = (v) => CLI.filter((c) => c.v === v);
+      /** De dónde viene: de un vendedor, o de la web sin código. */
+      const ORIGEN = { todos: () => true, vend: (c) => !!c.v, web: (c) => !c.v };
+      let origen = 'todos';
       /** Lo que gana con un local de ese plan, al precio normal, en un mes suyo. */
       const ganaEn = (com, k, p) =>
         Math.round((PLAN[p].p * pcDe(com, k, p)) / 100) + fijoDe(com, k, p);
@@ -2967,6 +3029,8 @@
         const T = totales(conV);
         const nov = Object.keys(VEND).filter((v) => totales(de(v), 1).com > 0 && !pagados.has(v));
         const novT = suma(nov, (v) => totales(de(v), 1).com);
+        const web = CLI.filter(ORIGEN.web);
+        const WE = totales(web);
         return `${cab('Vendedores', 'Diciembre de 2026, sin IVA', `<button class="boton p" data-ir="nuevo">${i('mas')}Nuevo vendedor</button>`)}
   ${pestanasVend('vendedores')}
   <div class="pila">
@@ -2988,8 +3052,10 @@
       const t = totales(de(v));
       return `<button class="f-vend" data-ir="vendedor/${v}">${ava(v)}<span class="nom">${VEND[v].n}${VEND[v].baja ? ` ${eti('De baja')}` : ''}<small>${enCorto(VEND[v].com)}</small></span><span>${t.n} de ${de(v).length}</span><span class="num">${eur(t.com)}<small class="movil">a pagarle</small></span><span class="num v">${eur(t.queda)} <span class="movil">nos queda</span></span>${i('der')}</button>`;
     })
-    .join('')}</div></section>
-  <p class="nota">Otros ${CLI.filter((c) => !c.v).length} clientes llegaron sin vendedor. «Nos queda» es antes de los gastos fijos: la cuenta entera está en Rentabilidad.</p></div>`;
+    .join(
+      '',
+    )}<button class="f-vend deweb" data-origen="web"><span class="ic" style="background:var(--info-s);color:var(--info)">${i('venta')}</span><span class="nom">De la web<small>Llegaron solos, sin vendedor</small></span><span>${WE.n} de ${web.length}</span><span class="num">—</span><span class="num v">${eur(WE.queda)} <span class="movil">nos queda</span></span>${i('der')}</button></div></section>
+  <p class="nota">«Nos queda» es antes de los gastos fijos: la cuenta entera está en Rentabilidad.</p></div>`;
       }
 
       /* ── El editor, por pasos: el mismo para una comisión (E) y para un código (N) ── */
@@ -3206,6 +3272,7 @@
         prueba: ['En días gratis', 'info'],
         impago: ['Sin cobrar', 'mal'],
         devuelto: ['Mes devuelto', 'ojo'],
+        ido: ['Se dio de baja', ''],
       };
       let pf = 'clientes';
       function filaCodigo(o, conV = false) {
@@ -3269,7 +3336,7 @@
   <button class="boton s" data-hoja="datos/${v}">Sus datos</button>${V.baja ? '' : `<button class="boton p" data-ir="codigo/${v}">${i('oferta')}Generar un código</button>`}</div>
   <div class="pila">${
     de(v).length
-      ? `<section class="franja v"><div><p class="que">${V.baja ? 'De baja, y aún gana' : `${nombre} gana este mes`}</p><p class="grande">${eur(T.com)}</p><p class="pie">${T.n} de sus ${de(v).length} clientes ya pagan</p></div><div>${reparto(
+      ? `<section class="franja v"><div><p class="que">${V.para ? 'De baja: lo último que ganó' : V.baja ? 'De baja, y aún gana' : `${nombre} gana este mes`}</p><p class="grande">${eur(T.com)}</p><p class="pie">${T.n} de sus ${de(v).length} clientes ya pagan</p></div><div>${reparto(
           [
             ['queda', T.queda],
             ['com', T.com],
@@ -3282,17 +3349,17 @@
       }
       /** De dónde sale lo que gana con ese cliente. */
       function porque(x, m) {
-        if (!x.v || m.k < 1 || m.impago) return '';
+        if (!x.v || m.k < 1 || m.impago || m.ido) return '';
         const l = [m.pc ? por(m.pc) : '', m.fijo ? 'pago inicial' : ''].filter(Boolean).join(' + ');
         if (l) return l;
         return conInicial(x.com) && m.k < x.com.k ? `en el mes ${x.com.k}` : 'ya acabó';
       }
-      function filasCli(l) {
+      function filasCli(l, conOrigen = false) {
         return l
           .map((x) => {
             const m = mes(x);
             const q = m.pagado - m.dev - m.cuesta - m.com + m.comdev;
-            return `<div class="fila f-cli"><span class="nom">${x.n} ${x.e === 'paga' ? '' : eti(...EST[x.e])}<small>${PLAN[x.p].n}${m.k > 0 ? ` · mes ${m.k}` : ''}${x.o ? ` · ${x.o}` : ''}</small></span><span class="num">${eur(m.pagado - m.dev)}</span><span class="num">${eur(m.cuesta)}</span><span class="num">${eur(m.com - m.comdev)}<span class="movil"> comisión</span><small>${porque(x, m)}</small></span><span class="num ${q < 0 ? 'r' : 'v'}">${eur(q)} <span class="movil">nos queda</span></span></div>`;
+            return `<div class="fila f-cli"><span class="nom">${x.n} ${x.e === 'paga' ? '' : eti(...EST[x.e])}<small>${PLAN[x.p].n}${m.k > 0 && !m.ido ? ` · mes ${m.k}` : ''}${conOrigen ? ` · ${x.v ? VEND[x.v].n : 'De la web'}` : ` · ${x.o}`}</small></span><span class="num">${eur(m.pagado - m.dev)}</span><span class="num">${eur(m.cuesta)}</span><span class="num">${eur(m.com - m.comdev)}<span class="movil"> comisión</span><small>${porque(x, m)}</small></span><span class="num ${q < 0 ? 'r' : 'v'}">${eur(q)} <span class="movil">nos queda</span></span></div>`;
           })
           .join('');
       }
@@ -3470,7 +3537,7 @@
       function rentabilidad() {
         const T = totales(CLI);
         const queda = T.queda - fijos;
-        const act = CLI.filter((c) => c.k > 0);
+        const act = CLI.filter((c) => c.k > 0 && c.e !== 'ido');
         const C = (k) => suma(act, (c) => PLAN[c.p].c[k]);
         const dev = suma(CLI, (c) => mes(c).dev);
         const sinDesc = suma(act, (c) => PLAN[c.p].p);
@@ -3639,7 +3706,18 @@
       }
       function clientes() {
         const T = totales(CLI);
-        return `${cab('Clientes', `${T.n} pagan, 1 está en sus días gratis y a 1 le ha fallado la tarjeta`)}<div class="pila"><section class="aviso">${i('gente')}<span>La pantalla de hoy, con sus filtros y su ficha. Lo único nuevo son las columnas de lo que cuesta y lo que nos queda.</span></section><section class="carta"><div class="lista" style="padding-top:8px"><div class="fila f-cli cabfila"><span>Cliente</span><span class="num">Paga</span><span class="num">Cuesta</span><span class="num">Comisión</span><span class="num">Nos queda</span></div>${filasCli(CLI)}</div></section></div>`;
+        return `${cab('Clientes', `${T.n} pagan, 1 está en sus días gratis, a 1 le ha fallado la tarjeta y 1 se dio de baja`)}<div class="pila"><div class="elige">${[
+          ['todos', 'Todos'],
+          ['vend', 'De vendedores'],
+          ['web', 'De la web'],
+        ]
+          .map(
+            ([k, n]) =>
+              `<button data-origen="${k}" aria-pressed="${origen === k}">${n} <span class="cuantos">${CLI.filter(ORIGEN[k]).length}</span></button>`,
+          )
+          .join(
+            '',
+          )}</div><section class="carta"><div class="lista" style="padding-top:8px"><div class="fila f-cli cabfila"><span>Cliente</span><span class="num">Paga</span><span class="num">Cuesta</span><span class="num">Comisión</span><span class="num">Nos queda</span></div>${filasCli(CLI.filter(ORIGEN[origen]), true)}</div></section></div>`;
       }
       const igual = (n) =>
         `${cab(n, '')}<section class="carta vacia"><h2 class="t">Esta pantalla no cambia por dentro</h2><p class="nota">Lleva el menú, el ancho y las letras nuevas, y hace lo mismo que hoy.</p></section>`;
@@ -3668,7 +3746,30 @@
           }
         return `<svg viewBox="-2 -2 25 25" role="img" aria-label="QR de ejemplo"><rect x="-2" y="-2" width="25" height="25" fill="#fff"/><g fill="#111c1f">${ojo(0, 0)}${ojo(14, 0)}${ojo(0, 14)}<path d="${p}"/></g></svg>`;
       }
+      /** Antes de pagar: qué locales pagaron ese mes y cuáles no cuentan. */
+      function comprobado(v) {
+        const l = de(v)
+          .map((c) => [c, mes(c, 1)])
+          .filter(([c, m]) => m.k > 0 || c.e === 'ido');
+        const si = l.filter(([, m]) => !m.ido && !m.impago);
+        const no = l.filter(([, m]) => m.ido || m.impago);
+        const linea = ([c, m]) =>
+          `<li><span>${c.n}<small>${m.ido ? 'Se dio de baja: no cuenta' : m.impago ? 'No ha pagado: no cuenta' : `Pagó ${eur(m.pagado)}`}</small></span><b>${eur(m.com)}</b></li>`;
+        return `<div class="compro"><p>${i('si')}<span><b>Comprobado ahora con los cobros de Stripe</b><small>${uno(si.length, 'local pagó', 'locales pagaron')} noviembre${no.length ? ` y ${uno(no.length, 'no cuenta', 'no cuentan')}` : ''}</small></span></p>${no.length ? `<ul class="no">${no.map(linea).join('')}</ul>` : ''}<details><summary>Ver los que pagaron</summary><ul>${si.map(linea).join('')}</ul></details></div>`;
+      }
+      let deBaja = 'fallo';
+      let sigueMeses = 12;
       const HOJA = {
+        baja: (v) => {
+          const n = VEND[v].n.split(' ')[0];
+          const op = (k, t, d) =>
+            `<button data-porque="${k}/${v}" aria-pressed="${deBaja === k}"><span class="nom">${t}<small>${d}</small></span></button>`;
+          return hoja(
+            `Dar de baja a ${VEND[v].n}`,
+            `<p>Sus códigos se cierran. Sus ${uno(de(v).filter((c) => c.e !== 'ido').length, 'local sigue', 'locales siguen')} con Estook y no notan nada.</p><div class="porques">${op('fallo', 'Ha fallado a su contrato', `Deja de ganar hoy. Todo lo que paguen sus locales se queda en Estook.`)}${op('va', 'Se va sin haber fallado', `Sigue ganando los meses que diga su contrato, solo por los locales que paguen.`)}</div>${deBaja === 'va' ? `<div class="grupo"><p class="gt">Sigue ganando durante</p>${cuenta('data-siguemeses', sigueMeses, 120, 'Cuántos meses sigue ganando', MESES)}<p class="nota">Con 0, deja de ganar hoy.</p></div>` : campo('Qué ha pasado', '', 'Queda guardado, por si hay que enseñarlo.')}<p class="nota">Lo que ya había ganado se le paga igual.</p>`,
+            `<button class="boton p" data-baja="${v}">Dar de baja a ${n}</button><button class="boton s" data-cerrar>Cancelar</button>`,
+          );
+        },
         codigo: (c) => {
           const o = cod(c);
           const l = usan(c);
@@ -3693,15 +3794,15 @@
           const r = Math.round((b * retencion) / 100);
           return hoja(
             `Noviembre de ${VEND[v].n}`,
-            `<div class="cuentita"><div><span>Su comisión</span><b>${eur(b)}</b></div><div><span>IVA, 21 %</span><b>${eur(iva)}</b></div><div><span>Retención de IRPF, ${retencion} %</span><b>${eur(-r)}</b></div><div><span>Hay que pagarle</span><b>${eur(b + iva - r)}</b></div></div><div class="grupo"><p class="gt">Su retención</p><div class="elige">${[15, 7, 0].map((x) => `<button data-ret="${x}/${v}" aria-pressed="${x === retencion}">${x ? `${x} %` : 'Es una empresa'}</button>`).join('')}</div></div>${campo('Número de su factura', 'F-2026-011', 'La factura la hace el vendedor. Estook no la hace por él.')}${campo('Pagado el', '28/12/2026')}<p class="nota">El IVA y la retención, por confirmar con un asesor antes del primer pago de verdad.</p>`,
+            `${comprobado(v)}<div class="cuentita"><div><span>Su comisión</span><b>${eur(b)}</b></div><div><span>IVA, 21 %</span><b>${eur(iva)}</b></div><div><span>Retención de IRPF, ${retencion} %</span><b>${eur(-r)}</b></div><div><span>Hay que pagarle</span><b>${eur(b + iva - r)}</b></div></div><div class="grupo"><p class="gt">Su retención</p><div class="elige">${[15, 7, 0].map((x) => `<button data-ret="${x}/${v}" aria-pressed="${x === retencion}">${x ? `${x} %` : 'Es una empresa'}</button>`).join('')}</div></div>${campo('Número de su factura', 'F-2026-011', 'La factura la hace el vendedor. Estook no la hace por él.')}${campo('Pagado el', '28/12/2026')}<p class="nota">El IVA y la retención, por confirmar con un asesor antes del primer pago de verdad.</p>`,
             `<button class="boton p" data-pagado="${v}">Apuntar el pago</button><button class="boton s" data-cerrar>Cancelar</button>`,
           );
         },
         datos: (v) =>
           hoja(
             'Sus datos',
-            `${campo('Nombre', VEND[v].n)}${campo('Teléfono', '600 000 000')}${campo('Correo', `${v}@ejemplo.es`)}${campo('Notas', 'Zona norte. Contrato firmado.')}${VEND[v].baja ? '<p class="nota">Está de baja: sus códigos están cerrados. Al darle de baja se eligió que siga ganando por sus clientes, doce meses como mucho.</p>' : ''}`,
-            `${guardar('Guardar', 'En la app: se guarda')}${VEND[v].baja ? '' : `<button class="boton t" style="color:var(--mal)" data-dicho="En la app: cierra sus códigos y se elige si sigue ganando por sus clientes, y cuántos meses" data-cierra>Dar de baja</button>`}`,
+            `${campo('Nombre', VEND[v].n)}${campo('Teléfono', '600 000 000')}${campo('Correo', `${v}@ejemplo.es`)}${campo('Notas', 'Zona norte. Contrato firmado.')}${VEND[v].baja ? '<p class="nota">Está de baja: sus códigos están cerrados. ' + (VEND[v].para ? 'Ya no gana nada: todo se queda en Estook.' : 'Sigue ganando por sus clientes, 12 meses como mucho.') + '</p>' : ''}`,
+            `${guardar('Guardar', 'En la app: se guarda')}${VEND[v].baja ? '' : `<button class="boton t" style="color:var(--mal)" data-hoja="baja/${v}">Dar de baja</button>`}`,
           ),
         gastos: () =>
           hoja(
@@ -3733,6 +3834,11 @@
             'Cambia',
             'La lista: antes eran diez cifras por vendedor; ahora, las cuatro que se usan.',
           ],
+          ['Nuevo', 'Los de la web, aparte y al final: así se comparan con los de los vendedores.'],
+          [
+            'Nuevo',
+            'Antes de pagar se comprueba cada local: el que no pagó o se dio de baja no cuenta.',
+          ],
           ['Igual', 'El vendedor no entra en Estook.'],
         ],
         nuevo: [
@@ -3757,6 +3863,10 @@
           ['Nuevo', 'Su comisión se lee en una tabla, y se cambia aparte.'],
           ['Nuevo', 'Lo que gana con cada cliente, en la misma lista de sus clientes.'],
           ['Nuevo', 'Los pagos de cada mes y lo que nos deja.'],
+          [
+            'Nuevo',
+            'Al darlo de baja se dice por qué. Si ha fallado a su contrato, deja de ganar ese día.',
+          ],
           ['Igual', 'El enlace, el QR y las veces que se abre cada código.'],
         ],
         codigo: [
@@ -3821,6 +3931,7 @@
           ['Igual', 'Se guarda todo y no se puede borrar.'],
         ],
         clientes: [
+          ['Nuevo', 'De dónde viene cada uno: de un vendedor o de la web, con su filtro.'],
           ['Nuevo', 'Lo que cuesta cada cliente, la comisión y lo que nos queda.'],
           ['Igual', 'Los filtros, la búsqueda, exportar y la ficha.'],
         ],
@@ -4236,6 +4347,7 @@
         }
         const v = parseFloat(x.value);
         if (Number.isNaN(v)) return;
+        if ('siguemeses' in d) sigueMeses = Math.round(entre(v, 0, 120));
         // Lo último escrito que vale, y «1 mes» en singular.
         d.v = x.value;
         const u = $('[data-uni]', x.parentElement);
@@ -4455,6 +4567,31 @@
           pinta();
           return dicho('Código cerrado. Quien ya lo usó conserva su oferta');
         }
+        if ((b = q('[data-origen]'))) {
+          origen = b.dataset.origen;
+          if (ruta()[0] !== 'clientes') return void (location.hash = 'clientes');
+          pinta();
+          return $(`[data-origen=${origen}]`).focus({ preventScroll: true });
+        }
+        if ((b = q('[data-porque]'))) {
+          const [k, v] = b.dataset.porque.split('/');
+          deBaja = k;
+          abre(`baja/${v}`);
+          return $(`[data-porque="${k}/${v}"]`).focus({ preventScroll: true });
+        }
+        if ((b = q('[data-baja]'))) {
+          const V = VEND[b.dataset.baja];
+          V.baja = true;
+          V.para = deBaja === 'fallo' || sigueMeses === 0;
+          COD.filter((o) => o.v === b.dataset.baja).forEach((o) => (o.cerrado = true));
+          cierra();
+          pinta();
+          return dicho(
+            V.para
+              ? `${V.n} deja de ganar hoy`
+              : `${V.n} sigue ganando ${uno(sigueMeses, 'mes', 'meses')}`,
+          );
+        }
         if ((b = q('[data-pagado]'))) {
           pagados.add(b.dataset.pagado);
           cierra();
@@ -4481,6 +4618,7 @@
           return pinta();
         }
         if ((b = q('[data-ir]'))) {
+          if (b.dataset.ir === 'clientes') origen = 'todos';
           pf =
             ruta()[0] === 'comision' ? 'comision' : ruta()[0] === 'codigo' ? 'codigos' : 'clientes';
           location.hash = b.dataset.ir;

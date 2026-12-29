@@ -359,7 +359,8 @@ describe('renegociar, cambiar de vendedor y darlo de baja', () => {
     const ultimo = (await laLista()).comisiones?.ultimoCerrado ?? '';
     expect((await laFicha(v.id)).comisiones?.meses.map((x) => x.importe)).toContain(1380);
     expect(ultimo < elMesSiguiente(ultimo)).toBe(true);
-  });
+    // Late la noche entera del reloj, y con el ordenador cargado pasa de los cinco segundos.
+  }, 30_000);
 
   it('quien se va sin haber fallado sigue ganando los meses que se escriban', async () => {
     const v = await unVendedor('Elena Ejemplo', lineal(20));

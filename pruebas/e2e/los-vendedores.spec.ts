@@ -437,7 +437,9 @@ test('la comisión se pacta por pasos, se lee en su ficha y se cambia', async ({
   await irALaSeccion(page, 'Auditoría');
   await expect(
     page.getByText(
-      /cambió la comisión de .*: cuota lineal · 12,5 % siempre\. Antes, pago escalonado/,
+      new RegExp(
+        `cambió la comisión de ${nombre}: cuota lineal · 12,5 % siempre\\. Antes, pago escalonado`,
+      ),
     ),
   ).toBeVisible();
 });
@@ -461,7 +463,9 @@ test('un vendedor que se va sin haber fallado sigue ganando los meses que se esc
   await page.getByRole('tab', { name: 'Comisión' }).click();
   await expect(page.getByRole('button', { name: 'Cambiar su comisión' })).toHaveCount(0);
   await irALaSeccion(page, 'Auditoría');
-  await expect(page.getByText(/dio de baja a Hugo.*Sigue ganando 3 meses/).first()).toBeVisible();
+  await expect(
+    page.getByText(new RegExp(`dio de baja a ${nombre}.*Sigue ganando 3 meses`)),
+  ).toBeVisible();
 });
 
 /**
@@ -635,4 +639,6 @@ test('con la API de antes de las comisiones, el alta y la baja son las de siempr
   await baja.getByLabel('Por qué').fill('Ya no trabaja con nosotros');
   await baja.getByRole('button', { name: /^Dar de baja a/ }).click();
   await expect(page.getByText(/^De baja desde el/)).toBeVisible();
+  // Al acabar puede quedar una lista a medio pedir, y su respuesta ya no tendría a quién llegar.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });

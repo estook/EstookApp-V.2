@@ -355,6 +355,8 @@ Entero, en la [0248](decisiones/0248-la-comision-y-los-pagos.md); qué se hace e
   factura. **Estook no mueve dinero ni guarda su cuenta del banco.**
 - **Su contrato**, en PDF y junto a la comisión que se pactó con él ([0249](decisiones/0249-el-contrato-de-cada-comision.md)). Uno nuevo
   no borra el anterior, y si falta se dice.
+- **Quien se va del todo y vuelve** sigue siendo de su vendedor si este sigue; si está de baja, vuelve sin vendedor, y su ficha
+  lo dice ([0250](decisiones/0250-el-cliente-que-se-va-y-vuelve.md)).
 - **Al darlo de baja** se elige si deja de ganar ese día o sigue los meses que diga su contrato.
 
 ## 4 · Ventas

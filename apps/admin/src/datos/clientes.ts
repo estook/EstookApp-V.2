@@ -156,6 +156,8 @@ export interface FichaDeCliente {
     } | null;
     readonly puestoPor: string | null;
     readonly puestoEn: string | null;
+    /** Volvió cuando su vendedor ya estaba de baja (0250). Falta con la API de antes. */
+    readonly volvioSinVendedor?: { readonly en: string; readonly loTrajo: string } | null;
   } | null;
 }
 

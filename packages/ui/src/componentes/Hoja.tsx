@@ -259,7 +259,10 @@ export function PanelLateral({
   children,
   pie,
   cabecera,
+  amplio = false,
 }: Comunes & {
+  /** Para lo que lleva una tabla dentro: 560 px en vez de 420. */
+  readonly amplio?: boolean;
   /** En vez de la cabecera de siempre. Lleva ella el botón de cerrar. */
   readonly cabecera?: ReactNode;
 }) {
@@ -275,7 +278,8 @@ export function PanelLateral({
         className={clases(
           // En el teléfono ocupa la pantalla entera: su cabecera deja la zona
           // segura de arriba y su pie la de abajo, o la muesca tapa el título (23-sep).
-          'flex h-full w-[min(420px,100vw)] flex-col bg-superficie shadow-s3 pt-[env(safe-area-inset-top)]',
+          amplio ? 'w-[min(560px,100vw)]' : 'w-[min(420px,100vw)]',
+          'flex h-full flex-col bg-superficie shadow-s3 pt-[env(safe-area-inset-top)]',
           'border-l border-borde anima-derecha',
         )}
       >

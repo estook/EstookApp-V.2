@@ -428,8 +428,7 @@ export const adminLosClientes = consulta<EntradaLosClientes, SalidaLosClientes>(
       PESTANAS.map((p) => [p, caben.filter((c) => estaEnLaPestana(p, c)).length]),
     ) as Record<PestanaDeClientes, number>;
     const enLaPestana = caben.filter((c) => estaEnLaPestana(pestana, c));
-    const { vendedor: _, ...sinOrigen } = e;
-    const deCualquiera = losQueCaben(clientes, sinOrigen).filter((c) =>
+    const deCualquiera = losQueCaben(clientes, { ...e, vendedor: undefined }).filter((c) =>
       estaEnLaPestana(pestana, c),
     );
     const conVendedor = deCualquiera.filter((c) => c.vendedor !== null).length;

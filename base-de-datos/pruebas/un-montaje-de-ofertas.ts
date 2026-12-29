@@ -174,10 +174,10 @@ export async function montarLasOfertas(): Promise<UnMontaje> {
     },
     async loCobrado(org) {
       const filas = await comoDuena<{ importe: number }>(
-        `select importe from plataforma.cobro where organizacion_id = $1 order by cobrado_en, id`,
+        `select sin_iva as importe from plataforma.cobro where organizacion_id = $1 order by cobrado_en, id`,
         [org],
       );
-      return filas.map((f) => Math.round(f.importe / 1.21));
+      return filas.map((f) => f.importe);
     },
   };
 }

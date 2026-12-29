@@ -178,7 +178,7 @@ export function loQueDescuentaElCobro(
   if (!valeAlAno(escalones, de.plan)) return 0;
   let suma = 0;
   for (let k = 0; k < 12; k += 1) suma += loQueDescuentaElMes(escalones, de.plan, mes + k);
-  return Math.round((suma / 12) * 100) / 100;
+  return Math.trunc((suma / 12) * 100 + 0.5) / 100;
 }
 
 /**

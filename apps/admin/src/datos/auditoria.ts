@@ -1,3 +1,5 @@
+import { enMinuscula } from '@estook/dominio';
+
 /**
  * Lo que se ha hecho en el admin, dicho en una frase (0245).
  *
@@ -74,6 +76,13 @@ const fogon =
   (verbo: string): Frase =>
   (l) => [`${verbo} Fogón para `, l.entidad === 'cliente' ? elCliente(l) : 'todos'];
 
+/** Los de antes de la 0247 apuntaban solo el descuento; los de ahora, la oferta en palabras. */
+function laOferta(despues: LineaDelAdmin['despues']): string {
+  const oferta = texto(despues?.['oferta']);
+  if (oferta === null) return elDescuento(despues?.['descuento']);
+  return oferta === 'Sin descuento' ? ', sin descuento' : `: ${enMinuscula(oferta)}`;
+}
+
 function elDescuento(descuento: unknown): string {
   const cuanto = numero(descuento) ?? 0;
   if (cuanto === 0) return ', sin descuento';
@@ -105,6 +114,18 @@ export const FRASES: Readonly<Record<string, Frase>> = {
       ? `encendió la oferta de prueba, con ${cuantos(numero(l.despues['dias']) ?? 0, 'día', 'días')}`
       : 'apagó la oferta de prueba',
   ],
+  cambiar_descuento_general: (l) => {
+    if (l.despues?.['activo'] !== true) return ['apagó el descuento para todos'];
+    const oferta = texto(l.despues['oferta']);
+    const hasta = texto(l.despues['hasta']);
+    return [
+      l.antes?.['activo'] === true
+        ? 'cambió el descuento para todos'
+        : 'encendió el descuento para todos',
+      oferta === null ? '' : `: ${enMinuscula(oferta)}`,
+      hasta === null ? '' : `, hasta el ${comoSeLlamaElDia(hasta, undefined)}`,
+    ];
+  },
   cumplir_condicion: (l) => [
     `dio por cumplida la condición ${l.entidadId ?? ''} de las once para facturar`,
   ],
@@ -168,7 +189,7 @@ export const FRASES: Readonly<Record<string, Frase>> = {
     n(texto(l.despues?.['codigo']) ?? '—'),
     ' para ',
     elVendedor(l),
-    elDescuento(l.despues?.['descuento']),
+    laOferta(l.despues),
   ],
   cerrar_codigo: (l) => [
     'cerró el código ',

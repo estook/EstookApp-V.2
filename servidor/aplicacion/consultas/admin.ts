@@ -349,6 +349,8 @@ export interface OfertaEnElAdmin {
   readonly cambiadaEn: string;
   /** Nulo si no la ha cambiado nadie desde que existe. */
   readonly cambiadaPor: string | null;
+  /** Hoy, en Madrid: el admin no se fía del reloj de quien lo mira. */
+  readonly hoy: string;
   /** El descuento para todos (0247), encendido o no. Nulo si la base todavía no lo conoce. */
   readonly descuento: DescuentoEnElAdmin | null;
 }
@@ -413,6 +415,7 @@ export const ofertaEnElAdmin = consulta<Record<string, never>, OfertaEnElAdmin>(
       dias: fila.dias,
       cambiadaEn: fila.cambiada_en.toISOString(),
       cambiadaPor: fila.cambiada_por,
+      hoy: hoyEnMadrid(contexto.ahora),
       descuento: await elDescuentoEnElAdmin(contexto),
     };
   },

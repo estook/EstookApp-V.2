@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { centimos, conIva, conSuDescuento } from '@estook/dominio';
 import { losDatos } from './despachador.ts';
 import { enTodos, montarLasOfertas, type UnMontaje } from './un-montaje-de-ofertas.ts';
 
@@ -36,7 +37,7 @@ const loQueCostaria = async (token: string, plan: string, intervalo = 'mes') =>
   losDatos<{ hoy: number; siguiente: { importe: number; dia: string } | null }>(
     await m.api.consultar(token, 'cuanto_se_cobra', { que: 'plan', plan, intervalo }),
   );
-const conElIva = (sinIva: number) => Math.round(sinIva * 1.21);
+const conElIva = (sinIva: number) => conIva(centimos(sinIva), 0.21);
 
 describe('sin que nadie lo note', () => {
   it('si un aviso de Stripe se pierde, el reloj pone el descuento al día siguiente', async () => {
@@ -127,7 +128,7 @@ describe('mes a mes', () => {
       [org],
     );
     expect(s?.estado).toBe('prueba');
-    expect(Math.round((new Date(s?.hasta ?? '').getTime() - antes) / 86_400_000)).toBe(40);
+    expect((new Date(s?.hasta ?? '').getTime() - antes) / 86_400_000).toBeCloseTo(40, 1);
     await m.pasaElPeriodo(org);
     expect(await m.loCobrado(org)).toEqual([6900]);
   });
@@ -152,7 +153,7 @@ describe('el escalonado y los cambios de plan', () => {
     const cobrado = await m.loCobrado(org);
     const [normal] = cobrado.slice(-1);
     expect(cobrado.slice(0, 2)).toEqual([4830, 4830]);
-    expect(cobrado[2]).toBe(Math.round((normal ?? 0) * 0.8));
+    expect(cobrado[2]).toBe(conSuDescuento(normal ?? 0, 20));
     expect(cobrado[3]).toBe(cobrado[2]);
     expect(normal).toBeGreaterThan(cobrado[2] ?? 0);
     // Y lo que se enseñó antes de confirmar es lo que se cobró.

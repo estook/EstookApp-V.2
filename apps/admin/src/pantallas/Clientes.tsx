@@ -29,6 +29,7 @@ import {
 } from '../datos/clientes.ts';
 import type { LosVendedores } from '../datos/vendedores.ts';
 import { Cabecera } from '../armazon/Cabecera.tsx';
+import { Elegir } from '../armazon/piezas.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { FichaDelCliente } from './FichaDelCliente.tsx';
 
@@ -152,9 +153,22 @@ const ORDENES: readonly { readonly valor: string; readonly texto: string }[] = [
   { valor: 'actividad:asc', texto: 'Actividad: los dormidos arriba' },
 ];
 
+/** De dónde viene un cliente (0247): de un vendedor, o solo, por la web. */
+export type Origen = 'todos' | 'vendedores' | 'web';
+const DEL_ORIGEN: Readonly<Record<Origen, string>> = {
+  todos: '',
+  vendedores: 'alguno',
+  web: 'ninguno',
+};
+const elOrigen = (vendedor: string): Origen =>
+  vendedor === '' ? 'todos' : vendedor === DEL_ORIGEN.web ? 'web' : 'vendedores';
+
 export function Clientes({
   pestanaInicial = 'todos',
+  origenInicial = 'todos',
 }: {
+  /** Con el que se abre: «De la web», en Vendedores, abre esos. */
+  readonly origenInicial?: Origen;
   /** Con la que se abre: tocar «Se están yendo» en Ventas abre esa (A4). */
   readonly pestanaInicial?: Pestana;
 } = {}) {
@@ -163,7 +177,10 @@ export function Clientes({
   const [pestana, setPestana] = useState<Pestana>(pestanaInicial);
   const [escrito, setEscrito] = useState('');
   const [buscar, setBuscar] = useState('');
-  const [filtros, setFiltros] = useState<Filtros>(SIN_FILTROS);
+  const [filtros, setFiltros] = useState<Filtros>({
+    ...SIN_FILTROS,
+    vendedor: DEL_ORIGEN[origenInicial],
+  });
   const [conEjemplos, setConEjemplos] = useState(false);
   const [verFiltros, setVerFiltros] = useState(false);
   const [orden, setOrden] = useState<{ clave: Orden; sentido: 'asc' | 'desc' }>({
@@ -222,8 +239,13 @@ export function Clientes({
 
   const primera = consulta.data?.pages[0];
   const clientes = consulta.data?.pages.flatMap((p) => p.clientes) ?? [];
+  // De dónde vienen se elige arriba, a la vista: solo cuenta como filtro un vendedor en concreto.
+  const porOrigen = primera?.porOrigen;
+  const suOrigen = elOrigen(filtros.vendedor);
+  const unVendedor = !Object.values(DEL_ORIGEN).includes(filtros.vendedor);
   const cuantosFiltros =
-    Object.values(filtros).filter((v) => v !== '').length + (conEjemplos ? 1 : 0);
+    Object.entries(filtros).filter(([cual, v]) => v !== '' && (cual !== 'vendedor' || unVendedor))
+      .length + (conEjemplos ? 1 : 0);
   const esTotal = yo?.nivel === 'total';
 
   async function calcularAhora() {
@@ -357,6 +379,21 @@ export function Clientes({
         )}
       </Cabecera>
 
+      {porOrigen !== undefined && (
+        <Elegir
+          de="De dónde vienen"
+          opciones={[
+            { valor: 'todos', texto: 'Todos', cuantos: porOrigen.todos },
+            { valor: 'vendedores', texto: 'De vendedores', cuantos: porOrigen.vendedores },
+            { valor: 'web', texto: 'De la web', cuantos: porOrigen.web },
+          ]}
+          elegidas={[suOrigen]}
+          alElegir={(origen) => {
+            setFiltros((antes) => ({ ...antes, vendedor: DEL_ORIGEN[origen] }));
+          }}
+        />
+      )}
+
       <Vistas
         vistas={PESTANAS.map((p) => ({
           id: p.id,
@@ -421,14 +458,11 @@ export function Clientes({
             <Selector
               etiqueta="Vendedor"
               sinElegir="Todos"
-              opciones={[
-                { valor: 'ninguno', texto: 'Sin vendedor' },
-                ...(vendedores.data?.vendedores ?? []).map((v) => ({
-                  valor: v.id,
-                  texto: v.nombre,
-                })),
-              ]}
-              value={filtros.vendedor}
+              opciones={(vendedores.data?.vendedores ?? []).map((v) => ({
+                valor: v.id,
+                texto: v.nombre,
+              }))}
+              value={unVendedor ? filtros.vendedor : ''}
               onChange={(evento) => {
                 const valor = evento.target.value;
                 setFiltros((antes) => ({ ...antes, vendedor: valor }));
@@ -457,7 +491,10 @@ export function Clientes({
                 <Boton
                   tono="texto"
                   onClick={() => {
-                    setFiltros(SIN_FILTROS);
+                    setFiltros((antes) => ({
+                      ...SIN_FILTROS,
+                      vendedor: unVendedor ? '' : antes.vendedor,
+                    }));
                     setConEjemplos(false);
                   }}
                 >
@@ -510,7 +547,7 @@ export function Clientes({
             }}
             cuandoNoHay={
               <p className="py-e4 text-center text-texto-suave">
-                {buscar === '' && cuantosFiltros === 0
+                {buscar === '' && cuantosFiltros === 0 && suOrigen === 'todos'
                   ? 'Todavía no hay clientes aquí.'
                   : 'Nadie con eso.'}
               </p>

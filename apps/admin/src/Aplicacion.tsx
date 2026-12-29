@@ -14,10 +14,10 @@ import type { Seccion } from './armazon/secciones.ts';
 import { Catalogo } from './catalogo/Catalogo.tsx';
 import { Administradores } from './pantallas/Administradores.tsx';
 import { Auditoria } from './pantallas/Auditoria.tsx';
-import { OfertaDePrueba } from './pantallas/Oferta.tsx';
+import { OfertaGeneral } from './pantallas/Oferta.tsx';
 import { FogonEnElAdmin } from './pantallas/Fogon.tsx';
 import { FacturacionEnElAdmin } from './pantallas/Facturacion.tsx';
-import { Clientes } from './pantallas/Clientes.tsx';
+import { Clientes, type Origen } from './pantallas/Clientes.tsx';
 import { Vendedores } from './pantallas/Vendedores.tsx';
 import { Ventas, type PestanaQueSeAbre } from './pantallas/Ventas.tsx';
 import {
@@ -102,8 +102,9 @@ function Dentro({
   // ella aunque ya estuviera montada (A4: tocar una cifra de Ventas).
   const [deClientes, setDeClientes] = useState<{
     pestana: PestanaQueSeAbre | 'todos';
+    origen: Origen;
     vez: number;
-  }>({ pestana: 'todos', vez: 0 });
+  }>({ pestana: 'todos', origen: 'todos', vez: 0 });
 
   return (
     <Armazon seccion={seccion} alIr={setSeccion} tema={tema} alCambiarTema={alCambiarTema}>
@@ -112,20 +113,33 @@ function Dentro({
       ) : (
         <div className="zona-admin">
           {seccion === 'clientes' ? (
-            <Clientes key={deClientes.vez} pestanaInicial={deClientes.pestana} />
+            <Clientes
+              key={deClientes.vez}
+              pestanaInicial={deClientes.pestana}
+              origenInicial={deClientes.origen}
+            />
           ) : seccion === 'ventas' ? (
             <Ventas
               alVerClientes={(pestana) => {
-                setDeClientes((antes) => ({ pestana, vez: antes.vez + 1 }));
+                setDeClientes((antes) => ({ pestana, origen: 'todos', vez: antes.vez + 1 }));
                 setSeccion('clientes');
               }}
             />
           ) : seccion === 'vendedores' ? (
-            <Vendedores />
+            <Vendedores
+              alVerLosDeLaWeb={() => {
+                setDeClientes((antes) => ({
+                  pestana: 'todos',
+                  origen: 'web',
+                  vez: antes.vez + 1,
+                }));
+                setSeccion('clientes');
+              }}
+            />
           ) : seccion === 'administradores' ? (
             <Administradores />
           ) : seccion === 'oferta' ? (
-            <OfertaDePrueba />
+            <OfertaGeneral />
           ) : seccion === 'fogon' ? (
             <FogonEnElAdmin />
           ) : seccion === 'facturacion' ? (

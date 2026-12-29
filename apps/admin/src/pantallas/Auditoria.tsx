@@ -69,6 +69,7 @@ const SU_DIBUJO: Readonly<Record<string, ComponentType<IconoProps>>> = {
   crear_codigo: IconoEtiqueta,
   cerrar_codigo: IconoEtiqueta,
   cambiar_oferta: IconoEtiqueta,
+  cambiar_descuento_general: IconoEtiqueta,
   encender_fogon: IconoFogon,
   apagar_fogon: IconoFogon,
   cumplir_condicion: IconoDocumento,

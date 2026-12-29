@@ -28,6 +28,7 @@ export interface CodigoDeUnVendedor {
   /** Vale una sola vez, y el último día que se puede usar. */
   readonly unaVez: boolean;
   readonly valeHasta: string | null;
+  readonly caducado: boolean;
   readonly creadoEn: string;
   readonly cerradoEn: string | null;
   /** El de su QR, que abre «Crea tu cuenta» con el código puesto. Siempre el de producción. */
@@ -132,20 +133,25 @@ async function losVendedores(contexto: Contexto): Promise<{
       bajaEn: v.baja_en,
       codigos: codigos
         .filter((c) => c.vendedor_id === v.id)
-        .map((c) => ({
-          id: c.id,
-          codigo: c.codigo,
-          campana: c.campana,
-          oferta: laOfertaDeLaFila(c.entero),
-          unaVez: c.entero['una_vez'] === true,
-          valeHasta: typeof c.entero['vale_hasta'] === 'string' ? c.entero['vale_hasta'] : null,
-          creadoEn: c.creado_en,
-          cerradoEn: c.cerrado_en,
-          enlace: elEnlaceDelCodigo(c.codigo),
-          enlaceALaWeb: elEnlaceALaWeb(c.codigo),
-          traidos: suyos.filter((x) => x.vendedor?.codigo === c.codigo).length,
-          visitas: visitasDe.get(c.id) ?? 0,
-        })),
+        .map((c) => {
+          const valeHasta =
+            typeof c.entero['vale_hasta'] === 'string' ? c.entero['vale_hasta'] : null;
+          return {
+            id: c.id,
+            codigo: c.codigo,
+            campana: c.campana,
+            oferta: laOfertaDeLaFila(c.entero),
+            unaVez: c.entero['una_vez'] === true,
+            valeHasta,
+            caducado: valeHasta !== null && valeHasta < hoy,
+            creadoEn: c.creado_en,
+            cerradoEn: c.cerrado_en,
+            enlace: elEnlaceDelCodigo(c.codigo),
+            enlaceALaWeb: elEnlaceALaWeb(c.codigo),
+            traidos: suyos.filter((x) => x.vendedor?.codigo === c.codigo).length,
+            visitas: visitasDe.get(c.id) ?? 0,
+          };
+        }),
       cifras: lasCifras(suyos, hoy),
     };
   });
@@ -158,6 +164,8 @@ export interface SalidaLosVendedores {
   readonly vendedores: readonly VendedorEnLista[];
   /** Los clientes de verdad que llegaron sin vendedor, para comparar. */
   readonly sinVendedor: number;
+  /** Las cifras de los que llegaron solos, para ponerlos al lado de los de cada vendedor (0247). */
+  readonly deLaWeb: CifrasDeUnVendedor;
 }
 
 export const adminLosVendedores = consulta<Record<string, never>, SalidaLosVendedores>({
@@ -167,9 +175,11 @@ export const adminLosVendedores = consulta<Record<string, never>, SalidaLosVende
 
   async ejecutar(contexto) {
     const { vendedores, clientes } = await losVendedores(contexto);
+    const deLaWeb = clientes.filter((c) => c.vendedor === null && !c.esEjemplo);
     return {
       vendedores,
-      sinVendedor: clientes.filter((c) => c.vendedor === null && !c.esEjemplo).length,
+      sinVendedor: deLaWeb.length,
+      deLaWeb: lasCifras(deLaWeb, hoyEnMadrid(contexto.ahora)),
     };
   },
 });

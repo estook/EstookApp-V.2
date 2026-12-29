@@ -1,4 +1,11 @@
-import type { CifrasDeUnVendedor } from '@estook/dominio';
+import {
+  loMismoEnTodos,
+  planPorCodigo,
+  type CifrasDeUnVendedor,
+  type Oferta,
+  type PlanConOferta,
+  type TipoDeCodigo,
+} from '@estook/dominio';
 import type { ClienteEnLista } from './clientes.ts';
 
 /**
@@ -10,10 +17,16 @@ export interface CodigoDeUnVendedor {
   readonly id: string;
   readonly codigo: string;
   readonly campana: string | null;
-  readonly descuento: number;
+  /** Lo que da (0247). La API de antes solo dice el descuento del primer mes. */
+  readonly oferta?: Oferta;
+  readonly descuento?: number;
+  readonly unaVez?: boolean;
+  readonly valeHasta?: string | null;
+  readonly caducado?: boolean;
   readonly creadoEn: string;
   readonly cerradoEn: string | null;
   readonly enlace: string;
+  readonly enlaceALaWeb?: string;
   readonly traidos: number;
   /** Cuántas veces se ha abierto su enlace o su QR (A4 · 0077). */
   readonly visitas: number;
@@ -34,12 +47,61 @@ export interface VendedorEnLista {
 export interface LosVendedores {
   readonly vendedores: readonly VendedorEnLista[];
   readonly sinVendedor: number;
+  readonly deLaWeb?: CifrasDeUnVendedor;
 }
 
 export interface FichaDeVendedor {
   readonly vendedor: VendedorEnLista;
   readonly clientes: readonly ClienteEnLista[];
 }
+
+/** Lo que da un código, lo diga la API de ahora o la de antes. */
+export function loQueDa({ oferta, descuento = 0 }: CodigoDeUnVendedor): Oferta {
+  if (oferta !== undefined) return oferta;
+  return descuento === 0
+    ? { tipo: 'sin', escalones: [], dias: null }
+    : { tipo: 'fijo', escalones: [{ meses: 1, menos: loMismoEnTodos(descuento) }], dias: null };
+}
+
+/** Si ya no se puede usar, y por qué. */
+export function comoEstaElCodigo(c: CodigoDeUnVendedor): {
+  readonly texto: string;
+  readonly tono: 'neutro' | 'bien' | 'info';
+} {
+  if (c.cerradoEn !== null) return { texto: 'Cerrado', tono: 'neutro' };
+  if (c.caducado === true) return { texto: 'Caducado', tono: 'neutro' };
+  if (c.unaVez === true) {
+    return c.traidos > 0
+      ? { texto: 'Ya usado', tono: 'neutro' }
+      : { texto: 'Vale una vez', tono: 'info' };
+  }
+  return { texto: 'Activo', tono: 'bien' };
+}
+
+/** Los cuatro tipos de código, dichos para quien los hace. */
+export const LO_QUE_OFRECE: Readonly<
+  Record<TipoDeCodigo, { readonly nombre: string; readonly que: string }>
+> = {
+  sin: {
+    nombre: 'Sin descuento',
+    que: 'El restaurante paga el precio normal. Sirve para saber quién lo trajo.',
+  },
+  fijo: {
+    nombre: 'Descuento fijo',
+    que: 'El mismo descuento durante unos meses, o para siempre.',
+  },
+  escalonado: {
+    nombre: 'Descuento escalonado',
+    que: 'Empieza alto y va bajando: 20 %, 15 %, 10 %…',
+  },
+  dias: { nombre: 'Días gratis', que: 'Prueba sin pagar, y después el precio normal.' },
+};
+
+/** El nombre de un plan y lo que cuesta al mes, sin descuento. */
+export const elPlan = (p: PlanConOferta) => ({
+  nombre: planPorCodigo(p)?.nombre ?? p,
+  alMes: planPorCodigo(p)?.alMesPorLocal ?? 0,
+});
 
 /** «1 cliente», «5 clientes». */
 export function clientes(n: number): string {

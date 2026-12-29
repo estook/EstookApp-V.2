@@ -30,7 +30,7 @@ Lo que pidió Richi el 19-dic usando la app está en la [0199](decisiones/0199-l
 | ----- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------- | --------------------------------- |
 | **1** | **Los menús y el alta** | Descargar el menú con varios diseños y el logo del local; y el código de vendedor en su propio paso al crear la cuenta | Por hacer | 0199, apartado 7 (puntos 23 y 25) |
 
-**Pedido por Richi el 28-dic, propuesto y a falta de su sí**: el admin, con el descuento general, los códigos, la comisión y los pagos de cada vendedor, y lo que nos queda ([0245](decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md), con [su maqueta](maquetas/el-admin-y-los-vendedores.html)). Son cuatro entregas. **El código de vendedor en su propio paso**, de la fila 1, se haría con los códigos, porque enseña lo que da cada uno. Qué va antes lo dice Richi al aprobarla.
+**Pedido por Richi el 28-dic, propuesto y a falta de su sí**: el admin, con el descuento general, los códigos, la comisión y los pagos de cada vendedor, y lo que nos queda ([0245](decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md), con [su maqueta](maquetas/el-admin-y-los-vendedores.html)). Son cuatro entregas. **El código de vendedor en su propio paso**, de la fila 1, se haría con los códigos, y también se podría poner al elegir plan. Qué va antes lo dice Richi al aprobarla.
 
 ### C · Servicio y Negocio
 

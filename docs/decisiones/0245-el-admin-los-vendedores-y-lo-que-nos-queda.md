@@ -4,6 +4,8 @@
 
 **Segunda versión, 29 de diciembre.** Richi: «no has entendido del todo, los descuentos no son generales». La primera ponía una lista común de ofertas y cuatro tipos de comisión fijos. Son **tres cosas distintas**, y ahora van separadas: un **descuento general** que se enciende y sale en los precios de la web y de la app; **los códigos de cada vendedor**, cada uno con su oferta; y **la comisión de cada vendedor, a medida**, porque se negocia con cada uno.
 
+**Tercera versión, también del 29.** Richi pidió cuatro cosas: que desde la ficha de un vendedor no se pregunte de quién es el código; el **descuento escalonado**, con tablas fáciles de montar y según el plan; la comisión separada en **tres tipos** con su nombre; y que el código **no se le pase a nadie al registrarse**. Todo se escribe ahora por pasos, uno por pantalla.
+
 La maqueta: [`el-admin-y-los-vendedores.html`](../maquetas/el-admin-y-los-vendedores.html), navegable, en claro y oscuro, con «Verlo en el móvil» y «Qué cambia aquí».
 
 **Cambia, si Richi dice que sí**, dos cosas de la [0076](0076-a3-los-vendedores.md): las comisiones dejan de llevarse fuera de Estook, y el descuento deja de ser solo del primer mes. **Sigue igual** que el vendedor no entra en Estook.
@@ -39,7 +41,7 @@ La maqueta: [`el-admin-y-los-vendedores.html`](../maquetas/el-admin-y-los-vended
 | **Rentabilidad**   | **Se agrega**                                                                                                                                                                   |
 | **Clientes**       | **Se agregan** lo que cuesta cada uno, la comisión y lo que nos queda                                                                                                           |
 | **Auditoría**      | **Se modifica**: cada línea es una frase, por días, con filtros. Se guarda lo mismo                                                                                             |
-| **Crear cuenta**   | El código de vendedor, **en su propio paso** (0199, punto 25). Va con las ofertas, porque enseña la oferta                                                                      |
+| **Crear cuenta**   | El código de vendedor, **lo primero que se pregunta** (0199, punto 25), y también en «Elige tu plan». Apartado 4                                                                |
 | **Lo demás**       | Ventas, Fogón, Facturación, Administradores y Sistema de diseño hacen lo mismo, con el aspecto nuevo                                                                            |
 
 ## 4 · Los descuentos: el general y los códigos
@@ -52,44 +54,58 @@ Se enciende en «Oferta general» y **sale en los precios de la web y de la app*
 
 ### Los códigos, de cada vendedor
 
-**Cada código es de un vendedor y lleva su propia oferta.** Los que quiera Richi para cada uno, y con ellos se sabe quién trajo a cada cliente. Un Pro son 69 € al mes:
+**Cada código es de un vendedor y lleva su propia oferta.** Los que quiera Richi para cada uno, y con ellos se sabe quién trajo a cada cliente. Son tres tipos, y a los dos primeros se les pueden **añadir días gratis antes**:
 
-| Ejemplo          | Lo que da                                  | Lo que paga el restaurante                   | En 12 meses de pago |
-| ---------------- | ------------------------------------------ | -------------------------------------------- | ------------------- |
-| `MARTA20-1M`     | 20 % menos el primer mes                   | 55,20 € un mes, y después 69 €               | 814,20 €            |
-| `MARTA5-SIEMPRE` | 5 % menos para siempre                     | 65,55 € siempre                              | 786,60 €            |
-| `IKER10-12M`     | 10 % menos todo el primer año              | 62,10 € doce meses, y después 69 €           | 745,20 €            |
-| `MARTA-30DIAS`   | 30 días gratis para probar                 | Nada 30 días, y después 69 €                 | 828,00 €            |
-| `IKER20-15DIAS`  | 15 días gratis, y 20 % menos el primer mes | Nada 15 días, 55,20 € un mes, y después 69 € | 814,20 €            |
-| `MIRADOR-7QF`    | Para un solo local: vale una vez           | Lo que se acuerde                            | —                   |
+| Tipo                     | Ejemplo, con un Pro de 69 € al mes                                                                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| **Descuento fijo**       | 20 % el primer mes: 55,20 €, y después 69 €. O 5 % para siempre: 65,55 €                                   |
+| **Descuento escalonado** | 20 % el primer año (55,20 €), 15 % el segundo (58,65 €), 10 % el tercero (62,10 €) y 5 % después (65,55 €) |
+| **Días gratis**          | 30 días sin pagar, y después 69 €                                                                          |
 
-- **Generar uno**: se elige el vendedor, qué ofrece (un descuento, días gratis o las dos cosas), cuánto y durante cuánto. El nombre del código sale solo y se puede cambiar. Debajo se ve lo que paga el restaurante, lo que se le regala, lo que gana el vendedor y lo que nos queda. Plegado: que valga una sola vez, y hasta cuándo se puede usar.
-- **Lo escribe el restaurante al crear la cuenta**, en su propio paso (0199, punto 25). Con el enlace o el QR ya viene escrito.
-- **Los dos descuentos no se suman.** Con el general encendido, quien llega con un código ve los dos y elige uno. **Elija el que elija, es cliente de su vendedor**, que gana su comisión.
-- **Lo prometido no cambia**: se cierra un código, y quien lo usó conserva su oferta.
+- **Generar uno, por pasos**: qué ofrece, cuánto y el código. **Desde la ficha de un vendedor ya es suyo y no se pregunta**; desde «Todos los códigos», es lo primero que se elige.
+- **La tabla escalonada se rellena con una frase**: «Empieza en 20 % y baja 5 puntos cada año, hasta el 5 %, y ahí se queda». Después se cambia cualquier casilla: cuánto dura cada escalón y su tanto por ciento. **«Distinto en cada plan»** abre una casilla para Gestión, Esencial, Pro y Pay. Diez escalones como mucho.
+- **Al lado se ve cómo queda**: lo que paga el restaurante, lo que se le regala, lo que gana el vendedor y lo que nos queda.
+- **Los dos descuentos no se suman.** Con el general encendido, quien llega con un código ve los dos en «Elige tu plan» y elige uno. **Elija el que elija, es cliente de su vendedor**, que gana su comisión.
 - **Los días gratis para todos sí van con el descuento de un código**, como hoy. Si el código trae sus días, cuentan los del código.
+- **Lo prometido no cambia**: se cierra un código, y quien lo usó conserva su oferta. Si cambia de plan, sigue en el mismo escalón, con el tanto por ciento de su plan nuevo.
+
+### El código, al registrarse
+
+**Lo que hay hoy** (mirado el 29-dic en el código): la casilla está plegada al final de «Crea tu cuenta», debajo del botón. El QR y el enlace abren la portada, y el código viaja escrito hasta esa casilla. «Elige tu plan» dice lo que da el código, pero no deja ponerlo, y los precios salen sin rebajar.
+
+**Lo que se propone:**
+
+1. **El QR y el enlace abren «Crea tu cuenta» con el código puesto**, con lo que da a la vista. Los que ya están repartidos siguen valiendo.
+2. **Quien llega sin él ve primero «¿Tienes un código de vendedor?»**: lo escribe, o «Continuar sin código». Uno que no vale se dice y no frena.
+3. **En «Elige tu plan» se puede poner** si se pasó, y **el precio de cada plan ya sale rebajado**, con lo que se paga después.
+
+**El flujo de hoy lo permite**: el código se guarda con la cuenta, y el descuento no se lee hasta ir a pagar. Por eso vale ponerlo **hasta el primer pago**, y Stripe ya lo recibe. Hace falta una orden nueva en la API y su migración, porque hoy la base **solo deja apuntarlo en el momento de crear la cuenta**: la nueva la podrá usar solo quien lleva la facturación, y solo antes de pagar por primera vez. Después, lo pone un administrador, como hoy. Cuenta el código que haya al hacer el primer pago.
 
 ### Lo que dice Stripe
 
 - Un descuento dura una vez, unos meses o siempre ([su documentación](https://docs.stripe.com/api/coupons/create)). Borrarlo no se lo quita a quien ya lo tiene.
-- **Los descuentos de unos meses, solo pagando al mes**, como hoy. Sobre un pago anual, uno de tres meses **rebaja el año entero** ([su guía](https://docs.stripe.com/billing/subscriptions/coupons)). Los de todo el año, los de siempre y los días gratis valen también para el anual.
-- **[VERIFICAR] al construir, contra el Stripe de prueba**: que el descuento sigue igual al cambiar de plan, y que con días gratis los meses cuentan desde el primer cobro.
+- **El escalonado se puede**: una suscripción admite **hasta diez fases**, cada una con su descuento ([su guía](https://docs.stripe.com/billing/subscriptions/subscription-schedules)). También se puede cambiar el descuento en cada escalón, y vale desde la factura siguiente ([cupones](https://docs.stripe.com/billing/subscriptions/coupons)).
+- **Pagando al año, solo los descuentos por años enteros** y los de siempre. Uno de tres meses **rebajaría el año entero** ([cupones](https://docs.stripe.com/billing/subscriptions/coupons)): se dice en la pantalla, como hoy.
+- **[VERIFICAR] al construir, contra el Stripe de prueba**: que las fases del escalonado no se pisan con las que ya usa la bajada de plan (0229), y si no, se cambia el descuento en cada escalón; que sigue igual al cambiar de plan; y que con días gratis los meses cuentan desde el primer cobro.
 
 ## 5 · La comisión de cada vendedor
 
-**Se escribe al darlo de alta, por tramos de meses, y es solo suya.** «Del mes 1 al 12, 20 %; del 13 al 24, 10 %; desde el 25, 5 %». Los tramos que se quieran, y un último tanto por ciento para lo que queda, que puede ser cero. Para no empezar en blanco hay cinco puntos de partida, y todo se cambia:
+**Al darlo de alta: quién es, cómo cobra y cuánto.** La comisión es solo suya. Son los tres tipos que dijo Richi:
 
-| Punto de partida       | Por ejemplo                             | Con un Pro, 1.er año | 2.º año  | 3.er año |
-| ---------------------- | --------------------------------------- | -------------------- | -------- | -------- |
-| **Siempre igual**      | 20 % siempre                            | 165,60 €             | 165,60 € | 165,60 € |
-| **Baja cada año**      | 20 %, 10 % y se queda en 5 %            | 165,60 €             | 82,80 €  | 41,40 €  |
-| **Baja hasta cero**    | 15 % tres meses, 10 % nueve, 5 % un año | 93,15 €              | 41,40 €  | 0,00 €   |
-| **Solo el primer año** | 20 % doce meses                         | 165,60 €             | 0,00 €   | 0,00 €   |
-| **Un solo pago**       | La cuota entera del tercer mes          | 69,00 €              | 0,00 €   | 0,00 €   |
+| Tipo                | Cómo es                                                                | Ejemplo con un Pro                                        |
+| ------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------- |
+| **Cuota lineal**    | El mismo tanto por ciento, para siempre o durante un tiempo, por local | 20 % siempre: 13,80 € al mes                              |
+| **Pago inicial**    | Un importe, una sola vez por cada local que trae                       | 45 € cuando el local paga su segundo mes                  |
+| **Pago escalonado** | Un tanto por ciento que va bajando, hasta quedarse fijo o pararse      | 20 %, 15 %, 10 % y 5 %: 13,80 €, 10,35 €, 6,90 € y 3,45 € |
+
+- **Lo que se añade a lo que dijo**: a la cuota lineal y al escalonado se les puede sumar **un pago inicial**. Es lo habitual cuando el vendedor necesita cobrar algo ya, y evita un cuarto tipo.
+- **El pago inicial se gana cuando el local paga** su primer, segundo o tercer mes. Se propone el segundo: si se va antes, no se ha pagado nada. Se ve en qué mes se recupera.
+- **Todo puede ser distinto en cada plan**, y la tabla escalonada se rellena con la misma frase que la de los códigos.
+- **En su ficha la comisión se lee en una tabla**, y se cambia aparte, con «Cambiar su comisión».
 
 **Los tantos por ciento de esta tabla y de la maqueta son ejemplos.** Los que Richi pacte con cada uno no se escriben aquí: el repositorio es público.
 
-**Mientras se escribe, se ve lo que cuesta**: lo que gana con cada plan, cada mes y cada año, y lo que se le pagaría en total si vende uno, tres o diez al mes, vendiendo sin parar o solo el primer año, con lo que nos queda.
+**Mientras se escribe, se ve lo que cuesta**: lo que gana con cada plan cada año, y lo que se le pagaría si vende uno, tres o diez al mes de un plan, con lo que nos queda. **De Gestión no se dice lo que nos queda**: lo que cuesta ese local no está calculado, y es de los dos que ya se venden. Se calcula antes de la entrega 4.
 
 **Sale siempre de lo que el restaurante ha pagado de verdad, sin IVA.** Si con su código el bar paga 55,20 € en vez de 69 €, un 20 % son 11,04 €, y no 13,80 €. El descuento lo pagan los dos, cada uno su parte.
 
@@ -139,7 +155,7 @@ Leído el 28-dic en las fuentes oficiales; entero, en [lo investigado, I](../leg
 ## 8 · En qué entregas se construiría
 
 1. **El aspecto del admin y la Auditoría.** Sin migración.
-2. **Los códigos de cada vendedor, con su paso al crear la cuenta, y el descuento general.** Con migración y API. Los códigos de hoy siguen valiendo tal cual.
+2. **Los códigos de cada vendedor, el registro con el código y el descuento general.** Con migración y API. Los códigos de hoy siguen valiendo tal cual.
 3. **La comisión de cada vendedor y los pagos.** Con migración y API. Va después, porque sale de lo que se paga con los descuentos.
 4. **La rentabilidad**, con lo que cuesta cada cliente. Con migración y API. La última, porque resta las comisiones.
 
@@ -147,7 +163,7 @@ Leído el 28-dic en las fuentes oficiales; entero, en [lo investigado, I](../leg
 
 ## 9 · Lo que contestó Richi, y lo que falta
 
-**Contestado el 29-dic**: la oferta la lleva el código, y el código se lo da el vendedor. Los porcentajes no son fijos: cada vendedor, los suyos.
+**Contestado el 29-dic**: la oferta la lleva el código, y el código se lo da el vendedor. Los porcentajes no son fijos: cada vendedor, los suyos. Las comisiones son de tres tipos. El código, lo primero al registrarse, y también al elegir plan.
 
 **Falta:**
 
@@ -157,6 +173,6 @@ Leído el 28-dic en las fuentes oficiales; entero, en [lo investigado, I](../leg
 
 ## 10 · Lo comprobado y lo que no
 
-- **La maqueta**, medida en cinco anchos (de 340 a 1.920 px), en claro y en oscuro: nada se sale, ningún texto cortado y ningún contraste de los textos por debajo de 4,5. Los colores de las gráficas se distinguen también con daltonismo. Las cifras salen de una sola cuenta: la suma de los vendedores es la del total.
+- **La maqueta**, medida en cinco anchos (de 340 a 1.920 px), en claro y en oscuro: nada se sale, ningún texto cortado y ningún contraste por debajo de 4,5 (3 en los títulos grandes). Los colores de las gráficas se distinguen también con daltonismo. Las cifras salen de una sola cuenta: la suma de los vendedores es la del total.
 - **Los clientes, los vendedores y las cifras son inventados.** El coste por local es el del documento, en parte supuesto.
-- **Sin comprobar**: lo marcado [VERIFICAR] y cómo se ve hoy el admin en la pantalla de Richi. El plan de Gestión no está en los ejemplos: su coste por local no está calculado todavía.
+- **Sin comprobar**: lo marcado [VERIFICAR] y cómo se ve hoy el admin en la pantalla de Richi. Lo que cuesta un local de Gestión no está calculado todavía.

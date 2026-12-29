@@ -991,6 +991,46 @@ export type {
   TramoDelPlan,
 } from './ofertas.ts';
 
+// ── La comisión de los vendedores y sus pagos (0248) ─────────────────────────
+export {
+  IVA_DE_LA_COMISION,
+  LO_QUE_CUESTA_UN_LOCAL,
+  MES_DEL_PAGO_INICIAL_COMO_MUCHO,
+  NOMBRE_DE_LA_COMISION,
+  PAGO_INICIAL_COMO_MUCHO,
+  RETENCIONES,
+  TIPOS_DE_COMISION,
+  comoComision,
+  cuandoSeRecupera,
+  elMesAnterior,
+  elMesDe,
+  elMesEnLetra,
+  elMesSiguiente,
+  enQueMesEntra,
+  laComisionEnCorto,
+  laComisionEnPalabras,
+  loQueGanaElMes,
+  loQueSeLePaga,
+  losApuntesDeLasComisiones,
+  losTramosDeLaTabla,
+  porQueNoValeLaComision,
+  siVendeAlMes,
+} from './comisiones.ts';
+export type {
+  ApunteDeComision,
+  CobroDelCliente,
+  Comision,
+  ComisionPactada,
+  DevolucionAlCliente,
+  LoQueHayParaLaCuenta,
+  LoQueSeLePaga,
+  PagoInicial,
+  QuienLoTrajo,
+  Retencion,
+  TipoDeComision,
+  UnAnoVendiendo,
+} from './comisiones.ts';
+
 // ── A4 · las ventas (0077) ───────────────────────────────────────────────────
 export {
   CONTRA_QUE,

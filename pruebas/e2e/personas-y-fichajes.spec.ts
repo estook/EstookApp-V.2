@@ -289,8 +289,11 @@ test('el registro para la Inspección, las pausas en Ajustes y el informe en PDF
   const espera = new Promise<void>((resuelve) => {
     llegaTarde = resuelve;
   });
-  await page.route('**/v1/consultas/lo_que_necesita_atencion**', async (ruta) => {
-    await espera;
+  // Va suelta o junta con las demás (`/consultas/varias`), según lo que coincida: se retiene de las dos formas.
+  await page.route('**/v1/consultas/**', async (ruta) => {
+    const pedido = ruta.request();
+    if (`${pedido.url()}${pedido.postData() ?? ''}`.includes('lo_que_necesita_atencion'))
+      await espera;
     await ruta.continue();
   });
   await abrirSinQueSeCaiga(page, `${APP}#/negocio/resumen?periodo=semana&del=${haceDias(7)}`);

@@ -1,6 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { lasGuardadasCuadran } from './las-cifras-guardadas.ts';
-import { dondeEsLaUna, levantarUnBar, MARCOS, type UnBar } from './un-bar-que-cobra.ts';
+import {
+  dondeEsLaUna,
+  dondeSonLas,
+  levantarUnBar,
+  MARCOS,
+  type UnBar,
+} from './un-bar-que-cobra.ts';
 
 /**
  * **La misma cifra en todas partes, con la cuenta hecha a mano** (la auditoría a fondo, parte 3; 0212).
@@ -246,7 +252,8 @@ describe('una devolución', () => {
 });
 
 describe('lo devuelto resta de donde se cobró, y a la hora en que se vendió', () => {
-  conUnBar();
+  // A mediodía: pide dos horas antes, y de madrugada eso caía en la jornada de ayer.
+  conUnBar(dondeSonLas(14));
   /** Lo de cada forma en el cierre de Negocio y en el día de «Cierres de caja». */
   async function lasFormasDelCierre() {
     await bar.enEstook();

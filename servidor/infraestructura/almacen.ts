@@ -289,6 +289,19 @@ export function claveDelPapelDeFactura(
   return `${CUBO_DE_LAS_FACTURAS}/${localId}/${envioId}/papel-${String(pagina)}.${extension}`;
 }
 
+// ── El contrato de un vendedor (0249; migración 0208) ───────────────────────
+
+/** Privado: solo el servidor sube y firma, y solo para un administrador. */
+export const CUBO_DE_LOS_CONTRATOS = 'contratos-de-vendedores';
+
+/** Lo justo para mirarlo, como una nómina. */
+export const SEGUNDOS_DEL_ENLACE_DEL_CONTRATO = 5 * 60;
+
+/** Dentro de la carpeta de su comisión: la base comprueba que empiece por ella (0208). */
+export function claveDelContrato(comisionId: string, contratoId: string): string {
+  return `${CUBO_DE_LOS_CONTRATOS}/${comisionId}/${contratoId}.pdf`;
+}
+
 // ── Las fotos que se dan dos veces (0225) ────────────────────────────────────
 
 /** Cuánto se firma el enlace que se guarda para darlo otra vez: el mismo durante medio día largo. */

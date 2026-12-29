@@ -77,6 +77,8 @@ export interface LasComisiones {
   readonly de: Readonly<Record<string, EsteMes>>;
   readonly deLaWeb: number;
   readonly pagos: readonly UnPagoDelMes[];
+  /** Si se puede guardar el contrato (0249). Falta con la API de antes. */
+  readonly conContratos?: boolean;
 }
 
 /** Lo que gana su vendedor con un cliente este mes, y de dónde sale. */
@@ -116,6 +118,22 @@ export interface LasDeUnVendedor extends EsteMes {
   } | null;
   readonly meses: readonly MesDeUnVendedor[];
   readonly clientes: Readonly<Record<string, LoQueGanaConUnCliente>>;
+  /** Las que ha tenido, la de ahora la primera (0249). Falta, o es nulo, con la API o la base de antes. */
+  readonly lasQueHaTenido?: readonly ComisionConSusContratos[] | null;
+}
+
+export interface ComisionConSusContratos {
+  readonly id: string;
+  readonly comision: Comision;
+  readonly desde: string;
+  /** El día que se cambió por la siguiente. Nulo: es la de ahora. */
+  readonly hasta: string | null;
+  /** Del último al primero. */
+  readonly contratos: readonly {
+    readonly id: string;
+    readonly nombre: string;
+    readonly subidoEn: string;
+  }[];
 }
 
 interface LineaDelPago {

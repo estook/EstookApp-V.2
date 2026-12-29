@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 29 de diciembre de 2026 · **En producción, todo hasta la #367: 206 migraciones y la API** (mirado el 29-dic), con el APPCC entero. La caja para Windows, en la 1.17.0: **falta publicar la 1.18.0**.
+Última actualización: 29 de diciembre de 2026 · **En producción, todo hasta la #368: 207 migraciones y la API** (mirado el 29-dic), con el APPCC entero. La caja para Windows, en la 1.17.0: **falta publicar la 1.18.0**.
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -13,7 +13,8 @@
 - **Servicio y Negocio** ([0240](docs/decisiones/0240-servicio-y-negocio-la-propuesta.md), aprobada por Richi con [su maqueta](docs/maquetas/servicio-y-negocio.html)), en cuatro entregas. **En producción, la 1, la 2 ([0242](docs/decisiones/0242-el-resumen-el-dinero-y-los-platos.md)) y la 3** ([0243](docs/decisiones/0243-la-gestoria.md)) (#360 a #362). Falta que Richi las pruebe.
 - **Las reseñas**, la entrega 4 ([0244](docs/decisiones/0244-las-resenas-lo-medido.md), fusionada en la #363, solo documentos): medida, y decidido solo el camino de Google. Falta que Google conteste.
 - **El admin y los vendedores** ([0245](docs/decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md), aprobada por Richi con [su maqueta](docs/maquetas/el-admin-y-los-vendedores.html)), en cuatro entregas. En producción, la 1, el aspecto y la Auditoría ([0246](docs/decisiones/0246-el-aspecto-del-admin-y-la-auditoria-en-frases.md), #365), y la 2, los códigos y el descuento para todos ([0247](docs/decisiones/0247-los-codigos-y-el-descuento-general.md), #367). Falta que Richi las pruebe.
-- **La entrega 3, la comisión de cada vendedor y los pagos** ([0248](docs/decisiones/0248-la-comision-y-los-pagos.md)), construida en la #368 (rama `la-comision-y-los-pagos`), **sin fusionar**: lleva la migración 0207 y la API. **Lo que falta para acabar con los vendedores**, cada cosa en su PR y en este orden: el contrato en PDF de cada comisión; el cliente que se va del todo y vuelve (los dos, en la 0248, apartado 7); y la entrega 4, la rentabilidad.
+- **La entrega 3, la comisión de cada vendedor y los pagos** ([0248](docs/decisiones/0248-la-comision-y-los-pagos.md), #368), también en producción y por probar.
+- **El contrato en PDF de cada comisión** ([0249](docs/decisiones/0249-el-contrato-de-cada-comision.md)), construido en la #369 (rama `el-contrato-de-la-comision`), **sin fusionar**: migración 0208 y API. **Lo que falta para acabar con los vendedores**, cada cosa en su PR y en este orden: el cliente que se va del todo y vuelve (0248, apartado 7); y la entrega 4, la rentabilidad.
 - **Las ventas por horas, de madrugada** (#366), en producción.
 - **El APPCC, entero y en producción** ([0237](docs/decisiones/0237-el-appcc-el-dia-a-dia.md), [0238](docs/decisiones/0238-el-appcc-la-cocina.md) y [0239](docs/decisiones/0239-el-appcc-para-sanidad.md); #356 a #358). Falta publicar la caja 1.18.0, la que imprime pegatinas, y que Richi lo pruebe.
 - **Cerrar un local** ([0234](docs/decisiones/0234-cerrar-un-local.md)) y **elegir plan** ([0235](docs/decisiones/0235-elegir-plan-rehecha.md)): fusionadas (#353 y #354), con la migración 0199 y la API puestas (mirado el 27-dic). Falta que Richi las pruebe.
@@ -34,8 +35,8 @@
 
 |             |                                                                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **`main`**  | Todo fusionado hasta la **#367** (29-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
-| **Base**    | Supabase, **206 de 206** migraciones (29-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
+| **`main`**  | Todo fusionado hasta la **#368** (29-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
+| **Base**    | Supabase, **207 de 207** migraciones (29-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
 | **API**     | Con todo lo de `main` (29-dic)                                                                                                                               |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar        |
 | **La caja** | Para Windows, la 1.17.0 (26-dic). La 1.18.0, que imprime pegatinas, sin publicar                                                                             |
@@ -53,7 +54,7 @@
 3. **Probar lo del 27-dic**, ya desplegado y por este orden: [el PIN de un gerente](docs/pasos/pasos-del-pin-de-quien-lleva-un-local.md) (la 114), [Stripe con dinero de mentira](docs/pasos/pasos-de-stripe-de-verdad.md) (la 111, desde B2; si la página no pide el NIF, no se enciende el de verdad), [subir y bajar de plan](docs/pasos/pasos-de-subir-y-bajar-de-plan.md) (la 115), [el Centro de control](docs/pasos/pasos-del-centro-de-control.md) (la 116), [que la caja sigue igual](docs/pasos/pasos-de-gestion-por-dentro.md) (la 117) y [contratar Gestión](docs/pasos/pasos-del-plan-de-gestion.md) (la 118).
 4. **Probar lo del 25-dic**, ya desplegado: [la 112](docs/pasos/pasos-de-preparado-para-crecer.md) y [la 113](docs/pasos/pasos-de-la-caja-y-el-movil-perdido.md). También la [109](docs/pasos/pasos-del-ticket-a-partes.md) y la [110](docs/pasos/pasos-de-la-cuenta-de-cada-uno.md).
 5. **Probar lo último**, ya desplegado: [cerrar un local](docs/pasos/pasos-de-cerrar-un-local.md) (la 119) y [elegir plan](docs/pasos/pasos-de-elegir-plan.md) (la 120).
-6. **El admin**: fusionar la #368, poner la 0207, desplegar la API y seguir [los pasos de la comisión](docs/pasos/pasos-de-la-comision-y-los-pagos.md) (la 130; pagar, desde el 1 de enero). Y probar lo ya desplegado: [el aspecto](docs/pasos/pasos-del-aspecto-del-admin.md) (la 128, desde el 3) y [los códigos](docs/pasos/pasos-de-los-codigos-y-el-descuento.md) (la 129, desde el 4).
+6. **El admin**: fusionar la #369 y seguir [los pasos del contrato](docs/pasos/pasos-del-contrato-de-la-comision.md) (la 131). Y probar lo ya desplegado: [la comisión](docs/pasos/pasos-de-la-comision-y-los-pagos.md) (la 130, desde el 4; pagar, desde el 1 de enero), [el aspecto](docs/pasos/pasos-del-aspecto-del-admin.md) (la 128, desde el 3) y [los códigos](docs/pasos/pasos-de-los-codigos-y-el-descuento.md) (la 129, desde el 4).
 7. **Probar, por orden**: una sola lista, en [las pruebas pendientes](docs/pruebas-pendientes.md), apartado 0. Las once primeras filas son lo que hace falta antes de vender.
 8. **El correo de Estook**: verificado en Resend el 20-dic. Pedir «He olvidado mi contraseña» y ver que llega.
 9. **Uber**: si no se hizo antes del 18-dic, contestar a su caso con el aviso de la pausa, cómo se quita un retraso, cómo se acaba un pedido de prueba y las ofertas (los textos, en la [0189](docs/decisiones/0189-conectar-uber-sin-quedarse-atascado.md), apartado 5, y en [la 69](docs/pasos/pasos-de-uber-en-carta-online.md)).
@@ -84,10 +85,10 @@
 
 ## 3 · El siguiente paso
 
-**Acabar el admin y los vendedores** (el 1 del [camino](docs/MAPA-de-modulos.md)): el contrato en PDF, el cliente que vuelve y la entrega 4, la rentabilidad (0245, apartados 6 y 8), que antes pide calcular lo que cuesta un local de Gestión. Y luego, los menús.
+**Acabar el admin y los vendedores** (el 1 del [camino](docs/MAPA-de-modulos.md)): el cliente que vuelve y la entrega 4, la rentabilidad (0245, apartados 6 y 8), que antes pide calcular lo que cuesta un local de Gestión. Y luego, los menús.
 
-**La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin son seis. No se hace hasta que él la pida.
+**La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin y el contrato son siete. No se hace hasta que él la pida.
 
-Las reseñas se construyen cuando Google conteste. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 130), va antes.
+Las reseñas se construyen cuando Google conteste. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 131), va antes.
 
-**Lo que decidió la IA por su cuenta**: en el admin, en la 0248, la 0247 y la 0246, apartado 4; en Servicio y Negocio, en la 0243, la 0242 y la 0241, apartado 4; en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6; al rehacer elegir plan, en la 0235, apartado 5; al cerrar un local, en la 0234, apartado 6; en Gestión, en la 0232, apartados 6 y 7, y en la 0231, apartado 6; en el Centro de control, en la 0230, apartado 6; en subir y bajar de plan, en la 0229, apartado 6; y en el PIN y la contraseña, en la 0228, apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en el admin, en la 0249, apartado 3, la 0248, la 0247 y la 0246, apartado 4; en Servicio y Negocio, en la 0243, la 0242 y la 0241, apartado 4; en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6; al rehacer elegir plan, en la 0235, apartado 5; al cerrar un local, en la 0234, apartado 6; en Gestión, en la 0232, apartados 6 y 7, y en la 0231, apartado 6; en el Centro de control, en la 0230, apartado 6; en subir y bajar de plan, en la 0229, apartado 6; y en el PIN y la contraseña, en la 0228, apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

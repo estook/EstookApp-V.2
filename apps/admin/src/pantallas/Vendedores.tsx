@@ -106,6 +106,7 @@ export function Vendedores({ alVerLosDeLaWeb }: { readonly alVerLosDeLaWeb: () =
     return (
       <NuevoVendedor
         conComision={comisiones !== null}
+        conContratos={comisiones?.conContratos === true}
         alVolver={() => {
           ir({ que: 'vendedores' });
         }}
@@ -153,6 +154,7 @@ export function Vendedores({ alVerLosDeLaWeb }: { readonly alVerLosDeLaWeb: () =
         <CambiarLaComision
           vendedor={suyo}
           tiene={comisiones?.de[id]?.comision ?? null}
+          conContratos={comisiones?.conContratos === true}
           alVolver={aSuFicha}
           alGuardar={async () => {
             await alCambiar();

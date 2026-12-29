@@ -47,6 +47,9 @@ export interface PagoInicial {
   readonly mes: number;
 }
 
+/** Lo que pesa como mucho su contrato, en PDF (0249). El mismo tope que una nómina. */
+export const TOPE_DEL_CONTRATO = 10 * 1024 * 1024;
+
 export interface Comision {
   readonly tipo: TipoDeComision;
   /**

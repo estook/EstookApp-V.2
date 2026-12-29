@@ -599,6 +599,9 @@ describe('las puertas se cierran solas', () => {
         'admin_el_pago_de_un_mes',
         'admin_apuntar_el_pago_al_vendedor',
         'admin_el_resumen_de_un_vendedor',
+        // 0249 · el contrato de cada comisión.
+        'admin_subir_el_contrato',
+        'admin_abrir_el_contrato',
         // A4 (0059) · el tablero de ventas.
         'admin_las_ventas',
         // Fogón 1 · 1 (0097) · los dos interruptores y lo gastado.

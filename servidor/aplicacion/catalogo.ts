@@ -570,6 +570,7 @@ import { cuantoSeCobra, miSuscripcion, quePasaAlCerrar } from './consultas/suscr
 import { adminLosClientes, adminUnCliente } from './consultas/clientes.ts';
 import {
   adminElPagoDeUnMes,
+  adminAbrirElContrato,
   adminElResumenDeUnVendedor,
   adminLosVendedores,
   adminUnVendedor,
@@ -586,6 +587,7 @@ import {
   adminDarDeBajaAlVendedor,
   adminPonerElVendedor,
 } from './comandos/vendedores.ts';
+import { adminSubirElContrato } from './comandos/contratos-de-vendedores.ts';
 import {
   adminAlargarLaPrueba,
   adminCalcularElUso,
@@ -1093,6 +1095,7 @@ export const catalogo = {
     // Un mes de un vendedor (0248): lo que se comprueba antes de pagarle, y su resumen en PDF.
     [adminElPagoDeUnMes.nombre]: adminElPagoDeUnMes,
     [adminElResumenDeUnVendedor.nombre]: adminElResumenDeUnVendedor,
+    [adminAbrirElContrato.nombre]: adminAbrirElContrato,
     // A4 · las ventas (migración 0059): el tablero, contado en el servidor.
     [adminLasVentas.nombre]: adminLasVentas,
     // ── H1 (0068): los PDF, el registro para la Inspección y el aparato para fichar.
@@ -1624,6 +1627,7 @@ export const catalogo = {
     // Su comisión y sus pagos (0248).
     [adminCambiarLaComision.nombre]: adminCambiarLaComision,
     [adminApuntarElPagoAlVendedor.nombre]: adminApuntarElPagoAlVendedor,
+    [adminSubirElContrato.nombre]: adminSubirElContrato,
     [adminCrearUnCodigo.nombre]: adminCrearUnCodigo,
     [adminCerrarUnCodigo.nombre]: adminCerrarUnCodigo,
     [adminPonerElVendedor.nombre]: adminPonerElVendedor,

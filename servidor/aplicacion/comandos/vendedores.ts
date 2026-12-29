@@ -32,6 +32,7 @@ import {
   sabeDeOfertas,
 } from '../la-oferta.ts';
 import { apuntarUnFallo } from '../../infraestructura/fallos.ts';
+import { entradaDelContrato, guardarSuContrato } from './contratos-de-vendedores.ts';
 import { conStripe, enNombreDelSistema, hoyEnMadrid, losPagos, sabeDeComisiones } from '../pago.ts';
 
 /**
@@ -142,6 +143,7 @@ export const adminCrearVendedor = comando<
   z.infer<z.ZodObject<typeof datosDelVendedor>> & {
     con_codigo?: boolean | undefined;
     comision?: z.infer<typeof comision> | undefined;
+    contrato?: z.infer<typeof entradaDelContrato> | undefined;
   },
   { vendedorId: string; codigo: string | null }
 >({
@@ -151,8 +153,13 @@ export const adminCrearVendedor = comando<
       ...datosDelVendedor,
       con_codigo: z.boolean().optional(),
       comision: comision.optional(),
+      contrato: entradaDelContrato.optional(),
     })
-    .strict(),
+    .strict()
+    .refine((e) => e.contrato === undefined || e.comision !== undefined, {
+      path: ['contrato'],
+      message: 'El contrato va con su comisión.',
+    }),
   soloAdmin: true,
 
   async ejecutar(contexto, e) {
@@ -174,7 +181,12 @@ export const adminCrearVendedor = comando<
         ...(e.comision === undefined ? {} : { comision: laComisionEnCorto(e.comision) }),
       },
     });
-    if (e.comision !== undefined) await ponerSuComision(contexto, vendedorId, e.comision);
+    if (e.comision !== undefined) {
+      const comisionId = await ponerSuComision(contexto, vendedorId, e.comision);
+      if (e.contrato !== undefined) {
+        await guardarSuContrato(contexto, { vendedorId, comisionId, contrato: e.contrato });
+      }
+    }
     if (e.con_codigo !== true) return { vendedorId, codigo: null };
     const oferta: Oferta = { tipo: 'sin', escalones: [], dias: null };
     const { codigo } = await crearElCodigo(contexto, vendedorId, {
@@ -230,21 +242,37 @@ async function queSepaDeComisiones(contexto: Contexto): Promise<void> {
   });
 }
 
-async function ponerSuComision(contexto: Contexto, vendedorId: string, c: Comision): Promise<void> {
-  await contexto.sql`
+async function ponerSuComision(
+  contexto: Contexto,
+  vendedorId: string,
+  c: Comision,
+): Promise<string> {
+  const [fila] = await contexto.sql<{ id: string }[]>`
     insert into plataforma.comision_de_vendedor (vendedor_id, tipo, escalones, inicial, puesta_por)
     values (${vendedorId}, ${c.tipo}, ${JSON.stringify(c.escalones)}::text::jsonb,
             ${c.inicial === null ? null : JSON.stringify(c.inicial)}::text::jsonb, ${contexto.personaId})
+    returning id
   `;
+  return fila?.id ?? '';
 }
 
 /** «Cambiar su comisión»: vale para los clientes que traiga desde hoy. Los de antes conservan la suya. */
 export const adminCambiarLaComision = comando<
-  { vendedor_id: string; comision: z.infer<typeof comision> },
+  {
+    vendedor_id: string;
+    comision: z.infer<typeof comision>;
+    contrato?: z.infer<typeof entradaDelContrato> | undefined;
+  },
   { guardada: true }
 >({
   nombre: 'admin_cambiar_la_comision',
-  entrada: z.object({ vendedor_id: z.string().uuid(), comision }).strict(),
+  entrada: z
+    .object({
+      vendedor_id: z.string().uuid(),
+      comision,
+      contrato: entradaDelContrato.optional(),
+    })
+    .strict(),
   soloAdmin: true,
 
   async ejecutar(contexto, e) {
@@ -260,7 +288,7 @@ export const adminCambiarLaComision = comando<
        where vendedor_id = ${e.vendedor_id} order by desde desc limit 1
     `;
     const laDeAntes = antes === undefined ? null : comoComision(antes);
-    await ponerSuComision(contexto, e.vendedor_id, e.comision);
+    const comisionId = await ponerSuComision(contexto, e.vendedor_id, e.comision);
     await anotarEnElAdmin(contexto, {
       accion: 'cambiar_la_comision',
       entidad: 'vendedor',
@@ -268,6 +296,13 @@ export const adminCambiarLaComision = comando<
       antes: { comision: laDeAntes === null ? null : laComisionEnCorto(laDeAntes) },
       despues: { comision: laComisionEnCorto(e.comision) },
     });
+    if (e.contrato !== undefined) {
+      await guardarSuContrato(contexto, {
+        vendedorId: e.vendedor_id,
+        comisionId,
+        contrato: e.contrato,
+      });
+    }
     return { guardada: true };
   },
 });

@@ -27,6 +27,7 @@ import {
   type BorradorDeComision,
 } from './borrador-de-la-comision.ts';
 import { SU_PARTE } from './borrador.ts';
+import { SuContrato, type ContratoElegido } from './Contrato.tsx';
 import { CuantoEscalonado, CuantoFijo } from './Cuanto.tsx';
 import { Pasos } from './Pasos.tsx';
 import { FilaDelTipo } from './piezas-de-la-oferta.tsx';
@@ -274,17 +275,21 @@ const PASOS = ['Cómo cobra', 'Cuánto'] as const;
 export function CambiarLaComision({
   vendedor: v,
   tiene,
+  conContratos,
   alVolver,
   alGuardar,
 }: {
   readonly vendedor: VendedorEnLista;
   readonly tiene: Comision | null;
+  /** Si la API y la base saben guardar su contrato (0249). */
+  readonly conContratos: boolean;
   readonly alVolver: () => void;
   readonly alGuardar: () => Promise<void>;
 }) {
   const { cliente } = usarSesion();
   const [paso, setPaso] = useState(0);
   const [borrador, setBorrador] = useState(() => elBorradorDe(tiene));
+  const [contrato, setContrato] = useState<ContratoElegido | null>(null);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [enviando, setEnviando] = useState(false);
   const pila = v.nombre.split(' ')[0] ?? '';
@@ -302,6 +307,7 @@ export function CambiarLaComision({
     const respuesta = await cliente.ejecutar('admin_cambiar_la_comision', {
       vendedor_id: v.id,
       comision,
+      ...(contrato === null ? {} : { contrato }),
     });
     if (!respuesta.ok) {
       setEnviando(false);
@@ -333,6 +339,7 @@ export function CambiarLaComision({
         ) : (
           <>
             <CuantoCobra borrador={borrador} alCambiar={setBorrador} />
+            {conContratos && <SuContrato elegido={contrato} alElegir={setContrato} />}
             {error !== null && <ErrorEnCristiano error={error} />}
             <div className="flex justify-between gap-e3">
               <Boton

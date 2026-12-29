@@ -6,8 +6,9 @@ import './web.css';
 import './globales.ts';
 import './web.js';
 import { arrancarLaPagina } from './comun.ts';
-import { abrirLosPlanes, llevarLaLlegada } from './llegada.ts';
+import { abrirLosPlanes, llevarLaLlegada, rebajarLosPrecios } from './llegada.ts';
 
 arrancarLaPagina(document.body.dataset['pagina'] ?? 'web');
 llevarLaLlegada();
 abrirLosPlanes();
+rebajarLosPrecios();

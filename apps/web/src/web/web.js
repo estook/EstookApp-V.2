@@ -1016,6 +1016,7 @@ import { PLANES as LOS_PLANES } from '@estook/dominio';
             onComplete: () => (s.textContent = enEuros(hasta)),
           });
         });
+        $$('.precio s').forEach((s) => (s.textContent = ano ? s.dataset.ano : s.dataset.mes));
         $$('.periodo').forEach((p) => (p.textContent = ano ? 'al año' : 'al mes'));
         $$('.nota[data-nota-ano]').forEach(
           (n) => (n.textContent = ano ? n.dataset.notaAno : n.dataset.notaMes),

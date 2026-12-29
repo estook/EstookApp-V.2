@@ -777,6 +777,18 @@ h3 {
 .oferta[hidden] {
   display: none;
 }
+/* El descuento para todos, encima de los precios (0247). */
+.oferta.de-precios:not([hidden]) {
+  display: flex;
+  width: fit-content;
+  margin: 20px auto 0;
+  padding: 10px 20px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #111c1f;
+  background: linear-gradient(100deg, #ff8a1e, #ff7a00);
+  border: 0;
+}
 .ver-intro {
   margin-top: 6px;
   font-size: 13px;
@@ -2142,6 +2154,31 @@ h3 {
 .tarjeta-plan .precio span {
   color: var(--suave);
   font-weight: 600;
+}
+.tarjeta-plan .precio s,
+.comparar td s {
+  color: var(--suave);
+  font-weight: 600;
+}
+.tarjeta-plan .precio:has(s:not(:empty)) + .nota {
+  color: #4ade80;
+}
+.comparar td s,
+.comparar td s + b,
+.comparar td b + small {
+  display: block;
+}
+.comparar td b + small {
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4ade80;
+}
+@media (max-width: 760px) {
+  /* No cabe en cuatro columnas: lo que dura ya lo dice el aviso de encima de los precios. */
+  .comparar td b + small {
+    display: none;
+  }
 }
 .tarjeta-plan .nota {
   font-size: 13px;

@@ -53,8 +53,8 @@ export function MarcoDeLaPuerta({
   readonly frase?: ReactNode;
   /** Qué cuenta la escena: lo que pasa mientras entras, o lo que tendrás al crear la cuenta. */
   readonly escena?: QueEscena;
-  /** En crear cuenta, en qué paso va de los tres: la cuenta, el código y el plan. */
-  readonly paso?: 1 | 2 | 3;
+  /** En crear cuenta, en qué paso va: el código de vendedor, la cuenta, el correo y el plan (0247). */
+  readonly paso?: 1 | 2 | 3 | 4;
   readonly otroLado?: ReactNode;
   /**
    * Cuánto ocupa la escena en el móvil (0200): `entera` en crear cuenta, `media` en entrar, y
@@ -117,8 +117,8 @@ export function MarcoDeLaPuerta({
         {/* Cada pantalla, la suya: al cambiar de paso, sus líneas vuelven a entrar. */}
         <div className="caja-formulario" key={titulo}>
           {paso !== undefined && (
-            <div className="pasos-alta" role="img" aria-label={`Paso ${String(paso)} de 3`}>
-              {[1, 2, 3].map((n) => (
+            <div className="pasos-alta" role="img" aria-label={`Paso ${String(paso)} de 4`}>
+              {[1, 2, 3, 4].map((n) => (
                 <i key={n} className={n <= paso ? 'hecho' : undefined} />
               ))}
             </div>

@@ -496,6 +496,14 @@
   opacity: 0.7;
   cursor: progress;
 }
+/* Todavía no se puede: falta escribir algo. */
+.puerta .boton-principal:disabled:not([aria-busy]) {
+  opacity: 1;
+  cursor: default;
+  color: rgba(247, 243, 238, 0.66);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+}
 .puerta .boton-principal .flecha {
   transition: transform 0.35s var(--p-curva);
 }
@@ -814,14 +822,53 @@
   justify-content: center;
   gap: 8px 20px;
 }
-.puerta .abrir-plegado {
-  width: fit-content;
-  color: var(--p-tenue);
-  font-size: 13.5px;
+/* El código de su vendedor (0247): puesto, y lo que dice al escribirlo. */
+.puerta .codigo-puesto,
+.puerta .si-vale {
+  padding: 14px 16px;
+  border-radius: 16px;
+  font-size: 15px;
+  color: #c9f7d8;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(74, 222, 128, 0.4);
+}
+.puerta .codigo-puesto {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.puerta .codigo-puesto span {
+  flex: 1;
+  min-width: 0;
+}
+.puerta .codigo-puesto b,
+.puerta .si-vale b {
+  display: block;
+  color: #4ade80;
+  overflow-wrap: anywhere;
+}
+.puerta .codigo-puesto button {
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--p-tinta);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.puerta .codigo-puesto.mal {
+  color: var(--p-suave);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.puerta .codigo-puesto.mal b {
+  color: var(--p-tinta);
+}
+.puerta .no-vale {
+  color: #fca5a5;
+  font-size: 14px;
   font-weight: 600;
 }
-.puerta .abrir-plegado:hover {
-  color: var(--p-tinta);
+.puerta .dice-el-codigo:empty {
+  display: none;
 }
 
 /* ── Entrar con PIN (0200) ──────────────────────────────────────── */

@@ -185,10 +185,10 @@ export function loQueGanaElMes(c: Comision, plan: PlanConOferta, mes: number): n
 /**
  * Lo que cuesta un local al mes, en céntimos: **es una estimación**, la de `docs/coste-por-local.md`, y una
  * prueba mira que digan lo mismo. Con Estook TPV en Pro y en Pay, que es el caso que más cuesta de los
- * normales. El de Gestión no está calculado.
+ * normales. En Gestión, sin analizar la zona y sin conector, que ese plan no lleva (0251).
  */
-export const LO_QUE_CUESTA_UN_LOCAL: Readonly<Record<PlanConOferta, number | null>> = {
-  gestion: null,
+export const LO_QUE_CUESTA_UN_LOCAL: Readonly<Record<PlanConOferta, number>> = {
+  gestion: 124,
   esencial: 315,
   pro: 769,
   pay: 1696,
@@ -198,8 +198,7 @@ export interface UnAnoVendiendo {
   /** El primer año, el segundo o el tercero. */
   readonly ano: number;
   readonly lePagamos: number;
-  /** Nulo si no se sabe lo que cuesta un local de ese plan. */
-  readonly nosQueda: number | null;
+  readonly nosQueda: number;
 }
 
 /** Lo que pasa cada doce meses si vende `locales` de un plan todos los meses y ninguno se va. */
@@ -221,15 +220,15 @@ export function siVendeAlMes(
     return {
       ano,
       lePagamos,
-      nosQueda: cuesta === null ? null : mesesPagados * (elPrecio(plan) - cuesta) - lePagamos,
+      nosQueda: mesesPagados * (elPrecio(plan) - cuesta) - lePagamos,
     };
   });
 }
 
-/** En qué mes de un local se ha recuperado ya el pago inicial. Nulo si no lo hay, no se sabe o no llega. */
+/** En qué mes de un local se ha recuperado ya el pago inicial. Nulo si no lo hay o no llega. */
 export function cuandoSeRecupera(c: Comision, plan: PlanConOferta): number | null {
   const cuesta = LO_QUE_CUESTA_UN_LOCAL[plan];
-  if (c.inicial === null || cuesta === null) return null;
+  if (c.inicial === null) return null;
   let queda = 0;
   let malo = 0;
   for (let mes = 1; mes <= 36; mes += 1) {
@@ -286,6 +285,11 @@ export interface LoQueHayParaLaCuenta {
   readonly comisiones: readonly ComisionPactada[];
   /** De los que están de baja, hasta cuándo ganan. */
   readonly gananHasta: ReadonlyMap<string, Date>;
+  /**
+   * Con lo que han pagado los clientes de un vendedor que ya no gana: con su parte a cero. No hace falta para
+   * las comisiones, pero sí para saber lo que nos queda (0251).
+   */
+  readonly conLosQueYaNoGanan?: boolean;
 }
 
 /** Una línea de la cuenta: un mes de un cliente, un pago inicial o una devolución. */
@@ -329,7 +333,7 @@ function unosMesesDespues(cuando: Date, meses: number): Date {
  * mitad de año, los que queden. Un pico de menos de cinco días no es otro mes: son los finales de mes, que
  * no miden lo mismo (del 28 de febrero al 31 de marzo hay un mes y tres días).
  */
-function losMesesDelCobro(c: CobroDelCliente): readonly Date[] {
+export function losMesesDelCobro(c: Pick<CobroDelCliente, 'desde' | 'hasta'>): readonly Date[] {
   const meses = [c.desde];
   if (c.hasta === null) return meses;
   const tope = c.hasta.getTime() - 5 * DIA_MS;
@@ -422,7 +426,7 @@ function losDeUnCliente(
   sinOrden: readonly CobroDelCliente[],
   devoluciones: readonly DevolucionAlCliente[],
   trajeron: readonly QuienLoTrajo[],
-  { comisiones, gananHasta }: LoQueHayParaLaCuenta,
+  { comisiones, gananHasta, conLosQueYaNoGanan = false }: LoQueHayParaLaCuenta,
 ): ApunteDeComision[] {
   const cobros = [...sinOrden].sort((a, b) => a.cobradoEn.getTime() - b.cobradoEn.getTime());
   const [primero] = cobros;
@@ -478,11 +482,12 @@ function losDeUnCliente(
   const cobroDelInicial = new Map<string, CobroDelCliente>();
   for (const m of meses) {
     const vendedorId = m.trajo?.vendedorId ?? null;
-    if (!gana(vendedorId, m.cuando)) continue;
+    const aunGana = gana(vendedorId, m.cuando);
+    if (!aunGana && !conLosQueYaNoGanan) continue;
     const quedaba = 1 - devuelto(m.cobro, m.cuando);
     const pagado = porFraccion(centimos(m.importe), quedaba);
     const parte =
-      m.comision === null || m.plan === null
+      !aunGana || m.comision === null || m.plan === null
         ? 0
         : loQueDescuentaElMes(m.comision.escalones, m.plan, m.mes);
     const comun = {
@@ -500,6 +505,7 @@ function losDeUnCliente(
       parte,
       importe: suParte(pagado, parte),
     });
+    if (!aunGana) continue;
     // Si aquel cobro se devolvió entero, el siguiente lo gana de nuevo.
     if (inicialVivo !== null && devuelto(inicialVivo, m.cuando) === 1) inicialVivo = null;
     const inicial = m.comision?.inicial ?? null;

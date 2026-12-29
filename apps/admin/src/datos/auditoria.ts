@@ -72,6 +72,15 @@ const editar: Frase = (l) => {
   return [`cambió ${loQueCambia(l)} de `, l.entidad === 'vendedor' ? elVendedor(l) : elCliente(l)];
 };
 
+/** «noviembre de 2026: 155,40 €». */
+function losGastosDe(l: LineaDelAdmin): readonly Trozo[] {
+  const total = numero(l.despues?.['total']);
+  return [
+    elMesEnLetra(texto(l.despues?.['mes']) ?? '2026-12'),
+    total === null ? '' : `: ${conSimbolo(centimos(total))}`,
+  ];
+}
+
 const fogon =
   (verbo: string): Frase =>
   (l) => [`${verbo} Fogón para `, l.entidad === 'cliente' ? elCliente(l) : 'todos'];
@@ -164,6 +173,8 @@ export const FRASES: Readonly<Record<string, Frase>> = {
       ...(nuevo === null ? [] : [' a ', n(nuevo)]),
     ];
   },
+  confirmar_los_gastos: (l) => ['confirmó los gastos de ', ...losGastosDe(l)],
+  guardar_los_gastos: (l) => ['escribió los gastos de ', ...losGastosDe(l)],
   exportar: (l) => [
     'exportó la lista de clientes: ',
     cuantos(numero(l.despues?.['cuantos']) ?? 0, 'cliente', 'clientes'),

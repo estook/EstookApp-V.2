@@ -499,6 +499,27 @@ _Fogón 1 · la base, en producción desde el 19-oct ([0097](decisiones/0097-fog
 
 **Terminado cuando.** Un bar lo contrata solo, sube un albarán con el móvil, sabe lo que le cuesta un plato y qué parte de lo que vende se va en género y en personal; y pidiendo a la API algo que no lleva, se lo niega (**hecho**; falta que Richi lo pruebe, la 118).
 
+## El admin
+
+### El admin y los vendedores
+
+**De dónde sale** (Richi, 28-dic; [0245](decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md), con [su maqueta](maquetas/el-admin-y-los-vendedores.html)). Ofertas para cada restaurante, saber cuánto se paga a cada vendedor y cuánto queda.
+
+**Hecho.** El aspecto y la Auditoría en frases ([0246](decisiones/0246-el-aspecto-del-admin-y-la-auditoria-en-frases.md)), los códigos y el descuento para todos ([0247](decisiones/0247-los-codigos-y-el-descuento-general.md)), la comisión y los pagos ([0248](decisiones/0248-la-comision-y-los-pagos.md)), el contrato en PDF ([0249](decisiones/0249-el-contrato-de-cada-comision.md)), el cliente que se va y vuelve ([0250](decisiones/0250-el-cliente-que-se-va-y-vuelve.md)) y la rentabilidad ([0251](decisiones/0251-la-rentabilidad.md)).
+
+**Falta.** Nada por construir. Que un asesor vea el contrato de los vendedores, antes del primer pago.
+
+**Reglas.**
+
+- **El vendedor no entra en Estook, y los clientes no ven nunca su vendedor ni la comisión.**
+- **La comisión sale de lo que el restaurante ha pagado**, sin IVA y con su descuento. Estook no mueve dinero.
+- **Un mes cerrado no cambia**, ni en las comisiones ni en la rentabilidad: lo que llega tarde entra en el siguiente.
+- **Cada cifra de la rentabilidad dice de dónde sale**: medido, calculado, supuesto o escrito. No se da por medido lo que no lo está.
+- **Los porcentajes de los vendedores no van al repositorio**, que es público.
+- **Cada acción nueva del admin lleva su frase en la Auditoría.**
+
+**Terminado cuando.** Richi confirma los gastos de un mes, paga a un vendedor y ve lo que queda (**hecho**; falta que lo pruebe, de la 128 a la 133).
+
 ## Lo que se quitó
 
 ### M17 · Cuaderno · quitado

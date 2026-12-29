@@ -19,6 +19,8 @@ import { enTrozos } from './trozos.ts';
  * version de escritorio es una `<table>` de verdad, que es lo que un lector de
  * pantalla sabe recorrer por filas y columnas.
  */
+const SOLO_ANCHA = 'max-[1419px]:hidden';
+
 export interface Columna<T> {
   readonly clave: string;
   readonly titulo: string;
@@ -33,6 +35,8 @@ export interface Columna<T> {
   readonly principal?: boolean;
   /** Si se ordena pulsando su cabecera. Lo ordena quien da las filas, no la tabla. */
   readonly ordenable?: boolean;
+  /** Solo en pantallas anchas: por debajo de 1420 px se quita, y se lee al abrir la fila. */
+  readonly soloAncha?: boolean;
 }
 
 /** Por qué columna va ordenada la tabla, y hacia dónde. */
@@ -133,7 +137,11 @@ export function Tabla<T>({
       {columnas.map((columna) => (
         <td
           key={columna.clave}
-          className={clases('px-e3 py-e3 align-middle', columna.numerica === true && 'text-right')}
+          className={clases(
+            'px-e3 py-e3 align-middle',
+            columna.numerica === true && 'text-right',
+            columna.soloAncha === true && SOLO_ANCHA,
+          )}
         >
           {columna.celda(fila)}
         </td>
@@ -188,6 +196,7 @@ export function Tabla<T>({
                     'px-e3 py-e2 text-secundario font-medium',
                     'text-texto-suave',
                     columna.numerica === true ? 'text-right' : 'text-left',
+                    columna.soloAncha === true && SOLO_ANCHA,
                   )}
                 >
                   {ordenable ? (

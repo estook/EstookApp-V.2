@@ -23,6 +23,7 @@ import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { lasComisiones, loDeCadaCliente, type LoQueGanaConUnCliente } from '../comisiones.ts';
 import { comoLista } from '../listas.ts';
 import { laOfertaDeLaFila, sabeDeOfertas } from '../la-oferta.ts';
+import { loQueQuedaEsteMes, porCadaCliente, type LoQueNosDeja } from '../rentabilidad.ts';
 import { hoyEnMadrid, pagoConTarjetaDePrueba, sabeDeQuienVuelve } from '../pago.ts';
 
 /**
@@ -315,6 +316,8 @@ export interface SalidaLosClientes {
   readonly cobro: { readonly pagan: number; readonly alMes: number; readonly alAno: number };
   /** Lo que gana su vendedor con cada uno de los que salen (0248). Nulo: la base aún no las conoce. */
   readonly comisiones: Readonly<Record<string, LoQueGanaConUnCliente>> | null;
+  /** Lo que cuesta y lo que deja este mes cada uno de los que salen (0251). Quien no está, nada. */
+  readonly dejan: Readonly<Record<string, LoQueNosDeja>> | null;
 }
 
 /** De cincuenta en cincuenta: con mil clientes, la lista no puede cargarlos todos. */
@@ -418,6 +421,18 @@ export function ordenar<T extends ClienteEnLista>(
   });
 }
 
+/** Lo de esos clientes, y de nadie más. */
+export const soloDe = (
+  deja: Readonly<Record<string, LoQueNosDeja>>,
+  clientes: readonly { readonly organizacionId: string }[],
+): Readonly<Record<string, LoQueNosDeja>> =>
+  Object.fromEntries(
+    clientes.flatMap(({ organizacionId: id }) => {
+      const suyo = deja[id];
+      return suyo === undefined ? [] : [[id, suyo]];
+    }),
+  );
+
 export const adminLosClientes = consulta<EntradaLosClientes, SalidaLosClientes>({
   nombre: 'admin_los_clientes',
   entrada: entradaLosClientes,
@@ -439,6 +454,8 @@ export const adminLosClientes = consulta<EntradaLosClientes, SalidaLosClientes>(
     const desde = e.desde ?? 0;
     const trozo = ordenados.slice(desde, desde + CLIENTES_POR_VEZ);
     const comisiones = await lasComisiones(contexto, clientes);
+    const este = await loQueQuedaEsteMes(contexto, comisiones, clientes);
+    const deja = este === null ? null : porCadaCliente(este);
     return {
       clientes: trozo.map(sinLoBuscable),
       total: ordenados.length,
@@ -452,6 +469,7 @@ export const adminLosClientes = consulta<EntradaLosClientes, SalidaLosClientes>(
       foto,
       cobro: loQueSeCobra(clientes),
       comisiones: comisiones === null ? null : loDeCadaCliente(comisiones, trozo),
+      dejan: deja === null ? null : soloDe(deja, trozo),
     };
   },
 });

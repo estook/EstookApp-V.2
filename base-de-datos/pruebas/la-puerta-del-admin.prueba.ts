@@ -73,7 +73,7 @@ describe('el esquema plataforma', () => {
     expect(sinRls.map((f) => f.relname)).toEqual([]);
   });
 
-  it('sus funciones con privilegio son exactamente veintiuna, y no las ejecuta cualquiera', async () => {
+  it('sus funciones con privilegio son exactamente veintidós, y no las ejecuta cualquiera', async () => {
     // Las mismas razones que las de `estook`, contadas aparte: si un día son
     // cuatro, que sea a propósito. La tercera es de la 0042: `oferta_vigente`, que
     // la pantalla de crear cuenta lee antes de que haya sesión. Y la 0049 (A2) añade
@@ -111,6 +111,9 @@ describe('el esquema plataforma', () => {
     //
     // **Y la 0209 (0250) añade una**: `vuelve_sin_vendedor`, que deja sin vendedor a quien se fue del todo y
     // vuelve cuando el suyo está de baja. La llama el sistema al leer lo de Stripe, y lo comprueba ella.
+    //
+    // **Y la 0210 (0251) añade una**: `lo_medido_del_mes`, cuatro números por empresa para saber lo que nos
+    // cuesta (la IA y lo de Verifacti). Mira ella que quien llama es un administrador o el sistema.
     expect(definer.map((f) => f.proname)).toEqual([
       'apuntar_la_cuota_de_stripe',
       'apuntar_la_llegada',
@@ -121,6 +124,7 @@ describe('el esquema plataforma', () => {
       'el_descuento_general',
       'la_empresa_para_real',
       'las_empresas',
+      'lo_medido_del_mes',
       'lo_que_da_el_codigo',
       'los_correos_de_los_admins',
       'los_locales_de_la_casa',

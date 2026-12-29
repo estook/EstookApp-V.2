@@ -1,5 +1,6 @@
 import {
   IconoAcuerdo,
+  IconoCartera,
   IconoCuaderno,
   IconoDocumento,
   IconoEquipo,
@@ -16,6 +17,7 @@ import type { ComponentType } from 'react';
 export type Seccion =
   | 'clientes'
   | 'ventas'
+  | 'rentabilidad'
   | 'vendedores'
   | 'oferta'
   | 'fogon'
@@ -38,7 +40,14 @@ export const GRUPOS: readonly {
   readonly nombre: string;
   readonly secciones: readonly SeccionDelMenu[];
 }[] = [
-  { nombre: 'Negocio', secciones: [CLIENTES, VENTAS] },
+  {
+    nombre: 'Negocio',
+    secciones: [
+      CLIENTES,
+      VENTAS,
+      { id: 'rentabilidad', nombre: 'Rentabilidad', Icono: IconoCartera },
+    ],
+  },
   {
     nombre: 'Vender',
     secciones: [VENDEDORES, { id: 'oferta', nombre: 'Oferta general', Icono: IconoEtiqueta }],

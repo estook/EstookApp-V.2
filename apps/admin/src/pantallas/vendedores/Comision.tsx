@@ -174,10 +174,7 @@ function SiVende({ comision }: { readonly comision: Comision }) {
   const recupera = cuandoSeRecupera(comision, plan);
   const total = {
     lePagamos: anos.reduce((s, a) => s + a.lePagamos, 0),
-    nosQueda: anos.reduce<number | null>(
-      (s, a) => (s === null || a.nosQueda === null ? null : s + a.nosQueda),
-      0,
-    ),
+    nosQueda: anos.reduce((s, a) => s + a.nosQueda, 0),
   };
   const columnas = [
     ...anos.map((a) => ({
@@ -247,23 +244,20 @@ function SiVende({ comision }: { readonly comision: Comision }) {
             <b
               className={clases(
                 'text-secundario font-bold whitespace-nowrap tabular-nums min-[1101px]:text-[18px]',
-                c.nosQueda !== null && (c.nosQueda < 0 ? 'text-mal' : 'text-bien'),
+                c.nosQueda < 0 ? 'text-mal' : 'text-bien',
               )}
             >
               <span className="sr-only">Nos queda </span>
-              {c.nosQueda === null ? '—' : conSimbolo(centimos(c.nosQueda))}
+              {conSimbolo(centimos(c.nosQueda))}
             </b>
           </li>
         ))}
       </ol>
       <p className="text-secundario text-texto-suave">
-        {total.nosQueda === null
-          ? 'Lo que cuesta un local de Gestión no está calculado todavía.'
-          : `Sin descuentos y sin que ningún local se vaya.${
-              recupera === null
-                ? ''
-                : ` El pago inicial se recupera en el mes ${String(recupera)} de cada local.`
-            }`}
+        Sin descuentos y sin que ningún local se vaya.
+        {recupera === null
+          ? ''
+          : ` El pago inicial se recupera en el mes ${String(recupera)} de cada local.`}
       </p>
     </section>
   );

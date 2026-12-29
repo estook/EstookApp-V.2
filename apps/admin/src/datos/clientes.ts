@@ -4,6 +4,14 @@ import {
   type OrigenDeLlegada,
 } from '@estook/dominio';
 
+/** Lo que deja un cliente o un vendedor en un mes, antes de los gastos fijos. */
+export interface LoQueNosDeja {
+  readonly pagado: number;
+  readonly comision: number;
+  readonly cuesta: number;
+  readonly queda: number;
+}
+
 /**
  * Lo que la API del admin dice de los clientes (A2 · 0041), como lo pinta la
  * pantalla. Las formas son las de `servidor/aplicacion/consultas/clientes.ts`.
@@ -69,6 +77,8 @@ export interface LaLista {
   readonly comisiones?: Readonly<
     Record<string, { readonly pagado: number; readonly gana: number; readonly porque: string }>
   > | null;
+  /** Lo que cuesta y lo que deja cada uno este mes (0251). Falta con la API de antes. */
+  readonly dejan?: Readonly<Record<string, LoQueNosDeja>> | null;
 }
 
 export interface FichaDeCliente {

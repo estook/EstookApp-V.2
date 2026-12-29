@@ -576,6 +576,7 @@ import {
   adminUnVendedor,
 } from './consultas/vendedores.ts';
 import { adminLasVentas } from './consultas/ventas.ts';
+import { adminLaRentabilidad } from './consultas/rentabilidad.ts';
 import { contarLaVisita } from './comandos/visitas.ts';
 import {
   adminApuntarElPagoAlVendedor,
@@ -587,6 +588,7 @@ import {
   adminDarDeBajaAlVendedor,
   adminPonerElVendedor,
 } from './comandos/vendedores.ts';
+import { adminGuardarLosGastos } from './comandos/rentabilidad.ts';
 import { adminSubirElContrato } from './comandos/contratos-de-vendedores.ts';
 import {
   adminAlargarLaPrueba,
@@ -1098,6 +1100,8 @@ export const catalogo = {
     [adminAbrirElContrato.nombre]: adminAbrirElContrato,
     // A4 · las ventas (migración 0059): el tablero, contado en el servidor.
     [adminLasVentas.nombre]: adminLasVentas,
+    // Lo que nos queda (0251): la cuenta del mes, con lo que cuesta cada cliente y los gastos fijos.
+    [adminLaRentabilidad.nombre]: adminLaRentabilidad,
     // ── H1 (0068): los PDF, el registro para la Inspección y el aparato para fichar.
     // `el_aparato_para_fichar` va **sin sesión**: la lee el aparato del local, que
     // no es nadie, con su llave.
@@ -1628,6 +1632,8 @@ export const catalogo = {
     [adminCambiarLaComision.nombre]: adminCambiarLaComision,
     [adminApuntarElPagoAlVendedor.nombre]: adminApuntarElPagoAlVendedor,
     [adminSubirElContrato.nombre]: adminSubirElContrato,
+    // Los gastos fijos de cada mes, que confirma un administrador (0251).
+    [adminGuardarLosGastos.nombre]: adminGuardarLosGastos,
     [adminCrearUnCodigo.nombre]: adminCrearUnCodigo,
     [adminCerrarUnCodigo.nombre]: adminCerrarUnCodigo,
     [adminPonerElVendedor.nombre]: adminPonerElVendedor,

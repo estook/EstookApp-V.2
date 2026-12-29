@@ -401,7 +401,7 @@ describe('lo que se escribe', () => {
     // El primer año hay 78 mesadas pagadas: 1 + 2 + … + 12.
     expect(uno).toEqual({ ano: 1, lePagamos: 78 * 1380, nosQueda: 78 * (6900 - 769 - 1380) });
     expect((dos?.lePagamos ?? 0) + (tres?.lePagamos ?? 0)).toBe((666 - 78) * 1380);
-    expect(siVendeAlMes(lineal(20), 'gestion', 1)[0]?.nosQueda).toBeNull();
+    expect(siVendeAlMes(lineal(20), 'gestion', 1)[0]?.nosQueda).toBe(78 * (1499 - 124 - 300));
     expect(cuandoSeRecupera(SOLO_INICIAL, 'pro')).toBe(2);
     expect(cuandoSeRecupera(lineal(20), 'pro')).toBeNull();
   });
@@ -423,7 +423,7 @@ describe('lo que se escribe', () => {
       );
     };
     expect(LO_QUE_CUESTA_UN_LOCAL).toEqual({
-      gestion: null,
+      gestion: cuesta('Gestión · uso normal'),
       esencial: cuesta('Esencial · uso normal'),
       pro: cuesta('Pro con TPV · restaurante de carta'),
       pay: cuesta('Pay con TPV · bar de tapas'),

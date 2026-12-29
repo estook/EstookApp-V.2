@@ -1,12 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  centimos,
-  conSimbolo,
-  elMesEnLetra,
-  laComisionEnCorto,
-  type CifrasDeUnVendedor,
-} from '@estook/dominio';
+import { elMesEnLetra, laComisionEnCorto, type CifrasDeUnVendedor } from '@estook/dominio';
 import { FalloDeLaApi } from '@estook/cliente-api';
 import { IconoEtiqueta, IconoAnadir, IconoNegocio } from '@estook/iconos';
 import {
@@ -21,25 +15,24 @@ import {
 import { Cabecera } from '../armazon/Cabecera.tsx';
 import { Carta, Pestanas, Flecha } from '../armazon/piezas.tsx';
 import {
+  NO_DEJA_NADA,
   clientes,
   sinPartir,
   type LasComisiones,
   type LosVendedores,
   type VendedorEnLista,
 } from '../datos/vendedores.ts';
+import type { LoQueNosDeja } from '../datos/clientes.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
+import { LaFranja } from './rentabilidad/piezas.tsx';
+import { euros } from '../datos/rentabilidad.ts';
 import { CodigoNuevo } from './vendedores/CodigoNuevo.tsx';
 import { CambiarLaComision } from './vendedores/Comision.tsx';
 import { NuevoVendedor } from './vendedores/DatosDelVendedor.tsx';
 import { FichaDelVendedor, Vacia, type PestanaDeLaFicha } from './vendedores/FichaDelVendedor.tsx';
 import { ListaDeCodigos } from './vendedores/FilaDeCodigo.tsx';
 import { HojaDelCodigo } from './vendedores/HojaDelCodigo.tsx';
-import {
-  ApuntarElPago,
-  HojaDeLosPagos,
-  LaFranja,
-  LoQueFaltaPorPagar,
-} from './vendedores/Pagos.tsx';
+import { ApuntarElPago, HojaDeLosPagos, LoQueFaltaPorPagar } from './vendedores/Pagos.tsx';
 
 /**
  * Los vendedores (A3 · 0076; con el aspecto y los códigos de la 0245, en la 0247).
@@ -100,6 +93,7 @@ export function Vendedores({ alVerLosDeLaWeb }: { readonly alVerLosDeLaWeb: () =
 
   const datos = consulta.data;
   const comisiones = datos?.comisiones ?? null;
+  const dejan = datos?.dejan ?? null;
 
   // Hasta que llega la lista no se sabe si se pide la comisión: preguntar solo el nombre lo crearía sin ella.
   if (vista.que === 'nuevo' && datos !== undefined) {
@@ -282,7 +276,7 @@ export function Vendedores({ alVerLosDeLaWeb }: { readonly alVerLosDeLaWeb: () =
         <div className="flex flex-col gap-e4 min-[861px]:gap-[20px]">
           {comisiones !== null && (
             <>
-              <LoDeEsteMes comisiones={comisiones} />
+              <LoDeEsteMes comisiones={comisiones} dejan={dejan} />
               <LoQueFaltaPorPagar
                 comisiones={comisiones}
                 alVer={() => {
@@ -297,12 +291,18 @@ export function Vendedores({ alVerLosDeLaWeb }: { readonly alVerLosDeLaWeb: () =
               deLaWeb={datos.deLaWeb}
               sinVendedor={datos.sinVendedor}
               comisiones={comisiones}
+              dejan={comisiones === null ? null : dejan}
               alAbrir={(id) => {
                 ir({ que: 'ficha', id, pestana: 'clientes' });
               }}
               alVerLosDeLaWeb={alVerLosDeLaWeb}
             />
           </Carta>
+          {dejan !== null && (
+            <p className="text-secundario text-texto-suave">
+              «Nos queda» es antes de los gastos fijos: la cuenta entera está en Rentabilidad.
+            </p>
+          )}
         </div>
       )}
 
@@ -344,19 +344,45 @@ export function Vendedores({ alVerLosDeLaWeb }: { readonly alVerLosDeLaWeb: () =
 }
 
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-const euros = (c: number) => conSimbolo(centimos(c));
 
-/** Lo que hay que pagarles por el mes en curso, y de cuánto sale. */
-function LoDeEsteMes({ comisiones: c }: { readonly comisiones: LasComisiones }) {
+/** Lo que nos queda con ellos este mes. Con la API o la base de antes, lo que ganan. */
+function LoDeEsteMes({
+  comisiones: c,
+  dejan,
+}: {
+  readonly comisiones: LasComisiones;
+  readonly dejan: Readonly<Record<string, LoQueNosDeja>> | null;
+}) {
   const suyos = Object.values(c.de);
-  const pagado = suyos.reduce((s, v) => s + v.pagado, 0);
+  if (dejan === null) {
+    const pagado = suyos.reduce((s, v) => s + v.pagado, 0);
+    const gana = suyos.reduce((s, v) => s + v.gana, 0);
+    return (
+      <LaFranja
+        de="Lo de este mes"
+        que="Ganan este mes"
+        cifra={gana}
+        pie={`De ${sinPartir(euros(pagado))} que han pagado sus clientes`}
+        partes={[
+          { parte: 'antes', cuanto: pagado - gana },
+          { parte: 'comision', cuanto: gana },
+        ]}
+      />
+    );
+  }
+  const dejanSuyos = Object.keys(c.de).map((id) => dejan[id] ?? NO_DEJA_NADA);
+  const suma = (de: keyof LoQueNosDeja) => dejanSuyos.reduce((s, x) => s + x[de], 0);
   return (
     <LaFranja
       de="Lo de este mes"
-      que="Ganan este mes"
-      comision={suyos.reduce((s, v) => s + v.gana, 0)}
-      pagado={pagado}
-      pie={`De ${sinPartir(euros(pagado))} que han pagado sus clientes`}
+      que="Nos queda con ellos este mes"
+      cifra={suma('queda')}
+      pie={`De ${sinPartir(euros(suma('pagado')))} que han pagado sus clientes`}
+      partes={[
+        { parte: 'queda', cuanto: suma('queda') },
+        { parte: 'comision', cuanto: suma('comision') },
+        { parte: 'cuesta', cuanto: suma('cuesta') },
+      ]}
     />
   );
 }
@@ -372,6 +398,7 @@ function QuienTrae({
   deLaWeb,
   sinVendedor,
   comisiones,
+  dejan,
   alAbrir,
   alVerLosDeLaWeb,
 }: {
@@ -379,6 +406,8 @@ function QuienTrae({
   readonly deLaWeb: CifrasDeUnVendedor | undefined;
   readonly sinVendedor: number;
   readonly comisiones: LasComisiones | null;
+  /** Lo que nos deja cada uno. Nulo: con la API o la base de antes. */
+  readonly dejan: Readonly<Record<string, LoQueNosDeja>> | null;
   readonly alAbrir: (id: string) => void;
   readonly alVerLosDeLaWeb: () => void;
 }) {
@@ -394,8 +423,12 @@ function QuienTrae({
         <span />
         <span>{comisiones === null ? 'Vendedor y sus códigos' : 'Vendedor y su comisión'}</span>
         <span>Clientes que pagan</span>
-        <span className="text-right">{comisiones === null ? 'Este mes' : 'Han pagado'}</span>
-        <span className="text-right">{comisiones === null ? 'Dejan al mes' : 'A pagarle'}</span>
+        <span className="text-right">
+          {dejan !== null ? 'A pagarle' : comisiones === null ? 'Este mes' : 'Han pagado'}
+        </span>
+        <span className="text-right">
+          {dejan !== null ? 'Nos queda' : comisiones === null ? 'Dejan al mes' : 'A pagarle'}
+        </span>
       </div>
       <ul className="divide-y divide-borde border-t border-borde">
         {vendedores.map((v) => {
@@ -419,6 +452,7 @@ function QuienTrae({
               dibujo={<Avatar nombre={v.nombre} tamano={44} />}
               cifras={v.cifras}
               esteMes={suyo}
+              queda={dejan === null ? undefined : (dejan[v.id] ?? NO_DEJA_NADA).queda}
               alAbrir={() => {
                 alAbrir(v.id);
               }}
@@ -438,6 +472,7 @@ function QuienTrae({
           }
           cifras={deLaWeb}
           esteMes={comisiones === null ? undefined : { pagado: comisiones.deLaWeb, gana: null }}
+          queda={dejan === null ? undefined : (dejan['web'] ?? NO_DEJA_NADA).queda}
           total={sinVendedor}
           alAbrir={alVerLosDeLaWeb}
         />
@@ -460,6 +495,7 @@ function Fila({
   dibujo,
   cifras: c,
   esteMes,
+  queda,
   total = c?.traidos ?? 0,
   alAbrir,
 }: {
@@ -471,6 +507,8 @@ function Fila({
   readonly cifras: CifrasDeUnVendedor | undefined;
   /** Lo pagado y lo que gana en el mes. Los de la web no son de nadie; con la API de antes, falta. */
   readonly esteMes: { readonly pagado: number; readonly gana: number | null } | undefined;
+  /** Lo que nos deja este mes. Falta con la API o la base de antes. */
+  readonly queda: number | undefined;
   readonly total?: number;
   readonly alAbrir: () => void;
 }) {
@@ -488,40 +526,76 @@ function Fila({
           {nombre} {etiqueta !== undefined && <Etiqueta tono="neutro">{etiqueta}</Etiqueta>}
           <span className="block text-secundario font-normal text-texto-suave">{bajo}</span>
         </span>
-        <span className="tabular-nums max-[1000px]:col-start-2 max-[1000px]:row-start-2">
+        <span
+          className={clases(
+            'tabular-nums max-[1000px]:col-start-2',
+            queda === undefined
+              ? 'max-[1000px]:row-start-2'
+              : 'max-[1000px]:col-span-2 max-[1000px]:row-start-3 max-[1000px]:-mt-[6px] max-[1000px]:text-secundario max-[1000px]:text-texto-suave',
+          )}
+        >
           {pagan}
           <span className="text-secundario text-texto-suave min-[1001px]:hidden">
             {' '}
             pagan
-            {esteMes !== undefined
-              ? ` · ${sinPartir(euros(esteMes.pagado))} este mes`
-              : c !== undefined && c.esteMes > 0
-                ? ` · ${String(c.esteMes)} este mes`
-                : ''}
+            {queda !== undefined
+              ? ''
+              : esteMes !== undefined
+                ? ` · ${sinPartir(euros(esteMes.pagado))} este mes`
+                : c !== undefined && c.esteMes > 0
+                  ? ` · ${String(c.esteMes)} este mes`
+                  : ''}
           </span>
         </span>
-        <span className="text-right tabular-nums max-[1000px]:hidden">
-          {esteMes === undefined ? (c?.esteMes ?? '—') : euros(esteMes.pagado)}
-        </span>
-        <span
-          className={clases(
-            'text-right font-semibold whitespace-nowrap tabular-nums',
-            esteMes === undefined && 'text-bien',
-          )}
-        >
-          {esteMes !== undefined
-            ? esteMes.gana === null
-              ? '—'
-              : euros(esteMes.gana)
-            : c === undefined
-              ? '—'
-              : euros(c.alMes)}
-          {esteMes?.gana !== null && (
-            <span className="block text-secundario font-normal text-texto-suave min-[1001px]:hidden">
-              {esteMes === undefined ? 'al mes' : 'a pagarle'}
+        {queda !== undefined ? (
+          <>
+            <span className="text-right font-semibold whitespace-nowrap tabular-nums">
+              {esteMes?.gana == null ? '—' : euros(esteMes.gana)}
+              {esteMes?.gana != null && (
+                <span className="block text-secundario font-normal text-texto-suave min-[1001px]:hidden">
+                  a pagarle
+                </span>
+              )}
             </span>
-          )}
-        </span>
+            <span
+              className={clases(
+                'font-semibold whitespace-nowrap tabular-nums max-[1000px]:col-span-2 max-[1000px]:col-start-2 max-[1000px]:row-start-2 min-[1001px]:text-right',
+                queda < 0 ? 'text-mal' : 'text-bien',
+              )}
+            >
+              {euros(queda)}
+              <span className="text-secundario font-normal text-texto-suave min-[1001px]:hidden">
+                {' '}
+                nos queda
+              </span>
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="text-right tabular-nums max-[1000px]:hidden">
+              {esteMes === undefined ? (c?.esteMes ?? '—') : euros(esteMes.pagado)}
+            </span>
+            <span
+              className={clases(
+                'text-right font-semibold whitespace-nowrap tabular-nums',
+                esteMes === undefined && 'text-bien',
+              )}
+            >
+              {esteMes !== undefined
+                ? esteMes.gana === null
+                  ? '—'
+                  : euros(esteMes.gana)
+                : c === undefined
+                  ? '—'
+                  : euros(c.alMes)}
+              {esteMes?.gana !== null && (
+                <span className="block text-secundario font-normal text-texto-suave min-[1001px]:hidden">
+                  {esteMes === undefined ? 'al mes' : 'a pagarle'}
+                </span>
+              )}
+            </span>
+          </>
+        )}
         <span className="max-[1000px]:hidden">
           <Flecha />
         </span>

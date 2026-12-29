@@ -33,6 +33,7 @@ ventas (A4) también** ([0077](decisiones/0077-a4-las-ventas.md)). **Lo que falt
 | **Clientes**: lista, filtros, búsqueda, CSV, ficha, contrato, actividad, notas, editar      | **Hecho en A2** (#74). Sin CIF: la organización no lo tiene                                                                  |
 | Copiar a la auditoría del cliente lo que el admin haga sobre él                             | **Hecho en A2**                                                                                                              |
 | **Vendedores y códigos**: enlace, QR, `?ref=`, llegadas, la oferta de cada código, cifras   | **Hecho en A3** (0058) y con sus cuatro tipos de oferta desde la 0247. Con la comisión de cada uno y sus pagos desde la 0248 |
+| **Rentabilidad**: la cuenta del mes, los gastos fijos y lo que deja cada cliente            | **Hecho** en la 0251 (migración `0210`)                                                                                      |
 | **Ventas**: tablero y gráficas                                                              | **Hecho en A4** y en producción (0059): sin IVA, lo cobrado, las visitas y el correo del lunes (0077)                        |
 | Borrar solas las IP de más de dos años                                                      | **Falta** · necesita el reloj (R); se cierra en M27                                                                          |
 | Cambiar el correo de acceso de un cliente con doble confirmación                            | **Hecho en A2**                                                                                                              |
@@ -358,6 +359,15 @@ Entero, en la [0248](decisiones/0248-la-comision-y-los-pagos.md); qué se hace e
 - **Quien se va del todo y vuelve** sigue siendo de su vendedor si este sigue; si está de baja, vuelve sin vendedor, y su ficha
   lo dice ([0250](decisiones/0250-el-cliente-que-se-va-y-vuelve.md)).
 - **Al darlo de baja** se elige si deja de ganar ese día o sigue los meses que diga su contrato.
+
+### La rentabilidad
+
+Entera, en la [0251](decisiones/0251-la-rentabilidad.md). A lo cobrado sin IVA se le restan las comisiones, la IA, Stripe, Verifacti, el
+servidor y los gastos fijos. **Cada línea dice de dónde sale**: medido, calculado, supuesto o lo que escribe Richi.
+
+- **El día 1 se guarda el mes** y no cambia, aunque se borre una empresa. Los gastos fijos los confirma Richi.
+- **Lo que deja cada cliente** es antes de los gastos fijos, y sale también en Clientes, en Vendedores y en su ficha.
+- **Es antes de impuestos**, y no cuenta el tiempo de nadie.
 
 ## 4 · Ventas
 

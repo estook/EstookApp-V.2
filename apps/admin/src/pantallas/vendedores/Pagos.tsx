@@ -2,9 +2,6 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   RETENCIONES,
-  centimos,
-  comoPorcentaje,
-  conSimbolo,
   elMesEnLetra,
   elMesSiguiente,
   loQueSeLePaga,
@@ -36,85 +33,12 @@ import {
   type UnPagoDelMes,
 } from '../../datos/vendedores.ts';
 import { usarSesion } from '../../sesion/Sesion.tsx';
+import { euros } from '../../datos/rentabilidad.ts';
 
 /**
  * Los pagos de los vendedores (0245, 0248). **Estook no mueve dinero**: el día 1 cierra el mes anterior y hace
  * la cuenta; Richi paga desde su banco, con la factura del vendedor, y aquí se apunta.
  */
-
-const euros = (c: number) => conSimbolo(centimos(c));
-// ── La franja de arriba ──────────────────────────────────────────────────────
-
-/** Una cifra grande y, al lado, cómo se reparte lo que han pagado los clientes. */
-export function LaFranja({
-  de,
-  que,
-  comision,
-  pagado,
-  pie,
-  violeta = false,
-}: {
-  readonly de: string;
-  readonly que: string;
-  readonly comision: number;
-  readonly pagado: number;
-  readonly pie: string;
-  readonly violeta?: boolean;
-}) {
-  const queda = pagado - comision;
-  const partes = [
-    { nombre: 'Queda, antes de lo que cuestan', cuanto: queda, color: 'var(--relleno-bien)' },
-    { nombre: 'Comisión', cuanto: comision, color: 'var(--relleno-violeta)' },
-  ];
-  const total = partes.reduce((s, p) => s + Math.max(0, p.cuanto), 0);
-  return (
-    <section
-      aria-label={de}
-      className={clases(
-        'grid items-center gap-x-[44px] gap-y-[20px] rounded-[24px] px-[20px] py-[22px] text-white min-[861px]:grid-cols-[auto_minmax(0,1fr)] min-[861px]:px-[28px]',
-        violeta
-          ? '[background:radial-gradient(110%_160%_at_100%_0%,rgba(255,122,0,0.55),transparent_52%),linear-gradient(115deg,#4a32a0_0%,#33246f_50%,#1b1b38_100%)]'
-          : '[background:radial-gradient(120%_160%_at_100%_0%,rgba(255,122,0,0.5),transparent_55%),linear-gradient(115deg,#0f5f45_0%,#123b3a_48%,#1a2230_100%)]',
-      )}
-    >
-      <div>
-        <p className="font-semibold">{que}</p>
-        <p className="text-[40px] leading-[1.05] font-bold tracking-[-0.03em] whitespace-nowrap tabular-nums min-[861px]:text-[46px]">
-          {euros(comision)}
-        </p>
-        <p className="text-secundario text-white/85">{pie}</p>
-      </div>
-      {total > 0 && (
-        <div>
-          <div aria-hidden className="mt-e2 mb-e3 flex h-[22px] gap-[3px]">
-            {partes.map((p) => (
-              <i
-                key={p.nombre}
-                className="min-w-[4px] rounded-[5px] [box-shadow:0_0_0_1px_rgba(255,255,255,0.35)]"
-                style={{ flex: Math.max(p.cuanto, 0.001), background: p.color }}
-              />
-            ))}
-          </div>
-          <ul className="flex flex-wrap gap-x-[22px] gap-y-[6px] text-secundario">
-            {partes.map((p) => (
-              <li key={p.nombre} className="inline-flex items-baseline gap-[7px]">
-                <i
-                  aria-hidden
-                  className="size-[11px] shrink-0 rounded-[3px] [box-shadow:0_0_0_1px_rgba(255,255,255,0.35)]"
-                  style={{ background: p.color }}
-                />
-                <span>
-                  {p.nombre} <b className="whitespace-nowrap">{euros(p.cuanto)}</b> ·{' '}
-                  {comoPorcentaje(Math.max(0, p.cuanto) / total)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </section>
-  );
-}
 
 // ── Lo que falta por pagar, en la lista de vendedores ────────────────────────
 

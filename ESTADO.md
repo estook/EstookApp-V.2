@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 28 de diciembre de 2026 · **En producción, todo hasta la #360: 203 migraciones y la API** (mirado el 28-dic), con el APPCC entero. La caja para Windows, en la 1.17.0: **falta publicar la 1.18.0**.
+Última actualización: 29 de diciembre de 2026 · **En producción, todo hasta la #363: 205 migraciones y la API** (mirado el 29-dic), con el APPCC entero. La caja para Windows, en la 1.17.0: **falta publicar la 1.18.0**.
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -10,8 +10,9 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **Servicio y Negocio** ([0240](docs/decisiones/0240-servicio-y-negocio-la-propuesta.md), aprobada por Richi con [su maqueta](docs/maquetas/servicio-y-negocio.html)), en cuatro entregas. La 1, en producción. **La 2** ([0242](docs/decisiones/0242-el-resumen-el-dinero-y-los-platos.md), rama `servicio-y-negocio-2`, migración 0204) y **la 3** ([0243](docs/decisiones/0243-la-gestoria.md), rama `servicio-y-negocio-3`, migración 0205), hechas (#361 y #362): esperan a que Richi las fusione, en ese orden, y las dos llevan la API.
-- **Las reseñas**, la entrega 4 ([0244](docs/decisiones/0244-las-resenas-lo-medido.md), rama `servicio-y-negocio-4`, solo documentos): medida, y decidido solo el camino de Google. Falta que Google conteste.
+- **Servicio y Negocio** ([0240](docs/decisiones/0240-servicio-y-negocio-la-propuesta.md), aprobada por Richi con [su maqueta](docs/maquetas/servicio-y-negocio.html)), en cuatro entregas. **En producción, la 1, la 2 ([0242](docs/decisiones/0242-el-resumen-el-dinero-y-los-platos.md)) y la 3** ([0243](docs/decisiones/0243-la-gestoria.md)) (#360 a #362). Falta que Richi las pruebe.
+- **Las reseñas**, la entrega 4 ([0244](docs/decisiones/0244-las-resenas-lo-medido.md), fusionada en la #363, solo documentos): medida, y decidido solo el camino de Google. Falta que Google conteste.
+- **El admin y los vendedores** ([0245](docs/decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md), rama `el-admin-y-los-vendedores`, #364, solo documentos): **aprobada por Richi el 29-dic** con [su maqueta](docs/maquetas/el-admin-y-los-vendedores.html). Son cuatro entregas (apartado 8), y se empieza por la 1, el aspecto del admin y la Auditoría.
 - **El APPCC, entero y en producción** ([0237](docs/decisiones/0237-el-appcc-el-dia-a-dia.md), [0238](docs/decisiones/0238-el-appcc-la-cocina.md) y [0239](docs/decisiones/0239-el-appcc-para-sanidad.md); #356 a #358). Falta publicar la caja 1.18.0, la que imprime pegatinas, y que Richi lo pruebe.
 - **Cerrar un local** ([0234](docs/decisiones/0234-cerrar-un-local.md)) y **elegir plan** ([0235](docs/decisiones/0235-elegir-plan-rehecha.md)): fusionadas (#353 y #354), con la migración 0199 y la API puestas (mirado el 27-dic). Falta que Richi las pruebe.
 - Las cinco entregas de la 0227 (#347 a #351) están en producción desde el 27-dic, con su [auditoría](docs/auditorias/auditoria-2026-12-27-los-planes-y-el-dinero.md). **Gestión ya se puede contratar**, con Stripe en modo prueba. Falta que Richi las pruebe.
@@ -31,9 +32,9 @@
 
 |             |                                                                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **`main`**  | Todo fusionado hasta la **#360** (28-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
-| **Base**    | Supabase, **203 de 203** migraciones (28-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
-| **API**     | Con todo lo de `main` (28-dic)                                                                                                                               |
+| **`main`**  | Todo fusionado hasta la **#363** (28-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
+| **Base**    | Supabase, **205 de 205** migraciones (29-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
+| **API**     | Con todo lo de `main` (29-dic)                                                                                                                               |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar        |
 | **La caja** | Para Windows, la 1.17.0 (26-dic). La 1.18.0, que imprime pegatinas, sin publicar                                                                             |
 | **GitHub**  | Tres comprobaciones obligatorias; las de pantalla, en cuatro máquinas a la vez. Las fotos de `capturas.spec.ts` se suben solas (lección 265)                 |
@@ -45,7 +46,7 @@
 
 **Ahora:**
 
-1. **Fusionar la entrega 2 de Servicio y Negocio**, con [sus pasos](docs/pasos/pasos-de-servicio-y-negocio-2.md) (la 125): migración 0204, API y probar. **Después, la entrega 3**, con [los suyos](docs/pasos/pasos-de-servicio-y-negocio-3.md) (la 126): migración 0205 y API. **Pedir a Google las reseñas**, con [estos](docs/pasos/pasos-de-servicio-y-negocio-4.md) (la 127). Y probar la 1, ya desplegada, con [los suyos](docs/pasos/pasos-de-servicio-y-negocio-1.md) (la 124).
+1. **Probar Servicio y Negocio**, ya desplegado y por orden: [la 1](docs/pasos/pasos-de-servicio-y-negocio-1.md) (la 124), [la 2](docs/pasos/pasos-de-servicio-y-negocio-2.md) (la 125) y [la 3](docs/pasos/pasos-de-servicio-y-negocio-3.md) (la 126). Y **pedir a Google las reseñas**, con [estos](docs/pasos/pasos-de-servicio-y-negocio-4.md) (la 127).
 2. **Probar el APPCC**, ya puesto y por orden: [el día a día](docs/pasos/pasos-del-appcc-el-dia-a-dia.md) (la 121), [la cocina](docs/pasos/pasos-del-appcc-la-cocina.md) (la 122) y [Sanidad](docs/pasos/pasos-del-appcc-para-sanidad.md) (la 123).
 3. **Probar lo del 27-dic**, ya desplegado y por este orden: [el PIN de un gerente](docs/pasos/pasos-del-pin-de-quien-lleva-un-local.md) (la 114), [Stripe con dinero de mentira](docs/pasos/pasos-de-stripe-de-verdad.md) (la 111, desde B2; si la página no pide el NIF, no se enciende el de verdad), [subir y bajar de plan](docs/pasos/pasos-de-subir-y-bajar-de-plan.md) (la 115), [el Centro de control](docs/pasos/pasos-del-centro-de-control.md) (la 116), [que la caja sigue igual](docs/pasos/pasos-de-gestion-por-dentro.md) (la 117) y [contratar Gestión](docs/pasos/pasos-del-plan-de-gestion.md) (la 118).
 4. **Probar lo del 25-dic**, ya desplegado: [la 112](docs/pasos/pasos-de-preparado-para-crecer.md) y [la 113](docs/pasos/pasos-de-la-caja-y-el-movil-perdido.md). También la [109](docs/pasos/pasos-del-ticket-a-partes.md) y la [110](docs/pasos/pasos-de-la-cuenta-de-cada-uno.md).
@@ -79,6 +80,6 @@
 
 ## 3 · El siguiente paso
 
-**Los menús y el alta** (el 1 del [camino](docs/MAPA-de-modulos.md)). Las reseñas se construyen cuando Google conteste. La auditoría, a las cuatro entregas (Plan, E5), y van tres. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 126), va antes.
+**El admin y los vendedores**, en cuatro entregas (el 1 del [camino](docs/MAPA-de-modulos.md); 0245, apartado 8). Después, los menús. Las reseñas se construyen cuando Google conteste. La auditoría, a las cuatro entregas (Plan, E5), y van tres. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 126), va antes.
 
 **Lo que decidió la IA por su cuenta**: en Servicio y Negocio, en la 0243, la 0242 y la 0241, apartado 4; en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6; al rehacer elegir plan, en la 0235, apartado 5; al cerrar un local, en la 0234, apartado 6; en Gestión, en la 0232, apartados 6 y 7, y en la 0231, apartado 6; en el Centro de control, en la 0230, apartado 6; en subir y bajar de plan, en la 0229, apartado 6; y en el PIN y la contraseña, en la 0228, apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

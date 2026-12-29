@@ -4,7 +4,7 @@
 
 ## 1 · Fusionar
 
-- **Dónde:** en GitHub, la **#PR** (el cliente que vuelve), **después de la #369**.
+- **Dónde:** en GitHub, la **#370** (el cliente que vuelve), **después de la #369**.
 - **Qué debe salir antes:** las tres comprobaciones obligatorias en verde. Si alguna está en rojo, no fusiones y dime cuál.
 
 ## 2 · Traer los cambios y poner la migración

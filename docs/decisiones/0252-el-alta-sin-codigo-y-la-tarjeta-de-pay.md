@@ -9,6 +9,8 @@
 | **Nuevo vendedor**, «Cómo cobra»    | Un interruptor, «Código sin descuento», que creaba solo su primer código                                     | Solo cómo cobra. **Ningún código nace solo**: se hace en su ficha, con «Generar su primer código», donde «Sin descuento» es la primera |
 | **La tarjeta de Pay**, web y app    | «El TPV con los pagos con tarjeta ya dentro», «Lo pagado con tarjeta se apunta solo en la cuenta» y el APPCC | «El plan Pro, con los pagos con tarjeta integrados en Estook», y solo lo que añade: cobrar con tu teléfono Android, con Tap to Pay     |
 | **El nombre corto de Pay**          | «Pagos incorporados»                                                                                         | «Pagos integrados»                                                                                                                     |
+| **Las demás tarjetas**              | Contaban cómo funciona por dentro: «Haces una foto al albarán y la compra queda apuntada»                    | Dicen qué se ofrece, en corto: «Registro de compras con una foto del albarán»                                                          |
+| **Los planes con Estook TPV**       | No decían en qué aparatos                                                                                    | «Compatible con Windows y Android», en Pro y en Pay                                                                                    |
 | **El carrusel de los precios**, web | Las tarjetas de los lados, borrosas, y tardaban en aclararse al pasar                                        | Más pequeñas y apagadas, pero siempre nítidas                                                                                          |
 
 ## 2 · Qué decisiones cambia
@@ -20,7 +22,7 @@
 ## 3 · Lo que decidió la IA
 
 1. **Dice «teléfono Android»**, porque en iPhone no se puede cobrar (0160).
-2. **Se quedan el TPV Android y la caja de Windows**, que manda el cobro al teléfono: son parte de los pagos.
+2. **Las frases nuevas de las demás tarjetas**, con la norma que dio Richi: «la gente no sabe el contexto de la app, solo debe saber qué ofrecemos». Fuera también que la caja de Windows manda el cobro al teléfono: es cómo funciona.
 3. **La pantalla del admin de antes no falla**: si pide el código, la API no lo rechaza y no lo crea.
 
 ## 4 · El efecto rebote, mirado

@@ -153,11 +153,17 @@ export const HORARIO_DE_AYUDA = 'de 9:00 a 22:00, de lunes a domingo';
  * **Esencial 39 €, Pro 69 € y Pay 79 €** por local, y Pausa 9 €, todos más IVA; desde tres
  * locales, un 5 % menos cada uno.
  */
-const EL_ALMACEN_DESCUENTA = 'Vendes un plato y sus ingredientes se descuentan del almacén';
-const LOS_PLATOS_QUE_DEJAN_MAS = 'Sabes qué platos se venden más y cuáles te dejan más';
+/**
+ * **Lo que se ofrece, dicho corto** (Richi, 30-dic; 0252): quien lo lee no conoce la app. Ni cómo funciona por
+ * dentro, ni frases de charla.
+ */
+const EL_ALMACEN_DESCUENTA = 'El almacén se actualiza solo con cada venta';
+/** En los planes con Estook TPV. */
+const COMPATIBLE = 'Compatible con Windows y Android';
+const LOS_PLATOS_QUE_DEJAN_MAS = 'Tus platos más vendidos y más rentables';
 /** Va en las fichas de los planes (Richi, 28-dic; 0239), menos en la de Pay, que es Pro con los pagos (0252). */
 const EL_APPCC = 'APPCC digital: registros, trazabilidad e informe para Sanidad';
-const CADA_VENTA_AL_MOMENTO = 'Cada venta de la sala, la barra y para llevar, en Estook al momento';
+const CADA_VENTA_AL_MOMENTO = 'Ventas de sala, barra y para llevar, al momento';
 
 /** Lo primero que nota quien pasa de Gestión a Pro: las mismas frases que se leen al elegir plan. */
 export const LO_QUE_GANAS_CON_PRO: readonly string[] = [
@@ -179,12 +185,12 @@ export const PLANES: readonly Plan[] = [
     // se publican solas al fusionar, antes de que la API y la base estén listas para cobrarlo.
     proximamente: false,
     loQueLleva: [
-      'Haces una foto al albarán y la compra queda apuntada',
-      'Sabes cuánto te cuesta y cuánto te deja cada plato',
-      'Tu carta en un QR, con fotos y alérgenos',
+      'Registro de compras con una foto del albarán',
+      'El coste y el margen de cada plato',
+      'Carta digital con QR, fotos y alérgenos',
       'Turnos, fichajes y chat del equipo',
       EL_APPCC,
-      'El total de cada día, a mano o con una foto',
+      'Las ventas del día, a mano o con una foto',
       'Fogón, la IA: 120 fotos y 30 preguntas al mes',
     ],
     comoSeCobra: 'Con tu caja de siempre. No incluye TPV.',
@@ -193,7 +199,7 @@ export const PLANES: readonly Plan[] = [
     codigo: 'esencial',
     nombre: 'Esencial',
     enCorto: 'Conectas tu TPV',
-    paraQuien: 'Para quien quiere seguir con el TPV que ya tiene. El primero, Ágora.',
+    paraQuien: 'Para seguir con el TPV que ya tienes. Primero, con Ágora.',
     alMesPorLocal: 3_900,
     alAnoPorLocal: 42_900,
     // Richi, 2-dic: «esta versión se va a quedar aún parada hasta que metamos los conectores».
@@ -201,7 +207,7 @@ export const PLANES: readonly Plan[] = [
     todoLoDe: 'Gestión',
     loQueLleva: [
       // Los conectores de otro TPV son de Esencial (0120). El primero, Ágora (0160).
-      'Las ventas de tu TPV llegan a Estook sin apuntarlas',
+      'Conexión con tu TPV: las ventas llegan solas',
       EL_ALMACEN_DESCUENTA,
       LOS_PLATOS_QUE_DEJAN_MAS,
       EL_APPCC,
@@ -220,11 +226,12 @@ export const PLANES: readonly Plan[] = [
     todoLoDe: 'Gestión',
     loQueLleva: [
       // Estook TPV es de Pro (0120): la sala, la cocina y la caja, unidas a Estook.
-      'La comanda se toma en la mesa y sale en cocina',
+      'Comandas desde la mesa, directas a cocina',
       CADA_VENTA_AL_MOMENTO,
       EL_ALMACEN_DESCUENTA,
       LOS_PLATOS_QUE_DEJAN_MAS,
       'Tickets y facturas como pide Hacienda',
+      COMPATIBLE,
       EL_APPCC,
       'Fogón, la IA: 500 créditos al mes',
       'Te ayudamos a ponerlo en marcha',
@@ -247,8 +254,7 @@ export const PLANES: readonly Plan[] = [
       // Pay es Pro con el cobro dentro, y nada más (Richi, 29-dic; 0252): aquí no se repite lo que ya lleva Pro.
       'Puedes cobrar con tu teléfono Android',
       'Tap to Pay: tu cliente acerca la tarjeta al teléfono para pagar',
-      'También cobras en un TPV Android',
-      'Desde la caja de Windows, mandas el cobro a tu teléfono',
+      COMPATIBLE,
     ],
     comoSeCobra: 'En efectivo y con tarjeta, en el mismo TPV.',
   },
@@ -304,6 +310,7 @@ export const LO_QUE_CAMBIA: readonly UnaDiferencia[] = [
   },
   {
     que: 'Estook TPV: sala, cocina y caja',
+    nota: COMPATIBLE,
     en: { gestion: false, esencial: false, pro: true, pay: true },
   },
   {

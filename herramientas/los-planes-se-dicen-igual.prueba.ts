@@ -62,7 +62,9 @@ describe('los planes', () => {
     expect(pay?.paraQuien).toMatch(/plan Pro, con los pagos con tarjeta integrados/);
     expect(pay?.loQueLleva.join(' ')).toMatch(/cobrar con tu teléfono Android.*Tap to Pay/);
     const loDePro = new Set(planPorCodigo('pro')?.loQueLleva);
-    expect(pay?.loQueLleva.filter((l) => loDePro.has(l))).toEqual([]);
+    expect(pay?.loQueLleva.filter((l) => loDePro.has(l))).toEqual([
+      'Compatible con Windows y Android',
+    ]);
   });
 
   it('el APPCC se dice en Gestión, Esencial y Pro, y en los cuatro de la tabla de Precios (0239, 0252)', () => {

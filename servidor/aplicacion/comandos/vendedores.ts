@@ -8,7 +8,6 @@ import {
   TIPOS_DE_CODIGO,
   comoCodigoDeVendedor,
   comoComision,
-  elCodigoQueSePropone,
   elMesEnLetra,
   elMesSiguiente,
   esPorcentajeDeOferta,
@@ -136,8 +135,7 @@ async function elVendedor(
 // ── El vendedor ──────────────────────────────────────────────────────────────
 
 /**
- * Un vendedor nuevo, y con él **su código sin descuento** (0245), si no se dice que no: así se sabe a quién
- * trae aunque no rebaje nada.
+ * Un vendedor nuevo. **Sus códigos se hacen a mano, en su ficha** (0252): ninguno nace solo.
  */
 export const adminCrearVendedor = comando<
   z.infer<z.ZodObject<typeof datosDelVendedor>> & {
@@ -145,12 +143,13 @@ export const adminCrearVendedor = comando<
     comision?: z.infer<typeof comision> | undefined;
     contrato?: z.infer<typeof entradaDelContrato> | undefined;
   },
-  { vendedorId: string; codigo: string | null }
+  { vendedorId: string }
 >({
   nombre: 'admin_crear_vendedor',
   entrada: z
     .object({
       ...datosDelVendedor,
+      // Lo manda la pantalla de antes de la 0252. Se admite para no rechazarla, y no hace nada.
       con_codigo: z.boolean().optional(),
       comision: comision.optional(),
       contrato: entradaDelContrato.optional(),
@@ -187,16 +186,7 @@ export const adminCrearVendedor = comando<
         await guardarSuContrato(contexto, { vendedorId, comisionId, contrato: e.contrato });
       }
     }
-    if (e.con_codigo !== true) return { vendedorId, codigo: null };
-    const oferta: Oferta = { tipo: 'sin', escalones: [], dias: null };
-    const { codigo } = await crearElCodigo(contexto, vendedorId, {
-      codigo: await unCodigoLibre(contexto, e.nombre, oferta),
-      campana: null,
-      oferta,
-      unaVez: false,
-      valeHasta: null,
-    });
-    return { vendedorId, codigo };
+    return { vendedorId };
   },
 });
 
@@ -458,15 +448,6 @@ interface CodigoNuevo {
   readonly unaVez: boolean;
   /** El último día que se puede usar, `AAAA-MM-DD`. */
   readonly valeHasta: string | null;
-}
-
-/** El nombre que se le propone, que no exista ni haya existido (0041). */
-async function unCodigoLibre(contexto: Contexto, nombre: string, oferta: Oferta): Promise<string> {
-  const filas = await contexto.sql<{ codigo: string }[]>`
-    select codigo from plataforma.codigo_de_vendedor
-  `;
-  const hay = new Set(filas.map((f) => f.codigo));
-  return elCodigoQueSePropone(nombre, oferta, (c) => hay.has(c));
 }
 
 async function crearElCodigo(

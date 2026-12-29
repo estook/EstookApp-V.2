@@ -12,7 +12,7 @@ import {
   clases,
 } from '@estook/ui';
 import { Cabecera } from '../../armazon/Cabecera.tsx';
-import { Carta, Casilla, Grupo, Interruptor, Volver } from '../../armazon/piezas.tsx';
+import { Carta, Casilla, Grupo, Volver } from '../../armazon/piezas.tsx';
 import { fechaCorta } from '../../datos/clientes.ts';
 import type { LasDeUnVendedor, VendedorEnLista } from '../../datos/vendedores.ts';
 import { usarSesion } from '../../sesion/Sesion.tsx';
@@ -20,7 +20,6 @@ import { COMISION_EN_BLANCO, laComisionDelBorrador } from './borrador-de-la-comi
 import { ComoCobra, CuantoCobra } from './Comision.tsx';
 import { SuContrato, type ContratoElegido } from './Contrato.tsx';
 import { Pasos } from './Pasos.tsx';
-import { FilaDelTipo } from './piezas-de-la-oferta.tsx';
 
 /** Dar de alta a un vendedor, y ver y cambiar sus datos (A3 · 0076; el aspecto, de la 0247). */
 
@@ -100,7 +99,6 @@ export function NuevoVendedor({
 }) {
   const { cliente } = usarSesion();
   const [datos, setDatos] = useState<Datos>({ nombre: '', telefono: '', correo: '' });
-  const [conCodigo, setConCodigo] = useState(true);
   const [paso, setPaso] = useState(0);
   const [borrador, setBorrador] = useState(COMISION_EN_BLANCO);
   const [contrato, setContrato] = useState<ContratoElegido | null>(null);
@@ -129,7 +127,6 @@ export function NuevoVendedor({
       telefono: sinVacio(datos.telefono),
       correo: sinVacio(datos.correo),
       notas: null,
-      con_codigo: conCodigo,
       ...(conComision ? { comision } : {}),
       ...(conComision && contrato !== null ? { contrato } : {}),
     });
@@ -143,16 +140,6 @@ export function NuevoVendedor({
     }
     await alCrear(respuesta.datos.vendedorId);
   }
-
-  const codigo = (
-    <FilaDelTipo
-      tipo="sin"
-      nombre="Código sin descuento"
-      que={`Se crea ya${pila === '' ? '' : ` con ${pila}`}. Quien lo usa paga el precio normal y cuenta como cliente suyo.`}
-    >
-      <Interruptor nombre="Código sin descuento" puesto={conCodigo} alCambiar={setConCodigo} />
-    </FilaDelTipo>
-  );
 
   return (
     <form
@@ -177,10 +164,8 @@ export function NuevoVendedor({
             />
           </Carta>
         )}
-        {!conComision && codigo}
         {conComision && paso === 1 && (
           <Carta campos>
-            {codigo}
             <h2 className="text-seccion font-semibold tracking-[-0.01em]">Cómo cobra {pila}</h2>
             <ComoCobra
               alElegir={(tipo) => {

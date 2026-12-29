@@ -155,7 +155,7 @@ export const HORARIO_DE_AYUDA = 'de 9:00 a 22:00, de lunes a domingo';
  */
 const EL_ALMACEN_DESCUENTA = 'Vendes un plato y sus ingredientes se descuentan del almacén';
 const LOS_PLATOS_QUE_DEJAN_MAS = 'Sabes qué platos se venden más y cuáles te dejan más';
-/** Va en las fichas de todos los planes (Richi, 28-dic; 0239). */
+/** Va en las fichas de los planes (Richi, 28-dic; 0239), menos en la de Pay, que es Pro con los pagos (0252). */
 const EL_APPCC = 'APPCC digital: registros, trazabilidad e informe para Sanidad';
 const CADA_VENTA_AL_MOMENTO = 'Cada venta de la sala, la barra y para llevar, en Estook al momento';
 
@@ -236,20 +236,21 @@ export const PLANES: readonly Plan[] = [
   {
     codigo: 'pay',
     nombre: 'Pay',
-    enCorto: 'Pagos incorporados',
-    paraQuien: 'El TPV con los pagos con tarjeta ya dentro.',
+    enCorto: 'Pagos integrados',
+    paraQuien: 'El plan Pro, con los pagos con tarjeta integrados en Estook.',
     alMesPorLocal: 7_900,
     alAnoPorLocal: 86_900,
     // Se enciende cuando el cobro con Tapaya esté hecho (Estook Pay · 2, 0160).
     proximamente: true,
     todoLoDe: 'Pro',
     loQueLleva: [
-      'El cliente paga con tarjeta en tu móvil o en un TPV Android',
-      'Desde la caja de Windows mandas el importe al móvil',
-      'Lo pagado con tarjeta se apunta solo en la cuenta',
-      EL_APPCC,
+      // Pay es Pro con el cobro dentro, y nada más (Richi, 29-dic; 0252): aquí no se repite lo que ya lleva Pro.
+      'Puedes cobrar con tu teléfono Android',
+      'Tap to Pay: tu cliente acerca la tarjeta o el móvil, y ha pagado',
+      'También cobras en un TPV Android',
+      'Desde la caja de Windows, mandas el cobro a tu teléfono',
     ],
-    comoSeCobra: 'En efectivo y con tarjeta, sin salir del TPV. Estook lo registra todo.',
+    comoSeCobra: 'En efectivo y con tarjeta, en el mismo TPV.',
   },
   {
     codigo: 'pausa',

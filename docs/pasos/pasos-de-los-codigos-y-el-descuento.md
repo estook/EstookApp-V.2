@@ -34,8 +34,8 @@ git pull
 ## 4 · Un vendedor y sus códigos
 
 1. En `estook.com/admin/`, entra en **Vendedores** y toca **Nuevo vendedor**. Escribe un nombre de prueba y toca **Crear el vendedor**.
-   - **Debe salir:** su ficha, con un código en violeta que pone **Sin descuento**.
-2. Toca **Generar un código** → **Descuento escalonado**.
+   - **Debe salir:** su ficha, sin ningún código y con **Generar su primer código**.
+2. Toca **Generar su primer código** → **Descuento escalonado**.
    - **Debe salir:** una tabla con cuatro escalones y sus precios. No te pregunta de quién es.
 3. Cambia el primer escalón a **5** meses.
    - **Debe salir:** los demás se corren solos: el segundo empieza en el mes 6.

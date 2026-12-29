@@ -6,7 +6,7 @@ import { entrarEnElAdmin, irALaSeccion } from './entrar-en-el-admin.ts';
 /**
  * Los vendedores y sus códigos, desde la pantalla (A3 · 0076; con las ofertas, 0247).
  *
- * Lo que hace Richi: dar de alta a un vendedor, que sale ya con su código sin descuento, y hacerle otro
+ * Lo que hace Richi: dar de alta a un vendedor, que empieza sin ningún código (0252), y hacerle uno
  * con lo que quiera dar. Lo que ve quien llega por el QR: «Crea tu cuenta» con el código puesto y, al
  * elegir plan, los precios ya rebajados. Y lo que ve Richi después: con quién vino ese cliente.
  *
@@ -34,15 +34,16 @@ async function unVendedorConCodigo(page: Page, nombre: string, codigo: string, m
   await page.getByLabel('Nombre').fill(nombre);
   await page.getByLabel('Teléfono').fill('+34 600 123 456');
   await page.getByRole('button', { name: 'Siguiente' }).click();
-  await expect(page.getByRole('switch', { name: 'Código sin descuento' })).toBeChecked();
+  // Aquí se pacta cómo cobra; los códigos se hacen después, a mano (0252).
+  await expect(page.getByRole('switch')).toHaveCount(0);
   await page.getByRole('button', { name: /^Cuota lineal/ }).click();
   await page.getByRole('button', { name: 'Crear el vendedor' }).click();
 
-  // Su ficha, a pantalla entera, con el código sin descuento ya hecho.
+  // Su ficha, a pantalla entera, sin ningún código todavía.
   await expect(page.getByRole('heading', { level: 1, name: nombre })).toBeVisible();
-  await expect(page.getByText('Sin descuento', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Generar su primer código' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Generar un código' }).click();
+  await page.getByRole('button', { name: 'Generar su primer código' }).click();
   // Desde su ficha no se pregunta de quién es.
   await expect(page.getByText('De quién es')).toHaveCount(0);
   await page.getByRole('button', { name: /^Descuento fijo/ }).click();
@@ -740,4 +741,27 @@ test('en el móvil, «Nuevo vendedor» no se mueve cuando llega la lista', async
   llega();
   await expect(page.getByText(/, sin IVA/)).toBeVisible();
   expect((await nuevo.boundingBox())?.y).toBe(antes?.y);
+});
+
+test('en los precios de la web, pasar de plan no deja ninguna tarjeta borrosa', async ({
+  page,
+}) => {
+  await abrirSinQueSeCaiga(page, WEB);
+  const planes = page.getByRole('region', { name: 'Los planes de Estook' });
+  await planes.scrollIntoViewIfNeeded();
+  const borrosas = () =>
+    planes.evaluate(
+      (e) =>
+        Array.from(e.querySelectorAll('.tarjeta-plan')).filter((t) =>
+          getComputedStyle(t).filter.includes('blur'),
+        ).length,
+    );
+  expect(await borrosas()).toBe(0);
+  await page
+    .getByRole('group', { name: 'Elige un plan' })
+    .getByRole('button', { name: 'Pay' })
+    .click();
+  // En mitad del paso también: es cuando no se leía (0252).
+  expect(await borrosas()).toBe(0);
+  await expect(planes.locator('[data-plan="pay"]')).toContainText('Puedes cobrar con tu teléfono');
 });

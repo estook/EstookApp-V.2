@@ -642,3 +642,24 @@ test('con la API de antes de las comisiones, el alta y la baja son las de siempr
   // Al acabar puede quedar una lista a medio pedir, y su respuesta ya no tendría a quién llegar.
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
+
+test('aunque se toque «Nuevo vendedor» antes de que llegue la lista, se pregunta la comisión', async ({
+  page,
+}) => {
+  await entrarEnElAdmin(page);
+  let llega = () => {};
+  const espera = new Promise<void>((resuelve) => {
+    llega = resuelve;
+  });
+  await page.route('**/v1/consultas/admin_los_vendedores**', async (ruta) => {
+    await espera;
+    await ruta.continue();
+  });
+  await irALaSeccion(page, 'Vendedores');
+  await page.getByRole('button', { name: 'Nuevo vendedor' }).click();
+  await expect(page.getByRole('button', { name: 'Crear el vendedor' })).toHaveCount(0);
+  llega();
+  await expect(page.getByLabel('Nombre')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Siguiente' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Crear el vendedor' })).toHaveCount(0);
+});

@@ -284,7 +284,19 @@ test('el registro para la Inspección, las pausas en Ajustes y el informe en PDF
       },
     });
   }
+  // El botón espera a que cada cuadro tenga lo suyo: antes, al llegar uno lo empujaba y el toque se perdía.
+  let llegaTarde = () => {};
+  const espera = new Promise<void>((resuelve) => {
+    llegaTarde = resuelve;
+  });
+  await page.route('**/v1/consultas/lo_que_necesita_atencion**', async (ruta) => {
+    await espera;
+    await ruta.continue();
+  });
   await abrirSinQueSeCaiga(page, `${APP}#/negocio/resumen?periodo=semana&del=${haceDias(7)}`);
+  await expect(page.getByText('Mirando las últimas cuatro semanas…')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Descargar en PDF' })).toHaveCount(0);
+  llegaTarde();
   const llega = page.waitForResponse((r) => r.url().includes('/consultas/el_resumen_en_pdf'));
   // **Se descarga de verdad**, también donde se sabe compartir (30-sep): antes, en
   // un Windows que comparte, solo salía la hoja de compartir y no se podía guardar.

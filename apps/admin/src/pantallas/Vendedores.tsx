@@ -101,7 +101,8 @@ export function Vendedores({ alVerLosDeLaWeb }: { readonly alVerLosDeLaWeb: () =
   const datos = consulta.data;
   const comisiones = datos?.comisiones ?? null;
 
-  if (vista.que === 'nuevo') {
+  // Hasta que llega la lista no se sabe si se pide la comisión: preguntar solo el nombre lo crearía sin ella.
+  if (vista.que === 'nuevo' && datos !== undefined) {
     return (
       <NuevoVendedor
         conComision={comisiones !== null}

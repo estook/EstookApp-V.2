@@ -75,7 +75,7 @@ git pull
 
 ## Antes de pagar a un vendedor de verdad
 
-Un asesor tiene que ver su contrato: si es agente comercial, su retención y qué pasa cuando se va (0245, apartado 7).
+Un asesor tiene que ver su contrato: si es agente comercial, su retención, qué pasa cuando se va (0245, apartado 7) y qué pasa con un cliente suyo que se va y vuelve (0248, apartado 7).
 
 ## Si algo no sale
 

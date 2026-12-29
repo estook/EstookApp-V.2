@@ -27,6 +27,8 @@ test('abrir el enlace de un vendedor cuenta una visita, y se ve en su ficha', as
   await irALaSeccion(page, 'Vendedores');
   await page.getByRole('button', { name: 'Nuevo vendedor' }).click();
   await page.getByLabel('Nombre').fill(nombre);
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await page.getByRole('button', { name: /^Cuota lineal/ }).click();
   await page.getByRole('button', { name: 'Crear el vendedor' }).click();
   const abrirlo = page.getByRole('button', { name: `Abrir ${codigo}`, exact: true });
   await abrirlo.click();

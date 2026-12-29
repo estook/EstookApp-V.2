@@ -34,8 +34,8 @@ El reloj lo mira cada hora: el día 1, en cuanto empieza el día en Madrid, cier
 
 ## 4 · Lo que decidió la IA
 
-1. **Desde qué día vale.** «Desde ese día» es el día entero, hora de Madrid. A un vendedor que ya estaba sin comisión, la primera le vale para los clientes que traiga desde ese día, y no para los que ya trajo. **Preguntado a Richi.**
-2. **Un cliente que deja de pagar y vuelve** vuelve a dar comisión por el mes que le toca, sin empezar de cero. Ejemplo: paga hasta el mes 5, está tres sin pagar y vuelve: cuenta como el mes 9. **Preguntado a Richi.**
+1. **Desde qué día vale.** «Desde ese día» es el día entero, hora de Madrid. A un vendedor que ya estaba sin comisión, la primera le vale para los clientes que traiga desde ese día, y no para los que ya trajo. **Confirmado por Richi** (29-dic): lo de antes se firmó con otro contrato y no cambia.
+2. **Un cliente que deja de pagar y vuelve** vuelve a dar comisión por el mes que le toca, sin empezar de cero. Ejemplo: paga hasta el mes 5, está tres sin pagar y vuelve: cuenta como el mes 9. **Richi quiere cambiarlo**: apartado 7.
 3. **El pago inicial es por cada local, una vez por cliente.** Si se devuelve entero el cobro con que se ganó, se resta, y el siguiente cobro lo gana de nuevo.
 4. **En Pausa**, el tanto por ciento es el del plan que tenía.
 5. **Un mes que sale en negativo** no se paga: se resta en el siguiente.
@@ -58,3 +58,10 @@ El reloj lo mira cada hora: el día 1, en cuanto empieza el día en Madrid, cier
 ## 6 · Lo que no hace
 
 La rentabilidad (lo que cuesta cada cliente y lo que nos queda), que es la entrega 4. Y **antes del primer pago a un vendedor, un asesor tiene que ver su contrato** (0245, apartado 7).
+
+## 7 · Lo que añadió Richi (29-dic), y todavía no está construido
+
+1. **El contrato de cada comisión, en PDF.** Se sube en la pestaña Comisión de su ficha y se puede ver: el de ahora y los de antes, cada uno junto a la comisión que se pactó con él. No es obligatorio para guardar una comisión: si falta, se dice. Uno nuevo no borra el anterior. Lleva datos personales: solo lo ven los administradores, en el almacén privado, y nunca en el repositorio.
+2. **En Pausa sigue siendo de su vendedor**, que gana su parte de los 9 €. Ya es así.
+3. **Un cliente que se va del todo y vuelve.** Richi quiere que vuelva sin vendedor y con el código caducado, si es legal. **El código, sí**: quien vuelve ya empieza sin su descuento (0247). **Quitarle el cliente a su vendedor, no está claro** mientras su contrato siga en marcha ([lo investigado, I3](../legal/lo-investigado.md)): la ley le da comisión también por las operaciones siguientes con quien él trajo, y no deja pactar lo contrario.
+   - **Lo que propone la IA**: si el vendedor sigue con Estook, el cliente que vuelve sigue siendo suyo; si ya está de baja, vuelve sin vendedor, aunque le quedaran meses por cobrar. Se cambia si un asesor dice otra cosa.

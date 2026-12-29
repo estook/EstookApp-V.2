@@ -13,7 +13,7 @@
 - **Servicio y Negocio** ([0240](docs/decisiones/0240-servicio-y-negocio-la-propuesta.md), aprobada por Richi con [su maqueta](docs/maquetas/servicio-y-negocio.html)), en cuatro entregas. **En producción, la 1, la 2 ([0242](docs/decisiones/0242-el-resumen-el-dinero-y-los-platos.md)) y la 3** ([0243](docs/decisiones/0243-la-gestoria.md)) (#360 a #362). Falta que Richi las pruebe.
 - **Las reseñas**, la entrega 4 ([0244](docs/decisiones/0244-las-resenas-lo-medido.md), fusionada en la #363, solo documentos): medida, y decidido solo el camino de Google. Falta que Google conteste.
 - **El admin y los vendedores** ([0245](docs/decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md), aprobada por Richi con [su maqueta](docs/maquetas/el-admin-y-los-vendedores.html)), en cuatro entregas. En producción, la 1, el aspecto y la Auditoría ([0246](docs/decisiones/0246-el-aspecto-del-admin-y-la-auditoria-en-frases.md), #365), y la 2, los códigos y el descuento para todos ([0247](docs/decisiones/0247-los-codigos-y-el-descuento-general.md), #367). Falta que Richi las pruebe.
-- **La entrega 3, la comisión de cada vendedor y los pagos** ([0248](docs/decisiones/0248-la-comision-y-los-pagos.md)), construida en la #368 (rama `la-comision-y-los-pagos`), **sin fusionar**: lleva la migración 0207 y la API. Espera dos respuestas de Richi (0248, apartado 4, puntos 1 y 2), que no frenan. Queda la 4, la rentabilidad.
+- **La entrega 3, la comisión de cada vendedor y los pagos** ([0248](docs/decisiones/0248-la-comision-y-los-pagos.md)), construida en la #368 (rama `la-comision-y-los-pagos`), **sin fusionar**: lleva la migración 0207 y la API. **Lo que falta para acabar con los vendedores**, cada cosa en su PR y en este orden: el contrato en PDF de cada comisión; el cliente que se va del todo y vuelve (los dos, en la 0248, apartado 7); y la entrega 4, la rentabilidad.
 - **Las ventas por horas, de madrugada** (#366), en producción.
 - **El APPCC, entero y en producción** ([0237](docs/decisiones/0237-el-appcc-el-dia-a-dia.md), [0238](docs/decisiones/0238-el-appcc-la-cocina.md) y [0239](docs/decisiones/0239-el-appcc-para-sanidad.md); #356 a #358). Falta publicar la caja 1.18.0, la que imprime pegatinas, y que Richi lo pruebe.
 - **Cerrar un local** ([0234](docs/decisiones/0234-cerrar-un-local.md)) y **elegir plan** ([0235](docs/decisiones/0235-elegir-plan-rehecha.md)): fusionadas (#353 y #354), con la migración 0199 y la API puestas (mirado el 27-dic). Falta que Richi las pruebe.
@@ -84,7 +84,7 @@
 
 ## 3 · El siguiente paso
 
-**La entrega 4 del admin y los vendedores, la rentabilidad** (el 1 del [camino](docs/MAPA-de-modulos.md); 0245, apartados 6 y 8). Antes hay que calcular lo que cuesta un local de Gestión. Y luego, los menús.
+**Acabar el admin y los vendedores** (el 1 del [camino](docs/MAPA-de-modulos.md)): el contrato en PDF, el cliente que vuelve y la entrega 4, la rentabilidad (0245, apartados 6 y 8), que antes pide calcular lo que cuesta un local de Gestión. Y luego, los menús.
 
 **La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin son seis. No se hace hasta que él la pida.
 

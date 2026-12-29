@@ -4189,3 +4189,7 @@ _29 de diciembre de 2026._ **Cada código, con su oferta** ([0247](decisiones/02
 ### El admin y los vendedores, entrega 3 · La comisión y los pagos
 
 _29 de diciembre de 2026._ **Lo que gana cada vendedor, y qué se le paga** ([0248](decisiones/0248-la-comision-y-los-pagos.md), migración 0207). Hasta ahora se pactaba fuera de Estook. Ahora la comisión se pone al darlo de alta, de tres tipos y a su medida, y sale de cada cobro de verdad: con su descuento, sin IVA, sin los días gratis y restando lo devuelto. El día 1 se cierra el mes anterior y no cambia más. Al ir a pagar, los locales que no pagaron salen arriba y en rojo, y se apunta el día y la factura: el dinero lo mueve Richi desde su banco. Al dar de baja a un vendedor se elige si sigue ganando o no.
+
+### El admin y los vendedores · El contrato de cada comisión
+
+_29 de diciembre de 2026._ **El contrato que firmó cada vendedor, junto a la comisión que se pactó con él** ([0249](decisiones/0249-el-contrato-de-cada-comision.md), migración 0208). Se sube en PDF al darlo de alta, al cambiarle la comisión o después, y si falta se dice. Los de antes no se borran. Solo los abren los administradores.

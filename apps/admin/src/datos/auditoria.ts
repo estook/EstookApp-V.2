@@ -191,6 +191,8 @@ export const FRASES: Readonly<Record<string, Frase>> = {
       antes === null ? '' : `. Antes, ${enMinuscula(antes)}`,
     ];
   },
+  subir_el_contrato: (l) => ['subió el contrato de la comisión de ', elVendedor(l)],
+  ver_el_contrato: (l) => ['abrió el contrato de la comisión de ', elVendedor(l)],
   apuntar_el_pago: (l) => {
     const total = numero(l.despues?.['total']);
     return [

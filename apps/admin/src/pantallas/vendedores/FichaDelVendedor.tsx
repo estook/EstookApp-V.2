@@ -20,6 +20,7 @@ import {
   type LoQueGanaConUnCliente,
 } from '../../datos/vendedores.ts';
 import { usarSesion } from '../../sesion/Sesion.tsx';
+import { ComisionesDeAntes, SusContratos } from './Contrato.tsx';
 import { SusDatos } from './DatosDelVendedor.tsx';
 import { ListaDeCodigos } from './FilaDeCodigo.tsx';
 import { HojaDelCodigo } from './HojaDelCodigo.tsx';
@@ -94,6 +95,7 @@ export function FichaDelVendedor({
   const codigo = v.codigos.find((c) => c.id === codigoAbierto);
   const c = ficha.comisiones ?? null;
   const suya = c?.comision ?? null;
+  const [laDeAhora, ...lasDeAntes] = c?.lasQueHaTenido ?? [];
   const desde =
     v.bajaEn === null
       ? `con nosotros desde el ${fechaCorta(v.altaEn)}`
@@ -173,21 +175,29 @@ export function FichaDelVendedor({
                 )}
               </Vacia>
             ) : (
-              <Carta
-                titulo={COMO_COBRA[suya.tipo].nombre}
-                nota="Lo que gana cada mes por cada local, al precio normal."
-                accion={
-                  v.bajaEn === null && (
-                    <Boton tono="secundario" onClick={alCambiarSuComision}>
-                      Cambiar su comisión
-                    </Boton>
-                  )
-                }
-              >
-                <div className="px-[14px] pb-[20px] min-[861px]:px-e5">
-                  <TablaDeLaComision comision={suya} />
-                </div>
-              </Carta>
+              <>
+                <Carta
+                  titulo={COMO_COBRA[suya.tipo].nombre}
+                  nota={`Lo que gana cada mes por cada local, al precio normal.${laDeAhora === undefined ? '' : ` Desde el ${fechaCorta(laDeAhora.desde)}.`}`}
+                  accion={
+                    v.bajaEn === null && (
+                      <Boton tono="secundario" onClick={alCambiarSuComision}>
+                        Cambiar su comisión
+                      </Boton>
+                    )
+                  }
+                >
+                  <div className="px-[14px] pb-[20px] min-[861px]:px-e5">
+                    <TablaDeLaComision comision={suya} />
+                  </div>
+                  {laDeAhora !== undefined && (
+                    <div className="border-t border-borde px-[18px] py-[20px] min-[861px]:px-e5">
+                      <SusContratos comision={laDeAhora} alSubir={alCambiar} />
+                    </div>
+                  )}
+                </Carta>
+                <ComisionesDeAntes comisiones={lasDeAntes} alSubir={alCambiar} />
+              </>
             )
           ) : pestana === 'clientes' ? (
             ficha.clientes.length === 0 ? (

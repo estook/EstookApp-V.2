@@ -9,7 +9,14 @@ import {
   type Oferta,
 } from '@estook/dominio';
 import { documentoDeLaComision } from '@estook/documentos';
+import { SEGUNDOS_DEL_ENLACE_DEL_CONTRATO } from '../../infraestructura/almacen.ts';
+import { anotarEnElAdmin } from '../admin.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
+import {
+  lasQueHaTenido,
+  sabeDeContratos,
+  type ComisionConSusContratos,
+} from '../contratos-de-vendedores.ts';
 import {
   elPorque,
   lasComisiones,
@@ -212,16 +219,20 @@ export interface LasComisionesEnLista {
   readonly deLaWeb: number;
   /** Los del último mes cerrado, pagados o no, y los de antes que falten. */
   readonly pagos: readonly UnPagoDelMes[];
+  /** Si ya se pueden guardar los contratos (0249): sin su migración, no se piden. */
+  readonly conContratos: boolean;
 }
 
 function lasDeLaLista(
   c: LasComisiones,
   vendedores: readonly VendedorEnLista[],
+  conContratos: boolean,
 ): LasComisionesEnLista {
   const este = c.lineas.filter((l) => l.mes === c.mes);
   return {
     mes: c.mes,
     ultimoCerrado: c.ultimoCerrado,
+    conContratos,
     de: Object.fromEntries(
       vendedores.map((v) => {
         const suyas = este.filter((l) => l.vendedorId === v.id);
@@ -269,7 +280,10 @@ export const adminLosVendedores = consulta<Record<string, never>, SalidaLosVende
       vendedores,
       sinVendedor: deLaWeb.length,
       deLaWeb: lasCifras(deLaWeb, hoyEnMadrid(contexto.ahora)),
-      comisiones: comisiones === null ? null : lasDeLaLista(comisiones, vendedores),
+      comisiones:
+        comisiones === null
+          ? null
+          : lasDeLaLista(comisiones, vendedores, await sabeDeContratos(contexto)),
     };
   },
 });
@@ -295,6 +309,8 @@ export interface LasDeUnVendedor extends EsteMesDeUnVendedor {
   } | null;
   readonly meses: readonly MesDeUnVendedor[];
   readonly clientes: Readonly<Record<string, LoQueGanaConUnCliente>>;
+  /** Las que ha tenido, la de ahora la primera, con sus contratos (0249). Nulo sin su migración. */
+  readonly lasQueHaTenido: readonly ComisionConSusContratos[] | null;
 }
 
 export const adminUnVendedor = consulta<{ vendedor_id: string }, FichaDeVendedor>({
@@ -347,8 +363,46 @@ async function lasSuyas(
           },
     meses: susMeses(c, vendedor.id),
     clientes: loDeCadaCliente(c, suyos),
+    lasQueHaTenido: await lasQueHaTenido(contexto, vendedor.id),
   };
 }
+
+/** Abrir un contrato: un enlace que caduca a los cinco minutos, y queda apuntado quién lo miró (0249). */
+export const adminAbrirElContrato = consulta<{ contrato_id: string }, { enlace: string }>({
+  nombre: 'admin_abrir_el_contrato',
+  entrada: z.object({ contrato_id: z.string().uuid() }).strict(),
+  soloAdmin: true,
+
+  async ejecutar(contexto, e) {
+    const [contrato] = (await sabeDeContratos(contexto))
+      ? await contexto.sql<{ clave: string; vendedor_id: string }[]>`
+          select k.clave, c.vendedor_id
+            from plataforma.contrato_de_comision k
+            join plataforma.comision_de_vendedor c on c.id = k.comision_id
+           where k.id = ${e.contrato_id}
+        `
+      : [];
+    if (contrato === undefined) {
+      throw new FalloDeAplicacion('no_existe', { porque: 'Ese contrato no está.' });
+    }
+    const enlace =
+      contexto.almacen === null
+        ? null
+        : await contexto.almacen.enlace(contrato.clave, SEGUNDOS_DEL_ENLACE_DEL_CONTRATO);
+    if (enlace === null) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'Ahora mismo no se puede abrir. Prueba otra vez en un rato.',
+      });
+    }
+    await anotarEnElAdmin(contexto, {
+      accion: 'ver_el_contrato',
+      entidad: 'vendedor',
+      entidadId: contrato.vendedor_id,
+      despues: { contrato: e.contrato_id },
+    });
+    return { enlace };
+  },
+});
 
 // ── Un mes de un vendedor: lo que se comprueba antes de pagar, y su resumen ──
 

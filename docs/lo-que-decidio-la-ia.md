@@ -9,6 +9,7 @@
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
 - La comisión y los pagos (29-dic), en la [0248](decisiones/0248-la-comision-y-los-pagos.md), apartado 4: desde qué día vale, qué pasa con un cliente que vuelve, cuándo se gana el pago inicial, un mes en negativo, que un pago apuntado no se corrija y qué cifras salen hasta la rentabilidad.
+- El contrato de cada comisión (29-dic), en la [0249](decisiones/0249-el-contrato-de-cada-comision.md), apartado 3: que sea de la comisión y no del vendedor, que se pregunte antes de guardarlo, que también valga para una de antes y cuánto se guarda.
 - Los códigos y el descuento para todos (29-dic), en la [0247](decisiones/0247-los-codigos-y-el-descuento-general.md), apartado 4: cuándo se guarda la oferta general, que la visita se cuente una vez, qué precio enseña la web a quien trae un código, dónde queda la campaña y qué cifras salen hasta que lleguen las comisiones.
 - El aspecto del admin y la Auditoría (29-dic), en la [0246](decisiones/0246-el-aspecto-del-admin-y-la-auditoria-en-frases.md), apartado 4: que Rentabilidad no salga hasta la entrega 4, dónde queda Salir, «Oferta general» desde ya, los accesos repetidos en una línea y de qué color es cada cosa.
 - Servicio y Negocio, entrega 3 (28-dic), en la [0243](decisiones/0243-la-gestoria.md), apartado 4: que va por trimestres y en Excel, cómo se juntan los tickets, qué va en «Para revisar», las cuentas que vienen puestas y que en Canarias, Ceuta y Melilla no salen los programas.

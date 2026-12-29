@@ -1,4 +1,5 @@
 import { correoEnMemoria } from '../../servidor/infraestructura/correo.ts';
+import { almacenEnMemoria } from '../../servidor/infraestructura/almacen.ts';
 import { pdfDeMentira } from '../../servidor/infraestructura/pdf.ts';
 import { pagosDeMentira } from '../../servidor/infraestructura/pagos-de-mentira.ts';
 import { codigoEn } from '../../servidor/dominio/doble-factor.ts';
@@ -35,6 +36,7 @@ export interface UnMontaje {
   readonly base: BaseDePrueba;
   readonly api: ApiDePrueba;
   readonly pagos: ReturnType<typeof pagosDeMentira>;
+  readonly almacen: ReturnType<typeof almacenEnMemoria>;
   readonly admin: string;
   readonly vendedor: string;
   /** El reloj de la API y el de Stripe: se adelanta poniéndole otra hora. */
@@ -64,7 +66,8 @@ export async function montarLasOfertas(
   const correo = correoEnMemoria();
   const pagos = pagosDeMentira('http://localhost/api', () => reloj.ahora.getTime());
   const pdf = pdfDeMentira();
-  const api = montarLaApi(base.bd, { correo, pagos, pdf, ahora: () => reloj.ahora });
+  const almacen = almacenEnMemoria();
+  const api = montarLaApi(base.bd, { correo, pagos, pdf, almacen, ahora: () => reloj.ahora });
   let sePierden = false;
   pagos.enganchar((cuerpo, firma) =>
     sePierden
@@ -120,6 +123,7 @@ export async function montarLasOfertas(
     base,
     api,
     pagos,
+    almacen,
     admin,
     vendedor,
     reloj,

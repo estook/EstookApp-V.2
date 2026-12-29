@@ -71,12 +71,13 @@ despues     lo que tiene plazo legal queda BLOQUEADO: guardado, sin usarse para
 
 ## Los datos de Estook como empresa
 
-| Dato                                                               | Cuánto                                   | Por qué                     |
-| ------------------------------------------------------------------ | ---------------------------------------- | --------------------------- |
-| Las facturas de la suscripción                                     | 6 años                                   | Código de Comercio, art. 30 |
-| La cuenta del cliente y su historial de soporte                    | Mientras sea cliente, y [3] años después | Atender reclamaciones       |
-| Lo que se paga a cada vendedor, con el número de su factura (0248) | 6 años                                   | Código de Comercio, art. 30 |
-| Quien pidió información y no contrató                              | [12] meses                               | Interés comercial           |
+| Dato                                                               | Cuánto                                        | Por qué                     |
+| ------------------------------------------------------------------ | --------------------------------------------- | --------------------------- |
+| Las facturas de la suscripción                                     | 6 años                                        | Código de Comercio, art. 30 |
+| La cuenta del cliente y su historial de soporte                    | Mientras sea cliente, y [3] años después      | Atender reclamaciones       |
+| Lo que se paga a cada vendedor, con el número de su factura (0248) | 6 años                                        | Código de Comercio, art. 30 |
+| El contrato de cada vendedor, en PDF (0249)                        | Mientras trabaje con Estook, y 6 años después | Código de Comercio, art. 30 |
+| Quien pidió información y no contrató                              | [12] meses                                    | Interés comercial           |
 
 ## Cómo se aplicará
 

@@ -993,6 +993,7 @@ export type {
 
 // ── La comisión de los vendedores y sus pagos (0248) ─────────────────────────
 export {
+  TOPE_DEL_CONTRATO,
   IVA_DE_LA_COMISION,
   LO_QUE_CUESTA_UN_LOCAL,
   MES_DEL_PAGO_INICIAL_COMO_MUCHO,

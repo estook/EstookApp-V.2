@@ -444,6 +444,64 @@ test('la comisión se pacta por pasos, se lee en su ficha y se cambia', async ({
   ).toBeVisible();
 });
 
+test('el contrato se sube con la comisión o después, y cada uno se queda con la suya', async ({
+  page,
+}) => {
+  const nombre = `Nora${unico()} Paz`;
+  const unPdf = (name: string) => ({
+    name,
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n%%EOF'),
+  });
+  const elFichero = page.getByLabel('El contrato, en PDF').first();
+  await entrarEnElAdmin(page);
+  await aVendedores(page);
+  await page.getByRole('button', { name: 'Nuevo vendedor' }).click();
+  await page.getByLabel('Nombre').fill(nombre);
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await page.getByRole('button', { name: /^Cuota lineal/ }).click();
+  // Lo que no es un PDF se dice y no se queda puesto.
+  await elFichero.setInputFiles({
+    name: 'foto.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('una foto'),
+  });
+  await expect(page.getByText('Ese fichero no es un PDF.')).toBeVisible();
+  await elFichero.setInputFiles(unPdf('El primero.pdf'));
+  await expect(page.getByText('Se guarda junto a esta comisión.')).toBeVisible();
+  await expect(page.getByText('Ese fichero no es un PDF.')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Crear el vendedor' }).click();
+  await page.getByRole('tab', { name: 'Comisión' }).click();
+  await expect(page.getByRole('button', { name: /^Ver El primero/ })).toBeVisible();
+
+  // Se cambia sin contrato: no frena, y dice que falta.
+  await page.getByRole('button', { name: 'Cambiar su comisión' }).click();
+  await page.getByRole('button', { name: /^Cuota lineal/ }).click();
+  await page.getByRole('textbox', { name: 'Su parte, en tanto por ciento' }).fill('10');
+  await expect(page.getByText('Sin contrato todavía')).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar su comisión' }).click();
+  await expect(page.getByText('Falta su contrato')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Comisiones de antes' })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'El primero' })).toContainText(
+    /Cuota lineal · 20\s% siempre/,
+  );
+
+  // Y se sube después, viendo antes cuál es.
+  await elFichero.setInputFiles(unPdf('El segundo.pdf'));
+  await expect(page.getByText(/no se borra\. ¿Es este\?/)).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Ver El segundo/ })).toBeVisible();
+  await expect(page.getByText('Falta su contrato')).toHaveCount(0);
+
+  const abierto = page.waitForResponse('**/v1/consultas/admin_abrir_el_contrato**');
+  await page.getByRole('button', { name: /^Ver El primero/ }).click();
+  expect((await abierto).status()).toBe(200);
+  await irALaSeccion(page, 'Auditoría');
+  await expect(
+    page.getByText(new RegExp(`abrió el contrato de la comisión de ${nombre}`)),
+  ).toBeVisible();
+});
+
 test('un vendedor que se va sin haber fallado sigue ganando los meses que se escriban', async ({
   page,
 }) => {

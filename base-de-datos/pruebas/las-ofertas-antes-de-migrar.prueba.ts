@@ -13,7 +13,11 @@ const SECRETO = 'el-reloj-antes-de-las-ofertas';
 beforeAll(async () => {
   m = await montarLasOfertas();
   // De la última a la suya.
-  for (const una of ['0207_las_comisiones', '0206_las_ofertas']) {
+  for (const una of [
+    '0208_el_contrato_de_la_comision',
+    '0207_las_comisiones',
+    '0206_las_ofertas',
+  ]) {
     await m.base.bd.exec(
       await readFile(new URL(`../migraciones/${una}.revertir.sql`, import.meta.url), 'utf8'),
     );

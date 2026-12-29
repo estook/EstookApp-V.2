@@ -12,12 +12,12 @@ const SECRETO = 'el-reloj-antes-de-las-comisiones';
 
 beforeAll(async () => {
   m = await montarLasOfertas();
-  await m.base.bd.exec(
-    await readFile(
-      new URL('../migraciones/0207_las_comisiones.revertir.sql', import.meta.url),
-      'utf8',
-    ),
-  );
+  // De la última a la suya.
+  for (const una of ['0208_el_contrato_de_la_comision', '0207_las_comisiones']) {
+    await m.base.bd.exec(
+      await readFile(new URL(`../migraciones/${una}.revertir.sql`, import.meta.url), 'utf8'),
+    );
+  }
   await m.comoDuena(
     `update plataforma.reloj set huella = encode(sha256(convert_to($1, 'UTF8')), 'hex')`,
     [SECRETO],

@@ -18,6 +18,7 @@ import type { LasDeUnVendedor, VendedorEnLista } from '../../datos/vendedores.ts
 import { usarSesion } from '../../sesion/Sesion.tsx';
 import { COMISION_EN_BLANCO, laComisionDelBorrador } from './borrador-de-la-comision.ts';
 import { ComoCobra, CuantoCobra } from './Comision.tsx';
+import { SuContrato, type ContratoElegido } from './Contrato.tsx';
 import { Pasos } from './Pasos.tsx';
 import { FilaDelTipo } from './piezas-de-la-oferta.tsx';
 
@@ -86,11 +87,14 @@ const PASOS = ['Quién es', 'Cómo cobra', 'Cuánto'] as const;
 /** Por pasos (0245): quién es, cómo cobra y cuánto. Sin las comisiones en la base, solo quién es. */
 export function NuevoVendedor({
   conComision,
+  conContratos,
   alVolver,
   alCrear,
 }: {
   /** Si la API y la base conocen las comisiones (0248). */
   readonly conComision: boolean;
+  /** Y si saben guardar su contrato (0249). */
+  readonly conContratos: boolean;
   readonly alVolver: () => void;
   readonly alCrear: (vendedorId: string) => Promise<void>;
 }) {
@@ -99,6 +103,7 @@ export function NuevoVendedor({
   const [conCodigo, setConCodigo] = useState(true);
   const [paso, setPaso] = useState(0);
   const [borrador, setBorrador] = useState(COMISION_EN_BLANCO);
+  const [contrato, setContrato] = useState<ContratoElegido | null>(null);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [enviando, setEnviando] = useState(false);
   const pila = datos.nombre.trim().split(' ')[0] ?? '';
@@ -126,6 +131,7 @@ export function NuevoVendedor({
       notas: null,
       con_codigo: conCodigo,
       ...(conComision ? { comision } : {}),
+      ...(conComision && contrato !== null ? { contrato } : {}),
     });
     if (!respuesta.ok) {
       setEnviando(false);
@@ -185,6 +191,7 @@ export function NuevoVendedor({
           </Carta>
         )}
         {paso === 2 && <CuantoCobra borrador={borrador} alCambiar={setBorrador} />}
+        {paso === 2 && conContratos && <SuContrato elegido={contrato} alElegir={setContrato} />}
         {error !== null && <ErrorEnCristiano error={error} />}
         <div className="flex justify-between gap-e3 [&>:last-child:not(:first-child)]:min-w-[200px] [&>:only-child[type=submit]]:ml-auto">
           {paso > 0 && (

@@ -317,6 +317,7 @@ import {
   yoEnElAdmin,
 } from './consultas/admin.ts';
 import {
+  cambiarElDescuentoGeneral,
   cambiarLaOferta,
   darAccesoAlAdmin,
   entrarEnAdmin,
@@ -599,6 +600,7 @@ import {
   quitarElCambioPedido,
   cancelarLaSuscripcion,
   empezarAPagar,
+  ponerMiCodigo,
   reanudarLaSuscripcion,
   volverDelPago,
 } from './comandos/pago.ts';
@@ -1156,6 +1158,7 @@ export const catalogo = {
     [enviarAMiGestoria.nombre]: enviarAMiGestoria,
     [ponerElObjetivoDeAlguien.nombre]: ponerElObjetivoDeAlguien,
     [empezarAPagar.nombre]: empezarAPagar,
+    [ponerMiCodigo.nombre]: ponerMiCodigo,
     [ajustarMiCuotaAMisLocales.nombre]: ajustarMiCuotaAMisLocales,
     [volverDelPago.nombre]: volverDelPago,
     [abrirElPortal.nombre]: abrirElPortal,
@@ -1528,6 +1531,7 @@ export const catalogo = {
     [darAccesoAlAdmin.nombre]: darAccesoAlAdmin,
     [quitarAccesoAlAdmin.nombre]: quitarAccesoAlAdmin,
     [cambiarLaOferta.nombre]: cambiarLaOferta,
+    [cambiarElDescuentoGeneral.nombre]: cambiarElDescuentoGeneral,
     // Los dos interruptores de Fogón (0097): el general y el de cada cliente.
     [encenderFogon.nombre]: encenderFogon,
     [encenderFogonDelCliente.nombre]: encenderFogonDelCliente,

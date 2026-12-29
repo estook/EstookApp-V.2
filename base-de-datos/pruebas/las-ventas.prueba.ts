@@ -266,8 +266,11 @@ describe('las visitas de los enlaces de vendedor (3B)', () => {
         await api.ejecutar(admin, 'admin_crear_un_codigo', {
           vendedor_id: vendedor,
           codigo,
-          campana: null,
-          descuento: 0,
+          tipo: 'sin',
+          escalones: [],
+          dias: null,
+          una_vez: false,
+          se_usa_meses: null,
         }),
       );
     }

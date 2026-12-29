@@ -13,6 +13,8 @@ import {
   esCodigoDeRegistro,
   porDondeLlego,
   type CodigoDePlan,
+  type DescuentoGeneral,
+  type Oferta,
   type OfertaDePrueba,
 } from '@estook/dominio';
 import {
@@ -32,6 +34,7 @@ import {
   type Contexto,
 } from '../contrato.ts';
 import { sePuedeEntrarConPin } from '../aparatos-de-confianza.ts';
+import { elDescuentoGeneral, laOfertaDeLaFila } from '../la-oferta.ts';
 import { deUnoEnUno } from '../los-intentos.ts';
 import { cambiarLaSuscripcion, losPlanesAbiertos } from '../pago.ts';
 import { leCabeOtroCorreo } from '../sin-haber-entrado.ts';
@@ -65,6 +68,8 @@ export interface ComoSeEntra {
   /** Si la plantilla entra con su PIN (0200): hace falta el correo, y la migración 0173. */
   readonly conPin: boolean;
   readonly oferta: OfertaDePrueba;
+  /** El descuento que hay para todos (0247), o nulo. Sale en los precios de la web y de la app. */
+  readonly descuentoGeneral: DescuentoGeneral | null;
   /** Los planes que ya se pueden contratar: la web enciende los suyos con esto (0232). */
   readonly seContratan: readonly CodigoDePlan[];
 }
@@ -96,6 +101,7 @@ export const comoSeEntra = consulta<Record<string, never>, ComoSeEntra>({
       conCorreo: contexto.correo !== null,
       conPin: await sePuedeEntrarConPin(contexto),
       oferta: await laOferta(contexto),
+      descuentoGeneral: await elDescuentoGeneral(contexto),
       seContratan: await losPlanesAbiertos(contexto),
     };
   },
@@ -122,13 +128,15 @@ export type LaLlegada = z.infer<typeof laLlegada>;
 
 export interface LoQueDaElCodigo {
   readonly codigo: string;
-  /** El tanto por ciento del primer mes. Cero: el código vale, sin descuento. */
+  /** Lo que da: sin descuento, uno fijo, uno escalonado o días gratis (0247). */
+  readonly oferta: Oferta;
+  /** Lo de la app de antes: el tanto por ciento del primer mes, si da eso y nada más. */
   readonly descuento: number;
 }
 
 /**
  * Si un código de vendedor vale, para la casilla de crear cuenta, **antes de que haya
- * nadie**. Solo dice el código y su descuento: ni de qué vendedor es, ni su campaña.
+ * nadie**. Solo dice el código y lo que da: ni de qué vendedor es, ni su campaña.
  */
 export const elCodigoDeVendedor = consulta<{ codigo: string }, LoQueDaElCodigo>({
   nombre: 'el_codigo_de_vendedor',
@@ -141,7 +149,7 @@ export const elCodigoDeVendedor = consulta<{ codigo: string }, LoQueDaElCodigo>(
       codigo === null
         ? []
         : await contexto.sql<{ codigo: string; descuento: number }[]>`
-            select codigo, descuento from plataforma.lo_que_da_el_codigo(${codigo})
+            select * from plataforma.lo_que_da_el_codigo(${codigo})
           `;
     const fila = filas[0];
     if (fila === undefined) {
@@ -149,7 +157,11 @@ export const elCodigoDeVendedor = consulta<{ codigo: string }, LoQueDaElCodigo>(
         porque: 'Ese código no existe o ya no vale. Puedes crear la cuenta sin él.',
       });
     }
-    return { codigo: fila.codigo, descuento: fila.descuento };
+    return {
+      codigo: fila.codigo,
+      oferta: laOfertaDeLaFila({ ...fila }),
+      descuento: fila.descuento,
+    };
   },
 });
 

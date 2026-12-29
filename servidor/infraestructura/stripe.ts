@@ -79,6 +79,19 @@ export interface SuscripcionDeStripe {
   readonly calendario: string | null;
   /** Lo programado para cuando acabe lo pagado (0227). Nulo: seguirá como está. */
   readonly programado: LoProgramado | null;
+  /**
+   * El instante de su primer cobro: el día que acabó (o acabará) la prueba, o el que empezó. De él se
+   * cuentan los meses de su oferta (0247), y no se mueve al cambiar de plan ni de cada cuánto se paga.
+   */
+  readonly primerCobro: string | null;
+  /** Los cupones que lleva puestos, por su identificador: rebajan **la próxima factura**. */
+  readonly cupones: readonly string[];
+}
+
+/** Cuánto descuenta un cupón y durante cuánto: una vez, unos meses o siempre. */
+export interface CuponQueHaceFalta {
+  readonly porcentaje: number;
+  readonly dura: 'una_vez' | 'siempre' | number;
 }
 
 /** Un cambio que Stripe hará solo al acabar lo pagado: el calendario de la suscripción (0227). */
@@ -101,6 +114,11 @@ export interface CambioDeLoQueSePaga {
   readonly sinCobrar?: boolean;
   /** El instante desde el que se cuenta, en segundos: así se cobra lo mismo que se enseñó. */
   readonly momento?: number;
+  /**
+   * El cupón de lo que se cobra hoy, o nulo para cobrarlo sin ninguno (0247). Sin decirlo, el que lleve
+   * puesto, que es el de la próxima factura y no siempre el de este mes.
+   */
+  readonly cupon?: string | null;
 }
 
 export interface DatosDelPago {
@@ -116,11 +134,10 @@ export interface DatosDelPago {
   readonly cancelar: string;
   /** El texto junto al botón de pagar: la renovación y cómo cancelar. */
   readonly aviso: string;
-  /**
-   * El cupón del descuento del primer mes, si va **en esta página** (0076): solo sin
-   * prueba. Con prueba se pone al acabarla, en el primer cobro de verdad.
-   */
+  /** El cupón que se enseña y se aplica **en esta página** (0247). Nulo: el precio normal. */
   readonly cupon: string | null;
+  /** Lleva una oferta de Estook: la página no deja escribir otro código, porque no se suman. */
+  readonly conOferta: boolean;
   /** Si la página pide el NIF. En Gestión es opcional, y se pone antes con `ponerLaFactura` (0231). */
   readonly pideElNif: boolean;
 }
@@ -184,10 +201,10 @@ export interface Pagos {
     precios: readonly PrecioQueHaceFalta[],
   ): Promise<CatalogoDeStripe>;
   /**
-   * El cupón de un descuento del primer mes (0076): uno por tanto por ciento, que se
-   * busca por su identificador fijo y se crea si no está. Se puede llamar siempre.
+   * El cupón de un descuento (0076, 0247): uno por tanto por ciento y por lo que dura, que se busca por su
+   * identificador fijo y se crea si no está. Se puede llamar siempre.
    */
-  prepararElCupon(porcentaje: number): Promise<string>;
+  prepararElCupon(cupon: CuponQueHaceFalta): Promise<string>;
   crearCliente(datos: {
     readonly correo: string;
     readonly nombre: string;
@@ -226,6 +243,8 @@ export interface Pagos {
       readonly cantidad: number;
       readonly intervalo: 'month' | 'year';
       readonly iva: string;
+      /** El cupón del periodo que empieza ese día, o nulo sin ninguno. Sin decirlo, el que lleve hoy. */
+      readonly cupon?: string | null;
     },
   ): Promise<SuscripcionDeStripe>;
   /** Quita el calendario: la suscripción sigue como está hoy, y lo programado no llega. */
@@ -243,8 +262,6 @@ export interface Pagos {
       readonly cancelarAlAcabar?: boolean;
       /** Alargar la prueba hasta ese día (A2): sin cobrar nada por el cambio. */
       readonly pruebaHasta?: Date;
-      /** El cupón del primer mes, para el siguiente cobro (A3). */
-      readonly cupon?: string;
       /**
        * El IVA aparte (0135), al cambiar de precio: una suscripción de antes llevaba el
        * «incluido», y con un precio sin IVA tiene que sumarlo.
@@ -397,9 +414,20 @@ export const AVISOS_QUE_SE_PIDEN = [
   'charge.refunded',
 ] as const;
 
-/** El identificador fijo del cupón de un tanto por ciento: así se encuentra otra vez. */
-export function elCuponDelPorcentaje(porcentaje: number): string {
-  return `estook-primer-mes-${String(porcentaje)}`;
+/**
+ * El identificador fijo de un cupón: `estook-rebaja-20-1` es un 20 % una vez; `-3`, tres meses; `-siempre`,
+ * mientras esté puesto. Así se encuentra otra vez, y se sabe qué descuenta sin preguntarlo.
+ */
+export function elIdDelCupon({ porcentaje, dura }: CuponQueHaceFalta): string {
+  const cuanto = String(porcentaje).replace('.', '_');
+  return `estook-rebaja-${cuanto}-${dura === 'una_vez' ? '1' : String(dura)}`;
+}
+
+/** Lo que descuenta un cupón **de los nuestros**. Nulo si lo puso alguien a mano en Stripe. */
+export function loQueDescuentaElCupon(id: string): number | null {
+  const suyo = /^estook-(?:rebaja-(\d+(?:_\d+)?)-(?:siempre|\d+)|primer-mes-(\d+))$/.exec(id);
+  const cuanto = suyo?.[1] ?? suyo?.[2];
+  return cuanto === undefined ? null : Number(cuanto.replace('_', '.'));
 }
 
 /** Cada plan, su producto; cada precio, su nombre. Los importes, del dominio (`PLANES`). */
@@ -457,6 +485,24 @@ function laParteQueSePaga(c: CambioDeLoQueSePaga) {
   };
 }
 
+/** Los descuentos, como los pide Stripe: sin decir nada, los que haya; vacío, ninguno. */
+function losDescuentos(cupon: string | null | undefined): Record<string, Valor> {
+  if (cupon === undefined) return {};
+  return { discounts: cupon === null ? '' : [{ coupon: cupon }] };
+}
+
+/** Los cupones puestos en una suscripción. Con `discounts` abierto, cada uno dice de dónde sale. */
+function losCuponesPuestos(descuentos: unknown): readonly string[] {
+  if (!Array.isArray(descuentos)) return [];
+  return (descuentos as readonly unknown[]).map((uno) => {
+    const { source, id } = (typeof uno === 'object' && uno !== null ? uno : { id: uno }) as {
+      source?: { coupon?: unknown };
+      id?: unknown;
+    };
+    return elId(source?.coupon) ?? (typeof id === 'string' ? id : 'sin-nombre');
+  });
+}
+
 /** Un identificador de Stripe, venga suelto o dentro de su objeto (`expand`). */
 function elId(cosa: unknown): string | null {
   if (typeof cosa === 'string') return cosa;
@@ -499,8 +545,8 @@ function loQueViene(calendario: unknown): LoProgramado | null {
   };
 }
 
-/** Lo que se pide abierto al leer una suscripción: la tarjeta, y el precio de lo programado. */
-const ABIERTO = ['default_payment_method', 'schedule.phases.items.price'];
+/** Lo que se pide abierto al leer una suscripción: la tarjeta, el precio de lo programado y sus descuentos. */
+const ABIERTO = ['default_payment_method', 'schedule.phases.items.price', 'discounts'];
 
 /** Lo que devuelve Stripe de una suscripción, a lo que Estook entiende. */
 export function traducirSuscripcion(s: Record<string, unknown>): SuscripcionDeStripe {
@@ -520,6 +566,8 @@ export function traducirSuscripcion(s: Record<string, unknown>): SuscripcionDeSt
     null;
   const estado = typeof s['status'] === 'string' ? s['status'] : '';
   const finDePrueba = s['trial_end'] as number | null | undefined;
+  // `trial_end` sigue ahí después de acabar la prueba; `start_date` es cuando se creó.
+  const primerCobro = finDePrueba ?? (s['start_date'] as number | null | undefined) ?? null;
 
   return {
     id: String(s['id']),
@@ -551,6 +599,8 @@ export function traducirSuscripcion(s: Record<string, unknown>): SuscripcionDeSt
     cambioSinPagar: typeof s['pending_update'] === 'object' && s['pending_update'] !== null,
     calendario: elId(s['schedule']),
     programado: loQueViene(s['schedule']),
+    primerCobro: primerCobro === null ? null : new Date(primerCobro * 1000).toISOString(),
+    cupones: losCuponesPuestos(s['discounts']),
   };
 }
 
@@ -844,27 +894,25 @@ export function pagosDeStripe(
       return { precios, iva, portal, ...aviso };
     },
 
-    async prepararElCupon(porcentaje) {
-      const id = elCuponDelPorcentaje(porcentaje);
+    async prepararElCupon(cupon) {
+      const id = elIdDelCupon(cupon);
       const hay = await pedir<{ id: string }>('GET', `/coupons/${id}`).catch((fallo: unknown) => {
         if (fallo instanceof StripeNoContesta && fallo.estado === 404) return null;
         throw fallo;
       });
       if (hay !== null) return hay.id;
-      // `once`: solo el primer cobro que lo encuentre puesto (0076). Por eso, con
-      // prueba, se pone al acabarla y no al pagar: la factura de cero euros de la
-      // prueba se lo gastaría.
+      const { porcentaje, dura } = cupon;
       const creado = await pedir<{ id: string }>(
         'POST',
         '/coupons',
         {
           id,
           percent_off: porcentaje,
-          duration: 'once',
-          name:
-            porcentaje >= 100
-              ? 'Primer mes gratis'
-              : `Primer mes · ${String(porcentaje)} % de descuento`,
+          ...(typeof dura === 'number'
+            ? { duration: 'repeating', duration_in_months: dura }
+            : { duration: dura === 'una_vez' ? 'once' : 'forever' }),
+          // Lo que lee el cliente en su factura.
+          name: `${String(porcentaje).replace('.', ',')} % de descuento`,
           metadata: { estook: id },
         },
         `cupon-${id}`,
@@ -933,11 +981,13 @@ export function pagosDeStripe(
         // lo vuelve a pedir a quien ya lo tiene puesto.
         ...(d.pideElNif ? { tax_id_collection: { enabled: true, required: 'if_supported' } } : {}),
         customer_update: { address: 'auto', name: 'auto' },
-        // Con el descuento de un código ya puesto, no se ofrece escribir otro: Stripe
+        // Con una oferta de Estook, no se ofrece escribir otro código: no se suman, y Stripe
         // no deja las dos cosas a la vez en la misma página.
-        ...(d.cupon === null
-          ? { allow_promotion_codes: true }
-          : { discounts: [{ coupon: d.cupon }] }),
+        ...(d.cupon !== null
+          ? { discounts: [{ coupon: d.cupon }] }
+          : d.conOferta
+            ? {}
+            : { allow_promotion_codes: true }),
         success_url: d.exito,
         cancel_url: d.cancelar,
         custom_text: { submit: { message: d.aviso } },
@@ -999,6 +1049,7 @@ export function pagosDeStripe(
       const factura = await pedir<FacturaPrevia>('POST', '/invoices/create_preview', {
         subscription: id,
         subscription_details: laParteQueSePaga(cambio),
+        ...losDescuentos(cambio.cupon),
       });
       const total = factura.amount_due ?? 0;
       return { total, desglose: elDesglose(factura, total) };
@@ -1043,7 +1094,12 @@ export function pagosDeStripe(
               items: [{ price: cambio.precio, quantity: cambio.cantidad }],
               duration: { interval: cambio.intervalo, interval_count: 1 },
               default_tax_rates: [cambio.iva],
-              discounts: descuentos,
+              discounts:
+                cambio.cupon === undefined
+                  ? descuentos
+                  : cambio.cupon === null
+                    ? null
+                    : [{ coupon: cambio.cupon }],
               proration_behavior: 'none',
             },
           ],
@@ -1089,7 +1145,7 @@ export function pagosDeStripe(
                 trial_end: Math.trunc(cambios.pruebaHasta.getTime() / 1000),
                 proration_behavior: 'none',
               }),
-          ...(cambios.cupon === undefined ? {} : { discounts: [{ coupon: cambios.cupon }] }),
+          ...losDescuentos(cambios.cupon),
           ...(cambios.iva === undefined ? {} : { default_tax_rates: [cambios.iva] }),
           expand: ABIERTO,
         }),

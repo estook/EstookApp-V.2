@@ -217,6 +217,8 @@ export function unaVuelta(nombre: string) {
     diasGratis: number | null,
     intervalo: 'mes' | 'ano' = 'mes',
     plan: 'gestion' | 'pro' = 'pro',
+    /** El que llevaba puesto su página de pago (0247). */
+    cupon: string | null = null,
   ): Promise<void> {
     const [catalogo] = await consulta<{ precios: Record<string, string>; iva: string }>(
       `select precios, iva from plataforma.stripe where modo = 'prueba'`,
@@ -233,6 +235,7 @@ export function unaVuelta(nombre: string) {
       default_tax_rates: [catalogo?.iva],
       default_payment_method: tarjeta.id,
       metadata: { organizacion_id: organizacion },
+      ...(cupon === null ? {} : { discounts: [{ coupon: cupon }] }),
       ...(diasGratis === null
         ? {}
         : {
@@ -372,11 +375,15 @@ export function laPantalla(v: ReturnType<typeof unaVuelta>) {
       expect(nuevos).toEqual(visto.hoy === 0 ? [] : [visto.hoy]);
       return visto;
     },
-    async empezar(intervalo: 'mes' | 'ano' = 'mes', plan: 'gestion' | 'pro' = 'pro') {
+    async empezar(
+      intervalo: 'mes' | 'ano' = 'mes',
+      plan: 'gestion' | 'pro' = 'pro',
+      cupon: string | null = null,
+    ) {
       losDatos(await v.ejecutar('empezar_a_pagar', { plan, intervalo: 'mes' }));
       await v.apuntarElCatalogo();
       await v.abrirElReloj();
-      await v.comoSiPagaraEnSuPagina(null, intervalo, plan);
+      await v.comoSiPagaraEnSuPagina(null, intervalo, plan, cupon);
       await v.queLleguenLosAvisos();
       expect(await v.laFila()).toMatchObject({ estado: 'activa', plan, intervalo });
       expect(await v.losCobros()).toHaveLength(1);

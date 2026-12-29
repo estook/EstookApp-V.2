@@ -1,8 +1,19 @@
 import { z } from 'zod';
-import { DIAS_DE_OFERTA_MAXIMOS, DIAS_DE_OFERTA_MINIMOS, claveDeUnSoloUso } from '@estook/dominio';
+import {
+  DIAS_DE_OFERTA_MAXIMOS,
+  DIAS_DE_OFERTA_MINIMOS,
+  MESES_COMO_MUCHO,
+  PLANES_CON_OFERTA,
+  claveDeUnSoloUso,
+  esPorcentajeDeOferta,
+  laOfertaEnPalabras,
+  losEscalonesDelGeneral,
+} from '@estook/dominio';
 import { derivarContrasena, huellaDeToken, tokenNuevo } from '../../dominio/secretos.ts';
 import { anotarEnElAdmin, comprobarMiCodigo } from '../admin.ts';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
+import { comoLista } from '../listas.ts';
+import { hoyEnMadrid } from '../pago.ts';
 import { elAparato, porContrasena, tieneDobleFactorConfirmado } from './entrar.ts';
 
 /**
@@ -362,5 +373,78 @@ export const cambiarLaOferta = comando<
     });
 
     return { activa: entrada.activa, dias: entrada.dias };
+  },
+});
+
+// ── El descuento para todos (0245, 0247) ─────────────────────────────────────
+
+export const entradaCambiarElDescuentoGeneral = z
+  .object({
+    activo: z.boolean(),
+    porcentaje: z
+      .number()
+      .positive('Escribe cuánto menos pagan.')
+      .refine(esPorcentajeDeOferta, 'El descuento va de medio en medio punto, hasta 100.'),
+    /** Nulo: para siempre. */
+    meses: z.number().int().min(1).max(MESES_COMO_MUCHO).nullable(),
+    planes: z.array(z.enum(PLANES_CON_OFERTA)).min(1, 'Elige al menos un plan.').max(4),
+    /** El último día que se ofrece. Nulo: hasta que se apague. */
+    hasta: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .nullable(),
+  })
+  .strict();
+
+/**
+ * Encender, cambiar o apagar el descuento para todos. Sale en los precios de la web y de la app, y **solo
+ * para quien pague por primera vez mientras está encendido**: quien ya lo tiene lo conserva como se le
+ * prometió, aunque se cambie o se apague.
+ */
+export const cambiarElDescuentoGeneral = comando<
+  z.infer<typeof entradaCambiarElDescuentoGeneral>,
+  { readonly activo: boolean }
+>({
+  nombre: 'admin_cambiar_el_descuento_general',
+  entrada: entradaCambiarElDescuentoGeneral,
+  soloAdmin: true,
+  nivelDeAdmin: 'total',
+
+  async ejecutar(contexto, e) {
+    const { sql } = contexto;
+    if (e.activo && e.hasta !== null && e.hasta < hoyEnMadrid(contexto.ahora)) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        campos: ['hasta'],
+        porque: 'Ese día ya ha pasado.',
+      });
+    }
+    const planes = PLANES_CON_OFERTA.filter((p) => e.planes.includes(p));
+    const [antes] = await sql<{ activo: boolean }[]>`
+      select activo from plataforma.descuento_general where unica for update
+    `;
+    if (antes === undefined) throw new FalloDeAplicacion('fallo_nuestro');
+    await sql`
+      update plataforma.descuento_general
+         set activo = ${e.activo}, porcentaje = ${e.porcentaje}, meses = ${e.meses},
+             planes = ${comoLista(planes)}::text::text[], hasta = ${e.hasta}::date,
+             apagado_en = case when activo and not ${e.activo}::boolean
+                               then ${contexto.ahora.toISOString()}::timestamptz else apagado_en end,
+             cambiado_en = ${contexto.ahora.toISOString()}::timestamptz,
+             cambiado_por = ${contexto.personaId}
+       where unica
+    `;
+    const enPalabras = laOfertaEnPalabras({
+      tipo: 'fijo',
+      escalones: losEscalonesDelGeneral({ ...e, planes }),
+      dias: null,
+    });
+    await anotarEnElAdmin(contexto, {
+      accion: 'cambiar_descuento_general',
+      entidad: 'descuento_general',
+      entidadId: null,
+      antes: { activo: antes.activo },
+      despues: { activo: e.activo, oferta: enPalabras, hasta: e.hasta },
+    });
+    return { activo: e.activo };
   },
 });

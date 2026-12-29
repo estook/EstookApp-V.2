@@ -1,33 +1,39 @@
 import { z } from 'zod';
 import {
+  conSuDescuento,
   cuandoAcabaLaPausa,
+  elMesDelCliente,
   laCuota,
+  loQueDescuentaElCobro,
+  loQueLeQueda,
   porQueNoSePausaEnLetra,
   porQueNoSePuedePausar,
   type CodigoDePlan,
   type ComoEstaLaCuenta,
+  type EscalonDeOferta,
   type EstadoDeSuscripcion,
   type Intervalo,
 } from '@estook/dominio';
 import { laOrganizacionDeLaSesion } from '../alta.ts';
-import { consulta, FalloDeAplicacion } from '../contrato.ts';
+import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import {
   comoEstaAhora,
   conStripe as hablandoConStripe,
   conSusCierres,
-  elDescuentoDe,
   laSuscripcionDe,
   losPagos,
   losPlanesAbiertos,
+  type FilaDeSuscripcion,
 } from '../pago.ts';
 import { losLocalesDeLaCuenta, type UnLocalDeLaCuenta } from '../cerrar-un-local.ts';
+import { laOfertaDe, laQueSeLleva, susOfertas, type OfertaQueSeVe } from '../la-oferta.ts';
 import {
   laCobraStripe,
   loQueSePagaAlCerrar,
   porQueNoSeCierra,
 } from '../comandos/cerrar-un-local.ts';
 import {
-  laCuotaSinIvaDe,
+  laCuotaConSuOferta,
   leFaltaElNif,
   elDiaQueEmpezariaLaPausa,
   loQueCostaria,
@@ -71,9 +77,16 @@ export interface MiSuscripcion {
   /** Lo que pasará con un local más: el plan y la cuota nuevos. */
   readonly conUnLocalMas: { readonly plan: CodigoDePlan; readonly cuota: number | null } | null;
   /**
-   * El descuento del primer mes del código con que llegó (A3 · 0076), mientras no se
-   * haya cobrado ese primer mes: antes de pagar, o en la prueba. Solo en el mensual.
+   * Las ofertas que puede llevarse al pagar (0247): la del código de su vendedor y la que hay para todos.
+   * No se suman: con las dos, elige. Nulo si ya ha pagado alguna vez.
    */
+  readonly ofertas: {
+    readonly codigo: OfertaQueSeVe | null;
+    readonly general: OfertaQueSeVe | null;
+  } | null;
+  /** La que ya lleva, desde su próximo cobro. Nula si no lleva, o si ya se le ha acabado. */
+  readonly suOferta: SuOfertaPorDelante | null;
+  /** Lo de la app de antes de la 0247: el descuento del primer mes del código con que llegó. */
   readonly descuento: { readonly codigo: string; readonly porcentaje: number } | null;
   /**
    * En Pausa (0135): desde cuándo, el día que vuelve sola (a los seis meses) y a qué plan.
@@ -104,6 +117,38 @@ export interface MiSuscripcion {
   readonly restaurantes: readonly UnLocalDeLaCuenta[] | null;
 }
 
+export interface SuOfertaPorDelante {
+  /** El código de su vendedor. Nulo: la que había para todos. */
+  readonly codigo: string | null;
+  /** Lo que queda de ella, contado desde el próximo cobro: con esto salen los precios de los demás planes. */
+  readonly escalones: readonly EscalonDeOferta[];
+  /** Lo que se le cobra la próxima vez, en céntimos y sin IVA. */
+  readonly cuota: number;
+}
+
+/** Lo que le queda de su oferta a quien ya paga, o está en sus días gratis. */
+async function loQueLeQuedaDeSuOferta(
+  contexto: Contexto,
+  organizacionId: string,
+  fila: FilaDeSuscripcion,
+  cuota: number | null,
+): Promise<SuOfertaPorDelante | null> {
+  if (fila.stripeSuscripcion === null || fila.plan === null || cuota === null) return null;
+  const suya = await laOfertaDe(contexto, organizacionId);
+  const proximo = fila.periodoHasta;
+  if (suya === null || proximo === null) return null;
+  if (suya.suscripcion !== null && suya.suscripcion !== fila.stripeSuscripcion) return null;
+  const primerCobro = suya.primerCobro ?? new Date(proximo);
+  const queda = loQueLeQueda(suya.escalones, elMesDelCliente(primerCobro, new Date(proximo)));
+  if (!queda.some((e) => Object.values(e.menos).some((n) => n > 0))) return null;
+  const de = { plan: fila.plan, intervalo: fila.intervalo ?? 'mes' };
+  return {
+    codigo: suya.codigo,
+    escalones: queda,
+    cuota: conSuDescuento(cuota, loQueDescuentaElCobro(queda, de, 1)),
+  };
+}
+
 export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
   nombre: 'mi_suscripcion',
   entrada: z.object({}).strict(),
@@ -130,10 +175,15 @@ export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
       fila.localesActivos + 1 <= locales
         ? null
         : fila.plan;
-    const todaviaSinCobrar =
-      !fila.deLaCasa &&
-      (fila.stripeSuscripcion === null || (ahora.como === 'prueba' && fila.intervalo !== 'ano'));
-    const descuento = todaviaSinCobrar ? await elDescuentoDe(contexto, organizacionId) : null;
+    // Lo que pagó con la tarjeta de prueba no cuenta (0222): elige otra vez.
+    const sinPagarNunca =
+      !fila.deLaCasa && (fila.stripeSuscripcion === null || fila.conTarjetaDePrueba);
+    const ofertas = sinPagarNunca
+      ? await susOfertas(contexto, organizacionId, fila.diasDePrueba)
+      : null;
+    const deSuCodigo = ofertas?.codigo ?? null;
+    const [primero, ...siguen] = deSuCodigo?.escalones ?? [];
+    const cuota = fila.plan === null ? null : laCuota(fila.plan, intervalo, locales);
     const noPausa = porQueNoSePuedePausar(
       fila,
       fila.pausaEmpezo,
@@ -149,12 +199,13 @@ export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
       intervalo: fila.intervalo,
       locales,
       localesActivos: fila.localesActivos,
-      cuota: fila.plan === null ? null : laCuota(fila.plan, intervalo, locales),
+      cuota,
       pruebaHasta: fila.pruebaHasta,
       periodoHasta: fila.periodoHasta,
       cancelaAlAcabar: fila.cancelaAlAcabar,
       tarjeta: fila.tarjeta,
-      diasDePrueba: fila.stripeSuscripcion === null ? fila.diasDePrueba : null,
+      diasDePrueba:
+        ofertas === null ? null : (laQueSeLleva(ofertas, undefined)?.dias ?? fila.diasDePrueba),
       conStripe,
       pagoAbierto: contexto.pagos !== null,
       seContratan: await losPlanesAbiertos(contexto),
@@ -162,8 +213,26 @@ export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
         siguiente === null
           ? null
           : { plan: siguiente, cuota: laCuota(siguiente, intervalo, fila.localesActivos + 1) },
+      ofertas:
+        ofertas === null
+          ? null
+          : {
+              codigo:
+                deSuCodigo === null
+                  ? null
+                  : {
+                      codigo: deSuCodigo.codigo,
+                      tipo: deSuCodigo.tipo,
+                      escalones: deSuCodigo.escalones,
+                      dias: deSuCodigo.dias,
+                    },
+              general: ofertas.general,
+            },
+      suOferta: await loQueLeQuedaDeSuOferta(contexto, organizacionId, fila, cuota),
       descuento:
-        descuento === null ? null : { codigo: descuento.codigo, porcentaje: descuento.porcentaje },
+        deSuCodigo !== null && primero?.meses === 1 && siguen.length === 0
+          ? { codigo: deSuCodigo.codigo, porcentaje: primero.menos.pro }
+          : null,
       pausa:
         fila.plan === 'pausa' && fila.pausaEmpezo !== null && fila.vuelveAPlan !== null
           ? {
@@ -339,12 +408,24 @@ export const quePasaAlCerrar = consulta<{ local_id: string }, QuePasaAlCerrar>({
       locales: Math.max(1, fila.localesPagados ?? fila.localesActivos),
     };
     const despues = loQueSePagaAlCerrar(fila);
+    const eseDia = new Date(deStripe.periodoHasta ?? contexto.ahora);
     return {
       ...base,
       dia: enPrueba ? null : deStripe.periodoHasta,
       enPrueba,
-      ahora: { ...ahora, cuota: laCuotaSinIvaDe(deStripe, ahora) },
-      despues: { ...despues, cuota: laCuotaSinIvaDe(deStripe, despues) },
+      ahora: {
+        ...ahora,
+        cuota: await laCuotaConSuOferta(
+          contexto,
+          deStripe,
+          ahora,
+          enPrueba ? eseDia : contexto.ahora,
+        ),
+      },
+      despues: {
+        ...despues,
+        cuota: await laCuotaConSuOferta(contexto, deStripe, despues, eseDia),
+      },
     };
   },
 });

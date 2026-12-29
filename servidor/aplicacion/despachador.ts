@@ -10,7 +10,8 @@ import {
   porQueNoPasaElLocalCerrado,
   siEsDeCuandoEstabaAbierto,
 } from './cerrar-un-local.ts';
-import { aplicarElAviso, enNombreDelSistema, porQueNoPasaElPago } from './pago.ts';
+import { aplicarElAviso } from './el-aviso-de-stripe.ts';
+import { enNombreDelSistema, porQueNoPasaElPago } from './pago.ts';
 import {
   comoVaElReloj,
   esElReloj,

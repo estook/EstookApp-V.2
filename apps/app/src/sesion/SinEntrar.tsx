@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { laLlegadaDelEnlace } from '@estook/dominio';
+import { laLlegadaDelEnlace, type LlegadaDelEnlace } from '@estook/dominio';
 import { Aviso, Cargando, ErrorEnCristiano } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { elAparato } from '../datos/cliente.ts';
@@ -37,14 +37,33 @@ export function SinEntrar() {
   const { cliente, entrar } = usarSesion();
   const [crear, setCrear] = useState(quiereCrear);
   const como = usarLectura<ComoSeEntra>('como_se_entra');
-  // El código del vendedor y por dónde llegó (A3 · 0076): viaja en la dirección desde
-  // la portada, y no se guarda en el navegador.
-  const [llegada] = useState(() => laLlegadaDelEnlace(window.location.search, document.referrer));
 
   // La vuelta se lee **una vez**: el código es de un solo uso, y React monta dos
   // veces en desarrollo.
   const vuelta = useRef<VueltaDeGoogle | null | undefined>(undefined);
   if (vuelta.current === undefined) vuelta.current = laVueltaDeGoogle();
+
+  // El código del vendedor y por dónde llegó (A3 · 0076): viaja en la dirección desde la portada, y no se
+  // guarda en el navegador. A la vuelta de Google, es lo que se llevó.
+  const [volvioDeGoogle] = useState(vuelta.current !== null);
+  const [creandoConGoogle] = useState(
+    vuelta.current != null && !('fallo' in vuelta.current) && vuelta.current.intencion === 'crear',
+  );
+  const [llegada] = useState<LlegadaDelEnlace>(() => {
+    const deGoogle = vuelta.current;
+    return deGoogle !== null && deGoogle !== undefined && !('fallo' in deGoogle)
+      ? (deGoogle.llegada ?? {})
+      : laLlegadaDelEnlace(window.location.search, document.referrer);
+  });
+
+  // Una visita más a ese enlace (0077), si no la contó ya la web: el QR abre directamente aquí (0247).
+  const visitado = useRef(false);
+  useEffect(() => {
+    if (visitado.current || volvioDeGoogle) return;
+    if (llegada.codigo === undefined || llegada.contada === true) return;
+    visitado.current = true;
+    void cliente.ejecutar('contar_la_visita', { codigo: llegada.codigo });
+  }, [cliente, llegada, volvioDeGoogle]);
 
   const [volviendo, setVolviendo] = useState(
     vuelta.current !== null && !('fallo' in vuelta.current),
@@ -130,6 +149,7 @@ export function SinEntrar() {
       como={como.data}
       llegada={llegada}
       avisoDeGoogle={aviso}
+      volviendoDeGoogle={creandoConGoogle}
       alEntrar={() => {
         setFalloDeGoogle(null);
         irA(false);

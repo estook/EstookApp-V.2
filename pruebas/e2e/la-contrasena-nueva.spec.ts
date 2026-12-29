@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
+import { sinCodigoDeVendedor } from './cuenta-nueva.ts';
 import { APP } from './en-la-app.ts';
 
 /**
@@ -20,6 +21,7 @@ test('la lista se marca al cumplirse, no salta nada y se entiende sin el color',
   page,
 }, info) => {
   await abrirSinQueSeCaiga(page, `${APP}#/crear-cuenta`);
+  await sinCodigoDeVendedor(page);
   const clave = page.getByLabel('Una contraseña');
   const lista = page.getByRole('list', { name: 'Lo que tiene que llevar' });
   const boton = page.getByRole('button', { name: 'Crear cuenta', exact: true });
@@ -89,6 +91,7 @@ test('la lista se marca al cumplirse, no salta nada y se entiende sin el color',
 
 test('una que no vale no se manda, y dice qué le falta', async ({ page }) => {
   await abrirSinQueSeCaiga(page, `${APP}#/crear-cuenta`);
+  await sinCodigoDeVendedor(page);
   await page.getByLabel('Tu nombre').fill('Lucía');
   await page.getByLabel('El nombre de tu negocio').fill('Bar Clave');
   await page.getByRole('textbox', { name: /Tu correo/ }).fill('clave@correo-de-prueba.com');

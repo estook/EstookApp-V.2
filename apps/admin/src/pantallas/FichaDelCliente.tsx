@@ -18,13 +18,7 @@ import {
 } from '@estook/ui';
 import { IconoAbrirFuera, IconoAtencion } from '@estook/iconos';
 import { FalloDeLaApi, type ErrorDeLaApi } from '@estook/cliente-api';
-import {
-  centimos,
-  conSimbolo,
-  elDescuentoEnPalabras,
-  NOMBRE_DEL_ORIGEN,
-  planPorCodigo,
-} from '@estook/dominio';
+import { centimos, conSimbolo, NOMBRE_DEL_ORIGEN, planPorCodigo } from '@estook/dominio';
 import { fechaYHora } from '../datos/cliente.ts';
 import {
   cuandoEntro,
@@ -376,7 +370,7 @@ function ComoLlego({
   const l = ficha.llegada;
   const campana =
     l === null ? '' : [l.fuente, l.medio, l.campana].filter((x) => x !== null).join(' · ');
-  const descuento = l?.descuento == null ? null : elDescuentoEnPalabras(l.descuento);
+  const oferta = l?.oferta ?? null;
   return (
     <Bloque
       titulo="Cómo llegó"
@@ -398,10 +392,10 @@ function ComoLlego({
         <Dato que="Por dónde">{NOMBRE_DEL_ORIGEN[c.origen]}</Dato>
         {campana !== '' && <Dato que="Campaña">{campana}</Dato>}
         {l?.web != null && <Dato que="Venía de">{l.web}</Dato>}
-        {descuento !== null && (
-          <Dato que="Descuento">
-            {descuento}
-            {l?.descuentoPuestoEn != null ? ' · puesto en Stripe' : ''}
+        {oferta !== null && (
+          <Dato que={oferta.elegida ? 'Su oferta' : 'Lo que da su código'}>
+            {oferta.enPalabras}
+            {oferta.de === 'general' ? ' · la que había para todos' : ''}
           </Dato>
         )}
       </dl>
@@ -1042,7 +1036,7 @@ function HojaDelGesto({
             name="codigo_de_vendedor"
             value={codigoDeVendedor}
             placeholder="JUAN26"
-            ayuda="Vacío, se queda sin vendedor. Si todavía no ha pagado su primer mes, le llega el descuento del código."
+            ayuda="Vacío, se queda sin vendedor. Si todavía no ha pagado su primer mes, se lleva la oferta del código."
             onChange={(evento) => {
               setCodigoDeVendedor(evento.target.value);
             }}

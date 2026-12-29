@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
+import { sinCodigoDeVendedor } from './cuenta-nueva.ts';
 import { entrarEnElAdmin, irALaSeccion } from './entrar-en-el-admin.ts';
 
 /**
@@ -177,7 +178,9 @@ test('la puerta enseña Google, el PIN y la contraseña, y lleva a crear cuenta'
   await expect(page.getByRole('button', { name: 'Contraseña', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Crea tu cuenta' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: '¿Tienes un código de vendedor?' }),
+  ).toBeVisible();
   await expect(page).toHaveURL(/#\/crear-cuenta$/);
 
   // Y atrás vuelve a entrar, que es lo que espera quien se ha equivocado de botón.
@@ -190,6 +193,7 @@ test('la puerta enseña Google, el PIN y la contraseña, y lleva a crear cuenta'
 test('se crea la cuenta con el código que llega por correo', async ({ page, request }, info) => {
   const correo = `nueva-${unico(info)}@correo-de-prueba.com`;
   await abrirLimpio(page, `${APP}#/crear-cuenta`);
+  await sinCodigoDeVendedor(page);
 
   // Sin negocio ni condiciones no se pide nada: se dice qué falta.
   await page.getByLabel('Tu nombre').fill('Marta');
@@ -247,7 +251,10 @@ test('entrar con Google sin cuenta lleva a crearla', async ({ page }, info) => {
     { intencion: 'entrar' },
     `prueba|sujeto-${id}|sin-cuenta-${id}@correo-de-prueba.com|Pedro`,
   );
-  await expect(page.getByRole('heading', { level: 1, name: 'Crea tu cuenta' })).toBeVisible();
+  // Lo primero, el código de su vendedor (0247), con el aviso de que no hay cuenta.
+  await expect(
+    page.getByRole('heading', { level: 1, name: '¿Tienes un código de vendedor?' }),
+  ).toBeVisible();
   await expect(page.getByRole('alert').first()).toBeVisible();
 });
 
@@ -271,29 +278,32 @@ test('la oferta se enciende desde el admin y la puerta la anuncia', async ({ pag
   await entrarEnElAdmin(page);
   await irALaSeccion(page, 'Oferta general');
 
-  const interruptor = page.getByRole('switch', { name: 'Oferta de prueba encendida' });
+  const interruptor = page.getByRole('switch', { name: 'Días gratis para todos' });
   const guardar = page.getByRole('button', { name: 'Guardar', exact: true });
 
   try {
-    // Se pulsa el rótulo: la casilla de verdad está escondida a propósito.
-    if (!(await interruptor.isChecked()))
-      await page.getByText('Oferta de prueba encendida').click();
+    if (!(await interruptor.isChecked())) await interruptor.click();
     await expect(interruptor).toBeChecked();
-    await page.getByLabel('Días de prueba').fill('12');
+    await page.getByRole('textbox', { name: 'Cuántos días gratis' }).fill('12');
     await guardar.click();
-    await expect(page.getByText('Las cuentas nuevas entran con 12 días de prueba')).toBeVisible();
+    await expect(
+      page.getByText('Encendido: las cuentas nuevas prueban sin pagar', { exact: true }),
+    ).toBeVisible();
 
     const app = await page.context().newPage();
     await abrirSinQueSeCaiga(app, `${APP}#/crear-cuenta`);
+    await sinCodigoDeVendedor(app);
     await expect(app.getByText('12 días de prueba gratis')).toBeVisible();
     await app.close();
   } finally {
     // Se deja apagada, que es como está Estook salvo campaña.
     await page.bringToFront();
     if (await interruptor.isChecked()) {
-      await page.getByText('Oferta de prueba encendida').click();
+      await interruptor.click();
       await guardar.click();
-      await expect(page.getByText('Las cuentas nuevas pagan al empezar')).toBeVisible();
+      await expect(
+        page.getByText('Apagado: las cuentas nuevas pagan al empezar', { exact: true }),
+      ).toBeVisible();
     }
   }
 });

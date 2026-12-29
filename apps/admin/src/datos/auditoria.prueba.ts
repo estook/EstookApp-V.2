@@ -77,6 +77,31 @@ describe('cada acción tiene su frase', () => {
         despues: { codigo: 'MARTA20', descuento: 20 },
       }),
     ).toBe('generó el código MARTA20 para Marta: 20 % menos el primer mes');
+    // Los de ahora (0247) dicen su oferta entera.
+    expect(
+      dicho({
+        accion: 'crear_codigo',
+        entidad: 'vendedor',
+        sobreQuien: 'Marta',
+        despues: { codigo: 'MARTA20-5M', oferta: '20 % menos los 5 primeros meses' },
+      }),
+    ).toBe('generó el código MARTA20-5M para Marta: 20 % menos los 5 primeros meses');
+    expect(
+      dicho({
+        accion: 'cambiar_descuento_general',
+        antes: { activo: false },
+        despues: {
+          activo: true,
+          oferta: '25 % menos los 6 primeros meses',
+          hasta: '2027-01-31',
+        },
+      }),
+    ).toBe(
+      'encendió el descuento para todos: 25 % menos los 6 primeros meses, hasta el 31 de enero de 2027',
+    );
+    expect(dicho({ accion: 'cambiar_descuento_general', despues: { activo: false } })).toBe(
+      'apagó el descuento para todos',
+    );
     expect(
       dicho({
         accion: 'crear_codigo',

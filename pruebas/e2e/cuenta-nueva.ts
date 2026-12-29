@@ -13,6 +13,12 @@ export function unico(info: { project: { name: string } }): string {
   return `${info.project.name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 }
 
+/** Lo primero es el código de su vendedor (0247): se sigue sin él. */
+export async function sinCodigoDeVendedor(page: Page) {
+  await page.getByRole('button', { name: 'Continuar sin código' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Crea tu cuenta' })).toBeVisible();
+}
+
 /** Una cuenta nueva de verdad, con su código por correo. Acaba en Elegir plan. */
 export async function cuentaNueva(
   page: Page,
@@ -29,6 +35,7 @@ export async function cuentaNueva(
     }
   });
   await abrirSinQueSeCaiga(page, `${APP}#/crear-cuenta`);
+  await sinCodigoDeVendedor(page);
   await page.getByLabel('Tu nombre').fill('Lucía');
   await page.getByLabel('El nombre de tu negocio').fill(negocio);
   await page.getByRole('textbox', { name: /Tu correo/ }).fill(correo);

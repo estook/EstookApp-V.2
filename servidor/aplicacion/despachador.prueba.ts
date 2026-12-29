@@ -569,6 +569,8 @@ describe('las puertas se cierran solas', () => {
         // 0042 · la oferta de prueba.
         'admin_oferta',
         'admin_cambiar_oferta',
+        // 0247 · el descuento para todos.
+        'admin_cambiar_el_descuento_general',
         // A2 (0049) · los clientes: la lista, la ficha y lo que se hace con cada uno.
         'admin_los_clientes',
         'admin_un_cliente',
@@ -632,6 +634,7 @@ describe('las puertas se cierran solas', () => {
         // Pagar y llevar la suscripción.
         'mi_suscripcion',
         'empezar_a_pagar',
+        'poner_mi_codigo',
         'volver_del_pago',
         'abrir_el_portal',
         'cambiar_de_plan',

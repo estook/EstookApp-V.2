@@ -20,6 +20,7 @@ import { usarCuantoSeCobra } from '../ganchos/usarCuantoSeCobra.ts';
 import { usarMiSuscripcion } from '../ganchos/usarMiSuscripcion.ts';
 import { ComoFunciona } from '../pago/ComoFunciona.tsx';
 import { LoQueSeCobraHoy } from '../pago/CuantoSeCobra.tsx';
+import { conSuOferta, loQueLeQuedaDeSuOferta } from '../pago/susOfertas.ts';
 import {
   elPlanEntero,
   losQueSeContratan,
@@ -124,6 +125,7 @@ export function TuSuscripcion() {
 
   const s = suya.data;
   const pide = s.pide ?? null;
+  const suOferta = loQueLeQuedaDeSuOferta(s);
   const cada = s.intervalo === 'ano' ? 'al año' : 'al mes';
   // En Pausa también es solo lectura, pero no se debe nada: es lo que se paga.
   const debe = s.como === 'impago' || (s.como === 'solo_lectura' && s.plan !== 'pausa');
@@ -369,9 +371,10 @@ export function TuSuscripcion() {
           <>
             {s.cuota !== null && (
               <p className="cuanto">
-                {conSimbolo(centimos(s.cuota))} + IVA <span>{cada}</span>
+                {conSimbolo(centimos(s.suOferta?.cuota ?? s.cuota))} + IVA <span>{cada}</span>
               </p>
             )}
+            {suOferta !== null && <p className="viene">{suOferta}</p>}
             <LoQueViene s={s} />
             {s.tarjeta !== null && <p className="viene">Con tu {s.tarjeta}</p>}
           </>
@@ -464,7 +467,8 @@ export function TuSuscripcion() {
 function LoQueViene({ s }: { readonly s: MiSuscripcion }) {
   const prueba = s.pruebaHasta === null ? null : elDiaCorto(s.pruebaHasta);
   const periodo = s.periodoHasta === null ? null : elDiaCorto(s.periodoHasta);
-  const cuanto = s.cuota === null ? null : conSimbolo(centimos(s.cuota));
+  const cuota = s.suOferta?.cuota ?? s.cuota;
+  const cuanto = cuota === null ? null : conSimbolo(centimos(cuota));
   const pide = s.pide ?? null;
   let texto: ReactNode = null;
   if (s.como === 'prueba' && prueba !== null) {
@@ -477,7 +481,7 @@ function LoQueViene({ s }: { readonly s: MiSuscripcion }) {
       : pide === null
         ? `Se renueva el ${periodo}.`
         : pide.soloPorCerrar === true && pide.cuota !== null
-          ? loQueSePagaraAlCerrar(pide, pide.cuota)
+          ? loQueSePagaraAlCerrar(pide, conSuOferta(s, pide, pide.cuota))
           : `Pagado hasta el ${periodo}.`;
   }
   if (texto === null) return null;
@@ -528,7 +532,7 @@ function LoQueHaPedido({
       Hasta ese día sigues con todo lo de ahora.
       {pide.cuota === null
         ? ''
-        : ` Después, ${conSimbolo(centimos(pide.cuota))} + IVA ${pide.intervalo === 'ano' ? 'al año' : 'al mes'}.`}
+        : ` Después, ${conSimbolo(centimos(conSuOferta(s, pide, pide.cuota)))} + IVA ${pide.intervalo === 'ano' ? 'al año' : 'al mes'}.`}
     </Aviso>
   );
 }
@@ -759,8 +763,16 @@ function CambiarDePlan({
               <span className="min-w-0">
                 <span className="block font-medium">{p.nombre}</span>
                 <span className="block text-secundario text-texto-suave">
-                  {conSimbolo(centimos(cadaUno * locales))} + IVA{' '}
-                  {intervalo === 'ano' && !soloMensual ? 'al año' : 'al mes'}
+                  {conSimbolo(
+                    centimos(
+                      conSuOferta(
+                        s,
+                        { plan: p.codigo, intervalo: soloMensual ? 'mes' : intervalo },
+                        cadaUno * locales,
+                      ),
+                    ),
+                  )}{' '}
+                  + IVA {intervalo === 'ano' && !soloMensual ? 'al año' : 'al mes'}
                   {esLaPausa ? ' · solo lectura' : ''}
                 </span>
                 {noSePuede !== null && (

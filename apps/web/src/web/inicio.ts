@@ -9,9 +9,10 @@ import './ticket.js';
 import './web.js';
 import './intro.js';
 import { arrancarLaPagina } from './comun.ts';
-import { anunciarLaOferta, abrirLosPlanes, llevarLaLlegada } from './llegada.ts';
+import { anunciarLaOferta, abrirLosPlanes, llevarLaLlegada, rebajarLosPrecios } from './llegada.ts';
 
 arrancarLaPagina('portada');
 llevarLaLlegada();
 abrirLosPlanes();
+rebajarLosPrecios();
 anunciarLaOferta();

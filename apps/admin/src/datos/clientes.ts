@@ -57,6 +57,12 @@ export interface LaLista {
   readonly total: number;
   readonly hayMas: boolean;
   readonly porPestana: Readonly<Record<Pestana, number>>;
+  /** Cuántos vienen de un vendedor y cuántos de la web (0247). La API de antes no lo dice. */
+  readonly porOrigen?: {
+    readonly todos: number;
+    readonly vendedores: number;
+    readonly web: number;
+  };
   readonly foto: string | null;
   readonly cobro: { readonly pagan: number; readonly alMes: number; readonly alAno: number };
 }
@@ -138,8 +144,12 @@ export interface FichaDeCliente {
     readonly medio: string | null;
     readonly campana: string | null;
     readonly web: string | null;
-    readonly descuento: number | null;
-    readonly descuentoPuestoEn: string | null;
+    /** La oferta que lleva, o la que da su código si no ha elegido plan (0247). */
+    readonly oferta?: {
+      readonly de: 'codigo' | 'general';
+      readonly enPalabras: string;
+      readonly elegida: boolean;
+    } | null;
     readonly puestoPor: string | null;
     readonly puestoEn: string | null;
   } | null;

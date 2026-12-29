@@ -70,6 +70,7 @@ const { status } = spawnSync(
     'base-de-datos/pruebas/stripe-de-prueba-sube-y-baja.prueba.ts',
     'base-de-datos/pruebas/stripe-de-prueba-gestion.prueba.ts',
     'base-de-datos/pruebas/stripe-de-prueba-cerrar-un-local.prueba.ts',
+    'base-de-datos/pruebas/stripe-de-prueba-las-ofertas.prueba.ts',
     '--reporter=verbose',
   ],
   { stdio: 'inherit', env: entorno },

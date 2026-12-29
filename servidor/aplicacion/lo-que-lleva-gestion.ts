@@ -359,6 +359,7 @@ export const LO_QUE_LLEVA_GESTION: readonly string[] = [
   'poner_logo',
   'poner_los_ejemplos',
   'poner_los_totales',
+  'poner_mi_codigo',
   'poner_mi_nota',
   'poner_objetivos',
   'poner_plato_en_el_menu',

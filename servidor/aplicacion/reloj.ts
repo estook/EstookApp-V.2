@@ -35,7 +35,14 @@ import { correoDeLaCuenta } from './correos.ts';
 import { losQueLlevanDemasiado } from './emitir.ts';
 import { cambiarLoQueSePaga, volverDeLaPausa } from './lo-que-se-paga.ts';
 import { cerrarLosQueTocan, soltarSusPlataformas } from './cerrar-un-local.ts';
-import { conSusCierres, enNombreDelSistema, hoyEnMadrid, pagoConTarjetaDePrueba } from './pago.ts';
+import { ponerLaOfertaAlDia, sabeDeOfertas } from './la-oferta.ts';
+import {
+  conStripe,
+  conSusCierres,
+  enNombreDelSistema,
+  hoyEnMadrid,
+  pagoConTarjetaDePrueba,
+} from './pago.ts';
 import { avisarDeLoSinResolver } from './appcc.ts';
 import { avisarDeLosPapeles } from './appcc-sanidad.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
@@ -127,6 +134,47 @@ function seLeAvisa(contexto: Contexto, cuenta: Cuenta, hoy: FechaOperativa): boo
     hoy,
   ).como;
   return !cuenta.es_ejemplo && (como === 'al_dia' || como === 'prueba');
+}
+
+/**
+ * Lo que Stripe le va a cobrar a cada uno, sin IVA: con el precio con el que se apuntó y el descuento de su
+ * oferta (0247). El correo de fin de prueba decía el precio sin rebajar.
+ */
+async function lasCuotasDeStripe(contexto: Contexto): Promise<Map<string, number>> {
+  const filas = await contexto.sql<{ organizacion_id: string; modo: string; importe: number }[]>`
+    select organizacion_id, modo, importe from plataforma.cuota_de_stripe
+  `;
+  return new Map(filas.map((f) => [`${f.organizacion_id}:${f.modo}`, f.importe]));
+}
+
+/**
+ * El descuento de cada mes, repasado (0247): lo pone el aviso de Stripe al cobrarse el mes, y esto está por
+ * si ese aviso no llegó. A quien lo lleva bien no se le toca.
+ */
+async function repasarLasOfertas(contexto: Contexto): Promise<number> {
+  const pagos = contexto.pagos;
+  if (pagos === null || !(await sabeDeOfertas(contexto))) return 0;
+  const filas = await contexto.sql<{ organizacion_id: string; suscripcion: string }[]>`
+    select c.organizacion_id, c.stripe_suscripcion as suscripcion
+      from plataforma.oferta_del_cliente o
+      join estook.los_clientes() c on c.organizacion_id = o.organizacion_id
+     where c.stripe_suscripcion is not null and c.stripe_modo = ${pagos.modo}
+       and c.estado in ('activa', 'prueba', 'impago') and not c.de_la_casa
+  `;
+  let puestas = 0;
+  for (const f of filas) {
+    try {
+      const s = await conStripe(contexto, () => pagos.leerSuscripcion(f.suscripcion));
+      if (await ponerLaOfertaAlDia(contexto, f.organizacion_id, s)) puestas += 1;
+    } catch (fallo) {
+      await apuntarUnFallo(fallo, {
+        mensaje: 'no se ha podido repasar el descuento de un cliente',
+        correlacionId: contexto.correlacionId,
+        extra: { organizacion: f.organizacion_id },
+      });
+    }
+  }
+  return puestas;
 }
 
 async function lasCuentas(contexto: Contexto): Promise<Cuenta[]> {
@@ -447,6 +495,9 @@ async function elDiario(
 ): Promise<{ correos: number; cuadrados: number; fallos: number; avisos: number; notas: number }> {
   const cuentas = await lasCuentas(contexto);
   const pausas = await lasPausas(contexto);
+  // Antes que los correos, que dicen lo que se va a cobrar.
+  await sinPararElReloj(contexto, 'repasar los descuentos', () => repasarLasOfertas(contexto));
+  const cuotas = await lasCuotasDeStripe(contexto);
 
   let correos = 0;
   let cuadrados = 0;
@@ -485,7 +536,11 @@ async function elDiario(
       {
         nombre: cuenta.nombre,
         suscripcion,
-        cuota: plan === null ? null : laCuota(plan, intervalo, cuenta.locales_pagados ?? 1),
+        cuota:
+          plan === null
+            ? null
+            : (cuotas.get(`${cuenta.organizacion_id}:${cuenta.stripe_modo ?? ''}`) ??
+              laCuota(plan, intervalo, cuenta.locales_pagados ?? 1)),
         pausa,
         cancelaAlAcabar: cuenta.cancela_al_acabar,
       },

@@ -2,8 +2,11 @@ import type { ReactNode } from 'react';
 import {
   LO_QUE_CAMBIA,
   PRONTO,
+  elPrecioConOferta,
   elPrecioPorLocal,
+  laNotaDelPrecio,
   loQueSaleAlMes,
+  type EscalonDeOferta,
   type Plan,
 } from '@estook/dominio';
 import { IconoHecho, IconoReloj } from '@estook/iconos';
@@ -32,6 +35,8 @@ export function UnPlan({
   seContrata,
   boton,
   apagado,
+  escalones = [],
+  dias = null,
   alElegir,
 }: {
   readonly plan: Plan;
@@ -43,11 +48,20 @@ export function UnPlan({
   readonly seContrata: boolean;
   readonly boton: string;
   readonly apagado: boolean;
+  /** Lo que descuenta la oferta con la que se paga, y sus días gratis (0247). */
+  readonly escalones?: readonly EscalonDeOferta[];
+  readonly dias?: number | null;
   readonly alElegir: () => void;
 }) {
   const alAno = anual && plan.alAnoPorLocal !== null;
   const normal = alAno ? plan.alAnoPorLocal : plan.alMesPorLocal;
-  const precio = elPrecioPorLocal(normal, locales);
+  const intervalo = alAno ? 'ano' : 'mes';
+  const deGrupo = elPrecioPorLocal(normal, locales);
+  const conOferta = elPrecioConOferta(escalones, plan.codigo, intervalo, deGrupo);
+  const { precio } = conOferta;
+  const total = elPrecioConOferta(escalones, plan.codigo, intervalo, deGrupo * locales).precio;
+  // Los días gratis ya los dice el título; aquí, lo que dura el descuento y lo que viene después.
+  const nota = laNotaDelPrecio(conOferta, intervalo, conOferta.antes === null ? null : dias);
   const cada = alAno ? 'al año' : 'al mes';
   const recomendado = plan.codigo === 'pro';
   return (
@@ -62,12 +76,18 @@ export function UnPlan({
         <b>{laCifra(precio)}</b> <span>€ {cada}</span>{' '}
         {precio !== normal && <s>{laCifra(normal)} €</s>}
       </p>
-      <p className="nota">
+      <p className={clases('nota', nota !== '' && 'oferta')}>
+        {nota !== '' && (
+          <>
+            {nota}
+            {locales > 1 && <br />}
+          </>
+        )}
         {locales > 1 ? (
           <>
-            Tus {locales} locales: <b>{laCifra(precio * locales)} €</b> {cada}
+            Tus {locales} locales: <b>{laCifra(total)} €</b> {cada}
           </>
-        ) : alAno ? (
+        ) : nota !== '' ? null : alAno ? (
           `Sale a ${laCifra(loQueSaleAlMes(normal))} € al mes`
         ) : (
           'Por local, más IVA'

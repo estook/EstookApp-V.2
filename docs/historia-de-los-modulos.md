@@ -4181,3 +4181,7 @@ _28 de diciembre de 2026._ **Se miró antes de programar** ([0244](decisiones/02
 ### El admin y los vendedores, entrega 1 · El aspecto y la Auditoría
 
 _29 de diciembre de 2026._ **El admin, a todo lo ancho** ([0246](decisiones/0246-el-aspecto-del-admin-y-la-auditoria-en-frases.md), sin migración). Las nueve secciones iban en una tira arriba y el contenido, en una columna estrecha: en la pantalla de Richi, más de media página vacía. Ahora el menú va a la izquierda y por grupos, las letras son más grandes y hay tema oscuro, que se guarda aparte del de la app. La Auditoría decía «Ada ver lo cobrado»: solo tenían frase seis acciones de treinta. Ya la tienen todas, y una prueba lee los comandos del servidor para que ninguna nueva se quede sin ella.
+
+### El admin y los vendedores, entrega 2 · Los códigos y el descuento para todos
+
+_29 de diciembre de 2026._ **Cada código, con su oferta** ([0247](decisiones/0247-los-codigos-y-el-descuento-general.md), migración 0206). Un código solo podía rebajar el primer mes, y la casilla estaba al final del registro. Ahora hay cuatro tipos, el código es lo primero que se pregunta y los precios salen ya rebajados al elegir plan. El descuento para todos se enciende en el admin y sale igual en la web y en la app. Antes de construirlo se probó contra Stripe: su calendario ya lo usa la bajada de plan, así que es Estook quien cambia el descuento en cada escalón.

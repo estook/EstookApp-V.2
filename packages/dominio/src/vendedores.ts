@@ -30,26 +30,17 @@ export function comoCodigoDeVendedor(texto: string | null | undefined): string |
 }
 
 /**
- * El enlace de un código, el que lleva su QR: **siempre el de producción** y a la
- * portada, que enseña qué es Estook antes de pedir nada. Como el QR de la carta: un
- * folleto impreso con `localhost` no lo abre nadie.
+ * El enlace de un código, el que lleva su QR: abre «Crea tu cuenta» **con el código
+ * puesto** (0245). **Siempre el de producción**, como el QR de la carta: un folleto
+ * impreso con `localhost` no lo abre nadie.
  */
 export function elEnlaceDelCodigo(codigo: string): string {
+  return `${DIRECCION_DE_ESTOOK}/app/?ref=${encodeURIComponent(codigo)}#/crear-cuenta`;
+}
+
+/** El de la web: enseña qué es Estook, y el código viaja con él. Es el de los folletos de antes. */
+export function elEnlaceALaWeb(codigo: string): string {
   return `${DIRECCION_DE_ESTOOK}/?ref=${encodeURIComponent(codigo)}`;
-}
-
-/** El descuento del primer mes, en tanto por ciento. Cero: sin descuento. */
-export const DESCUENTO_MAXIMO = 100;
-
-export function esDescuentoValido(descuento: number): boolean {
-  return Number.isInteger(descuento) && descuento >= 0 && descuento <= DESCUENTO_MAXIMO;
-}
-
-/** «50 % menos el primer mes», o nulo si el código no da nada. */
-export function elDescuentoEnPalabras(descuento: number): string | null {
-  if (descuento <= 0) return null;
-  if (descuento >= DESCUENTO_MAXIMO) return 'El primer mes, gratis';
-  return `${String(descuento)} % menos el primer mes`;
 }
 
 // ── Por dónde llegó ──────────────────────────────────────────────────────────
@@ -147,6 +138,11 @@ export interface LlegadaDelEnlace {
   readonly medio?: string;
   readonly campana?: string;
   readonly web?: string;
+  /**
+   * Si la visita a ese enlace ya se ha contado en la página de antes: el código abre la web o la app, y
+   * quien pasa de una a otra es una visita y no dos.
+   */
+  readonly contada?: true;
 }
 
 /**
@@ -172,6 +168,7 @@ export function laLlegadaDelEnlace(busqueda: string, deDondeViene: string): Lleg
     ...(medio === undefined ? {} : { medio }),
     ...(campana === undefined ? {} : { campana }),
     ...(web === undefined ? {} : { web }),
+    ...(p.get('v') === '1' ? { contada: true } : {}),
   };
 }
 
@@ -186,6 +183,7 @@ export function conLaLlegada(enlace: string, llegada: LlegadaDelEnlace): string 
   if (llegada.medio !== undefined) p.set('utm_medium', llegada.medio);
   if (llegada.campana !== undefined) p.set('utm_campaign', llegada.campana);
   if (llegada.web !== undefined) p.set('de', llegada.web);
+  if (llegada.codigo !== undefined && llegada.contada === true) p.set('v', '1');
   const parametros = p.toString();
   if (parametros === '') return enlace;
   const almohadilla = enlace.indexOf('#');

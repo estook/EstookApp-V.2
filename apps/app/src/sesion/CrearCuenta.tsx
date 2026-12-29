@@ -4,7 +4,7 @@ import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
   porQueNoValeLaClave,
   SEGUNDOS_ENTRE_CODIGOS,
-  elDescuentoEnPalabras,
+  loQueLeDaSuCodigo,
   type LlegadaDelEnlace,
 } from '@estook/dominio';
 import { elAparato } from '../datos/cliente.ts';
@@ -22,6 +22,8 @@ import {
 } from './Formas.tsx';
 import { irAGoogle } from '@estook/cliente-api/con-google';
 import { recordarComoEntro } from './laUltimaVez.ts';
+import { LoQueDiceElCodigo } from './ElCodigoDeVendedor.tsx';
+import { ESE_CODIGO_NO_VALE, usarElCodigo, type ComoEsElCodigo } from '../ganchos/usarElCodigo.ts';
 import { usarSesion } from './Sesion.tsx';
 
 const ID_DE_LOS_REQUISITOS = 'requisitos-de-la-contrasena';
@@ -43,26 +45,36 @@ const ID_DE_LOS_REQUISITOS = 'requisitos-de-la-contrasena';
  * Con correo, la cuenta **no existe hasta escribir el código** que llega por
  * correo: sin eso, cualquiera podría crear cuentas con correos de otros.
  *
- * Desde la 0175 con el aspecto de la web (la maqueta aprobada): el código de vendedor, plegado,
- * va al final, y el nombre y el correo, uno al lado del otro en el ordenador.
+ * Desde la 0175 con el aspecto de la web (la maqueta aprobada). Y desde la 0247, **lo primero es el código
+ * de vendedor**, o seguir sin él: así nadie se lo salta sin verlo. Quien llega por el QR o el enlace de su
+ * vendedor entra directo a crear la cuenta, con el código ya puesto.
  */
 export function CrearCuenta({
   como,
   llegada = {},
   alEntrar,
   avisoDeGoogle,
+  volviendoDeGoogle = false,
 }: {
   readonly como: ComoSeEntra | undefined;
   /** Lo que trae el enlace por el que se llega: el código de vendedor, sobre todo (A3). */
   readonly llegada?: LlegadaDelEnlace;
   readonly alEntrar: () => void;
   readonly avisoDeGoogle: ReactNode;
+  /** Google ha dicho que no al crear la cuenta: ya había pasado por el código. */
+  readonly volviendoDeGoogle?: boolean;
 }) {
   const { cliente, entrar } = usarSesion();
 
   const [codigoDeVendedor, setCodigoDeVendedor] = useState(llegada.codigo ?? '');
-  // Lo que va con la cuenta: lo del enlace, con el código que haya en la casilla, que
-  // es el que manda (lo pudo cambiar o borrar).
+  const [enElCodigo, setEnElCodigo] = useState(llegada.codigo === undefined && !volviendoDeGoogle);
+  /** Lo que había al pulsar «Cambiar», para volver sin perderlo. */
+  const [codigoDeAntes, setCodigoDeAntes] = useState<string | null>(null);
+  /** Si ya ha pasado por esta pantalla: entonces «Atrás» vuelve a ella. */
+  const [haPasado, setHaPasado] = useState(false);
+  const comoEsElCodigo = usarElCodigo(codigoDeVendedor);
+  // Lo que va con la cuenta: lo del enlace, con el código que haya puesto, que
+  // es el que manda (lo pudo cambiar o quitar).
   const lasMarcas = sinElCodigo(llegada);
   const conLaLlegada: LlegadaDelEnlace =
     codigoDeVendedor.trim() === '' ? lasMarcas : { ...lasMarcas, codigo: codigoDeVendedor.trim() };
@@ -167,6 +179,78 @@ export function CrearCuenta({
     );
   }
 
+  const otroLado = (
+    <>
+      ¿Ya tienes cuenta? <EnlaceDeLaPuerta onClick={alEntrar}>Entrar</EnlaceDeLaPuerta>
+    </>
+  );
+
+  if (enElCodigo) {
+    const seguir = (codigo: string) => {
+      setCodigoDeVendedor(codigo);
+      setCodigoDeAntes(null);
+      setHaPasado(true);
+      setEnElCodigo(false);
+    };
+    return (
+      <MarcoDeLaPuerta
+        titulo="¿Tienes un código de vendedor?"
+        frase="Si te lo ha dado alguien de Estook, escríbelo aquí."
+        escena="crear"
+        paso={1}
+        otroLado={otroLado}
+        {...(codigoDeAntes === null
+          ? {}
+          : {
+              alVolver: () => {
+                seguir(codigoDeAntes);
+              },
+            })}
+      >
+        {avisoDeGoogle}
+        <form
+          className="caja-formulario"
+          onSubmit={(evento) => {
+            evento.preventDefault();
+            if (comoEsElCodigo !== null && comoEsElCodigo.vale !== false) {
+              seguir(
+                comoEsElCodigo.vale === true ? comoEsElCodigo.codigo : codigoDeVendedor.trim(),
+              );
+            }
+          }}
+        >
+          <CampoDeLaPuerta
+            etiqueta="Tu código"
+            name="codigo_de_vendedor"
+            value={codigoDeVendedor}
+            autoComplete="off"
+            autoCapitalize="characters"
+            placeholder="MARTA20-1M"
+            onChange={(evento) => {
+              setCodigoDeVendedor(evento.target.value.toUpperCase());
+            }}
+          />
+          <LoQueDiceElCodigo como={comoEsElCodigo} />
+          <BotonDeLaPuerta
+            type="submit"
+            disabled={comoEsElCodigo === null || comoEsElCodigo.vale === false}
+          >
+            Continuar con el código
+          </BotonDeLaPuerta>
+          <button
+            type="button"
+            className="boton-segundo"
+            onClick={() => {
+              seguir('');
+            }}
+          >
+            Continuar sin código
+          </button>
+        </form>
+      </MarcoDeLaPuerta>
+    );
+  }
+
   const nadaEncendido = como !== undefined && como.google === null && !como.conCorreo;
 
   return (
@@ -178,14 +262,28 @@ export function CrearCuenta({
           : 'Montas tu negocio en unos minutos, y eliges tu plan al terminar.'
       }
       escena="crear"
-      paso={1}
-      otroLado={
-        <>
-          ¿Ya tienes cuenta? <EnlaceDeLaPuerta onClick={alEntrar}>Entrar</EnlaceDeLaPuerta>
-        </>
-      }
+      paso={2}
+      otroLado={otroLado}
+      {...(haPasado
+        ? {
+            alVolver: () => {
+              setEnElCodigo(true);
+            },
+          }
+        : {})}
     >
       {avisoDeGoogle}
+
+      {codigoDeVendedor.trim() !== '' && (
+        <ElCodigoPuesto
+          codigo={codigoDeVendedor.trim().toUpperCase()}
+          como={comoEsElCodigo}
+          alCambiar={() => {
+            setCodigoDeAntes(codigoDeVendedor);
+            setEnElCodigo(true);
+          }}
+        />
+      )}
 
       {como?.oferta.activa === true && (
         // Con tarjeta desde la 0048: hoy no se cobra, y se cancela antes sin pagar nada.
@@ -323,12 +421,6 @@ export function CrearCuenta({
               </p>
             )
           )}
-
-          <CodigoDeVendedor
-            valor={codigoDeVendedor}
-            delEnlace={llegada.codigo !== undefined}
-            alCambiar={setCodigoDeVendedor}
-          />
         </>
       )}
     </MarcoDeLaPuerta>
@@ -337,93 +429,36 @@ export function CrearCuenta({
 
 // ── El código de vendedor (A3 · 0076) ────────────────────────────────────────
 
-/** Lo que trae el enlace, sin el código: el que vale es el de la casilla. */
-function sinElCodigo({ codigo: _, ...marcas }: LlegadaDelEnlace): LlegadaDelEnlace {
+/** Lo que trae el enlace, sin el código (vale el que haya puesto) ni si la visita ya se contó. */
+function sinElCodigo({ codigo: _, contada: __, ...marcas }: LlegadaDelEnlace): LlegadaDelEnlace {
   return marcas;
 }
 
-/**
- * La casilla del código de vendedor. **Plegada** en «¿Tienes un código de
- * vendedor?», salvo que se llegue por su enlace: entonces, abierta y escrita. Se
- * comprueba al dejar de escribir y dice lo que da; **un código que no vale no frena
- * nada**: la cuenta se crea igual, sin él.
- */
-function CodigoDeVendedor({
-  valor,
-  delEnlace,
+/** El código con que se crea la cuenta, con lo que da. Se puede cambiar o quitar. */
+function ElCodigoPuesto({
+  codigo,
+  como,
   alCambiar,
 }: {
-  readonly valor: string;
-  readonly delEnlace: boolean;
-  readonly alCambiar: (valor: string) => void;
+  readonly codigo: string;
+  readonly como: ComoEsElCodigo | null;
+  readonly alCambiar: () => void;
 }) {
-  const { cliente } = usarSesion();
-  const [abierta, setAbierta] = useState(delEnlace);
-  const [como, setComo] = useState<
-    { readonly vale: true; readonly descuento: number } | { readonly vale: false } | null
-  >(null);
-
-  useEffect(() => {
-    const escrito = valor.trim();
-    setComo(null);
-    if (escrito === '') return;
-    let vivo = true;
-    // Al dejar de escribir, no en cada letra: cada comprobación va al servidor.
-    const espera = window.setTimeout(() => {
-      void cliente
-        .consultar<{ codigo: string; descuento: number }>('el_codigo_de_vendedor', {
-          codigo: escrito,
-        })
-        .then((respuesta) => {
-          if (!vivo) return;
-          setComo(
-            respuesta.ok ? { vale: true, descuento: respuesta.datos.descuento } : { vale: false },
-          );
-        });
-    }, 400);
-    return () => {
-      vivo = false;
-      window.clearTimeout(espera);
-    };
-  }, [valor, cliente]);
-
-  if (!abierta) {
-    return (
-      <button
-        type="button"
-        className="abrir-plegado"
-        onClick={() => {
-          setAbierta(true);
-        }}
-      >
-        ¿Tienes un código de vendedor?
-      </button>
-    );
-  }
-
-  const descuento = como?.vale === true ? elDescuentoEnPalabras(como.descuento) : null;
+  const noVale = como?.vale === false;
   return (
-    <CampoDeLaPuerta
-      etiqueta="Código de vendedor"
-      name="codigo_de_vendedor"
-      value={valor}
-      autoComplete="off"
-      autoCapitalize="characters"
-      placeholder="Opcional"
-      onChange={(evento) => {
-        alCambiar(evento.target.value);
-      }}
-      {...(como?.vale === false
-        ? { error: 'Ese código no existe o ya no vale. Puedes crear la cuenta sin él.' }
-        : {
-            ayuda:
-              como?.vale === true
-                ? descuento === null
-                  ? 'Código correcto.'
-                  : `Código correcto: ${descuento.charAt(0).toLowerCase()}${descuento.slice(1)}.`
-                : 'Si te lo ha dado alguien de Estook. Es opcional.',
-          })}
-    />
+    <div className={noVale ? 'codigo-puesto mal' : 'codigo-puesto'} role="status">
+      <span>
+        <b>{codigo}</b>
+        {noVale
+          ? ESE_CODIGO_NO_VALE
+          : como?.vale === true
+            ? loQueLeDaSuCodigo(como.oferta)
+            : 'Código de vendedor'}
+      </span>
+      <button type="button" onClick={alCambiar}>
+        Cambiar
+      </button>
+    </div>
   );
 }
 
@@ -480,7 +515,7 @@ function EscribirElCodigo({
         </>
       }
       escena="crear"
-      paso={2}
+      paso={3}
     >
       <form
         onSubmit={(evento) => {

@@ -331,6 +331,7 @@ describe('lo que se le pide a Stripe (0223)', () => {
           cancelar: 'https://x',
           aviso: 'x',
           cupon: null,
+          conOferta: false,
           pideElNif,
         }),
       )

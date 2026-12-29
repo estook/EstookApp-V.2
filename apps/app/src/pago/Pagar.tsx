@@ -1,12 +1,22 @@
-import { centimos, conSimbolo, elPrimerPago, laCuota, plural, type Plan } from '@estook/dominio';
+import {
+  centimos,
+  conSimbolo,
+  duranteEnLetra,
+  elPrecioConOferta,
+  elPrimerPago,
+  laCuota,
+  loQueDescuentaElCobro,
+  plural,
+  type Plan,
+} from '@estook/dominio';
 import { ErrorEnCristiano } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import type { MiSuscripcion } from './contrato.ts';
 import {
   LosDatosDeLaFactura,
   useLosDatosDeLaFactura,
   type DatosDeLaFactura,
 } from './LosDatosDeLaFactura.tsx';
+import type { LoQueSeLleva } from './susOfertas.ts';
 
 const euros = (importe: number) => conSimbolo(centimos(importe));
 
@@ -18,7 +28,7 @@ export function Pagar({
   plan,
   anual,
   locales,
-  suscripcion,
+  lleva,
   yendo,
   error,
   alPagar,
@@ -26,19 +36,24 @@ export function Pagar({
   readonly plan: Plan;
   readonly anual: boolean;
   readonly locales: number;
-  readonly suscripcion: MiSuscripcion;
+  /** La oferta con la que paga, si lleva (0247). */
+  readonly lleva: LoQueSeLleva;
   readonly yendo: boolean;
   readonly error: ErrorDeLaApi | null;
   readonly alPagar: (factura: DatosDeLaFactura | null) => void;
 }) {
   const factura = useLosDatosDeLaFactura(plan.codigo !== 'gestion');
   const cada = anual ? 'cada año' : 'cada mes';
-  const cuota = laCuota(plan.codigo, anual ? 'ano' : 'mes', locales) ?? 0;
-  // El código con que llegó va en el primer pago, y solo en el mensual (0076).
-  const descuento = anual ? null : (suscripcion.descuento?.porcentaje ?? null);
-  const primero = elPrimerPago(cuota, descuento);
-  const siempre = elPrimerPago(cuota, null).total;
-  const dias = suscripcion.diasDePrueba;
+  const intervalo = anual ? 'ano' : 'mes';
+  const cuota = laCuota(plan.codigo, intervalo, locales) ?? 0;
+  const { escalones, dias } = lleva;
+  const primero = elPrimerPago(
+    cuota,
+    loQueDescuentaElCobro(escalones, { plan: plan.codigo, intervalo }, 1),
+  );
+  const conOferta = elPrecioConOferta(escalones, plan.codigo, intervalo, cuota);
+  const despues = conOferta.despues.map((neto) => euros(elPrimerPago(neto, null).total));
+  const durante = duranteEnLetra(conOferta.meses, intervalo);
 
   return (
     <form
@@ -58,7 +73,10 @@ export function Pagar({
         </div>
         {primero.descuento > 0 && (
           <div>
-            <dt>Con {suscripcion.descuento?.codigo}, el primer mes</dt>
+            <dt>
+              {lleva.oferta?.codigo == null ? 'La oferta de ahora' : `Con ${lleva.oferta.codigo}`},{' '}
+              {durante}
+            </dt>
             <dd className="bien">−{euros(primero.descuento)}</dd>
           </div>
         )}
@@ -74,9 +92,11 @@ export function Pagar({
           {dias === null
             ? ''
             : `Hoy no se cobra nada: el primer cobro es al acabar tus ${String(dias)} días gratis. `}
-          {siempre === primero.total
+          {despues[0] === undefined
             ? `Y lo mismo ${cada}.`
-            : `Después, ${euros(siempre)} ${cada}.`}{' '}
+            : `Eso, ${durante}. Después, ${despues[0]} ${cada}${
+                despues.length > 1 ? `, y al final, ${despues.at(-1) ?? ''}` : ''
+              }.`}{' '}
           Cancelas cuando quieras, desde Ajustes
           {anual ? ', y el año pagado no se devuelve' : ''}.
         </p>

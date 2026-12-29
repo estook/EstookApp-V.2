@@ -4,7 +4,9 @@ import {
   type CodigoDePlan,
   type ComoEstaElLocal,
   type ComoEstaLaCuenta,
+  type EscalonDeOferta,
   type EstadoDeSuscripcion,
+  type TipoDeCodigo,
   type Intervalo,
 } from '@estook/dominio';
 
@@ -34,6 +36,21 @@ export interface MiSuscripcion {
   /** Los planes que se pueden contratar ahora (0232). Una API de antes no lo dice: los de siempre. */
   readonly seContratan?: readonly CodigoDePlan[];
   readonly conUnLocalMas: { readonly plan: CodigoDePlan; readonly cuota: number | null } | null;
+  /**
+   * Las ofertas que puede llevarse al pagar (0247): no se suman, y con las dos elige. Nulo si ya ha pagado
+   * alguna vez. Sin ellas, la API es de antes: solo dice `descuento`.
+   */
+  readonly ofertas?: {
+    readonly codigo: UnaOferta | null;
+    readonly general: UnaOferta | null;
+  } | null;
+  /** La que ya lleva, contada desde su próximo cobro. */
+  readonly suOferta?: {
+    readonly codigo: string | null;
+    readonly escalones: readonly EscalonDeOferta[];
+    /** Lo que se le cobra la próxima vez, sin IVA. */
+    readonly cuota: number;
+  } | null;
   /** El descuento del primer mes del código con que llegó (A3), si todavía no se ha cobrado. */
   readonly descuento: { readonly codigo: string; readonly porcentaje: number } | null;
   /** En Pausa (0135): desde cuándo, el día que vuelve sola y a qué plan. */
@@ -49,6 +66,15 @@ export interface MiSuscripcion {
   readonly pide?: LoPedido | null;
   /** Los restaurantes de la cuenta (0234). Nulo o sin él: aquí todavía no se puede cerrar uno. */
   readonly restaurantes?: readonly UnRestaurante[] | null;
+}
+
+/** Una oferta que se puede elegir. Sin código, la que hay para todos. */
+export interface UnaOferta {
+  readonly codigo: string | null;
+  readonly tipo: TipoDeCodigo;
+  readonly escalones: readonly EscalonDeOferta[];
+  /** Los días gratis que tiene con ella, contando los que haya para todos. */
+  readonly dias: number | null;
 }
 
 export interface UnRestaurante {

@@ -7,7 +7,7 @@ import {
   LOCALES_PARA_EL_DESCUENTO,
   LOCALES_SIN_HABLAR_CON_NOSOTROS,
   PLANES,
-  elDescuentoEnPalabras,
+  elPrecioConOferta,
   elPrecioPorLocal,
   llevaDescuentoDeGrupo,
   type CodigoDePlan,
@@ -22,6 +22,8 @@ import { losQueSeContratan } from '../pago/contrato.ts';
 import type { DatosDeLaFactura } from '../pago/LosDatosDeLaFactura.tsx';
 import { QueCambia, UnPlan, UnPlanCargando } from '../pago/LosPlanes.tsx';
 import { Pagar } from '../pago/Pagar.tsx';
+import { loQueSeLleva, type CualOferta } from '../pago/susOfertas.ts';
+import { SusOfertas } from './SusOfertas.tsx';
 import { MarcoDelPlan } from './Formas.tsx';
 import { usarSesion } from './Sesion.tsx';
 import '../centro/centro.css';
@@ -54,9 +56,13 @@ export function ElegirPlan() {
   /** En el móvil, el que se ve entero. Se empieza por el recomendado. */
   const [viendo, setViendo] = useState<CodigoDePlan>('pro');
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
+  /** Con dos ofertas, con cuál (0247): la de su código, salvo que elija la otra. */
+  const [cual, setCual] = useState<CualOferta>('codigo');
   const [cancelado] = useState(
     () => new URLSearchParams(window.location.search).get('pago') === 'cancelado',
   );
+
+  const lleva = loQueSeLleva(suya.data, cual);
 
   const pagar = useMutation({
     mutationFn: async ({
@@ -71,6 +77,7 @@ export function ElegirPlan() {
         intervalo: anual ? 'ano' : 'mes',
         locales,
         ...(factura === null ? {} : { factura }),
+        ...(lleva.eligiendo === null ? {} : { oferta: lleva.eligiendo }),
       });
       if (!respuesta.ok) throw new FalloDeLaApi(respuesta.error);
       return respuesta.datos.url;
@@ -109,7 +116,7 @@ export function ElegirPlan() {
   const datos = suya.data;
   const yaTiene = Math.max(1, datos?.localesActivos ?? 1);
   const locales = Math.max(yaTiene, cuantos ?? yaTiene);
-  const diasDePrueba = datos?.diasDePrueba ?? null;
+  const diasDePrueba = lleva.dias;
 
   const seContratan = losQueSeContratan(datos);
   const deCuota = PLANES.filter((plan) => plan.codigo !== 'pausa');
@@ -137,7 +144,7 @@ export function ElegirPlan() {
           plan={elegido}
           anual={anual}
           locales={locales}
-          suscripcion={datos}
+          lleva={lleva}
           yendo={pagar.isPending || pagar.isSuccess}
           error={error}
           alPagar={(factura) => {
@@ -280,26 +287,17 @@ export function ElegirPlan() {
             </p>
           )}
 
-          {datos?.descuento != null && (
-            // El código con que llegó (A3 · 0076): solo en el pago mensual.
-            <p className="cod">
-              {anual ? (
-                <>
-                  <b>{datos.descuento.codigo}</b> es para el pago al mes: el año ya lleva un mes
-                  gratis.
-                </>
-              ) : (
-                <>
-                  <b>
-                    Con {datos.descuento.codigo}:{' '}
-                    {(elDescuentoEnPalabras(datos.descuento.porcentaje) ?? '').toLowerCase()}.
-                  </b>{' '}
-                  {diasDePrueba === null
-                    ? 'Se aplica en el pago de hoy.'
-                    : 'Se aplica en tu primer cobro, al acabar la prueba.'}
-                </>
-              )}
-            </p>
+          {datos !== undefined && datos.pagoAbierto && (
+            <SusOfertas
+              lleva={lleva}
+              anual={anual}
+              viendo={viendo}
+              alElegir={setCual}
+              alPonerlo={async () => {
+                setCual('codigo');
+                await suya.refetch();
+              }}
+            />
           )}
 
           {/* En el móvil, los cuatro nombres y precios arriba, y debajo el que se toca. */}
@@ -318,12 +316,17 @@ export function ElegirPlan() {
                 <b>{plan.nombre}</b>
                 <small>
                   {laCifra(
-                    elPrecioPorLocal(
-                      anual && plan.alAnoPorLocal !== null
-                        ? plan.alAnoPorLocal
-                        : plan.alMesPorLocal,
-                      locales,
-                    ),
+                    elPrecioConOferta(
+                      lleva.escalones,
+                      plan.codigo,
+                      anual && plan.alAnoPorLocal !== null ? 'ano' : 'mes',
+                      elPrecioPorLocal(
+                        anual && plan.alAnoPorLocal !== null
+                          ? plan.alAnoPorLocal
+                          : plan.alMesPorLocal,
+                        locales,
+                      ),
+                    ).precio,
                   )}{' '}
                   €
                 </small>
@@ -347,6 +350,8 @@ export function ElegirPlan() {
                     diasDePrueba === null ? `Elegir ${plan.nombre}` : `Probar ${plan.nombre} gratis`
                   }
                   apagado={!datos.pagoAbierto}
+                  escalones={lleva.escalones}
+                  dias={lleva.dias}
                   alElegir={() => {
                     setError(null);
                     setPagando(plan.codigo);

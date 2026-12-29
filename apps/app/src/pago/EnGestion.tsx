@@ -9,6 +9,7 @@ import { FogonEsteMes } from './FogonEsteMes.tsx';
 import type { DatosDeLaFactura } from './LosDatosDeLaFactura.tsx';
 import { PasarAPro } from './PasarAPro.tsx';
 import '../centro/centro.css';
+import { conSuOferta, loQueLeQuedaDeSuOferta } from './susOfertas.ts';
 import './planes.css';
 
 /** Cuándo se cobra otra vez, o cuándo se acaba. */
@@ -18,7 +19,7 @@ function loQueViene(s: MiSuscripcion): string {
   if (s.cancelaAlAcabar) return ` · se cancela el ${elDiaSinAno(dia)}`;
   // Con un restaurante que se cierra, el próximo cobro ya es por uno menos (0234).
   if (s.pide?.soloPorCerrar === true && s.pide.cuota !== null) {
-    return ` · desde el ${elDiaSinAno(s.pide.el)}, ${conSimbolo(centimos(s.pide.cuota))} por ${plural(s.pide.locales, 'local', 'locales')}`;
+    return ` · desde el ${elDiaSinAno(s.pide.el)}, ${conSimbolo(centimos(conSuOferta(s, s.pide, s.pide.cuota)))} por ${plural(s.pide.locales, 'local', 'locales')}`;
   }
   return ` · el próximo cobro, el ${elDiaSinAno(dia)}`;
 }
@@ -75,6 +76,7 @@ export function EnGestion({
   }
   const debe = s.como === 'impago' || s.como === 'solo_lectura';
   const alAno = s.intervalo === 'ano';
+  const suOferta = loQueLeQuedaDeSuOferta(s);
   return (
     <div className="cc">
       <section className="cc-tarjeta pl-suscripcion" aria-label="Tu plan">
@@ -84,10 +86,11 @@ export function EnGestion({
             <p>
               {s.cuota === null
                 ? ''
-                : `${conSimbolo(centimos(s.cuota))} + IVA ${alAno ? 'al año' : 'al mes'} · `}
+                : `${conSimbolo(centimos(s.suOferta?.cuota ?? s.cuota))} + IVA ${alAno ? 'al año' : 'al mes'} · `}
               {plural(s.locales, 'local', 'locales')}
               {loQueViene(s)}
             </p>
+            {suOferta !== null && <p>{suOferta}</p>}
           </div>
           <div className="botones">
             <Boton

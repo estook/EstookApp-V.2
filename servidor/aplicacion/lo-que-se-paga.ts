@@ -2,6 +2,7 @@ import {
   centimos,
   claveDelPrecio,
   conIva,
+  conSuDescuento,
   cuandoEntraElCambio,
   laCuota,
   masMeses,
@@ -14,6 +15,7 @@ import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import type { LoDeHoyEnStripe, SuscripcionDeStripe } from '../infraestructura/stripe.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { deUnoEnUno } from './los-intentos.ts';
+import { elCuponDelCobro, loQueLeDescuenta } from './la-oferta.ts';
 import {
   aplicarLoDeStripe,
   conStripe,
@@ -197,8 +199,11 @@ async function programar(
   const pagos = losPagos(contexto);
   const { iva } = await elCatalogo(contexto);
   const precio = await elPrecioDe(contexto, a);
+  // Ese día empieza otro mes de su oferta, y con el plan nuevo (0247).
+  const cupon = await elCuponDelCobro(contexto, s, a, new Date(s.periodoHasta ?? contexto.ahora));
   return conStripe(contexto, () =>
     pagos.programar(s, {
+      ...cupon,
       precio,
       cantidad: a.locales,
       intervalo: a.intervalo === 'mes' ? 'month' : 'year',
@@ -240,6 +245,23 @@ async function dejarloParaElFinal(
   return programar(contexto, s, a);
 }
 
+/**
+ * El cupón de lo que se cobra hoy: el del mes en que está, con el plan nuevo (0247). La suscripción lleva ya
+ * puesto el del mes que viene, y sin decirlo se cobraría con ese. En los días gratis no se cobra nada.
+ */
+async function elCuponDeHoy(
+  contexto: Contexto,
+  s: SuscripcionDeStripe,
+  a: LoQueSePagara,
+): Promise<{ readonly cupon?: string | null }> {
+  if (s.estadoDeStripe === 'trialing') return {};
+  const dia = a.momento === undefined ? contexto.ahora : new Date(a.momento * 1000);
+  const suyo = await elCuponDelCobro(contexto, s, a, dia);
+  // El que ya lleva no se manda otra vez.
+  const lleva = s.cupones[0] ?? null;
+  return suyo.cupon === lleva && s.cupones.length < 2 ? {} : suyo;
+}
+
 /** Lo que sube: se cobra hoy, y si el banco no lo aprueba no cambia nada, tampoco lo que hubiera pedido. */
 async function cambiarloHoy(
   contexto: Contexto,
@@ -259,8 +281,10 @@ async function cambiarloHoy(
       ? ({ siNoPasa: 'nada' } as const)
       : {};
   const precio = conSuPrecio ? {} : { precio: await elPrecioDe(contexto, a) };
+  const cupon = await elCuponDeHoy(contexto, actual, a);
   const nueva = await conStripe(contexto, () =>
     pagos.cambiarSuscripcion(actual.id, {
+      ...cupon,
       linea: actual.linea,
       cantidad: a.locales,
       ...precio,
@@ -460,8 +484,25 @@ export function laCuotaSinIvaDe(s: SuscripcionDeStripe, a: LoQuePaga): number | 
     : laCuota(a.plan, a.intervalo, a.locales);
 }
 
-function laCuotaConIva(s: SuscripcionDeStripe, a: LoQuePaga): number {
+/** Esa cuota, con lo que le descuente su oferta en un cobro de ese día (0247). */
+export async function laCuotaConSuOferta(
+  contexto: Contexto,
+  s: SuscripcionDeStripe,
+  a: LoQuePaga,
+  dia: Date,
+): Promise<number | null> {
   const suya = laCuotaSinIvaDe(s, a);
+  if (suya === null) return null;
+  return conSuDescuento(suya, (await loQueLeDescuenta(contexto, s, a, dia)) ?? 0);
+}
+
+async function laCuotaConIva(
+  contexto: Contexto,
+  s: SuscripcionDeStripe,
+  a: LoQuePaga,
+  dia: Date,
+): Promise<number> {
+  const suya = await laCuotaConSuOferta(contexto, s, a, dia);
   return suya === null ? 0 : conIva(centimos(suya), 0.21);
 }
 
@@ -480,6 +521,7 @@ export async function loQueCostaria(
   const de = loDeHoy(actual);
   const pide = loQuePideDeStripe(actual);
   const acaba = actual.pruebaHasta ?? actual.periodoHasta;
+  const alAcabar = new Date(actual.periodoHasta ?? contexto.ahora);
   const quita =
     a.mantieneLoPedido === true
       ? null
@@ -494,7 +536,7 @@ export async function loQueCostaria(
       cuando,
       hoy: 0,
       desglose: null,
-      siguiente: { importe: laCuotaConIva(actual, a), dia: acaba },
+      siguiente: { importe: await laCuotaConIva(contexto, actual, a, alAcabar), dia: acaba },
       cada: a.intervalo,
       quita,
       momento,
@@ -503,10 +545,12 @@ export async function loQueCostaria(
 
   const enPrueba = actual.estadoDeStripe === 'trialing';
   const precio = sigueConSuPrecio(de, a) ? {} : { precio: await elPrecioDe(contexto, a) };
+  const cupon = await elCuponDeHoy(contexto, actual, { ...a, momento });
   const deHoy = enPrueba
     ? { total: 0, desglose: null }
     : await conStripe(contexto, () =>
         pagos.loQueSeCobraria(id, {
+          ...cupon,
           linea: actual.linea,
           cantidad: a.locales,
           ...precio,
@@ -527,7 +571,17 @@ export async function loQueCostaria(
     cuando,
     hoy: deHoy.total,
     desglose: deHoy.desglose,
-    siguiente: seAcaba ? null : { importe: laCuotaConIva(actual, despues), dia },
+    siguiente: seAcaba
+      ? null
+      : {
+          importe: await laCuotaConIva(
+            contexto,
+            actual,
+            despues,
+            empiezaHoy ? new Date(`${dia ?? ''}T12:00:00Z`) : alAcabar,
+          ),
+          dia,
+        },
     cada: despues.intervalo,
     quita,
     momento,

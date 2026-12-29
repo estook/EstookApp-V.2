@@ -19,8 +19,8 @@ import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.
  *   · el código se comprueba sin sesión, y no dice de quién es
  *   · al crear la cuenta se apunta con qué código y por dónde vino, y un código que
  *     no vale no frena nada
- *   · el descuento del primer mes: sin prueba, en la página de pago; con prueba, al
- *     acabarla y una sola vez; en el anual, nunca
+ *   · el descuento del primer mes: sin prueba, en la página de pago; con prueba, para
+ *     el primer cobro de verdad y una sola vez; en el anual, nunca
  *   · lo prometido no cambia: un código no se cambia, no se borra ni se reabre
  *   · dar de baja cierra los códigos, y los clientes siguen siendo suyos
  *   · las cifras de cada vendedor, sin los de ejemplo
@@ -32,6 +32,16 @@ const pagos = pagosDeMentira('http://localhost/api', () => Date.now());
 let admin: string;
 
 const ROSA = 'rosa@ejemplo.estook.com';
+
+const SIEMPRE_ABIERTO = { una_vez: false, se_usa_meses: null };
+const SIN_DESCUENTO = { tipo: 'sin', escalones: [], dias: null, ...SIEMPRE_ABIERTO };
+/** Lo que daban los códigos de antes: un tanto por ciento del primer mes, igual en todos los planes. */
+const elPrimerMes = (n: number) => ({
+  tipo: 'fijo',
+  escalones: [{ meses: 1, menos: { gestion: n, esencial: n, pro: n, pay: n } }],
+  dias: null,
+  ...SIEMPRE_ABIERTO,
+});
 
 let avisos: Promise<unknown>[] = [];
 async function queLleguenLosAvisos(): Promise<void> {
@@ -139,7 +149,7 @@ interface Vendedor {
   codigos: {
     id: string;
     codigo: string;
-    descuento: number;
+    oferta: { tipo: string; escalones: unknown[] };
     cerradoEn: string | null;
     enlace: string;
     traidos: number;
@@ -252,8 +262,8 @@ describe('los códigos', () => {
       await api.ejecutar(admin, 'admin_crear_un_codigo', {
         vendedor_id: juan,
         codigo: 'juan26',
+        ...elPrimerMes(50),
         campana: 'Bares de Chamberí',
-        descuento: 50,
       }),
     );
     expect(codigo).toBe('JUAN26');
@@ -261,8 +271,8 @@ describe('los códigos', () => {
       await api.ejecutar(admin, 'admin_crear_un_codigo', {
         vendedor_id: pedro,
         codigo: 'PEDRO-FERIA',
+        ...SIN_DESCUENTO,
         campana: null,
-        descuento: 0,
       }),
     );
 
@@ -272,8 +282,8 @@ describe('los códigos', () => {
         await api.ejecutar(admin, 'admin_crear_un_codigo', {
           vendedor_id: pedro,
           codigo: 'Juan26',
+          ...elPrimerMes(10),
           campana: null,
-          descuento: 10,
         }),
       ),
     ).toBe('ya_hecho');
@@ -282,8 +292,8 @@ describe('los códigos', () => {
         await api.ejecutar(admin, 'admin_crear_un_codigo', {
           vendedor_id: juan,
           codigo: 'NUÑEZ',
+          ...elPrimerMes(10),
           campana: null,
-          descuento: 10,
         }),
       ),
     ).toBe('faltan_datos');
@@ -291,8 +301,9 @@ describe('los códigos', () => {
     const [elDeJuan] = (await losVendedores()).filter((v) => v.id === juan);
     expect(elDeJuan?.codigos[0]).toMatchObject({
       codigo: 'JUAN26',
-      descuento: 50,
-      enlace: 'https://estook.com/?ref=JUAN26',
+      oferta: { tipo: 'fijo', escalones: elPrimerMes(50).escalones },
+      enlace: 'https://estook.com/app/?ref=JUAN26#/crear-cuenta',
+      enlaceALaWeb: 'https://estook.com/?ref=JUAN26',
     });
   });
 
@@ -300,7 +311,11 @@ describe('los códigos', () => {
     const datos = losDatos<Record<string, unknown>>(
       await api.consultar(null, 'el_codigo_de_vendedor', { codigo: ' juan26 ' }),
     );
-    expect(datos).toEqual({ codigo: 'JUAN26', descuento: 50 });
+    expect(datos).toEqual({
+      codigo: 'JUAN26',
+      descuento: 50,
+      oferta: { tipo: 'fijo', escalones: elPrimerMes(50).escalones, dias: null },
+    });
     expect(
       elFallo(await api.consultar(null, 'el_codigo_de_vendedor', { codigo: 'NOEXISTE' })),
     ).toBe('no_existe');
@@ -408,9 +423,9 @@ describe('el descuento del primer mes', () => {
     expect(suya.descuento).toEqual({ codigo: 'JUAN26', porcentaje: 50 });
 
     const sesion = await pagar(token);
-    expect(pagos.elCuponDelPago(sesion)).toBe('estook-primer-mes-50');
+    expect(pagos.elCuponDelPago(sesion)).toBe('estook-rebaja-50-1');
     expect(await pagos.cobrar(await organizacionDe('sol@bar-sin-prueba.com'))).toBe(
-      'estook-primer-mes-50',
+      'estook-rebaja-50-1',
     );
     // Pagado el primer mes, ya no se enseña.
     await queLleguenLosAvisos();
@@ -435,7 +450,7 @@ describe('el descuento del primer mes', () => {
     expect(pagos.elCuponDelPago(await abrirElPago(token))).toBeNull();
   });
 
-  it('con prueba, se pone al acabarla —no antes— y una sola vez', async () => {
+  it('con prueba, es para el primer cobro de verdad, y una sola vez', async () => {
     await comoDuena(`update plataforma.oferta_de_prueba set activa = true, dias = 7`);
     const token = await cuentaNueva('ines@bar-en-prueba.com', 'Bar En Prueba', {
       codigo: 'JUAN26',
@@ -443,21 +458,13 @@ describe('el descuento del primer mes', () => {
     await comoDuena(`update plataforma.oferta_de_prueba set activa = false`);
     const org = await organizacionDe('ines@bar-en-prueba.com');
 
-    // En la página de pago no va: la factura de cero euros de la prueba se lo gastaría.
+    // En la página de pago no va: la factura de cero euros de la prueba se lo gastaría. Se pone al volver.
     const sesion = await pagar(token);
     expect(pagos.elCuponDelPago(sesion)).toBeNull();
-    expect(pagos.elCuponDe(org)).toBeNull();
-    // Y en la prueba se le sigue diciendo que lo tiene.
-    expect(
-      losDatos<{ descuento: unknown }>(await api.consultar(token, 'mi_suscripcion')).descuento,
-    ).toEqual({ codigo: 'JUAN26', porcentaje: 50 });
-
-    await pagos.avisarDeQueAcabaLaPrueba(org);
     await queLleguenLosAvisos();
-    expect(pagos.elCuponDe(org)).toBe('estook-primer-mes-50');
-    expect((await laLlegada('ines@bar-en-prueba.com'))?.descuento_puesto_en).not.toBeNull();
+    expect(pagos.elCuponDe(org)).toBe('estook-rebaja-50-siempre');
 
-    // Si Stripe vuelve a avisar (un admin le alarga la prueba), no se pone dos veces.
+    // Si un admin le alarga la prueba, el descuento espera con él.
     losDatos(
       await api.ejecutar(admin, 'admin_alargar_la_prueba', {
         organizacion_id: org,
@@ -465,7 +472,11 @@ describe('el descuento del primer mes', () => {
         motivo: 'Abrió más tarde',
       }),
     );
-    expect(await pagos.cobrar(org)).toBe('estook-primer-mes-50');
+    await queLleguenLosAvisos();
+    expect(await pagos.cobrar(org)).toBe('estook-rebaja-50-siempre');
+    // Cobrado el primer mes, se quita solo, y no vuelve.
+    await queLleguenLosAvisos();
+    expect(pagos.elCuponDe(org)).toBeNull();
     await pagos.avisarDeQueAcabaLaPrueba(org);
     await queLleguenLosAvisos();
     expect(pagos.elCuponDe(org)).toBeNull();
@@ -637,8 +648,8 @@ describe('lo que hace el admin', () => {
         await api.ejecutar(admin, 'admin_crear_un_codigo', {
           vendedor_id: pedro,
           codigo: 'PEDRO-VUELVE',
+          ...SIN_DESCUENTO,
           campana: null,
-          descuento: 0,
         }),
       ),
     ).toBe('faltan_datos');

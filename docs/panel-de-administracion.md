@@ -309,8 +309,8 @@ vendedor ──1:N──▶ código ──1:N──▶ llegada (el cliente que v
 - **El vendedor**: nombre, teléfono, correo y notas. Se da de baja, no se borra.
 - **El código**: `JUAN26`. **Único para siempre**, sin distinguir mayúsculas; un código
   cerrado **no se reutiliza**. Lleva **su oferta**, que no cambia: sin descuento, un descuento
-  fijo, uno escalonado o días gratis. Se cierra, y cerrado no se abre. El código sin descuento
-  se crea con cada vendedor.
+  fijo, uno escalonado o días gratis. Se cierra, y cerrado no se abre. **Ninguno nace
+  solo**: se hacen a mano en su ficha ([0252](decisiones/0252-el-alta-sin-codigo-y-la-tarjeta-de-pay.md)).
 - **La llegada**: con qué código vino el cliente y **por dónde** (vendedor, anuncios,
   buscadores, otra web o directo), con las marcas de campaña del enlace y solo el nombre
   de la web de la que venía. La apunta la base **en la misma transacción que crea la

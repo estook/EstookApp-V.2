@@ -4201,3 +4201,7 @@ _29 de diciembre de 2026._ **Quien se va del todo y vuelve lo hace sin su descue
 ### El admin y los vendedores, entrega 4 · La rentabilidad
 
 _29 de diciembre de 2026._ **Cuánto queda cada mes, y cuánto deja cada cliente** ([0251](decisiones/0251-la-rentabilidad.md), migración 0210). A lo que pagan los clientes se le restan las comisiones, la IA, Stripe, Verifacti, el servidor y los gastos fijos, y cada línea dice si es medida, calculada, supuesta o escrita. El día 1 se guarda el mes y no cambia, aunque se borre una empresa. «Cuesta» y «Nos queda» salen también en Vendedores, en su ficha y en Clientes. Con esto acaba la 0245.
+
+### El alta del vendedor sin código, y la tarjeta de Pay
+
+_30 de diciembre de 2026._ **Ningún código nace solo, y Pay se cuenta como Pro con los pagos integrados** ([0252](decisiones/0252-el-alta-sin-codigo-y-la-tarjeta-de-pay.md), sin migración). Lo pidió Richi al usarlo. Las tarjetas de los precios de la web ya no se ven borrosas al pasar.

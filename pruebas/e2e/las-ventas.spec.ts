@@ -20,7 +20,7 @@ function unico(): string {
 }
 
 test('abrir el enlace de un vendedor cuenta una visita, y se ve en su ficha', async ({ page }) => {
-  // Su código sin descuento se crea con él, y se llama como él (0247).
+  // Uno sin descuento se llama como él, si no se escribe otro nombre (0247).
   const codigo = `LOLA${unico()}`;
   const nombre = `${codigo} Prado`;
   await entrarEnElAdmin(page);
@@ -30,8 +30,10 @@ test('abrir el enlace de un vendedor cuenta una visita, y se ve en su ficha', as
   await page.getByRole('button', { name: 'Siguiente' }).click();
   await page.getByRole('button', { name: /^Cuota lineal/ }).click();
   await page.getByRole('button', { name: 'Crear el vendedor' }).click();
+  await page.getByRole('button', { name: 'Generar su primer código' }).click();
+  await page.getByRole('button', { name: /^Sin descuento/ }).click();
+  await page.getByRole('button', { name: 'Generar el código' }).click();
   const abrirlo = page.getByRole('button', { name: `Abrir ${codigo}`, exact: true });
-  await abrirlo.click();
   const hoja = page.getByRole('dialog', { name: codigo });
   const visitas = hoja.locator('dl > div', { hasText: 'Veces que se ha abierto' }).locator('dd');
   await expect(visitas).toHaveText('0');

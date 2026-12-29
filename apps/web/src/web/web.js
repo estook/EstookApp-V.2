@@ -861,6 +861,7 @@ import { PLANES as LOS_PLANES } from '@estook/dominio';
         gigante.style.fontSize = ((tam * sitio) / ancho).toFixed(1) + 'px';
       }
     };
+    // Las de los lados, más pequeñas y apagadas, pero nítidas: borrosas tardaban en leerse (Richi, 29-dic).
     const colocar = (animar = true) => {
       const ancho = Math.min(innerWidth, 1100);
       tarjetas.forEach((t, k) => {
@@ -872,9 +873,9 @@ import { PLANES as LOS_PLANES } from '@estook/dominio';
           x: d * Math.min(ancho * 0.36, 400),
           scale: 1 - Math.min(a, 2) * 0.13,
           rotateY: d * -12,
-          opacity: a > 1.6 ? 0 : 1 - a * 0.45,
+          // En el móvil asoman por detrás: más apagadas, para que no distraigan.
+          opacity: a > 1.6 ? 0 : 1 - Math.min(a * (innerWidth < 760 ? 0.75 : 0.45), 1),
           zIndex: 10 - Math.round(a * 2),
-          filter: `blur(${(Math.min(a, 1.5) * 3).toFixed(1)}px)`,
         };
         t.setAttribute('aria-hidden', String(k !== actualPlan));
         $$('a, button', t).forEach((e) => {

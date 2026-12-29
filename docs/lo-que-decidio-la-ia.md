@@ -10,6 +10,7 @@
 
 - La comisión y los pagos (29-dic), en la [0248](decisiones/0248-la-comision-y-los-pagos.md), apartado 4: desde qué día vale, qué pasa con un cliente que vuelve, cuándo se gana el pago inicial, un mes en negativo, que un pago apuntado no se corrija y qué cifras salen hasta la rentabilidad.
 - El contrato de cada comisión (29-dic), en la [0249](decisiones/0249-el-contrato-de-cada-comision.md), apartado 3: que sea de la comisión y no del vendedor, que se pregunte antes de guardarlo, que también valga para una de antes y cuánto se guarda.
+- El alta sin código y la tarjeta de Pay (30-dic), en la [0252](decisiones/0252-el-alta-sin-codigo-y-la-tarjeta-de-pay.md), apartado 3: decir «teléfono Android», y las frases nuevas de las tarjetas de los planes.
 - La rentabilidad (29-dic), en la [0251](decisiones/0251-la-rentabilidad.md), apartado 5: que un mes en marcha se guarde y no se confirme, que los servicios gratis vengan a 0 €, que un gasto se pueda quitar, y que en un portátil Clientes no enseñe ni el alta ni el último acceso.
 - El cliente que vuelve (29-dic), en la [0250](decisiones/0250-el-cliente-que-se-va-y-vuelve.md), apartado 3: que su ficha diga cuándo volvió y quién lo trajo, y que pase a «De la web».
 - Los códigos y el descuento para todos (29-dic), en la [0247](decisiones/0247-los-codigos-y-el-descuento-general.md), apartado 4: cuándo se guarda la oferta general, que la visita se cuente una vez, qué precio enseña la web a quien trae un código, dónde queda la campaña y qué cifras salen hasta que lleguen las comisiones.

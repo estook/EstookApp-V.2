@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 30 de diciembre, con la tarjeta de Pay** ([0252](../decisiones/0252-el-alta-sin-codigo-y-la-tarjeta-de-pay.md), pedido por Richi), sin cambiar de versión: el **Manifiesto** (32) dice cómo se cuenta Pay.
+
 **El 29 de diciembre, con la rentabilidad** ([0251](../decisiones/0251-la-rentabilidad.md), con la maqueta **aprobada por Richi**), sin cambiar de versión: sale del **Plan** (M26) lo del admin y los vendedores, que está hecho entero y pasa a [las hechas](../modulos-hechos.md).
 
 **El 29 de diciembre, con el cliente que se va y vuelve** ([0250](../decisiones/0250-el-cliente-que-se-va-y-vuelve.md), pedido por Richi), sin cambiar de versión: el **Plan** (M26) dice que está hecho.

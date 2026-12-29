@@ -50,18 +50,31 @@ afterAll(async () => {
   await m.base.cerrar();
 });
 
+let numero = 0;
 async function unVendedor(
   nombre: string,
   comision?: ComisionDePrueba,
 ): Promise<{ id: string; codigo: string }> {
-  const { vendedorId, codigo } = losDatos<{ vendedorId: string; codigo: string }>(
+  const { vendedorId } = losDatos<{ vendedorId: string }>(
     await m.api.ejecutar(m.admin, 'admin_crear_vendedor', {
       nombre,
       telefono: null,
       correo: null,
       notas: null,
-      con_codigo: true,
       ...(comision === undefined ? {} : { comision }),
+    }),
+  );
+  numero += 1;
+  const codigo = `SIN-${String(numero)}`;
+  losDatos(
+    await m.api.ejecutar(m.admin, 'admin_crear_un_codigo', {
+      vendedor_id: vendedorId,
+      codigo,
+      tipo: 'sin',
+      escalones: [],
+      dias: null,
+      una_vez: false,
+      se_usa_meses: null,
     }),
   );
   return { id: vendedorId, codigo };
@@ -96,7 +109,7 @@ const pagarle = (id: string, cual: string, pagado_el: string, retencion = 15) =>
   });
 
 describe('pactar la comisión', () => {
-  it('se pone al dar de alta, con su código sin descuento, y queda en la auditoría', async () => {
+  it('se pone al dar de alta, y queda en la auditoría', async () => {
     const v = await unVendedor('Ana Ejemplo', {
       tipo: 'escalonado',
       escalones: [enTodos(1, 20), enTodos(null, 10)],

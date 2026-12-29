@@ -53,12 +53,25 @@ describe('los planes', () => {
     const pro = planPorCodigo('pro');
     expect(pro?.enCorto).toBe('Versión TPV');
     expect(pro?.comoSeCobra).toMatch(/efectivo.*datáfono.*fuera de Estook.*lo registra todo/);
-    expect(planPorCodigo('pay')?.enCorto).toBe('Pagos incorporados');
+    expect(planPorCodigo('pay')?.enCorto).toBe('Pagos integrados');
   });
 
-  it('el APPCC se dice en los cuatro, y en la tabla de Precios (0239)', () => {
+  it('Pay es Pro con los pagos integrados, y no repite lo que ya lleva Pro (0252)', () => {
+    const pay = planPorCodigo('pay');
+    expect(pay?.todoLoDe).toBe('Pro');
+    expect(pay?.paraQuien).toMatch(/plan Pro, con los pagos con tarjeta integrados/);
+    expect(pay?.loQueLleva.join(' ')).toMatch(/cobrar con tu teléfono Android.*Tap to Pay/);
+    const loDePro = new Set(planPorCodigo('pro')?.loQueLleva);
+    expect(pay?.loQueLleva.filter((l) => loDePro.has(l))).toEqual([
+      'Compatible con Windows y Android',
+    ]);
+  });
+
+  it('el APPCC se dice en Gestión, Esencial y Pro, y en los cuatro de la tabla de Precios (0239, 0252)', () => {
     const frase = 'APPCC digital: registros, trazabilidad e informe para Sanidad';
-    for (const plan of DE_CUOTA) expect(plan.loQueLleva, plan.nombre).toContain(frase);
+    for (const plan of DE_CUOTA.filter((p) => p.codigo !== 'pay')) {
+      expect(plan.loQueLleva, plan.nombre).toContain(frase);
+    }
     expect(seguido(PRECIOS)).toContain(
       'APPCC digital Registros, trazabilidad e informe para Sanidad Sí Sí Sí Sí',
     );

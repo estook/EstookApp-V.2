@@ -43,27 +43,21 @@ const elGeneral = async (que: Record<string, unknown>) =>
   });
 
 describe('los códigos de un vendedor', () => {
-  it('con cada vendedor se hace solo su código sin descuento, si no se dice que no', async () => {
-    const nuevo = (nombre: string) => ({ nombre, telefono: null, correo: null, notas: null });
-    const { codigo } = losDatos<{ codigo: string | null }>(
+  it('un vendedor nuevo no trae ninguno, tampoco si lo pide la pantalla de antes (0252)', async () => {
+    const { vendedorId } = losDatos<{ vendedorId: string }>(
       await m.api.ejecutar(m.admin, 'admin_crear_vendedor', {
-        ...nuevo('Íñigo Muñoz'),
+        nombre: 'Íñigo Muñoz',
+        telefono: null,
+        correo: null,
+        notas: null,
         con_codigo: true,
       }),
     );
-    expect(codigo).toMatch(/^[A-Z0-9-]{3,20}$/);
-    expect(losDatos(await queDa(codigo ?? ''))).toMatchObject({
-      descuento: 0,
-      oferta: { tipo: 'sin', escalones: [], dias: null },
-    });
-    // Otro que se llama igual no choca.
-    const otro = losDatos<{ codigo: string | null }>(
-      await m.api.ejecutar(m.admin, 'admin_crear_vendedor', {
-        ...nuevo('Íñigo Muñoz'),
-        con_codigo: true,
-      }),
-    );
-    expect(otro.codigo).not.toBe(codigo);
+    expect(
+      await m.comoDuena(`select 1 from plataforma.codigo_de_vendedor where vendedor_id = $1`, [
+        vendedorId,
+      ]),
+    ).toEqual([]);
   });
 
   it('una oferta a medias no se guarda, ni un código que ya existió', async () => {

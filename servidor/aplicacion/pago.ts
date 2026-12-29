@@ -28,6 +28,7 @@ import {
   StripeNoContesta,
   type CatalogoDeStripe,
   type CobroDeStripe,
+  type DevolucionDeStripe,
   type PrecioQueHaceFalta,
   type SuscripcionDeStripe,
 } from '../infraestructura/stripe.ts';
@@ -719,6 +720,14 @@ export async function aplicarLoDeStripe(
 
 // ── Lo cobrado y lo devuelto (A4 · 0077) ─────────────────────────────────────
 
+/** Si la base conoce las comisiones (0207). La API puede desplegarse antes que la migración. */
+export async function sabeDeComisiones(contexto: Pick<Contexto, 'sql'>): Promise<boolean> {
+  const [base] = await contexto.sql<{ lista: boolean }[]>`
+    select to_regclass('plataforma.comision_ganada') is not null as lista
+  `;
+  return base?.lista === true;
+}
+
 /** De quién es un cliente de Stripe. Nulo si no es de nadie que conozcamos. */
 async function laOrganizacionDelCliente(
   contexto: Contexto,
@@ -742,6 +751,13 @@ export function loCobradoSinIva(cobro: CobroDeStripe): number {
   return Math.min(Math.max(0, sinIva), cobro.importe);
 }
 
+/** El plan de un producto de Stripe: `estook-pro`. Cadena era Pro (0160). */
+function elPlanDelProducto(producto: string | null): CodigoDePlan | null {
+  const nombre = /^estook-([a-z]+)$/.exec(producto ?? '')?.[1];
+  if (nombre === 'cadena') return 'pro';
+  return PLANES.find((p) => p.codigo === nombre)?.codigo ?? null;
+}
+
 /**
  * Apunta un cobro, **una vez** (la factura es la clave). Ya dentro del sistema.
  * Devuelve si era nuevo.
@@ -753,10 +769,24 @@ export async function apuntarElCobro(
 ): Promise<boolean> {
   const organizacionId = await laOrganizacionDelCliente(contexto, cobro.cliente);
   if (organizacionId === null) return false;
+  // Como una fila entera: con una base que todavía no tiene la 0207, de qué es se deja pasar y ya está.
+  const fila = {
+    id: cobro.id,
+    organizacion_id: organizacionId,
+    modo,
+    cobrado_en: cobro.cobradoEn,
+    importe: cobro.importe,
+    sin_iva: loCobradoSinIva(cobro),
+    motivo: cobro.motivo,
+    apuntado_en: new Date().toISOString(),
+    plan: elPlanDelProducto(cobro.producto),
+    locales: cobro.locales,
+    desde: cobro.desde,
+    hasta: cobro.hasta,
+  };
   const nuevo = await contexto.sql<{ id: string }[]>`
-    insert into plataforma.cobro (id, organizacion_id, modo, cobrado_en, importe, sin_iva, motivo)
-    values (${cobro.id}, ${organizacionId}::uuid, ${modo}, ${cobro.cobradoEn}::timestamptz,
-            ${cobro.importe}, ${loCobradoSinIva(cobro)}, ${cobro.motivo})
+    insert into plataforma.cobro
+    select * from jsonb_populate_record(null::plataforma.cobro, ${JSON.stringify(fila)}::text::jsonb)
     on conflict (id) do nothing
     returning id
   `;
@@ -769,7 +799,7 @@ export async function apuntarElCobro(
  */
 export async function apuntarLaDevolucion(
   contexto: Contexto,
-  devolucion: { readonly cargo: string; readonly cliente: string; readonly devuelto: number },
+  devolucion: DevolucionDeStripe,
   modo: 'prueba' | 'real',
 ): Promise<boolean> {
   const organizacionId = await laOrganizacionDelCliente(contexto, devolucion.cliente);
@@ -779,6 +809,23 @@ export async function apuntarLaDevolucion(
   `;
   const ahora = devolucion.devuelto - (ya?.suma ?? 0);
   if (ahora <= 0) return false;
+  // De qué cobro es (0248): el cargo no lo dice, así que se busca el de ese importe más cercano a su hora.
+  const [cobro] = await contexto.sql<{ id: string }[]>`
+    select id from plataforma.cobro
+     where organizacion_id = ${organizacionId}::uuid and modo = ${modo}
+       and importe = ${devolucion.cobrado}::integer
+     order by abs(extract(epoch from cobrado_en - coalesce(${devolucion.cobradoEn}::timestamptz, cobrado_en))),
+              cobrado_en desc
+     limit 1
+  `;
+  if (await sabeDeComisiones(contexto)) {
+    await contexto.sql`
+      insert into plataforma.devolucion (cargo, organizacion_id, modo, devuelto_en, importe, sin_iva, cobro_id)
+      values (${devolucion.cargo}, ${organizacionId}::uuid, ${modo}, ${contexto.ahora.toISOString()}::timestamptz,
+              ${ahora}, ${laCuotaSinIva(ahora)}, ${cobro?.id ?? null})
+    `;
+    return true;
+  }
   await contexto.sql`
     insert into plataforma.devolucion (cargo, organizacion_id, modo, devuelto_en, importe, sin_iva)
     values (${devolucion.cargo}, ${organizacionId}::uuid, ${modo}, ${contexto.ahora.toISOString()}::timestamptz,

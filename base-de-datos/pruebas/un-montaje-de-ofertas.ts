@@ -1,4 +1,5 @@
 import { correoEnMemoria } from '../../servidor/infraestructura/correo.ts';
+import { pdfDeMentira } from '../../servidor/infraestructura/pdf.ts';
 import { pagosDeMentira } from '../../servidor/infraestructura/pagos-de-mentira.ts';
 import { codigoEn } from '../../servidor/dominio/doble-factor.ts';
 import {
@@ -55,12 +56,15 @@ export interface UnMontaje {
   loCobrado(org: string): Promise<number[]>;
 }
 
-export async function montarLasOfertas(): Promise<UnMontaje> {
+export async function montarLasOfertas(
+  empieza = new Date('2027-01-10T10:00:00Z'),
+): Promise<UnMontaje> {
   const base = await levantarBase();
-  const reloj = { ahora: new Date('2027-01-10T10:00:00Z') };
+  const reloj = { ahora: empieza };
   const correo = correoEnMemoria();
   const pagos = pagosDeMentira('http://localhost/api', () => reloj.ahora.getTime());
-  const api = montarLaApi(base.bd, { correo, pagos, ahora: () => reloj.ahora });
+  const pdf = pdfDeMentira();
+  const api = montarLaApi(base.bd, { correo, pagos, pdf, ahora: () => reloj.ahora });
   let sePierden = false;
   pagos.enganchar((cuerpo, firma) =>
     sePierden

@@ -12,12 +12,12 @@ const SECRETO = 'el-reloj-antes-de-las-ofertas';
 
 beforeAll(async () => {
   m = await montarLasOfertas();
-  await m.base.bd.exec(
-    await readFile(
-      new URL('../migraciones/0206_las_ofertas.revertir.sql', import.meta.url),
-      'utf8',
-    ),
-  );
+  // De la última a la suya.
+  for (const una of ['0207_las_comisiones', '0206_las_ofertas']) {
+    await m.base.bd.exec(
+      await readFile(new URL(`../migraciones/${una}.revertir.sql`, import.meta.url), 'utf8'),
+    );
+  }
   await m.comoDuena(
     `insert into plataforma.codigo_de_vendedor (vendedor_id, codigo, descuento) values ($1, 'DEANTES', 50)`,
     [m.vendedor],

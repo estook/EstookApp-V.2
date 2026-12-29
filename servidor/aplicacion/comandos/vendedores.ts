@@ -3,14 +3,25 @@ import {
   DIAS_GRATIS_COMO_MUCHO,
   ESCALONES_COMO_MUCHO,
   MESES_COMO_MUCHO,
+  MES_DEL_PAGO_INICIAL_COMO_MUCHO,
+  PAGO_INICIAL_COMO_MUCHO,
   TIPOS_DE_CODIGO,
   comoCodigoDeVendedor,
+  comoComision,
   elCodigoQueSePropone,
+  elMesEnLetra,
+  elMesSiguiente,
   esPorcentajeDeOferta,
+  laComisionEnCorto,
   laOfertaEnPalabras,
+  loQueSeLePaga,
   masMeses,
+  porQueNoValeLaComision,
   porQueNoValeLaOferta,
+  TIPOS_DE_COMISION,
+  type Comision,
   type Oferta,
+  type Retencion,
 } from '@estook/dominio';
 import { anotarEnElAdmin } from '../admin.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
@@ -21,7 +32,7 @@ import {
   sabeDeOfertas,
 } from '../la-oferta.ts';
 import { apuntarUnFallo } from '../../infraestructura/fallos.ts';
-import { conStripe, enNombreDelSistema, hoyEnMadrid, losPagos } from '../pago.ts';
+import { conStripe, enNombreDelSistema, hoyEnMadrid, losPagos, sabeDeComisiones } from '../pago.ts';
 
 /**
  * Lo que el admin hace con los vendedores (A3 · decisión 0076).
@@ -52,6 +63,47 @@ const datosDelVendedor = {
   correo,
   notas: z.string().trim().max(2000).nullable(),
 };
+
+const cuantoMenos = z
+  .number()
+  .refine(esPorcentajeDeOferta, 'El tanto por ciento va de 0 a 100, de medio en medio punto.');
+
+/** Por meses y por plan: lo que descuenta un código, o la parte que se lleva un vendedor. */
+const escalones = z
+  .array(
+    z
+      .object({
+        meses: z.number().int().min(1).max(MESES_COMO_MUCHO).nullable(),
+        menos: z
+          .object({
+            gestion: cuantoMenos,
+            esencial: cuantoMenos,
+            pro: cuantoMenos,
+            pay: cuantoMenos,
+          })
+          .strict(),
+      })
+      .strict(),
+  )
+  .max(ESCALONES_COMO_MUCHO);
+
+const importe = z.number().int().min(0).max(PAGO_INICIAL_COMO_MUCHO);
+/** Cómo cobra un vendedor (0245). Que tenga sentido lo mira el dominio, con su frase. */
+const comision = z
+  .object({
+    tipo: z.enum(TIPOS_DE_COMISION),
+    escalones,
+    inicial: z
+      .object({
+        mes: z.number().int().min(1).max(MES_DEL_PAGO_INICIAL_COMO_MUCHO),
+        importes: z
+          .object({ gestion: importe, esencial: importe, pro: importe, pay: importe })
+          .strict(),
+      })
+      .strict()
+      .nullable(),
+  })
+  .strict();
 
 async function elVendedor(
   contexto: Contexto,
@@ -87,14 +139,24 @@ async function elVendedor(
  * trae aunque no rebaje nada.
  */
 export const adminCrearVendedor = comando<
-  z.infer<z.ZodObject<typeof datosDelVendedor>> & { con_codigo?: boolean | undefined },
+  z.infer<z.ZodObject<typeof datosDelVendedor>> & {
+    con_codigo?: boolean | undefined;
+    comision?: z.infer<typeof comision> | undefined;
+  },
   { vendedorId: string; codigo: string | null }
 >({
   nombre: 'admin_crear_vendedor',
-  entrada: z.object({ ...datosDelVendedor, con_codigo: z.boolean().optional() }).strict(),
+  entrada: z
+    .object({
+      ...datosDelVendedor,
+      con_codigo: z.boolean().optional(),
+      comision: comision.optional(),
+    })
+    .strict(),
   soloAdmin: true,
 
   async ejecutar(contexto, e) {
+    if (e.comision !== undefined) await queSePuedaPactar(contexto, e.comision);
     const [fila] = await contexto.sql<{ id: string }[]>`
       insert into plataforma.vendedor (nombre, telefono, correo, notas, creado_por)
       values (${e.nombre}, ${e.telefono}, ${e.correo}, ${e.notas}, ${contexto.personaId})
@@ -105,8 +167,14 @@ export const adminCrearVendedor = comando<
       accion: 'crear',
       entidad: 'vendedor',
       entidadId: vendedorId,
-      despues: { nombre: e.nombre, telefono: e.telefono, correo: e.correo },
+      despues: {
+        nombre: e.nombre,
+        telefono: e.telefono,
+        correo: e.correo,
+        ...(e.comision === undefined ? {} : { comision: laComisionEnCorto(e.comision) }),
+      },
     });
+    if (e.comision !== undefined) await ponerSuComision(contexto, vendedorId, e.comision);
     if (e.con_codigo !== true) return { vendedorId, codigo: null };
     const oferta: Oferta = { tipo: 'sin', escalones: [], dias: null };
     const { codigo } = await crearElCodigo(contexto, vendedorId, {
@@ -146,19 +214,171 @@ export const adminCambiarElVendedor = comando<
   },
 });
 
-/**
- * Dar de baja: **se cierran todos sus códigos**, y sus clientes siguen siendo suyos,
- * que es la historia. La baja no se deshace (para volver, otra ficha).
- */
-export const adminDarDeBajaAlVendedor = comando<
-  { vendedor_id: string; motivo: string },
-  { codigosCerrados: number }
+// ── Su comisión y sus pagos (0245, 0248) ────────────────────────────────────
+
+/** Que la comisión valga y la base sepa guardarla. */
+async function queSePuedaPactar(contexto: Contexto, c: Comision): Promise<void> {
+  const no = porQueNoValeLaComision(c);
+  if (no !== null) throw new FalloDeAplicacion('faltan_datos', { porque: no });
+  await queSepaDeComisiones(contexto);
+}
+
+async function queSepaDeComisiones(contexto: Contexto): Promise<void> {
+  if (await sabeDeComisiones(contexto)) return;
+  throw new FalloDeAplicacion('faltan_datos', {
+    porque: 'Falta poner al día la base: las comisiones todavía no se pueden guardar.',
+  });
+}
+
+async function ponerSuComision(contexto: Contexto, vendedorId: string, c: Comision): Promise<void> {
+  await contexto.sql`
+    insert into plataforma.comision_de_vendedor (vendedor_id, tipo, escalones, inicial, puesta_por)
+    values (${vendedorId}, ${c.tipo}, ${JSON.stringify(c.escalones)}::text::jsonb,
+            ${c.inicial === null ? null : JSON.stringify(c.inicial)}::text::jsonb, ${contexto.personaId})
+  `;
+}
+
+/** «Cambiar su comisión»: vale para los clientes que traiga desde hoy. Los de antes conservan la suya. */
+export const adminCambiarLaComision = comando<
+  { vendedor_id: string; comision: z.infer<typeof comision> },
+  { guardada: true }
 >({
-  nombre: 'admin_dar_de_baja_al_vendedor',
-  entrada: z.object({ vendedor_id: z.string().uuid(), motivo }).strict(),
+  nombre: 'admin_cambiar_la_comision',
+  entrada: z.object({ vendedor_id: z.string().uuid(), comision }).strict(),
   soloAdmin: true,
 
   async ejecutar(contexto, e) {
+    await queSePuedaPactar(contexto, e.comision);
+    const vendedor = await elVendedor(contexto, e.vendedor_id);
+    if (vendedor.baja_en !== null) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'Ese vendedor está de baja: su comisión ya no se cambia.',
+      });
+    }
+    const [antes] = await contexto.sql<{ tipo: string; escalones: unknown; inicial: unknown }[]>`
+      select tipo, escalones, inicial from plataforma.comision_de_vendedor
+       where vendedor_id = ${e.vendedor_id} order by desde desc limit 1
+    `;
+    const laDeAntes = antes === undefined ? null : comoComision(antes);
+    await ponerSuComision(contexto, e.vendedor_id, e.comision);
+    await anotarEnElAdmin(contexto, {
+      accion: 'cambiar_la_comision',
+      entidad: 'vendedor',
+      entidadId: e.vendedor_id,
+      antes: { comision: laDeAntes === null ? null : laComisionEnCorto(laDeAntes) },
+      despues: { comision: laComisionEnCorto(e.comision) },
+    });
+    return { guardada: true };
+  },
+});
+
+/**
+ * Apuntar que se le ha pagado un mes ya cerrado. **Estook no mueve dinero**: el importe lo pone la cuenta
+ * cerrada, y aquí se guarda qué día se pagó y con qué factura, que la hace el vendedor.
+ */
+export const adminApuntarElPagoAlVendedor = comando<
+  { vendedor_id: string; mes: string; retencion: Retencion; factura: string; pagado_el: string },
+  { total: number }
+>({
+  nombre: 'admin_apuntar_el_pago_al_vendedor',
+  entrada: z
+    .object({
+      vendedor_id: z.string().uuid(),
+      mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+      retencion: z.union([z.literal(15), z.literal(7), z.literal(0)]),
+      factura: z.string().trim().min(1, 'Escribe el número de su factura.').max(60),
+      pagado_el: z.string().date('Escribe qué día se pagó.'),
+    })
+    .strict(),
+  soloAdmin: true,
+
+  async ejecutar(contexto, e) {
+    await queSepaDeComisiones(contexto);
+    await elVendedor(contexto, e.vendedor_id);
+    const modo = contexto.pagos?.modo ?? 'prueba';
+    const dia = `${e.mes}-01`;
+    const [mes] = await contexto.sql<{ importe: number }[]>`
+      select (select coalesce(sum(g.importe), 0)::integer from plataforma.comision_ganada g
+               where g.modo = m.modo and g.mes = m.mes and g.vendedor_id = ${e.vendedor_id}::uuid) as importe
+        from plataforma.mes_de_comisiones m
+       where m.modo = ${modo} and m.mes = ${dia}::date
+    `;
+    if (mes === undefined) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: `${conMayuscula(elMesEnLetra(e.mes))} todavía no está cerrado: se cierra el día 1.`,
+      });
+    }
+    if (mes.importe <= 0) {
+      throw new FalloDeAplicacion('faltan_datos', { porque: 'Ese mes no hay nada que pagarle.' });
+    }
+    if (e.pagado_el > hoyEnMadrid(contexto.ahora) || e.pagado_el < `${elMesSiguiente(e.mes)}-01`) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        campos: ['pagado_el'],
+        porque: 'El día del pago va entre el cierre del mes y hoy.',
+      });
+    }
+    const p = loQueSeLePaga(mes.importe, e.retencion);
+    const nuevo = await contexto.sql<{ mes: string }[]>`
+      insert into plataforma.pago_a_vendedor (
+        vendedor_id, modo, mes, comision, iva, retencion_pct, retencion, total, factura, pagado_el, apuntado_por
+      )
+      values (${e.vendedor_id}, ${modo}, ${dia}::date, ${p.comision}, ${p.iva}, ${e.retencion},
+              ${p.retencion}, ${p.total}, ${e.factura}, ${e.pagado_el}::date, ${contexto.personaId})
+      on conflict (vendedor_id, modo, mes) do nothing
+      returning mes::text
+    `;
+    if (nuevo.length === 0) {
+      throw new FalloDeAplicacion('ya_hecho', { porque: 'Ese mes ya estaba pagado.' });
+    }
+    await anotarEnElAdmin(contexto, {
+      accion: 'apuntar_el_pago',
+      entidad: 'vendedor',
+      entidadId: e.vendedor_id,
+      despues: { mes: e.mes, total: p.total, factura: e.factura, pagadoEl: e.pagado_el },
+    });
+    return { total: p.total };
+  },
+});
+
+const conMayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/**
+ * Dar de baja: **se cierran todos sus códigos**, y sus clientes siguen siendo suyos,
+ * que es la historia. La baja no se deshace (para volver, otra ficha).
+ *
+ * **Se dice por qué se va** (0245): si ha fallado a su contrato, deja de ganar ese día; si no, sigue ganando
+ * los meses que se escriban, por los locales que paguen. Lo que ya había ganado se le paga en los dos casos.
+ */
+export const adminDarDeBajaAlVendedor = comando<
+  {
+    vendedor_id: string;
+    motivo?: string | undefined;
+    porque?: 'fallo' | 'se_va' | undefined;
+    meses?: number | undefined;
+  },
+  { codigosCerrados: number }
+>({
+  nombre: 'admin_dar_de_baja_al_vendedor',
+  entrada: z
+    .object({
+      vendedor_id: z.string().uuid(),
+      motivo: motivo.optional(),
+      porque: z.enum(['fallo', 'se_va']).optional(),
+      meses: z.number().int().min(0).max(MESES_COMO_MUCHO).optional(),
+    })
+    .strict()
+    .refine((e) => e.porque === 'se_va' || e.motivo !== undefined, {
+      path: ['motivo'],
+      message: 'Escribe qué ha pasado.',
+    })
+    .refine((e) => (e.porque === 'se_va') === (e.meses !== undefined), {
+      path: ['meses'],
+      message: 'Escribe cuántos meses sigue ganando.',
+    }),
+  soloAdmin: true,
+
+  async ejecutar(contexto, e) {
+    if (e.porque !== undefined) await queSepaDeComisiones(contexto);
     const antes = await elVendedor(contexto, e.vendedor_id);
     if (antes.baja_en !== null) {
       throw new FalloDeAplicacion('ya_hecho', { porque: 'Ya estaba de baja.' });
@@ -168,13 +388,27 @@ export const adminDarDeBajaAlVendedor = comando<
        where vendedor_id = ${e.vendedor_id} and cerrado_en is null
       returning id
     `;
-    await contexto.sql`update plataforma.vendedor set baja_en = now() where id = ${e.vendedor_id}`;
+    if (e.porque === undefined) {
+      await contexto.sql`update plataforma.vendedor set baja_en = now() where id = ${e.vendedor_id}`;
+    } else {
+      const meses = e.meses ?? 0;
+      const hoy = contexto.ahora.toISOString();
+      await contexto.sql`
+        update plataforma.vendedor
+           set baja_en = ${hoy}::timestamptz, baja_porque = ${e.porque}, baja_meses = ${meses}::integer,
+               gana_hasta = ${hoy}::timestamptz + make_interval(months => ${meses}::integer)
+         where id = ${e.vendedor_id}
+      `;
+    }
     await anotarEnElAdmin(contexto, {
       accion: 'dar_de_baja',
       entidad: 'vendedor',
       entidadId: e.vendedor_id,
-      despues: { codigosCerrados: cerrados.length },
-      motivo: e.motivo,
+      despues: {
+        codigosCerrados: cerrados.length,
+        ...(e.porque === undefined ? {} : { porque: e.porque, meses: e.meses ?? 0 }),
+      },
+      motivo: e.motivo ?? null,
     });
     return { codigosCerrados: cerrados.length };
   },
@@ -250,10 +484,6 @@ async function crearElCodigo(
   return { codigoId, codigo: c.codigo };
 }
 
-const cuantoMenos = z
-  .number()
-  .refine(esPorcentajeDeOferta, 'El descuento va de 0 a 100, de medio en medio punto.');
-
 export const entradaCrearUnCodigo = z
   .object({
     vendedor_id: z.string().uuid(),
@@ -261,23 +491,7 @@ export const entradaCrearUnCodigo = z
     campana: z.string().trim().max(80).nullable().optional(),
     tipo: z.enum(TIPOS_DE_CODIGO),
     /** Lo que descuenta, por escalones. Vacío en «Sin descuento» y en «Días gratis». */
-    escalones: z
-      .array(
-        z
-          .object({
-            meses: z.number().int().min(1).max(MESES_COMO_MUCHO).nullable(),
-            menos: z
-              .object({
-                gestion: cuantoMenos,
-                esencial: cuantoMenos,
-                pro: cuantoMenos,
-                pay: cuantoMenos,
-              })
-              .strict(),
-          })
-          .strict(),
-      )
-      .max(ESCALONES_COMO_MUCHO),
+    escalones,
     dias: z.number().int().min(1).max(DIAS_GRATIS_COMO_MUCHO).nullable(),
     una_vez: z.boolean(),
     /** Durante cuántos meses se puede usar, desde hoy. Nulo: sin límite. */

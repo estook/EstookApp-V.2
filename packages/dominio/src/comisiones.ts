@@ -342,7 +342,7 @@ function losMesesDelCobro(c: CobroDelCliente): readonly Date[] {
  * La comisión con la que lo trajo: la que tenía **ese día**. Cuenta el día entero, en Madrid: la que se le
  * pone hoy vale ya para el cliente de esta mañana.
  */
-function laQueTenia(
+export function laComisionQueTenia(
   comisiones: readonly ComisionPactada[],
   vendedorId: string,
   desde: Date,
@@ -437,7 +437,9 @@ function losDeUnCliente(
     planDeAntes = plan;
     const trajo = quienes.filter((q) => q.desde <= cobro.cobradoEn).at(-1) ?? null;
     const comision =
-      trajo?.vendedorId == null ? null : laQueTenia(comisiones, trajo.vendedorId, trajo.desde);
+      trajo?.vendedorId == null
+        ? null
+        : laComisionQueTenia(comisiones, trajo.vendedorId, trajo.desde);
     const empiezan = losMesesDelCobro(cobro);
     const partes = repartirEnPartesIguales(centimos(cobro.sinIva), empiezan.length);
     for (const [i, empieza] of empiezan.entries()) {

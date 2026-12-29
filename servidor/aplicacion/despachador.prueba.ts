@@ -594,6 +594,11 @@ describe('las puertas se cierran solas', () => {
         'admin_crear_un_codigo',
         'admin_cerrar_un_codigo',
         'admin_poner_el_vendedor',
+        // 0248 · su comisión, lo que se comprueba antes de pagarle, el pago y su resumen.
+        'admin_cambiar_la_comision',
+        'admin_el_pago_de_un_mes',
+        'admin_apuntar_el_pago_al_vendedor',
+        'admin_el_resumen_de_un_vendedor',
         // A4 (0059) · el tablero de ventas.
         'admin_las_ventas',
         // Fogón 1 · 1 (0097) · los dos interruptores y lo gastado.

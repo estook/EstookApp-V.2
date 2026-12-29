@@ -622,6 +622,40 @@ export interface CobroDeStripe {
   readonly cobradoEn: string;
   /** `billing_reason`: el alta, el periodo nuevo o un cambio de plan. */
   readonly motivo: string | null;
+  /** De qué es (0248): el producto, los locales y el periodo que cubre. Nulos si la factura no lo dice. */
+  readonly producto: string | null;
+  readonly locales: number | null;
+  readonly desde: string | null;
+  readonly hasta: string | null;
+}
+
+/**
+ * De qué es una factura, por su línea más grande: al cambiar de plan lleva dos, lo que se abona del de antes,
+ * en negativo, y lo nuevo. Los campos son los de sus líneas (`amount`, `quantity`, `period` y
+ * `pricing.price_details.product`), mirados en facturas de prueba el 29-dic-2026.
+ */
+function deQueEs(
+  f: Record<string, unknown>,
+): Pick<CobroDeStripe, 'producto' | 'locales' | 'desde' | 'hasta'> {
+  const lineas = ((f['lines'] as { data?: unknown } | undefined)?.data ?? []) as readonly {
+    amount?: number;
+    quantity?: number | null;
+    period?: { start?: number; end?: number };
+    pricing?: { price_details?: { product?: string } | null } | null;
+  }[];
+  const grande = lineas.reduce<(typeof lineas)[number] | undefined>(
+    (mayor, l) => (mayor === undefined || (l.amount ?? 0) > (mayor.amount ?? 0) ? l : mayor),
+    undefined,
+  );
+  const dia = (s: number | undefined) =>
+    typeof s === 'number' ? new Date(s * 1000).toISOString() : null;
+  const cuantos = grande?.quantity;
+  return {
+    producto: grande?.pricing?.price_details?.product ?? null,
+    locales: typeof cuantos === 'number' && cuantos > 0 ? cuantos : null,
+    desde: dia(grande?.period?.start),
+    hasta: dia(grande?.period?.end),
+  };
 }
 
 /**
@@ -656,6 +690,7 @@ export function traducirCobro(f: Record<string, unknown>): CobroDeStripe | null 
     totalSinIva,
     cobradoEn: new Date((cuando ?? 0) * 1000).toISOString(),
     motivo: typeof f['billing_reason'] === 'string' ? f['billing_reason'] : null,
+    ...deQueEs(f),
   };
 }
 
@@ -664,12 +699,25 @@ export function traducirCobro(f: Record<string, unknown>): CobroDeStripe | null 
  * (el objeto Charge del aviso `charge.refunded`). Lo de cada vez lo cuenta quien lo
  * apunta, restando lo que ya tenía.
  */
-export function traducirDevolucion(
-  c: Record<string, unknown>,
-): { readonly cargo: string; readonly cliente: string; readonly devuelto: number } | null {
+export interface DevolucionDeStripe {
+  readonly cargo: string;
+  readonly cliente: string;
+  readonly devuelto: number;
+  /** Lo que se cobró y cuándo (`amount` y `created`): el cargo ya no dice de qué factura es. */
+  readonly cobrado: number | null;
+  readonly cobradoEn: string | null;
+}
+
+export function traducirDevolucion(c: Record<string, unknown>): DevolucionDeStripe | null {
   if (typeof c['id'] !== 'string' || typeof c['customer'] !== 'string') return null;
-  const devuelto = typeof c['amount_refunded'] === 'number' ? c['amount_refunded'] : 0;
-  return { cargo: c['id'], cliente: c['customer'], devuelto };
+  return {
+    cargo: c['id'],
+    cliente: c['customer'],
+    devuelto: typeof c['amount_refunded'] === 'number' ? c['amount_refunded'] : 0,
+    cobrado: typeof c['amount'] === 'number' ? c['amount'] : null,
+    cobradoEn:
+      typeof c['created'] === 'number' ? new Date(c['created'] * 1000).toISOString() : null,
+  };
 }
 
 /**

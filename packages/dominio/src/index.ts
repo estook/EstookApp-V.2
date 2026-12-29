@@ -1009,6 +1009,7 @@ export {
   enQueMesEntra,
   laComisionEnCorto,
   laComisionEnPalabras,
+  laComisionQueTenia,
   loQueGanaElMes,
   loQueSeLePaga,
   losApuntesDeLasComisiones,

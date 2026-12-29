@@ -246,7 +246,7 @@ export const PLANES: readonly Plan[] = [
     loQueLleva: [
       // Pay es Pro con el cobro dentro, y nada más (Richi, 29-dic; 0252): aquí no se repite lo que ya lleva Pro.
       'Puedes cobrar con tu teléfono Android',
-      'Tap to Pay: tu cliente acerca la tarjeta o el móvil, y ha pagado',
+      'Tap to Pay: tu cliente acerca la tarjeta al teléfono para pagar',
       'También cobras en un TPV Android',
       'Desde la caja de Windows, mandas el cobro a tu teléfono',
     ],

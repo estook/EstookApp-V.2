@@ -506,9 +506,6 @@
           44px minmax(180px, 1.6fr) minmax(130px, 1fr) minmax(110px, 0.8fr)
           minmax(110px, 0.8fr) 20px;
       }
-      .f-liq {
-        grid-template-columns: minmax(0, 1fr) auto;
-      }
       .f-uno {
         grid-template-columns: minmax(0, 1fr) auto auto;
       }
@@ -555,14 +552,6 @@
       }
       .num .movil {
         display: none;
-      }
-
-      .dosmeses {
-        display: flex;
-        justify-content: space-between;
-        font-size: 13px;
-        color: var(--suave);
-        margin-top: 4px;
       }
 
       /* ── Gráficas ── */
@@ -635,26 +624,6 @@
       th {
         color: var(--suave);
         font-weight: 600;
-      }
-
-      .escala {
-        display: flex;
-        align-items: flex-end;
-        gap: 3px;
-        height: 84px;
-      }
-      .escala i {
-        flex: 1;
-        background: linear-gradient(
-          180deg,
-          var(--c-comision),
-          color-mix(in srgb, var(--c-comision) 72%, transparent)
-        );
-        border-radius: 4px 4px 0 0;
-        min-height: 2px;
-      }
-      .escala i.no {
-        background: var(--borde);
       }
 
       .campos {
@@ -1184,14 +1153,6 @@
       .cod small {
         letter-spacing: 0;
       }
-      .f-cod {
-        grid-template-columns: minmax(220px, 1.1fr) minmax(430px, 1.6fr) 66px 116px 20px;
-      }
-      .dicho2 {
-        font-size: 20px;
-        font-weight: 700;
-        line-height: 1.25;
-      }
       .enlace {
         display: grid;
         grid-template-columns: 132px minmax(0, 1fr);
@@ -1285,26 +1246,8 @@
         .dos.igual {
           grid-template-columns: minmax(0, 1fr);
         }
-        .f-cod {
-          grid-template-columns: minmax(0, 1fr) 66px auto 20px;
-        }
-        .f-cod > :nth-child(2) {
-          grid-column: 1 / -1;
-          grid-row: 2;
-        }
-        .cabfila.f-cod {
-          display: none;
-        }
       }
       @media (max-width: 860px) {
-        .f-cod {
-          grid-template-columns: minmax(0, 1fr) auto;
-          gap: 10px 14px;
-        }
-        .f-cod > :nth-child(3),
-        .f-cod > :nth-child(5) {
-          display: none;
-        }
         .planes {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
@@ -1322,42 +1265,6 @@
 
       .plan {
         align-content: start;
-      }
-      .pasos {
-        display: flex;
-        gap: 4px;
-      }
-      .pasos span {
-        flex: 1 1 0;
-        border-radius: 10px;
-        padding: 7px 12px;
-        font-size: 14px;
-        line-height: 1.35;
-        background: var(--sup-2);
-        border: 1px solid var(--borde);
-        color: var(--suave);
-      }
-      .pasos span:last-child:not(:first-child) {
-        flex-grow: 1.6;
-      }
-      .pasos b {
-        display: block;
-        font-size: 16px;
-        color: var(--texto);
-      }
-      .pasos .d {
-        background: var(--naranja-s);
-        border-color: transparent;
-        color: var(--naranja-t);
-      }
-      .pasos .g {
-        background: var(--bien-s);
-        border-color: transparent;
-        color: var(--bien);
-      }
-      .pasos .d b,
-      .pasos .g b {
-        color: inherit;
       }
       @media (max-width: 860px) {
         .rueda table {
@@ -1377,14 +1284,24 @@
         opacity: 1;
       }
 
-      /* ── Por pasos ── */
+      /* ── Para rellenar: una sola columna, y todo empieza y acaba en la misma línea ── */
+      .asis {
+        max-width: 920px;
+        margin: 0 auto;
+      }
+      .asis > .pila {
+        gap: 20px;
+      }
+      .volver {
+        margin: -8px 0 12px -10px;
+      }
       .pasitos {
         display: flex;
         gap: 8px;
         margin-bottom: 24px;
       }
       .pasitos li {
-        flex: 0 1 220px;
+        flex: 1 1 0;
       }
       .pasitos button {
         display: flex;
@@ -1431,12 +1348,6 @@
         border-color: transparent;
         color: var(--bien);
       }
-      .estrecha {
-        max-width: 760px;
-      }
-      .escribe {
-        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-      }
       .pie-pasos {
         display: flex;
         justify-content: space-between;
@@ -1449,71 +1360,111 @@
       .pie-pasos:empty {
         display: none;
       }
+      .asis .campos {
+        gap: 22px;
+      }
 
-      /* ── Los tipos: en fila, con su dibujo ── */
+      /* ── Los tipos: en fila, con su dibujo. El que no descuenta, en verde y el primero ── */
       .tipos {
         display: grid;
         gap: 10px;
       }
-      .tipos button {
+      .tipos button[data-tipo],
+      .tipos .t-sin {
         display: grid;
-        grid-template-columns: 74px minmax(0, 1fr) 20px;
+        grid-template-columns: 60px minmax(0, 1fr) auto;
         gap: 20px;
         align-items: center;
-        padding: 16px 18px;
+        padding: 15px 18px;
         border: 1px solid var(--borde);
         border-radius: 16px;
         background: var(--sup);
       }
-      .tipos button:hover {
+      .tipos button[data-tipo]:hover {
         border-color: var(--naranja);
         background: var(--naranja-s);
       }
-      .tipos button[aria-pressed='true'] {
-        border: 2px solid var(--naranja);
-        padding: 15px 17px;
+      .tipos button[data-tipo][aria-pressed='true'] {
+        border-color: var(--naranja);
+        box-shadow: inset 0 0 0 1px var(--naranja);
       }
       .tipos .nom {
         font-size: 18px;
+      }
+      .tipos .t-sin,
+      .tipos button.t-sin {
+        background: var(--bien-s);
+        border-color: var(--c-queda);
+      }
+      .tipos button.t-sin:hover {
+        background: var(--bien-s);
+        border-color: var(--c-queda);
+        box-shadow: inset 0 0 0 1px var(--c-queda);
+      }
+      .tipos .t-sin .nom small {
+        color: inherit;
+      }
+      .sello {
+        width: 44px;
+        height: 44px;
+        margin: 0 8px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        background: linear-gradient(135deg, #1a7f50, #0f5f45);
+      }
+      .sello svg {
+        width: 24px;
+        height: 24px;
       }
       .barritas {
         display: flex;
         align-items: flex-end;
         gap: 3px;
-        height: 44px;
+        height: 40px;
+        --de: #ff9a3c;
+        --a: #ff7a00;
       }
       .barritas i {
         flex: 1;
         border-radius: 3px 3px 0 0;
-        background: linear-gradient(180deg, #ff9a3c, #ff7a00);
+        background: linear-gradient(180deg, var(--de), var(--a));
       }
       .barritas .no {
         background: var(--borde-f);
       }
+      .t-dias .barritas {
+        --de: #4db3dc;
+        --a: #0086b3;
+      }
 
-      /* ── La tabla escalonada ── */
-      .rapido {
-        border-radius: 16px;
-        padding: 16px 18px;
-        background: var(--naranja-s);
+      /* ── La lista de códigos ── */
+      .f-cod {
+        grid-template-columns: 44px minmax(180px, 1fr) minmax(240px, 1.6fr) 80px 116px 20px;
+      }
+      .di .barritas {
+        height: 30px;
+      }
+      .di .sello {
+        width: 36px;
+        height: 36px;
+        margin: 0 4px;
+        border-radius: 11px;
+      }
+      .di .sello svg {
+        width: 20px;
+        height: 20px;
+      }
+
+      /* ── La tabla: los meses y el tanto por ciento, escritos ── */
+      #tabla {
         display: grid;
-        gap: 8px;
+        gap: 10px;
       }
-      .frase {
-        line-height: 3.4;
-      }
-      .frase input.x.n,
-      .frase select {
-        width: auto;
-        display: inline-block;
-      }
-      .frase input.x.n {
-        width: 64px;
-      }
-      .frase select,
-      .dura {
-        padding: 0 10px;
-        font-weight: 700;
+      #tabla > .boton {
+        justify-self: start;
+        margin-left: -10px;
       }
       .escalones {
         border: 1px solid var(--borde);
@@ -1522,23 +1473,24 @@
       }
       .esc {
         display: grid;
-        grid-template-columns: 124px 118px 100px minmax(0, 1fr) 40px;
+        grid-template-columns: 148px 128px 92px minmax(0, 1fr) 40px;
         gap: 12px;
         align-items: center;
-        padding: 12px 8px 12px 16px;
+        padding: 10px 6px 10px 18px;
       }
       .esc.conplan {
-        grid-template-columns: 124px 118px minmax(0, 1fr) 40px;
+        grid-template-columns: 148px 128px minmax(0, 1fr) 40px;
       }
       .esc + .esc {
         border-top: 1px solid var(--borde);
       }
+      .esccab {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--suave);
+      }
       .cu {
         font-weight: 600;
-      }
-      .cu.suave {
-        font-weight: 500;
-        color: var(--suave);
       }
       .quita {
         width: 40px;
@@ -1556,14 +1508,15 @@
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 8px;
+        text-align: center;
       }
       .cel {
         display: grid;
-        gap: 3px;
-        align-content: end;
+        gap: 4px;
+        justify-items: center;
       }
       .cel small {
-        font-size: 13px;
+        font-size: 14px;
         color: var(--suave);
       }
       .cel b {
@@ -1573,8 +1526,14 @@
         gap: 4px;
       }
       .cel input.x.n {
-        width: 58px;
+        width: 60px;
         padding: 0 4px;
+      }
+      .cels.eu input.x.n {
+        width: 72px;
+      }
+      .escalones .cel small {
+        display: none;
       }
       .grupo > .cels {
         border: 1px solid var(--borde);
@@ -1582,17 +1541,12 @@
         background: var(--sup-2);
         padding: 14px 16px;
       }
-      .cels.eu input.x.n {
-        width: 72px;
-      }
-      .fino {
-        padding: 2px 0;
-      }
       .aparte {
         border-top: 1px solid var(--borde);
-        padding-top: 18px;
+        padding-top: 20px;
         display: grid;
         gap: 18px;
+        justify-items: stretch;
       }
       .f-quien {
         grid-template-columns: 44px minmax(0, 1fr) 20px;
@@ -1603,15 +1557,81 @@
         gap: 4px 8px;
         margin-top: 10px;
       }
-      .pasos {
+
+      /* ── Lo que sale: una fila de cifras, en violeta ── */
+      .resumen {
+        background: var(--violeta-s);
+        border-color: transparent;
+        box-shadow: none;
+      }
+      .resumen.campos {
+        gap: 14px;
+      }
+      .frase {
+        display: flex;
         flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 7px;
+        font-weight: 600;
       }
-      .pasos span {
-        min-width: 84px;
+      .frase > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        white-space: nowrap;
       }
-      td.r {
-        color: var(--mal);
+      .frase .suave {
+        font-weight: 400;
+        color: var(--suave);
+        white-space: normal;
+      }
+      .frase input.x.n {
+        width: 58px;
+      }
+      .frase select {
+        width: auto;
+        padding: 0 10px;
         font-weight: 700;
+      }
+      #pre .nota {
+        margin-top: 12px;
+      }
+      .cols {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+      }
+      .cols.con {
+        grid-template-columns: 116px;
+      }
+      .cols li {
+        display: grid;
+        gap: 5px;
+        padding: 0 16px;
+        border-left: 1px solid color-mix(in srgb, var(--violeta-t) 26%, transparent);
+      }
+      .cols li:first-child {
+        padding-left: 0;
+        border-left: 0;
+      }
+      .cols span {
+        font-size: 14px;
+        color: var(--suave);
+        min-height: 21px;
+      }
+      .cols b {
+        font-size: 18px;
+        line-height: 24px;
+        white-space: nowrap;
+      }
+      .cols .cl span:not(:first-child) {
+        line-height: 24px;
+      }
+      .cols .v {
+        color: var(--bien);
+      }
+      .cols .r {
+        color: var(--mal);
       }
       td small {
         color: var(--suave);
@@ -2151,17 +2171,146 @@
         }
       }
 
-      @media (max-width: 1240px) {
-        .escribe {
-          grid-template-columns: minmax(0, 1fr);
+      .hoja > * {
+        flex: none;
+      }
+      .hoja .rueda.cabe {
+        padding: 0;
+      }
+      .carta > header > div:first-child {
+        flex: 1 1 220px;
+      }
+      .ventana {
+        container-type: inline-size;
+      }
+      @container (max-width: 620px) {
+        .planes {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
+      }
+      @media (max-width: 1240px) {
         .alta {
           grid-template-columns: minmax(0, 1fr) minmax(0, 410px);
         }
+        .f-cod {
+          grid-template-columns: 44px minmax(150px, 1fr) minmax(190px, 1.4fr) 70px 110px 20px;
+        }
+      }
+      @media (max-width: 1100px) {
+        .f-cod {
+          grid-template-columns: 44px minmax(0, 1fr) auto;
+          gap: 2px 14px;
+        }
+        .f-cod.cabfila,
+        .f-cod > :nth-child(4),
+        .f-cod > :nth-child(6) {
+          display: none;
+        }
+        .f-cod > :nth-child(1) {
+          grid-row: 1 / 3;
+        }
+        .f-cod > :nth-child(3) {
+          grid-column: 2 / -1;
+          grid-row: 2;
+        }
+        .f-cod > :nth-child(5) {
+          grid-column: 3;
+          grid-row: 1;
+        }
+        /* Cada escalón, en tres líneas: cuándo, lo que se escribe y lo que sale. */
+        .esc,
+        .esc.conplan {
+          grid-template-columns: auto minmax(0, 1fr) 40px;
+          gap: 8px 14px;
+          padding: 12px 6px 14px 14px;
+        }
+        .esccab {
+          display: none;
+        }
+        .esccab + .esc {
+          border-top: 0;
+        }
+        .esc > .cu {
+          grid-column: 1 / 3;
+          grid-row: 1;
+          min-height: 40px;
+          display: grid;
+          align-items: center;
+        }
+        .esc > .quita {
+          grid-column: 3;
+          grid-row: 1;
+        }
+        .esc > .hueco {
+          display: none;
+        }
+        .esc > .pc {
+          grid-row: 2;
+        }
+        .esc > .cels {
+          grid-column: 1 / -1;
+          padding-right: 8px;
+          gap: 4px;
+        }
+        .escalones .cel small {
+          display: block;
+          font-size: 13px;
+        }
+        .cel small {
+          font-size: 13px;
+        }
+        .cel b {
+          font-size: 14px;
+        }
+        .cels:has(input) {
+          gap: 2px;
+        }
+        .grupo > .cels {
+          padding: 14px 8px;
+        }
+        .cols,
+        .cols.con {
+          grid-auto-flow: row;
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .cols li,
+        .cols li:first-child {
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-items: center;
+          gap: 8px;
+          padding: 9px 0;
+          border-left: 0;
+          border-top: 1px solid color-mix(in srgb, var(--violeta-t) 26%, transparent);
+        }
+        .cols.con li {
+          grid-template-columns: minmax(0, 1fr) 90px 102px;
+        }
+        .cols.con li > :not(:first-child) {
+          text-align: right;
+        }
+        .cols b {
+          font-size: 15px;
+        }
+        .cols.con b {
+          font-size: 14px;
+        }
+        .lista > .cabfila.f-cod + * {
+          border-top: 0;
+        }
       }
       @media (max-width: 860px) {
-        .pasitos li {
-          flex: 1;
+        .f-cli > :nth-child(4) {
+          display: block;
+          grid-row: 2;
+          grid-column: 2;
+        }
+        .f-cli > :nth-child(5) {
+          grid-row: 2;
+          grid-column: 1;
+          align-self: start;
+        }
+        .cabfila.f-cli {
+          display: none;
         }
         .pasitos button {
           flex-direction: column;
@@ -2171,16 +2320,34 @@
           height: 100%;
           text-align: left;
         }
-        .tipos button {
-          grid-template-columns: 52px minmax(0, 1fr) 16px;
+        .tipos button[data-tipo],
+        .tipos .t-sin {
+          grid-template-columns: 44px minmax(0, 1fr) auto;
           gap: 14px;
           padding: 14px;
         }
-        .tipos button[aria-pressed='true'] {
-          padding: 13px;
+        .tipos .sello {
+          margin: 0;
         }
-        .frase {
-          line-height: 3.2;
+        .cels .pc {
+          gap: 2px;
+          font-size: 14px;
+        }
+        .cel input.x.n,
+        .cels.eu input.x.n {
+          width: 48px;
+          min-height: 44px;
+          padding: 0 2px;
+        }
+        .frase > span {
+          flex-wrap: wrap;
+          white-space: normal;
+        }
+        .asis .par {
+          gap: 22px;
+        }
+        .asis > .pila {
+          gap: 16px;
         }
         .rueda.cabe table {
           font-size: 13px;
@@ -2188,6 +2355,9 @@
         .rueda.cabe th,
         .rueda.cabe td {
           padding: 8px 2px;
+        }
+        .pestanas button {
+          padding: 12px 8px;
         }
         .pie-pasos .p {
           flex: 1;
@@ -2206,145 +2376,26 @@
           margin: 0 auto;
         }
       }
-
-      .pasos span {
-        flex-basis: 94px;
-        padding: 7px 10px;
-      }
-      .pasos b {
-        white-space: nowrap;
-      }
-      .ventana {
-        container-type: inline-size;
-      }
-      @container (max-width: 620px) {
-        .planes {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-      }
-      @media (max-width: 1560px) {
-        .escribe .rueda.cabe {
-          padding: 0 18px 18px;
-        }
-        .escribe .rueda.cabe table {
-          font-size: 14px;
-        }
-        .escribe .rueda.cabe th,
-        .escribe .rueda.cabe td {
-          padding: 8px 3px;
-        }
-        .escribe .rueda.cabe td:first-child {
-          white-space: normal;
-        }
-      }
-      @media (max-width: 860px) {
-        .escribe .rueda.cabe {
-          padding: 0 10px 14px;
-        }
-        .escribe .rueda.cabe table {
-          font-size: 13px;
-          letter-spacing: -0.01em;
-        }
-        .escribe .rueda.cabe th,
-        .escribe .rueda.cabe td {
-          padding: 8px 1px;
-        }
-      }
-
-      .frase span {
-        white-space: nowrap;
-      }
-      .esccab {
-        font-size: 14px;
-        font-weight: 600;
-        color: var(--suave);
-        padding-top: 10px;
-        padding-bottom: 10px;
-      }
-      .cuentita {
-        margin-top: -8px;
-      }
-
       @media (max-width: 360px) {
-        .escribe .rueda.cabe table {
+        .rueda.cabe table {
           letter-spacing: -0.035em;
         }
-      }
-
-      .campos {
-        container-type: inline-size;
-      }
-      .escalones .cel small {
-        display: none;
-      }
-      @container (max-width: 690px) {
-        .esc,
-        .esc.conplan {
-          grid-template-columns: minmax(0, 1fr) 104px 40px;
-          gap: 10px;
-          padding: 14px 6px 14px 14px;
+        .cols.con li {
+          grid-template-columns: minmax(0, 1fr) 84px 92px;
         }
-        .esc > .quita,
-        .esc > .hueco {
-          grid-column: 3;
-          grid-row: 1;
+        .cels .pc {
+          font-size: 13px;
         }
-        .esc > .pc {
-          grid-column: 1;
-          grid-row: 2;
-        }
-        .esc > .cels {
-          grid-column: 1 / -1;
-          padding-right: 8px;
-        }
-        .cels {
-          gap: 6px;
-        }
-        .cels:has(input) {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 12px;
-        }
-        .grupo > .cels {
-          padding: 12px;
+        .cel input.x.n,
+        .cels.eu input.x.n {
+          width: 42px;
         }
         .cel b {
-          font-size: 14px;
+          font-size: 13px;
         }
-        .escalones .esccab {
-          display: none;
-        }
-        .escalones .cel small {
-          display: block;
-        }
-        .escalones .esccab + .esc {
-          border-top: 0;
-        }
-      }
-      @container (min-width: 460px) and (max-width: 690px) {
-        .cels:has(input) {
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 6px;
-        }
-        .esc,
-        .esc.conplan {
-          grid-template-columns: 130px 118px minmax(0, 1fr) 40px;
-        }
-        .esc > .quita,
-        .esc > .hueco {
-          grid-column: 4;
-        }
-        .esc > .pc {
-          grid-column: 3;
-          grid-row: 1;
-        }
-      }
-
-      @media (max-width: 360px) {
-        .escribe .rueda.cabe {
-          padding: 0 4px 12px;
-        }
-        .escribe .rueda.cabe table {
-          letter-spacing: -0.05em;
+        .cols.con b {
+          font-size: 13px;
+          letter-spacing: -0.03em;
         }
       }
 
@@ -2490,24 +2541,19 @@
 
       /* ── Una comisión o un descuento: por tramos de meses, y por plan ──
    lineal o fijo: el mismo % · escalonado: cambia con el tiempo · inicial: un importe, una vez ·
-   dias: solo días gratis. Un tramo es { m: meses que dura, p: el % de cada plan }. */
-      const RAPIDO = { de: 20, pts: 5, cada: 12, hasta: 5, fin: 'queda' };
+   dias: solo días gratis · sin: sin descuento. Un tramo es { m: meses que dura, p: el % de cada plan }. */
       const TOPE = 10;
-      /** «Empieza en 20 %, baja 5 puntos cada año, hasta 5 %»: la tabla se rellena sola. */
-      function rellena(r) {
-        const t = [];
-        for (let p = r.de; p > r.hasta && t.length < TOPE - 1; p -= Math.max(0.5, r.pts))
-          t.push({ m: r.cada, p: todos(p) });
-        if (r.fin === 'acaba' && r.hasta > 0) t.push({ m: r.cada, p: todos(r.hasta) });
-        return { t, resto: todos(r.fin === 'acaba' ? 0 : r.hasta) };
-      }
+      /** Una tabla para empezar: 20, 15, 10 y 5 %, de doce en doce meses. */
+      const bajando = () => ({
+        t: [20, 15, 10].map((p) => ({ m: 12, p: todos(p) })),
+        resto: todos(5),
+      });
       const deCom = (x) => ({
         tipo: null,
         igual: true,
         p: todos(20),
         m: null,
-        ...rellena(RAPIDO),
-        rap: { ...RAPIDO },
+        ...bajando(),
         ini: false,
         eu: { gestion: 1000, esencial: 2500, pro: 4500, pay: 5500 },
         k: 2,
@@ -2515,7 +2561,7 @@
       });
       function tramos(o) {
         const cero = todos(0);
-        if (o.tipo === 'inicial' || o.tipo === 'dias') return [{ de: 1, a: null, p: cero }];
+        if (['inicial', 'dias', 'sin'].includes(o.tipo)) return [{ de: 1, a: null, p: cero }];
         const esc = o.tipo === 'escalonado';
         const l = esc ? o.t.map((x) => [x.m, x.p]) : o.m === null ? [] : [[o.m, o.p]];
         let d = 1;
@@ -2529,33 +2575,28 @@
       const pcDe = (o, k, plan) => tramos(o).find((x) => x.a === null || k <= x.a).p[plan];
       const conInicial = (c) => c.tipo === 'inicial' || c.ini;
       const fijoDe = (c, k, plan) => (conInicial(c) && k === c.k ? c.eu[plan] : 0);
-      function nomTramo(x) {
-        const n = (x.de - 1) / 12 + 1;
-        if (x.a === null)
-          return x.de === 1 ? 'Siempre' : `Desde el ${n % 1 ? `mes ${x.de}` : `año ${n}`}`;
-        if (x.de === x.a) return `Mes ${x.de}`;
-        return n % 1 === 0 && x.a - x.de === 11 ? `Año ${n}` : `Meses ${x.de} a ${x.a}`;
-      }
-      const duran = (m) => (m % 12 ? uno(m, 'mes', 'meses') : uno(m / 12, 'año', 'años'));
+      /** Siempre en meses: «Meses 1 a 12», «Desde el mes 13». */
+      const nomTramo = (x) =>
+        x.a === null
+          ? x.de === 1
+            ? 'Siempre'
+            : `Desde el mes ${x.de}`
+          : x.de === x.a
+            ? `Mes ${x.de}`
+            : `Meses ${x.de} a ${x.a}`;
       const durante = (m) =>
-        m === null
-          ? 'para siempre'
-          : m === 1
-            ? 'el primer mes'
-            : m === 12
-              ? 'el primer año'
-              : `los ${m % 12 ? `${m} primeros meses` : `${m / 12} primeros años`}`;
+        m === null ? 'para siempre' : m === 1 ? 'el primer mes' : `los ${m} primeros meses`;
       const mismo = (p) => P4.every((k) => p[k] === p.pro);
       const TIPOS = {
         lineal: [
           'Cuota lineal',
-          'El mismo tanto por ciento cada mes, para siempre o durante un tiempo.',
+          'El mismo tanto por ciento cada mes, para siempre o durante unos meses.',
         ],
-        inicial: ['Pago inicial', 'Un importe fijo, una sola vez por cada local que trae.'],
         escalonado: [
           'Pago escalonado',
           'Empieza alto y va bajando, hasta quedarse fijo o pararse.',
         ],
+        inicial: ['Pago inicial', 'Un importe fijo, una sola vez por cada local que trae.'],
       };
       const escalones = (o) => tramos(o).map((x) => x.p.pro);
       function detalle(c) {
@@ -2605,14 +2646,17 @@
         igual: true,
         p: todos(20),
         m: 1,
-        ...rellena(RAPIDO),
-        rap: { ...RAPIDO },
+        ...bajando(),
         dias: 0,
         vis: 0,
         ...x,
       });
       const fijo = (c, v, p, m, x = {}) => deCod({ c, v, tipo: 'fijo', p: todos(p), m, ...x });
+      const sinDto = (v, x = {}) => deCod({ c: v.toUpperCase(), v, tipo: 'sin', ...x });
       const COD = [
+        sinDto('marta', { vis: 58 }),
+        sinDto('iker', { vis: 73 }),
+        sinDto('nuria', { vis: 12 }),
         fijo('MARTA20-1M', 'marta', 20, 1, { vis: 64 }),
         fijo('MARTA5-SIEMPRE', 'marta', 5, null, { vis: 31 }),
         deCod({ c: 'MARTA-30DIAS', v: 'marta', tipo: 'dias', dias: 30, vis: 52 }),
@@ -2633,6 +2677,7 @@
       const lista = (l) =>
         l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`;
       function enPalabras(o) {
+        if (o.tipo === 'sin') return 'Sin descuento';
         const T = tramos(o);
         const d0 = T[0].p.pro;
         let d = '';
@@ -2658,13 +2703,13 @@
         ['Bar Miramar', 'MARTA20-1M', 'pro', 5, 'devuelto'],
         ['Casa Lucía', 'MARTA5-SIEMPRE', 'pay', 9],
         ['Mesón del Puerto', 'MARTA5-SIEMPRE', 'esencial', 12],
-        ['Cafetería Alba', 'MARTA20-1M', 'esencial', 1],
+        ['Cafetería Alba', 'MARTA', 'esencial', 1],
         ['El Rincón Verde', 'MARTA-30DIAS', 'pro', 0],
         ['Asador Zubi', 'IKER-ESCALONADO', 'pro', 14],
         ['Sidrería Haritz', 'IKER-ESCALONADO', 'pay', 11],
         ['Bar Kaia', 'IKER10-12M', 'pro', 6, 'impago'],
         ['Gastrobar Nueve', 'IKER20-15DIAS', 'pay', 3],
-        ['La Bodeguilla', 'IKER10-12M', 'pro', 25],
+        ['La Bodeguilla', 'IKER', 'pro', 25],
         ['Pizzería Trastevere', 'NURIA20-3M', 'pro', 3],
         ['Café Central', 'NURIA20-3M', 'esencial', 2],
         ['Bodega Rius', 'NURIA20-3M', 'pro', 8],
@@ -2735,19 +2780,13 @@
       /** Lo que gana con un local de ese plan, al precio normal, en un mes suyo. */
       const ganaEn = (com, k, p) =>
         Math.round((PLAN[p].p * pcDe(com, k, p)) / 100) + fijoDe(com, k, p);
-      const ganaEnElAno = (com, a, p) =>
-        suma(
-          Array.from({ length: 12 }, (_, n) => n + 1 + 12 * (a - 1)),
-          (k) => ganaEn(com, k, p),
-        );
-      /** Vendiendo n locales de un plan al mes: lo que pasa cada año. */
-      function proyeccion(com, n, p, sigue) {
+      /** Vendiendo n locales de un plan al mes: lo que pasa cada doce meses. */
+      function proyeccion(com, n, p) {
         return [1, 2, 3].map((a) => {
           let paga = 0;
           let gana = 0;
           let c = 0;
           for (let alta = 1; alta <= 12 * a; alta++) {
-            if (!sigue && alta > 12) break;
             for (let m = Math.max(alta, 12 * (a - 1) + 1); m <= 12 * a; m++) {
               paga += PLAN[p].p * n;
               c += cuesta(p) * n;
@@ -2807,8 +2846,8 @@
       let E = deCom({});
       let N = deCod({});
       let paso = 1;
-      let EV = { n: 3, p: 'pro', sigue: true };
-      let quienEs = { n: '', t: '', c: '' };
+      const EV = { n: 3, p: 'pro' };
+      let quienEs = { n: '', t: '', c: '', base: true };
 
       /* ── Dibujos ── */
       const D = {
@@ -2909,8 +2948,6 @@
         `<div class="cab ${c}"><div><h1>${t}</h1>${p ? `<p>${p}</p>` : ''}</div>${b}</div>`;
       const elegir = (nombre, ops, a) =>
         `<div class="elige">${ops.map(([v, n]) => `<button data-e="${nombre}/${v}" aria-pressed="${Array.isArray(a) ? a.includes(v) : String(a) === String(v)}">${n}</button>`).join('')}</div>`;
-      /** La casilla de «Otro»: vacía si ya está elegido uno de los botones. */
-      const otro = (v, ya) => (ya.includes(v) ? '' : v);
       const grupo = (t, c, nota = '') =>
         `<div class="grupo"><p class="gt">${t}</p>${c}${nota ? `<p class="nota">${nota}</p>` : ''}</div>`;
 
@@ -2958,18 +2995,32 @@
       /* ── El editor, por pasos: el mismo para una comisión (E) y para un código (N) ── */
       const esCodigo = () => ruta()[0] === 'codigo';
       const cur = () => (esCodigo() ? N : E);
-      const casilla = (atr, v, max, n, min = 0) =>
-        `<input class="x n" type="number" min="${min}" max="${max}" step="0.5" value="${v}" ${atr} aria-label="${n}">`;
+      const casilla = (atr, v, max, n, min = 0, salto = 0.5) =>
+        `<input class="x n" type="number" inputmode="${salto === 1 ? 'numeric' : 'decimal'}" min="${min}" max="${max}" step="${salto}" value="${v}" ${atr} aria-label="${n}">`;
+      /** Una casilla con lo que se cuenta: «12 meses». Al escribir 1, pone «1 mes». */
+      const cuenta = (atr, v, max, n, [s, p]) =>
+        `<span class="pc">${casilla(atr, v ?? '', max, n, 1, 1)} <span data-uni="${s}/${p}">${v === 1 ? s : p}</span></span>`;
+      const MESES = ['mes', 'meses'];
+      const DIAS = ['día', 'días'];
+      /** Un plazo: los meses, escritos, o sin fin. */
+      const plazo = (atr, nom, m, sin, n) =>
+        `<div class="mezcla">${cuenta(`${atr} placeholder="—"`, m, 120, n, MESES)}${elegir(nom, [['siempre', sin]], m ?? 'siempre')}</div>`;
       const barritas = (l) =>
         `<span class="barritas" aria-hidden="true">${l.map((h) => `<i style="height:${h}%" class="${h > 5 ? '' : 'no'}"></i>`).join('')}</span>`;
       const DIBUJO = {
         lineal: [55, 55, 55, 55, 55, 55, 55],
         inicial: [100, 4, 4, 4, 4, 4, 4],
         escalonado: [100, 100, 72, 72, 46, 46, 24],
-        fijo: [55, 55, 55, 4, 4, 4, 4],
-        dias: [100, 4, 4, 4, 4, 4, 4],
+        fijo: [55, 55, 55, 55, 55, 55, 55],
+        dias: [100, 100, 4, 4, 4, 4, 4],
       };
+      const dibujo = (k) =>
+        k === 'sin' ? `<span class="sello">${i('mano')}</span>` : barritas(DIBUJO[k]);
       const OFRECE = {
+        sin: [
+          'Sin descuento',
+          'El restaurante paga el precio normal. Sirve para saber quién lo trajo.',
+        ],
         fijo: ['Descuento fijo', 'El mismo descuento durante unos meses, o para siempre.'],
         escalonado: ['Descuento escalonado', 'Empieza alto y va bajando: 20 %, 15 %, 10 %…'],
         dias: ['Días gratis', 'Prueba sin pagar, y después el precio normal.'],
@@ -2978,7 +3029,7 @@
         `<div class="tipos">${Object.entries(T)
           .map(
             ([k, [n, d]]) =>
-              `<button data-tipo="${k}" aria-pressed="${k === a}">${barritas(DIBUJO[k])}<span class="nom">${n}<small>${d}</small></span>${i('der')}</button>`,
+              `<button class="t-${k}" data-tipo="${k}" aria-pressed="${k === a}">${dibujo(k)}<span class="nom">${n}<small>${d}</small></span>${i('der')}</button>`,
           )
           .join('')}</div>`;
       function barraPasos(l) {
@@ -2996,12 +3047,6 @@
           (k) =>
             `<span class="cel"><small>${PLAN[k].n}</small>${cur().igual ? '' : `<span class="pc">${casilla(`data-pl="${q}/${k}"`, p[k], 100, `${PLAN[k].n}, tanto por ciento`)} %</span>`}<b data-eu="${q}/${k}">${enEuros(p[k], k)}</b></span>`,
         ).join('')}</span>`;
-      const DURA = [1, 2, 3, 4, 6, 9, 12, 18, 24, 36];
-      const elegirDura = (atr, m, n) =>
-        `<select class="dura" ${atr} aria-label="${n}">${[...new Set([...DURA, m])]
-          .sort((a, b) => a - b)
-          .map((x) => `<option value="${x}" ${x === m ? 'selected' : ''}>${duran(x)}</option>`)
-          .join('')}</select>`;
       const interruptor = (atr, on, t, n) =>
         `<div class="conint fino"><div><p class="gt">${t}</p>${n ? `<p class="nota">${n}</p>` : ''}</div><button class="inter" role="switch" aria-checked="${on}" aria-label="${t}" ${atr}></button></div>`;
       const porPlan = () =>
@@ -3013,178 +3058,147 @@
             ? 'Por ejemplo, más descuento en Pro que en Gestión.'
             : 'Por ejemplo, más por un Pro que por un Gestión.',
         );
-      /** La tabla: una fila por escalón, y lo que sale en cada plan. */
+      const queEs = () => (esCodigo() ? 'Descuento' : 'Su parte');
+      /** La tabla: una fila por escalón. Se escribe cuántos meses dura y cuánto es. */
       function laTabla() {
         const o = cur();
         const T = tramos(o);
         const lin = (x, q) => {
           const ult = q === 'resto';
-          return `<li class="esc ${o.igual ? '' : 'conplan'}"><span class="cu">${nomTramo(x)}</span>${
+          return `<li class="esc ${o.igual ? '' : 'conplan'}"><span class="cu" data-nt="${q}">${nomTramo(x)}</span>${
             ult
-              ? '<span class="cu suave">en adelante</span>'
-              : elegirDura(`data-dur="${q}"`, x.a - x.de + 1, `Cuánto dura el escalón ${q + 1}`)
-          }${o.igual ? `<span class="pc">${casilla(`data-pl="${q}/igual"`, x.p.pro, 100, `Tanto por ciento, ${nomTramo(x)}`)} %</span>` : ''}${celdas(x.p, q)}${
+              ? '<span class="hueco"></span>'
+              : cuenta(
+                  `data-dur="${q}"`,
+                  x.a - x.de + 1,
+                  120,
+                  `Cuántos meses dura el escalón ${q + 1}`,
+                  MESES,
+                )
+          }${o.igual ? `<span class="pc">${casilla(`data-pl="${q}/igual"`, x.p.pro, 100, `${queEs()}, ${nomTramo(x)}`)} %</span>` : ''}${celdas(x.p, q)}${
             ult
               ? '<span class="hueco"></span>'
               : `<button class="quita" data-quita="${q}" aria-label="Quitar: ${nomTramo(x)}">${i('x')}</button>`
           }</li>`;
         };
-        return `<ol class="escalones"><li class="esc esccab ${o.igual ? '' : 'conplan'}" aria-hidden="true"><span>Cuándo</span><span>Cuánto dura</span>${o.igual ? `<span>${esCodigo() ? 'Descuento' : 'Su parte'}</span>` : ''}<span class="cels">${P4.map((k) => `<span>${PLAN[k].n}</span>`).join('')}</span><span></span></li>${T.map((x, n) => lin(x, n === T.length - 1 ? 'resto' : n)).join('')}</ol>${
+        return `<ol class="escalones"><li class="esc esccab ${o.igual ? '' : 'conplan'}" aria-hidden="true"><span>Cuándo</span><span>Dura</span>${o.igual ? `<span>${queEs()}</span>` : ''}<span class="cels">${P4.map((k) => `<span>${PLAN[k].n}</span>`).join('')}</span><span></span></li>${T.map((x, n) => lin(x, n === T.length - 1 ? 'resto' : n)).join('')}</ol>${
           T.length < TOPE
-            ? `<button class="boton t" data-tramo style="margin-left:-10px;justify-self:start">${i('mas')}Añadir un escalón</button>`
+            ? `<button class="boton t" data-tramo>${i('mas')}Añadir un escalón</button>`
             : `<p class="nota">Son ${TOPE} escalones, el máximo.</p>`
         }`;
       }
-      function rapido() {
-        const r = cur().rap;
-        const op = (l, a) =>
-          l
-            .map(
-              ([v, n]) =>
-                `<option value="${v}" ${String(v) === String(a) ? 'selected' : ''}>${n}</option>`,
-            )
-            .join('');
-        return `<div class="rapido"><p class="gt">Rellena la tabla de una vez</p><p class="frase"><span>Empieza en ${casilla('data-rap="de"', r.de, 100, 'Empieza en, tanto por ciento')} %</span> <span>y baja ${casilla('data-rap="pts"', r.pts, 100, 'Puntos que baja', 0.5)} puntos</span> <span>cada <select data-rap="cada" aria-label="Cada cuánto baja">${op(
-          [
-            [1, 'mes'],
-            [2, '2 meses'],
-            [3, '3 meses'],
-            [6, '6 meses'],
-            [12, 'año'],
-          ],
-          r.cada,
-        )}</select></span> <span>hasta el ${casilla('data-rap="hasta"', r.hasta, 100, 'Hasta, tanto por ciento')} %</span> <span>y ahí <select data-rap="fin" aria-label="Qué pasa al final">${op(
-          [
-            ['queda', 'se queda'],
-            ['acaba', 'se acaba'],
-          ],
-          r.fin,
-        )}</select></span></p></div>`;
-      }
       const cuantoFijo = () => {
         const o = cur();
-        const ch = esCodigo() ? [5, 10, 20, 50] : [5, 10, 15, 20];
-        return `${
+        return `<div class="par">${
           o.igual
-            ? `<div class="grupo"><p class="gt">${esCodigo() ? 'Cuánto menos paga' : 'Qué parte se lleva'}</p><div class="mezcla">${elegir(
-                'pct',
-                ch.map((x) => [x, por(x)]),
-                o.p.pro,
-              )}<span class="pc">${casilla('data-pl="p/igual" placeholder="Otro"', otro(o.p.pro, ch), 100, 'Otro tanto por ciento')} %</span></div></div>`
+            ? grupo(
+                esCodigo() ? 'Cuánto menos paga' : 'Qué parte se lleva',
+                `<span class="pc">${casilla('data-pl="p/igual"', o.p.pro, 100, queEs())} %</span>`,
+              )
             : ''
-        }<div class="grupo"><p class="gt">${esCodigo() ? 'Lo que paga cada mes' : 'Lo que gana cada mes, por local'}</p>${celdas(o.p, 'p')}</div>${porPlan()}
-  <div class="grupo"><p class="gt">Durante</p><div class="mezcla">${elegir(
-    'dur',
-    esCodigo()
-      ? [
-          [1, 'El primer mes'],
-          [3, '3 meses'],
-          [12, 'Un año'],
-          ['siempre', 'Siempre'],
-        ]
-      : [
-          ['siempre', 'Siempre'],
-          [12, 'Un año'],
-          [24, 'Dos años'],
-        ],
-    o.m ?? 'siempre',
-  )}<span class="pc">${casilla('data-meses placeholder="Otro"', otro(o.m, esCodigo() ? [null, 1, 3, 12] : [null, 12, 24]), 60, 'Otro número de meses', 1)} meses</span></div></div>`;
+        }${grupo('Durante', plazo('data-meses', 'dur', o.m, 'Siempre', 'Cuántos meses'))}</div>
+  ${grupo(esCodigo() ? 'Lo que paga cada mes' : 'Lo que gana cada mes, por local', celdas(o.p, 'p'))}${porPlan()}`;
       };
       const importes = () =>
-        `<div class="grupo"><p class="gt">Cuánto, por cada local</p><span class="cels eu">${P4.map((k) => `<span class="cel"><small>${PLAN[k].n} · ${precio(PLAN[k].p)}\u00a0€</small><span class="pc">${casilla(`data-imp="${k}"`, E.eu[k] / 100, 999, `Pago inicial con ${PLAN[k].n}, en euros`)} €</span></span>`).join('')}</span></div>
-  <div class="grupo"><p class="gt">Cuándo se lo gana</p>${elegir(
-    'cuando',
-    [
-      [1, 'Con el primer pago del local'],
-      [2, 'Con el segundo'],
-      [3, 'Con el tercero'],
-    ],
-    E.k,
-  )}<p class="nota">Si el local se va antes, no se paga.</p></div>`;
+        `${grupo('Cuánto, por cada local', `<span class="cels eu">${P4.map((k) => `<span class="cel"><small>${PLAN[k].n}</small><span class="pc">${casilla(`data-imp="${k}"`, E.eu[k] / 100, 999, `Pago inicial con ${PLAN[k].n}, en euros`)} €</span></span>`).join('')}</span>`)}
+  <p class="frase"><span>Lo gana cuando el local paga su mes ${casilla('data-cuando', E.k, 12, 'En qué mes del local lo gana', 1, 1)}</span> <span class="suave">Si se va antes, no se paga.</span></p>`;
       const editorCom = () =>
         E.tipo === 'inicial'
           ? importes()
-          : `${E.tipo === 'escalonado' ? `${rapido()}<div class="grupo"><p class="gt">Su tabla</p><div id="tabla" class="grupo">${laTabla()}</div></div>${porPlan()}` : cuantoFijo()}
+          : `${E.tipo === 'escalonado' ? `<div id="tabla">${laTabla()}</div>${porPlan()}` : cuantoFijo()}
   <div class="aparte">${interruptor('data-ini', E.ini, 'Añadir un pago inicial', 'Cobra algo al empezar, y además su tanto por ciento.')}${E.ini ? importes() : ''}</div>`;
 
-      /** Al lado: lo que gana con cada local, y si vende unos cuantos al mes. */
+      /** Debajo, en una fila: lo que sale con lo que se acaba de escribir. */
+      const columna = (t, ...l) =>
+        `<li><span>${t}</span>${l.map(([v, c]) => `<b class="${c ?? ''}">${v}</b>`).join('')}</li>`;
       function loQueGana() {
-        const max = Math.max(1, ...Array.from({ length: 36 }, (_, n) => ganaEn(E, n + 1, 'pro')));
-        const pr = proyeccion(E, EV.n, EV.p, EV.sigue);
+        const pr = proyeccion(E, EV.n, EV.p);
         const sin = PLAN[EV.p].c === null;
-        const fila = (n, f, c = '') =>
-          `<tr class="${c}"><td>${n}</td>${P4.map((p) => `<td>${f(p)}</td>`).join('')}</tr>`;
-        return `<section class="carta"><header><h2 class="t">Lo que gana con cada local</h2></header>
-  <div style="padding:0 24px 8px"><div class="escala" aria-hidden="true">${Array.from(
-    { length: 36 },
-    (_, n) => {
-      const f = ganaEn(E, n + 1, 'pro');
-      return `<i class="${f ? '' : 'no'}" data-tip="Mes ${n + 1}&#10;${f ? `${eur(f)} con un Pro` : 'Nada'}" style="height:${f ? Math.max(6, (f / max) * 100) : 3}%"></i>`;
-    },
-  ).join(
-    '',
-  )}</div><div class="dosmeses"><span>Mes 1</span><span>Con un Pro</span><span>Mes 36</span></div></div>
-  <div class="rueda cabe"><table><thead><tr><th></th>${P4.map((p) => `<th>${PLAN[p].n}</th>`).join('')}</tr></thead><tbody>
-  ${[1, 2, 3].map((a) => fila(`Año ${a}`, (p) => eur(ganaEnElAno(E, a, p)), 'suma')).join('')}
-  ${conInicial(E) ? fila('Lo recuperas', (p) => (PLAN[p].c ? `mes ${seRecupera(E, p)}` : '—')) : ''}
-  </tbody></table></div></section>
-  <section class="carta"><header><h2 class="t">Si vende ${EV.n} al mes</h2></header>
-  <div style="padding:0 24px 16px;display:grid;gap:12px">${elegir(
-    'ritmo',
-    [1, 2, 3, 4, 6, 10].map((n) => [n, n]),
-    EV.n,
-  )}${elegir(
-    'evplan',
-    P4.map((p) => [p, PLAN[p].n]),
-    EV.p,
-  )}${elegir(
-    'sigue',
-    [
-      ['si', 'Vende sin parar'],
-      ['no', 'Solo el primer año'],
-    ],
-    EV.sigue ? 'si' : 'no',
-  )}</div>
-  <div class="rueda cabe"><table><thead><tr><th></th><th>Le pagamos</th><th>Nos queda</th></tr></thead><tbody>
-  ${pr.map((x) => `<tr><td>${`Año ${x.a}`}</td><td>${eur(x.gana)}</td><td class="${x.queda < 0 ? 'r' : 'v'}">${sin ? '—' : eur(x.queda)}</td></tr>`).join('')}
-  <tr class="suma"><td>Los tres años</td><td>${eur(suma(pr, (x) => x.gana))}</td><td class="v">${sin ? '—' : eur(suma(pr, (x) => x.queda))}</td></tr></tbody></table></div>
-  <p class="nota" style="padding:0 24px 20px">${sin ? 'Lo que cuesta un local de Gestión no está calculado todavía.' : 'Sin descuentos y sin que ningún local se vaya. Quitado lo que cuesta cada uno.'}</p></section>`;
+        const col = (t, gana, queda) =>
+          columna(t, [eur(gana)], [sin ? '—' : eur(queda), queda < 0 ? 'r' : 'v']);
+        return `<ol class="cols con"><li class="cl"><span></span><span>Le pagamos</span><span>Nos queda</span></li>${pr
+          .map((x) => col(`Meses ${12 * x.a - 11} a ${12 * x.a}`, x.gana, x.queda))
+          .join('')}${col(
+          'En total',
+          suma(pr, (x) => x.gana),
+          suma(pr, (x) => x.queda),
+        )}</ol>
+  <p class="nota">${sin ? 'Lo que cuesta un local de Gestión no está calculado todavía.' : `Sin descuentos y sin que ningún local se vaya.${conInicial(E) ? ` El pago inicial se recupera en el mes ${seRecupera(E, EV.p)} de cada local.` : ''}`}</p>`;
       }
+      const elPlan = (p) =>
+        `<select data-ve aria-label="Con qué plan">${P4.map((k) => `<option value="${k}" ${k === p ? 'selected' : ''}>${PLAN[k].n}</option>`).join('')}</select>`;
+      const resumen = (frase, c) =>
+        `<section class="carta campos resumen"><p class="frase">${frase}</p><div id="pre">${c}</div></section>`;
+      const resumenCom = () =>
+        resumen(
+          `<span>Si vende ${casilla('data-ritmo', EV.n, 99, 'Cuántos locales vende al mes', 1, 1)} locales</span> <span>de ${elPlan(EV.p)} cada mes</span>`,
+          loQueGana(),
+        );
       const volver = (a, n) =>
-        `<button class="boton t" data-ir="${a}" style="margin:-8px 0 12px -10px">${i('izq')}${n}</button>`;
-      const pie = (sig, atras = paso > 1) =>
-        `<div class="pie-pasos">${atras ? `<button class="boton s" data-paso="${paso - 1}">Atrás</button>` : ''}${sig}</div>`;
+        `<button class="boton t volver" data-ir="${a}">${i('izq')}${n}</button>`;
+      const pie = (sig = '') =>
+        `<div class="pie-pasos">${paso > 1 ? `<button class="boton s" data-paso="${paso - 1}">Atrás</button>` : ''}${sig}</div>`;
+      const paraRellenar = (atras, titulo, bajo, pasos, c) =>
+        `<div class="asis">${atras}${cab(titulo, bajo)}${barraPasos(pasos)}<div class="pila">${c}</div></div>`;
+      const cartaDe = (t, c, bajo = '') =>
+        `<section class="carta campos"><div><h2 class="t">${t}</h2>${bajo ? `<p class="nota">${bajo}</p>` : ''}</div>${c}</section>`;
       function nuevo() {
-        const L = ['Quién es', 'Cómo cobra', 'Cuánto'];
+        const n = quienEs.n.trim().split(' ')[0];
         const c =
           paso === 1
-            ? `<section class="carta campos"><h2 class="t">Quién es</h2><label class="c">Nombre<input class="x" value="${quienEs.n}" data-quien="n" placeholder="Nombre y apellido" autocomplete="off"></label><div class="par"><label class="c">Teléfono<input class="x" value="${quienEs.t}" data-quien="t" placeholder="600 000 000"></label><label class="c">Correo<input class="x" value="${quienEs.c}" data-quien="c" placeholder="nombre@ejemplo.es"></label></div></section>${pie('<button class="boton p" data-paso="2">Siguiente</button>')}`
+            ? `${cartaDe('Quién es', `<label class="c">Nombre<input class="x" value="${quienEs.n}" data-quien="n" placeholder="Nombre y apellido" autocomplete="off"></label><div class="par"><label class="c">Teléfono<input class="x" value="${quienEs.t}" data-quien="t" placeholder="600 000 000"></label><label class="c">Correo<input class="x" value="${quienEs.c}" data-quien="c" placeholder="nombre@ejemplo.es"></label></div>`)}${pie('<button class="boton p" data-paso="2">Siguiente</button>')}`
             : paso === 2
-              ? `<section class="carta campos"><h2 class="t">Cómo cobra ${quienEs.n.split(' ')[0]}</h2>${filasTipo(TIPOS, E.tipo)}</section>${pie('')}`
-              : `<section class="carta campos"><h2 class="t">${TIPOS[E.tipo][0]}</h2>${editorCom()}</section>${pie('<button class="boton p" data-crear>Crear el vendedor</button>')}`;
-        return `${volver('vendedores', 'Vendedores')}${cab('Nuevo vendedor', '')}${barraPasos(L)}
-  ${paso === 3 ? `<div class="dos escribe"><div class="pila">${c}</div><div class="pila" id="pre">${loQueGana()}</div></div>` : `<div class="pila estrecha">${c}</div>`}`;
+              ? `<section class="carta campos"><div class="tipos"><div class="t-sin">${dibujo('sin')}<span class="nom">Código sin descuento<small>Se crea ya con ${n}. Quien lo usa paga el precio normal y cuenta como cliente suyo.</small></span><button class="inter" role="switch" aria-checked="${quienEs.base}" aria-label="Código sin descuento" data-base></button></div></div><h2 class="t">Cómo cobra ${n}</h2>${filasTipo(TIPOS, E.tipo)}</section>${pie()}`
+              : `${cartaDe(TIPOS[E.tipo][0], editorCom())}${resumenCom()}${pie('<button class="boton p" data-crear>Crear el vendedor</button>')}`;
+        return paraRellenar(
+          volver('vendedores', 'Vendedores'),
+          'Nuevo vendedor',
+          '',
+          ['Quién es', 'Cómo cobra', 'Cuánto'],
+          c,
+        );
       }
       function comision(v) {
         const V = VEND[v];
         const n = V.n.split(' ')[0];
         const c =
           paso === 1
-            ? `<section class="carta campos"><h2 class="t">Cómo cobra ${n}</h2>${filasTipo(TIPOS, E.tipo)}</section>`
-            : `<section class="carta campos"><h2 class="t">${TIPOS[E.tipo][0]}</h2>${editorCom()}</section><div class="aviso">${i('gente')}<span>Vale para los locales que traiga desde hoy. Los de antes siguen con la que tenían.</span></div>${pie(`<button class="boton p" data-guardacom="${v}">Guardar su comisión</button>`)}`;
-        return `${volver(`vendedor/${v}`, V.n)}${cab(`La comisión de ${n}`, `Ahora: ${enCorto(V.com)}`)}${barraPasos(['Cómo cobra', 'Cuánto'])}
-  ${paso === 2 ? `<div class="dos escribe"><div class="pila">${c}</div><div class="pila" id="pre">${loQueGana()}</div></div>` : `<div class="pila estrecha">${c}</div>`}`;
+            ? cartaDe(`Cómo cobra ${n}`, filasTipo(TIPOS, E.tipo))
+            : `${cartaDe(TIPOS[E.tipo][0], editorCom())}${resumenCom()}${pie(`<button class="boton p" data-guardacom="${v}">Guardar su comisión</button>`)}`;
+        return paraRellenar(
+          volver(`vendedor/${v}`, V.n),
+          `La comisión de ${n}`,
+          'Para los locales que traiga desde hoy. Los de antes siguen igual.',
+          ['Cómo cobra', 'Cuánto'],
+          c,
+        );
       }
-      /** La comisión de un vendedor, para leerla: cada tramo y lo que sale en cada plan. */
-      function suTabla(c) {
-        const T = tramos(c);
-        const fila = (n, f) =>
-          `<tr><td>${n}</td>${P4.map((p) => `<td>${f(p)}</td>`).join('')}</tr>`;
-        return `<div class="rueda cabe"><table><thead><tr><th></th>${P4.map((p) => `<th>${PLAN[p].n}</th>`).join('')}</tr></thead><tbody>
-  ${conInicial(c) ? fila(`Al pagar su mes ${c.k}, una vez`, (p) => eur(c.eu[p])) : ''}
-  ${c.tipo === 'inicial' ? '' : T.map((x) => fila(`${nomTramo(x)}${mismo(x.p) ? ` · ${por(x.p.pro)}` : ''}`, (p) => (x.p[p] ? `${eur(Math.round((PLAN[p].p * x.p[p]) / 100))}${mismo(x.p) ? '' : `<br><small>${por(x.p[p])}</small>`}` : '—'))).join('')}
-  </tbody></table></div>`;
-      }
+      /** Para leer: una fila por tramo de meses y una columna por plan. */
+      const tablaPlanes = (filas) =>
+        `<div class="rueda cabe"><table><thead><tr><th></th>${P4.map((p) => `<th>${PLAN[p].n}</th>`).join('')}</tr></thead><tbody>${filas
+          .map(([n, f]) => `<tr><td>${n}</td>${P4.map((p) => `<td>${f(p)}</td>`).join('')}</tr>`)
+          .join('')}</tbody></table></div>`;
+      /** La comisión de un vendedor. */
+      const suTabla = (c) =>
+        tablaPlanes([
+          ...(conInicial(c) ? [[`Al pagar su mes ${c.k}, una vez`, (p) => eur(c.eu[p])]] : []),
+          ...(c.tipo === 'inicial' ? [] : tramos(c)).map((x) => [
+            `${nomTramo(x)}${mismo(x.p) ? ` · ${por(x.p.pro)}` : ''}`,
+            (p) =>
+              x.p[p]
+                ? `${eur(Math.round((PLAN[p].p * x.p[p]) / 100))}${mismo(x.p) ? '' : `<br><small>${por(x.p[p])}</small>`}`
+                : '—',
+          ]),
+        ]);
+      /** Lo que paga el restaurante con un código. */
+      const precios = (o) =>
+        tablaPlanes([
+          ...(o.dias ? [[`${o.dias} días`, () => 'Gratis']] : []),
+          ...tramos(o).map((x) => [
+            x.a === null && x.de === 1 ? (o.dias ? 'Después' : 'Siempre') : nomTramo(x),
+            (p) => eur(cuota(p, o, x.de)),
+          ]),
+        ]);
 
       /* ── La ficha ── */
       const EST = {
@@ -3193,55 +3207,43 @@
         impago: ['Sin cobrar', 'mal'],
         devuelto: ['Mes devuelto', 'ojo'],
       };
-      let pf = 'mes';
-      function tiraMeses(o, p = 'pro') {
-        const l = tramos(o).map((x) => [
-          x.p[p] ? 'd' : '',
-          nomTramo(x),
-          `${precio(cuota(p, o, x.de))}\u00a0€`,
-        ]);
-        if (l.length > 1 || o.dias) l.at(-1)[1] = 'Después';
-        if (o.dias) l.unshift(['g', `${o.dias} días`, 'Gratis']);
-        const cabe = l.length > 5 ? [...l.slice(0, 3), ['', '…', ''], l.at(-1)] : l;
-        return `<div class="pasos">${cabe.map(([k, t, v]) => `<span class="${k}">${t}<b>${v}</b></span>`).join('')}</div>`;
-      }
+      let pf = 'clientes';
       function filaCodigo(o, conV = false) {
-        const n = CLI.filter((c) => c.o === o.c).length;
-        return `<button class="f-cod" data-hoja="codigo/${o.c}"><span class="nom cod">${o.c}<small>${conV ? `${VEND[o.v].n} · ` : ''}${enPalabras(o)}</small></span>${tiraMeses(o)}<span class="num">${n}<small>${n === 1 ? 'cliente' : 'clientes'}</small></span><span>${o.cerrado ? eti('Cerrado') : o.unavez ? eti(n ? 'Ya usado' : 'Vale una vez', n ? '' : 'info') : eti('Activo', 'bien')}</span>${i('der')}</button>`;
+        const n = usan(o.c).length;
+        return `<button class="f-cod" data-hoja="codigo/${o.c}"><span class="di t-${o.tipo}">${dibujo(o.tipo)}</span><span class="nom cod">${o.c}${conV ? `<small>${VEND[o.v].n}</small>` : ''}</span><span class="da">${enPalabras(o)}</span><span class="num">${n}</span><span>${o.cerrado ? eti('Cerrado') : o.unavez ? eti(n ? 'Ya usado' : 'Vale una vez', n ? '' : 'info') : eti('Activo', 'bien')}</span>${i('der')}</button>`;
       }
-      const cabCod = `<div class="fila f-cod cabfila"><span>Código y lo que da</span><span>Lo que paga un Pro cada mes</span><span class="num">Con él</span><span></span><span></span></div>`;
+      const cabCod = `<div class="fila f-cod cabfila"><span></span><span>Código</span><span>Lo que da</span><span class="num">Clientes</span><span></span><span></span></div>`;
       function ficha(v) {
         const V = VEND[v];
         const T = totales(de(v));
         const nombre = V.n.split(' ')[0];
         const P1 = [
-          ['mes', 'Este mes'],
-          ['codigos', 'Sus códigos'],
-          ['comision', 'Su comisión'],
-          ['clientes', 'Sus clientes'],
+          ['clientes', 'Clientes'],
+          ['codigos', 'Códigos'],
+          ['comision', 'Comisión'],
           ['pagos', 'Pagos'],
         ];
         const vacio = (t, n) =>
           `<section class="carta vacia"><h2 class="t">${t}</h2><p class="nota">${n}</p></section>`;
         let c = '';
-        if (pf === 'mes') {
-          const lin = de(v)
-            .map((x) => {
-              const m = mes(x);
-              if (m.k < 1)
-                return `<li class="f-liq"><span class="nom">${x.n}<small>En sus días gratis: todavía no paga</small></span><span class="num">0,00 €</span></li>`;
-              const laLinea = m.impago
-                ? 'La tarjeta ha fallado: se cuenta cuando pague'
-                : m.pc || m.fijo
-                  ? `Mes ${m.k} · ${[m.pc ? `${eur(m.pagado)} × ${por(m.pc)}` : '', m.fijo ? 'su pago inicial' : ''].filter(Boolean).join(' + ')}`
-                  : x.com.tipo === 'inicial' && m.k < x.com.k
-                    ? `Mes ${m.k} · lo gana cuando pague su mes ${x.com.k}`
-                    : `Mes ${m.k} · ya no gana con él`;
-              return `<li class="f-liq"><span class="nom">${x.n}<small>${laLinea}</small></span><span class="num">${eur(m.com)}</span></li>${
-                m.dev
-                  ? `<li class="f-liq"><span class="nom">${x.n}<small>Se le devolvió noviembre · ${eur(m.dev)} × ${num(m.pcdev)} %</small></span><span class="num r">${eur(-m.comdev)}</span></li>`
-                  : ''
-              }`;
+        if (pf === 'clientes') {
+          c = de(v).length
+            ? `<section class="carta"><div class="lista" style="padding-top:8px"><div class="fila f-cli cabfila"><span>Cliente</span><span class="num">Paga</span><span class="num">Cuesta</span><span class="num">Gana ${nombre}</span><span class="num">Nos queda</span></div>${filasCli(de(v))}</div></section>`
+            : vacio(
+                'Todavía no ha traído a nadie',
+                'Dale su código y su primer cliente saldrá aquí.',
+              );
+        } else if (pf === 'codigos') {
+          const os = COD.filter((o) => o.v === v);
+          c = os.length
+            ? `<section class="carta"><header><div><h2 class="t">Los códigos de ${nombre}</h2><p class="nota">Quien llega con uno cuenta como cliente suyo.</p></div></header><div class="lista">${cabCod}${os.map((o) => filaCodigo(o)).join('')}</div></section>`
+            : `<section class="carta vacia"><h2 class="t">${nombre} no tiene códigos</h2><p class="nota">Con descuento o sin él: así se sabe a quién ha traído.</p><button class="boton p" data-ir="codigo/${v}">${i('oferta')}Generar su primer código</button></section>`;
+        } else if (pf === 'pagos') {
+          const f = [1, 2, 3, 4]
+            .map((t) => {
+              const x = totales(de(v), t);
+              const hecho = t > 1 || pagados.has(v);
+              return `<li class="f-uno"><span class="nom">${['', 'Noviembre', 'Octubre', 'Septiembre', 'Agosto'][t]}<small>${uno(x.n, 'cliente', 'clientes')} · pagaron ${eur(x.pagado)}</small></span><span class="num">${eur(x.com)}</span>${x.com === 0 ? eti('Nada que pagar') : hecho ? eti('Pagado', 'bien') : `<button class="boton p" data-hoja="pagar/${v}">Apuntar el pago</button>`}</li>`;
             })
             .join('');
           const h = Array.from({ length: 12 }, (_, n) => {
@@ -3252,39 +3254,15 @@
               tip: `${MES[n]}&#10;Pagan ${eur(t.pagado)}&#10;Nos queda ${eur(t.queda)}&#10;Comisión ${eur(t.com)}&#10;Cuestan ${eur(t.cuesta)}`,
             };
           });
-          c = de(v).length
-            ? `<div class="dos"><section class="carta"><header><h2 class="t">Lo que gana en diciembre</h2>${eti('Mes abierto', 'info')}</header><ul class="lista">${lin}<li class="f-liq total"><span>A pagarle</span><span class="num">${eur(T.com)}</span></li></ul></section>
-    <section class="carta"><header><h2 class="t">Lo que nos deja, mes a mes</h2></header>${leyenda(['queda', 'com', 'cuesta'])}<div class="graf">${columnas(h, ['queda', 'com', 'cuesta'], 250, 580)}</div>${tabla(
-      ['Mes', 'Pagan', 'Comisión', 'Cuestan', 'Nos queda'],
-      h.map((d) => [d.x, eur(d.pagado), eur(d.com), eur(d.cuesta), eur(d.queda)]),
-    )}</section></div>`
-            : vacio(
-                'Todavía no ha traído a nadie',
-                'Dale un código y su primer cliente saldrá aquí.',
-              );
-        } else if (pf === 'clientes') {
-          c = de(v).length
-            ? `<section class="carta"><div class="lista" style="padding-top:8px"><div class="fila f-cli cabfila"><span>Cliente</span><span class="num">Paga</span><span class="num">Cuesta</span><span class="num">Comisión</span><span class="num">Nos queda</span></div>${filasCli(de(v))}</div></section>`
-            : vacio(
-                'Todavía no ha traído a nadie',
-                'Dale un código y su primer cliente saldrá aquí.',
-              );
-        } else if (pf === 'codigos') {
-          const os = COD.filter((o) => o.v === v);
-          c = os.length
-            ? `<section class="carta"><header><div><h2 class="t">Los códigos de ${nombre}</h2><p class="nota">Cada uno con su oferta. Quien llega con uno cuenta como cliente suyo.</p></div></header><div class="lista">${cabCod}${os.map((o) => filaCodigo(o)).join('')}</div></section>`
-            : `<section class="carta vacia"><h2 class="t">${nombre} no tiene códigos</h2><p class="nota">Genera uno por cada oferta que pueda hacer.</p><button class="boton p" data-ir="codigo/${v}">${i('oferta')}Generar su primer código</button></section>`;
-        } else if (pf === 'pagos') {
-          const f = [1, 2, 3, 4]
-            .map((t) => {
-              const x = totales(de(v), t);
-              const hecho = t > 1 || pagados.has(v);
-              return `<li class="f-uno"><span class="nom">${['', 'Noviembre', 'Octubre', 'Septiembre', 'Agosto'][t]}<small>${uno(x.n, 'cliente', 'clientes')} · pagaron ${eur(x.pagado)}</small></span><span class="num">${eur(x.com)}</span>${x.com === 0 ? eti('Nada que pagar') : hecho ? eti('Pagado', 'bien') : `<button class="boton p" data-hoja="pagar/${v}">Apuntar el pago</button>`}</li>`;
-            })
-            .join('');
-          c = `<section class="carta"><header><div><h2 class="t">Mes a mes</h2><p class="nota">Un mes cerrado no cambia. Si después se devuelve un cobro, se resta en el siguiente.</p></div><button class="boton s" data-dicho="En la app: un PDF con cada cliente y su cuenta, para enviárselo">${i('baja')}Descargar su resumen</button></header><ul class="lista">${f}</ul></section>`;
+          const graf = de(v).length
+            ? `<section class="carta"><header><h2 class="t">Lo que nos deja, mes a mes</h2></header>${leyenda(['queda', 'com', 'cuesta'])}<div class="graf">${columnas(h, ['queda', 'com', 'cuesta'], 250, 580)}</div>${tabla(
+                ['Mes', 'Pagan', 'Comisión', 'Cuestan', 'Nos queda'],
+                h.map((d) => [d.x, eur(d.pagado), eur(d.com), eur(d.cuesta), eur(d.queda)]),
+              )}</section>`
+            : '';
+          c = `${graf ? '<div class="dos">' : ''}<section class="carta"><header><div><h2 class="t">Sus pagos</h2><p class="nota">Un mes cerrado no cambia. Si después se devuelve un cobro, se resta en el siguiente.</p></div><button class="boton s" data-dicho="En la app: un PDF con cada cliente y su cuenta, para enviárselo">${i('baja')}Descargar su resumen</button></header><ul class="lista">${f}</ul></section>${graf ? `${graf}</div>` : ''}`;
         } else {
-          c = `<section class="carta"><header><div><h2 class="t">${TIPOS[V.com.tipo][0]}</h2><p class="nota">${detalle(V.com).charAt(0).toUpperCase()}${detalle(V.com).slice(1)}. Por cada local y al precio normal.</p></div>${V.baja ? '' : `<button class="boton s" data-ir="comision/${v}">Cambiar su comisión</button>`}</header>${suTabla(V.com)}</section>`;
+          c = `<section class="carta"><header><div><h2 class="t">${TIPOS[V.com.tipo][0]}</h2><p class="nota">Lo que gana cada mes por cada local, al precio normal.</p></div>${V.baja ? '' : `<button class="boton s" data-ir="comision/${v}">Cambiar su comisión</button>`}</header>${suTabla(V.com)}</section>`;
         }
         return `<button class="boton t" data-ir="vendedores" style="margin:-8px 0 12px -10px">${i('izq')}Vendedores</button>
   <div class="cab ficha"><div style="display:flex;gap:18px;align-items:center">${ava(v, 'g')}<div><h1>${V.n}</h1><p>${enCorto(V.com)} · con nosotros desde ${V.desde}</p></div></div>
@@ -3302,18 +3280,25 @@
   }
   <div><div class="pestanas" role="tablist">${P1.map(([id, n]) => `<button role="tab" aria-selected="${pf === id}" data-pf="${id}">${n}</button>`).join('')}</div>${c}</div></div>`;
       }
+      /** De dónde sale lo que gana con ese cliente. */
+      function porque(x, m) {
+        if (!x.v || m.k < 1 || m.impago) return '';
+        const l = [m.pc ? por(m.pc) : '', m.fijo ? 'pago inicial' : ''].filter(Boolean).join(' + ');
+        if (l) return l;
+        return conInicial(x.com) && m.k < x.com.k ? `en el mes ${x.com.k}` : 'ya acabó';
+      }
       function filasCli(l) {
         return l
           .map((x) => {
             const m = mes(x);
             const q = m.pagado - m.dev - m.cuesta - m.com + m.comdev;
-            return `<div class="fila f-cli"><span class="nom">${x.n} ${x.e === 'paga' ? '' : eti(...EST[x.e])}<small>${PLAN[x.p].n}${m.k > 0 ? ` · mes ${m.k}` : ''}${x.o ? ` · ${x.o}` : ''}</small></span><span class="num">${eur(m.pagado - m.dev)}</span><span class="num">${eur(m.cuesta)}</span><span class="num">${eur(m.com - m.comdev)}</span><span class="num ${q < 0 ? 'r' : 'v'}">${eur(q)} <span class="movil">nos queda</span></span></div>`;
+            return `<div class="fila f-cli"><span class="nom">${x.n} ${x.e === 'paga' ? '' : eti(...EST[x.e])}<small>${PLAN[x.p].n}${m.k > 0 ? ` · mes ${m.k}` : ''}${x.o ? ` · ${x.o}` : ''}</small></span><span class="num">${eur(m.pagado - m.dev)}</span><span class="num">${eur(m.cuesta)}</span><span class="num">${eur(m.com - m.comdev)}<span class="movil"> comisión</span><small>${porque(x, m)}</small></span><span class="num ${q < 0 ? 'r' : 'v'}">${eur(q)} <span class="movil">nos queda</span></span></div>`;
           })
           .join('');
       }
       function codigos() {
         const l = [...COD].sort((a, b) => Number(!!a.cerrado) - Number(!!b.cerrado));
-        return `${cab('Vendedores', 'Cada código es de un vendedor y lleva su propia oferta', `<button class="boton p" data-ir="codigo">${i('oferta')}Generar un código</button>`)}${pestanasVend('codigos')}
+        return `${cab('Vendedores', 'Cada código es de un vendedor. Con descuento o sin él, se sabe quién trajo a cada cliente', `<button class="boton p" data-ir="codigo">${i('oferta')}Generar un código</button>`)}${pestanasVend('codigos')}
   <section class="carta"><div class="lista" style="padding-top:8px">${cabCod}${l.map((o) => filaCodigo(o, true)).join('')}</div></section>`;
       }
 
@@ -3344,29 +3329,8 @@
           `<button class="inter" role="switch" aria-checked="${on}" aria-label="${n}" data-inter="${q}"></button>`;
         return `${cab('Oferta general', 'Para todo el mundo y sin código. Sale en los precios de la web y de la app')}
   <div class="dos igual"><div class="pila"><section class="carta campos"><div class="conint"><div><h2 class="t">Descuento para todos</h2><p class="nota">${G.on ? 'Encendido: lo ve quien entre desde ahora' : 'Apagado: se ven los precios normales'}</p></div>${inter('desc', G.on, 'Descuento para todos')}</div>
-  <div class="grupo"><p class="gt">Cuánto menos pagan</p><div class="mezcla">${elegir(
-    'gpct',
-    [
-      [10, '10 %'],
-      [20, '20 %'],
-      [30, '30 %'],
-      [50, '50 %'],
-    ],
-    G.pct,
-  )}<span class="pc"><input class="x n" type="number" min="1" max="100" value="${otro(G.pct, [10, 20, 30, 50])}" placeholder="Otro" data-g="pct" aria-label="Otro tanto por ciento"> %</span></div></div>
-  ${grupo(
-    'Durante',
-    elegir(
-      'gm',
-      [
-        [1, 'El primer mes'],
-        [3, '3 meses'],
-        [12, 'Un año'],
-        ['siempre', 'Siempre'],
-      ],
-      G.m ?? 'siempre',
-    ),
-  )}
+  <div class="grupo"><p class="gt">Cuánto menos pagan</p><span class="pc">${casilla('data-g="pct"', G.pct, 100, 'Tanto por ciento', 1, 1)} %</span></div>
+  ${grupo('Durante', plazo('data-g="m"', 'gm', G.m, 'Siempre', 'Cuántos meses'))}
   ${grupo(
     'En qué planes',
     elegir(
@@ -3384,16 +3348,7 @@
     G.hasta,
   )}${G.hasta === 'fecha' ? `<input class="x" type="date" style="width:auto" value="${G.fecha}" min="2026-12-29" data-g="fecha" aria-label="Último día de la oferta">` : ''}</div></div></section>
   <section class="carta campos"><div class="conint"><div><h2 class="t">Días gratis para todos</h2><p class="nota">Lo que ya tienes hoy en «Oferta».</p></div>${inter('dias', D0.on, 'Días gratis para todos')}</div>
-  <div class="grupo"><p class="gt">Cuántos días</p><div class="mezcla">${elegir(
-    'gdias',
-    [
-      [7, '7'],
-      [12, '12'],
-      [15, '15'],
-      [30, '30'],
-    ],
-    D0.dias,
-  )}<span class="pc"><input class="x n" type="number" min="1" max="90" value="${otro(D0.dias, [7, 12, 15, 30])}" placeholder="Otro" data-g="dias" aria-label="Otro número de días"> días</span></div></div></section></div>
+  <div class="grupo"><p class="gt">Cuántos días</p>${cuenta('data-g="dias"', D0.dias, 90, 'Cuántos días gratis', DIAS)}</div></section></div>
   <div class="pila"><section class="carta"><header><h2 class="t">Así se ve</h2>${elegir(
     'gdonde',
     [
@@ -3412,18 +3367,19 @@
           .normalize('NFD')
           .replace(/[^A-Za-z]/g, '')
           .toUpperCase();
-      function sugerido() {
-        const r = raizDe(N.v);
-        const p = String(N.p.pro).replace('.', '');
-        const f =
-          N.tipo === 'dias'
-            ? `${r}-${N.dias}DIAS`
-            : N.tipo === 'escalonado'
-              ? `${r}-ESCALONADO`
-              : `${r}${p}-${N.dias ? `${N.dias}DIAS` : N.m === null ? 'SIEMPRE' : `${N.m}M`}`;
+      /** El nombre que se propone. Si ya existe, con un número detrás. */
+      function libre(f) {
         let c = f.slice(0, 20);
         for (let k = 2; cod(c); k++) c = `${f.slice(0, 17)}-${k}`;
         return c;
+      }
+      function sugerido() {
+        const r = raizDe(N.v);
+        if (N.tipo === 'sin') return libre(r);
+        if (N.tipo === 'dias') return libre(`${r}-${N.dias}DIAS`);
+        if (N.tipo === 'escalonado') return libre(`${r}-ESCALONADO`);
+        const p = String(N.p.pro).replace('.', '');
+        return libre(`${r}${p}-${N.dias ? `${N.dias}DIAS` : N.m === null ? 'SIEMPRE' : `${N.m}M`}`);
       }
       const PLAN_VE = { p: 'pro' };
       function preCodigo() {
@@ -3439,27 +3395,28 @@
           c += cuesta(p);
         }
         const q = paga - gana - c;
-        const sin = PLAN[p].c === null;
-        return `<section class="carta campos"><h2 class="t">Así queda</h2>${elegir(
-          'veplan',
-          P4.map((x) => [x, PLAN[x].n]),
-          p,
-        )}<p class="dicho2">${enPalabras(N)}</p>${tiraMeses(N, p)}
-  <p class="gt">En sus 12 primeros meses de pago</p><div class="cuentita"><div><span>El restaurante paga</span><b>${eur(paga)}</b></div><div><span>Le regalamos</span><b>${eur(PLAN[p].p * 12 - paga + Math.round((PLAN[p].p * N.dias) / 30))}</b></div><div><span>${VEND[N.v].n.split(' ')[0]} gana</span><b>${eur(gana)}</b></div><div><span>Nos queda</span><b style="color:var(${q < 0 ? '--mal' : '--bien'})">${sin ? 'Sin calcular' : eur(q)}</b></div></div></section>`;
+        return `<ol class="cols">${columna('El restaurante paga', [eur(paga)])}${columna(
+          'Le regalamos',
+          [eur(PLAN[p].p * 12 - paga + Math.round((PLAN[p].p * N.dias) / 30))],
+        )}${columna(`${VEND[N.v].n.split(' ')[0]} gana`, [eur(gana)])}${columna('Nos queda', [
+          PLAN[p].c === null ? 'Sin calcular' : eur(q),
+          q < 0 ? 'r' : 'v',
+        ])}</ol>`;
       }
-      const losDias = () =>
-        `<div class="grupo"><p class="gt">Cuántos días</p><div class="mezcla">${elegir(
-          'dias',
-          [
-            [7, '7'],
-            [15, '15'],
-            [30, '30'],
-          ],
-          N.dias,
-        )}<span class="pc">${casilla('data-dias placeholder="Otro"', otro(N.dias, [7, 15, 30]), 90, 'Otro número de días', 1)} días</span></div></div>`;
+      const resumenCod = () =>
+        resumen(
+          `<span>Con un ${elPlan(PLAN_VE.p)}</span> <span>en sus 12 primeros meses de pago</span>`,
+          preCodigo(),
+        );
+      const losDias = () => cuenta('data-dias', N.dias, 90, 'Cuántos días gratis', DIAS);
       function codigo(_, quienVa) {
         const conV = quienVa in VEND;
-        const L = [...(conV ? [] : ['De quién es']), 'Qué ofrece', 'Cuánto', 'El código'];
+        const L = [
+          ...(conV ? [] : ['De quién es']),
+          'Qué ofrece',
+          ...(N.tipo === 'sin' ? [] : ['Cuánto']),
+          'El código',
+        ];
         const q = L[paso - 1];
         const n = N.v ? VEND[N.v].n.split(' ')[0] : '';
         let c = '';
@@ -3474,39 +3431,39 @@
             )
             .join('')}</div></section>`;
         if (q === 'Qué ofrece')
-          c = `<section class="carta campos"><h2 class="t">Qué ofrece ${n} con este código</h2>${filasTipo(OFRECE, N.tipo)}</section>${pie('')}`;
+          c = `${cartaDe('Qué ofrece con este código', filasTipo(OFRECE, N.tipo))}${pie()}`;
         if (q === 'Cuánto')
-          c = `<section class="carta campos"><h2 class="t">${OFRECE[N.tipo][0]}</h2>${
+          c = `${cartaDe(
+            OFRECE[N.tipo][0],
             N.tipo === 'dias'
-              ? losDias()
-              : `${N.tipo === 'fijo' ? cuantoFijo() : `${rapido()}<div class="grupo"><p class="gt">La tabla: lo que paga cada mes</p><div id="tabla" class="grupo">${laTabla()}</div></div>${porPlan()}`}<div class="aparte">${interruptor('data-condias', N.dias > 0, 'Añadir días gratis antes', 'Primero prueba sin pagar, y después empieza el descuento.')}${N.dias ? losDias() : ''}</div>`
-          }</section>${pie('<button class="boton p" data-paso="mas">Siguiente</button>')}`;
+              ? grupo('Cuántos días', losDias())
+              : `${N.tipo === 'fijo' ? cuantoFijo() : `<div id="tabla">${laTabla()}</div>${porPlan()}`}<div class="aparte">${interruptor('data-condias', N.dias > 0, 'Añadir días gratis antes', 'Primero prueba sin pagar, y después empieza el descuento.')}${N.dias ? losDias() : ''}</div>`,
+          )}${resumenCod()}${pie('<button class="boton p" data-paso="mas">Siguiente</button>')}`;
         if (q === 'El código')
-          c = `<section class="carta campos"><h2 class="t">El código</h2><label class="c">Cómo se llama<input class="x codigo" value="${N.c ?? sugerido()}" maxlength="20" data-nombre><small>Puedes cambiarlo. Letras, números y guiones.</small></label>${grupo(
-            'Cuántas veces vale',
-            elegir(
-              'veces',
-              [
-                ['sin', 'Las que quiera'],
-                ['una', 'Una sola: para un local'],
-              ],
-              N.veces ?? 'sin',
-            ),
-          )}${grupo(
-            'Hasta cuándo se puede usar',
-            elegir(
-              'usar',
-              [
-                ['no', 'Sin fecha'],
-                ['mes', 'Un mes'],
-                ['tres', 'Tres meses'],
-              ],
-              N.usar ?? 'no',
-            ),
-          )}</section>${pie('<button class="boton p" data-generar>Generar el código</button>')}`;
-        const conPre = q === 'Cuánto' || q === 'El código';
-        return `${conV ? volver(`vendedor/${quienVa}`, VEND[quienVa].n) : volver('codigos', 'Todos los códigos')}${cab(n ? `Un código para ${n}` : 'Un código nuevo', '')}${barraPasos(L)}
-  ${conPre ? `<div class="dos escribe"><div class="pila">${c}</div><div class="pila" id="pre">${preCodigo()}</div></div>` : `<div class="pila estrecha">${c}</div>`}`;
+          c = `${cartaDe(
+            'El código',
+            `<label class="c">Cómo se llama<input class="x codigo" value="${N.c ?? sugerido()}" maxlength="20" data-nombre><small>Puedes cambiarlo. Letras, números y guiones.</small></label><div class="par">${grupo(
+              'Cuántas veces vale',
+              elegir(
+                'veces',
+                [
+                  ['sin', 'Las que quiera'],
+                  ['una', 'Una sola'],
+                ],
+                N.veces ?? 'sin',
+              ),
+            )}${grupo('Se puede usar durante', plazo('data-usar', 'usar', N.usar ?? null, 'Sin límite', 'Durante cuántos meses se puede usar'))}</div>`,
+            `${enPalabras(N)}. Es de ${VEND[N.v].n}.`,
+          )}${pie('<button class="boton p" data-generar>Generar el código</button>')}`;
+        return paraRellenar(
+          conV
+            ? volver(`vendedor/${quienVa}`, VEND[quienVa].n)
+            : volver('codigos', 'Todos los códigos'),
+          n ? `Un código para ${n}` : 'Un código nuevo',
+          '',
+          L,
+          c,
+        );
       }
 
       /* ── Rentabilidad ── */
@@ -3717,9 +3674,8 @@
           const l = usan(c);
           return hoja(
             c,
-            `<p><b>${enPalabras(o)}</b><br>De ${VEND[o.v].n}. ${o.unavez ? 'Vale una sola vez.' : 'Vale las veces que quiera.'}</p>
-      <div class="enlace">${qrDeEjemplo(c)}<div><p class="gt">Crear la cuenta con este código</p><p class="nota">El QR y el enlace abren el registro con el código ya puesto.</p><div class="dosb"><button class="boton s" data-dicho="Enlace copiado: abre el registro con el código puesto">Copiar el enlace</button><button class="boton t" data-dicho="Enlace copiado: abre la web, y el código viaja con él">Enlace a la web</button></div></div></div>
-      ${P4.map((x) => `<div><p class="gt">Lo que paga con ${PLAN[x].n}</p>${tiraMeses(o, x)}</div>`).join('')}
+            `<p><b>${enPalabras(o)}</b><br>De ${VEND[o.v].n}. ${o.unavez ? 'Vale una sola vez.' : 'Vale las veces que quiera.'}${o.tipo === 'sin' ? ' El restaurante paga el precio normal.' : ''}</p>
+      ${o.tipo === 'sin' ? '' : precios(o)}<div class="enlace">${qrDeEjemplo(c)}<div><p class="gt">Crear la cuenta con este código</p><p class="nota">El QR y el enlace abren el registro con el código ya puesto.</p><div class="dosb"><button class="boton s" data-dicho="Enlace copiado: abre el registro con el código puesto">Copiar el enlace</button><button class="boton t" data-dicho="Enlace copiado: abre la web, y el código viaja con él">Enlace a la web</button></div></div></div>
       <div class="cuentita"><div><span>Veces que se ha abierto</span><b>${o.vis}</b></div><div><span>Clientes que ha traído</span><b>${l.length}</b></div></div>${l.length ? `<p class="nota">${l.map((x) => x.n).join(', ')}.</p>` : ''}`,
             `<button class="boton s" data-ir="alta/${c}">Así se registra el restaurante</button>${o.cerrado ? '' : `<button class="boton t" style="color:var(--mal)" data-cierracod="${c}">Cerrar el código</button>`}`,
           );
@@ -3783,12 +3739,13 @@
           ['Cambia', 'Por pasos: quién es, cómo cobra y cuánto. Antes estaba todo junto.'],
           [
             'Nuevo',
-            'Tres formas de cobrar: cuota lineal, pago inicial y pago escalonado. A las dos de tanto por ciento se les puede añadir un pago inicial.',
+            'Su código sin descuento, que se crea con el vendedor: así se sabe a quién trae aunque no rebaje nada.',
           ],
           [
             'Nuevo',
-            'La tabla escalonada se rellena sola con una frase, y cada casilla se puede cambiar, también plan a plan.',
+            'Tres formas de cobrar: cuota lineal, pago escalonado y pago inicial. A las dos primeras se les puede añadir un pago inicial.',
           ],
+          ['Nuevo', 'Los plazos se escriben en meses, los que sean.'],
         ],
         comision: [
           ['Cambia', 'Los mismos dos pasos que al dar de alta: cómo cobra y cuánto.'],
@@ -3798,7 +3755,8 @@
           ['Cambia', 'La ficha: de un panel estrecho a la derecha a una pantalla entera.'],
           ['Nuevo', '«Generar un código» ya sabe de quién es: no vuelve a preguntarlo.'],
           ['Nuevo', 'Su comisión se lee en una tabla, y se cambia aparte.'],
-          ['Nuevo', 'La cuenta de cada cliente, lo que nos deja cada mes y los pagos.'],
+          ['Nuevo', 'Lo que gana con cada cliente, en la misma lista de sus clientes.'],
+          ['Nuevo', 'Los pagos de cada mes y lo que nos deja.'],
           ['Igual', 'El enlace, el QR y las veces que se abre cada código.'],
         ],
         codigo: [
@@ -3806,7 +3764,14 @@
             'Cambia',
             'Por pasos: qué ofrece, cuánto y el código. Desde la ficha de un vendedor no se pregunta de quién es.',
           ],
-          ['Nuevo', 'El descuento escalonado, con su tabla por tiempo y por plan.'],
+          [
+            'Nuevo',
+            'El código sin descuento, el primero: el restaurante paga lo normal y se sabe quién lo trajo.',
+          ],
+          [
+            'Nuevo',
+            'El descuento escalonado: una tabla con los meses y el tanto por ciento escritos.',
+          ],
         ],
         codigos: [
           [
@@ -3887,7 +3852,10 @@
               m: G.m,
             })
           : null;
-      const enJuego = () => (A.cod && A.of === 'cod' ? cod(A.cod) : general());
+      const sinNada = (c) => !!c && cod(c).tipo === 'sin';
+      const enJuego = () => (A.cod && A.of === 'cod' && !sinNada(A.cod) ? cod(A.cod) : general());
+      /** Lo que lee el restaurante de su código. Uno sin descuento no promete nada. */
+      const loQueLeDa = (o) => (o.tipo === 'sin' ? 'Código de vendedor apuntado' : enPalabras(o));
       const elLogo = () => $('.lateral .logo svg').outerHTML;
       /** El precio al empezar y lo que pasa después, en una línea. */
       function precioCon(o, p) {
@@ -3925,7 +3893,7 @@
         const o = vale(c);
         if (!o)
           return '<p class="no-vale">Ese código no existe o ya no vale. Puedes seguir sin él.</p>';
-        return `<p class="si-vale"><b>${enPalabras(o)}</b>Lo verás en el precio, al elegir tu plan.</p>`;
+        return `<p class="si-vale"><b>${loQueLeDa(o)}</b>${o.tipo === 'sin' ? 'No lleva descuento: queda apuntado quién te atiende.' : 'Lo verás en el precio, al elegir tu plan.'}</p>`;
       }
       const puerta = (
         n,
@@ -3943,7 +3911,7 @@
           puerta(
             1,
             '¿Tienes un código de vendedor?',
-            'Si te lo ha dado alguien de Estook, escríbelo y verás lo que te da.',
+            'Si te lo ha dado alguien de Estook, escríbelo aquí.',
             `<label class="pu-c">Tu código<input data-altacod value="${A.escrito}" placeholder="MARTA20-1M" maxlength="20" autocapitalize="characters" autocomplete="off"></label><div id="dice" aria-live="polite">${diceElCodigo(A.escrito)}</div>
       <button class="pu-b" data-alta="usar" ${vale(A.escrito.trim().toUpperCase()) ? '' : 'disabled'}>Continuar con el código →</button><button class="pu-2" data-alta="sin">Continuar sin código</button>`,
           ),
@@ -3952,7 +3920,7 @@
             2,
             'Crea tu cuenta',
             'Montas tu negocio en unos minutos, y eliges tu plan al terminar.',
-            `${A.cod ? `<p class="pu-cod"><span><b>${A.cod}</b>${enPalabras(cod(A.cod))}</span><button data-alta="cambiar">Cambiar</button></p>` : ''}
+            `${A.cod ? `<p class="pu-cod"><span><b>${A.cod}</b>${loQueLeDa(cod(A.cod))}</span><button data-alta="cambiar">Cambiar</button></p>` : ''}
       ${campoPu('El nombre de tu negocio', 'Casa Lola')}<p class="pu-ac"><i></i><span>Estoy de acuerdo con las <u>condiciones de uso</u> y con la <u>política de privacidad</u>.</span></p>
       <button class="pu-g" data-alta="crear">Continuar con Google</button><p class="pu-o">o con tu correo</p>
       <div class="pu-2c">${campoPu('Tu nombre', 'Lola')}${campoPu('Tu correo', 'lola@casalola.es')}</div>${campoPu('Una contraseña', '')}
@@ -3962,10 +3930,11 @@
           const o = enJuego();
           const g = general();
           const c = A.cod ? cod(A.cod) : null;
+          const sin = sinNada(A.cod);
           const noAnual =
             A.anual && c && A.of === 'cod' && !tramos(c).every((x) => (x.de - 1) % 12 === 0);
           const tira =
-            c && g
+            c && g && !sin
               ? `<div class="ep-dos" role="radiogroup" aria-label="Tus ofertas"><p>Tienes dos ofertas. Elige una:</p>${[
                   ['cod', A.cod, enPalabras(c)],
                   ['todos', 'La de ahora, para todos', enPalabras(g)],
@@ -3976,7 +3945,9 @@
                   )
                   .join('')}</div>`
               : c
-                ? `<p class="ep-cod">${noAnual ? `<b>${A.cod}</b> es para el pago al mes: el año ya lleva un mes gratis.` : `<b>Con ${A.cod}: ${minus(enPalabras(c))}.</b>`} <button data-alta="pide">Cambiar</button></p>`
+                ? sin
+                  ? `<p class="ep-cod">${g ? `<b>${enPalabras(g)}.</b> La oferta de ahora.<br>` : ''}Código ${A.cod} apuntado. <button data-alta="pide">Cambiar</button></p>`
+                  : `<p class="ep-cod">${noAnual ? `<b>${A.cod}</b> es para el pago al mes: el año ya lleva un mes gratis.` : `<b>Con ${A.cod}: ${minus(enPalabras(c))}.</b>`} <button data-alta="pide">Cambiar</button></p>`
                 : `${g ? `<p class="ep-cod"><b>${enPalabras(g)}.</b> La oferta de ahora.</p>` : ''}${A.pide ? '' : '<button class="ep-tienes" data-alta="pide">¿Tienes un código de vendedor?</button>'}`;
           const COL = { gestion: '#a78bfa', esencial: '#38bdf8', pro: '#ff7a00', pay: '#22c55e' };
           const SUMA = {
@@ -4010,7 +3981,7 @@
           ['Al escribirlo, ve lo que le da', 'Si no vale, se le dice, y puede seguir igual.'],
           [
             'Al elegir plan, el precio ya sale rebajado',
-            'Prueba con MARTA20-1M o IKER-ESCALONADO.',
+            'Prueba con MARTA20-1M, IKER-ESCALONADO o MARTA, que no lleva descuento.',
           ],
         ],
         pasa: [
@@ -4019,6 +3990,14 @@
           ['Vale hasta el primer pago', 'Después, solo lo puede poner un administrador.'],
         ],
       };
+      const SINDTO = [
+        [
+          'Escanea el QR de su vendedor, o abre su enlace',
+          'Va directo a crear la cuenta, sin escribir nada.',
+        ],
+        ['El código ya está puesto', 'Lo ve arriba. No promete ningún descuento.'],
+        ['Paga el precio normal', 'Y en el admin cuenta como cliente de su vendedor.'],
+      ];
       function alta() {
         return `${volver('codigos', 'Todos los códigos')}${cab('Así se registra un restaurante', 'Las pantallas de hoy, dibujadas con el cambio. Toca dentro: funcionan.')}
   <div class="alta ${A.marco}"><div class="alta-l"><div class="grupo"><p class="gt">Cómo llega</p>${elegir(
@@ -4038,7 +4017,7 @@
     ],
     A.marco,
   )}</div>
-  <ol class="que-pasa">${CUENTA[A.modo].map(([t, d], n) => `<li><b>${n + 1}</b><span><strong>${t}</strong>${d}</span></li>`).join('')}</ol></div>
+  <ol class="que-pasa">${(A.modo === 'qr' && sinNada(A.de) ? SINDTO : CUENTA[A.modo]).map(([t, d], n) => `<li><b>${n + 1}</b><span><strong>${t}</strong>${d}</span></li>`).join('')}</ol></div>
   <div class="pan" id="pan">${PANT[A.paso]()}</div></div>`;
       }
       function altaVa(q) {
@@ -4123,7 +4102,7 @@
         paso = 1;
         if (r === 'nuevo') {
           E = deCom({});
-          quienEs = { n: '', t: '', c: '' };
+          quienEs = { n: '', t: '', c: '', base: true };
         }
         if (r === 'comision') E = copia(VEND[quien()].com);
         if (r === 'codigo') N = deCod({ v: a in VEND ? a : null, c: null });
@@ -4218,26 +4197,16 @@
       });
 
       /* Lo que se elige con un botón. */
-      const sinFin = (v) => (v === 'siempre' ? null : Number(v));
       const ELIGE = {
-        pct: (v) => (cur().p = todos(Number(v))),
-        dur: (v) => (cur().m = sinFin(v)),
-        cuando: (v) => (E.k = Number(v)),
-        dias: (v) => (N.dias = Number(v)),
+        dur: () => (cur().m = null),
+        usar: () => (N.usar = null),
+        gm: () => (G.m = null),
         veces: (v) => (N.veces = v),
-        usar: (v) => (N.usar = v),
-        veplan: (v) => (PLAN_VE.p = v),
-        ritmo: (v) => (EV.n = Number(v)),
-        evplan: (v) => (EV.p = v),
-        sigue: (v) => (EV.sigue = v === 'si'),
         modo: (v) => (A = altaNueva(v, A.de)),
         marco: (v) => (A.marco = v),
-        gpct: (v) => (G.pct = Number(v)),
-        gm: (v) => (G.m = sinFin(v)),
         gplan: (v) =>
           (G.planes = G.planes.includes(v) ? G.planes.filter((x) => x !== v) : [...G.planes, v]),
         ghasta: (v) => (G.hasta = v),
-        gdias: (v) => (D0.dias = Number(v)),
         gdonde: (v) => (G.donde = v),
       };
       const chips = (n, v) =>
@@ -4260,24 +4229,40 @@
           if (b) b.disabled = !vale(x.value.trim().toUpperCase());
           return;
         }
-        if ('rap' in d) {
-          if (x.value === '') return;
-          o.rap[d.rap] =
-            d.rap === 'fin' ? x.value : entre(Number(x.value), d.rap === 'pts' ? 0.5 : 0, 100);
-          Object.assign(o, rellena(o.rap), { igual: true });
-          $('#tabla').innerHTML = laTabla();
-          const pp = $('[data-porplan]');
-          if (pp) pp.setAttribute('aria-checked', 'false');
+        if ('ve' in d) {
+          if (esCodigo()) PLAN_VE.p = x.value;
+          else EV.p = x.value;
           return alLado();
-        }
-        if ('dur' in d) {
-          o.t[d.dur].m = Number(x.value);
-          $('#tabla').innerHTML = laTabla();
-          alLado();
-          return $(`[data-dur="${d.dur}"]`).focus({ preventScroll: true });
         }
         const v = parseFloat(x.value);
         if (Number.isNaN(v)) return;
+        // Lo último escrito que vale, y «1 mes» en singular.
+        d.v = x.value;
+        const u = $('[data-uni]', x.parentElement);
+        if (u) u.textContent = u.dataset.uni.split('/')[v === 1 ? 0 : 1];
+        const entero = Math.round(entre(v, Number(x.min), Number(x.max)));
+        if ('dur' in d) {
+          // Cambian los nombres de los demás escalones, y la casilla que se escribe no se toca.
+          o.t[d.dur].m = entero;
+          const T = tramos(o);
+          T.forEach(
+            (y, n) =>
+              ($(`[data-nt="${n === T.length - 1 ? 'resto' : n}"]`).textContent = nomTramo(y)),
+          );
+          return alLado();
+        }
+        if ('ritmo' in d) {
+          EV.n = entero;
+          return alLado();
+        }
+        if ('cuando' in d) {
+          E.k = entero;
+          return alLado();
+        }
+        if ('usar' in d) {
+          N.usar = entero;
+          return chips('usar', entero);
+        }
         if ('pl' in d) {
           const [q, k] = d.pl.split('/');
           const p = q === 'p' ? o.p : q === 'resto' ? o.resto : o.t[q].p;
@@ -4288,7 +4273,6 @@
             const b = $(`[data-eu="${q}/${y}"]`);
             if (b) b.textContent = enEuros(p[y], y);
           });
-          if (q === 'p') chips('pct', o.p.pro);
           return alLado();
         }
         if ('imp' in d) {
@@ -4296,22 +4280,21 @@
           return alLado();
         }
         if ('meses' in d) {
-          o.m = Math.round(entre(v, 1, 60));
-          chips('dur', o.m);
+          o.m = entero;
+          chips('dur', entero);
           return alLado();
         }
         if ('dias' in d) {
-          N.dias = Math.round(entre(v, 1, 90));
-          chips('dias', N.dias);
+          N.dias = entero;
           return alLado();
         }
-        if (d.g === 'pct') G.pct = Math.round(entre(v, 1, 100));
-        if (d.g === 'dias') D0.dias = Math.round(entre(v, 1, 90));
-        if (d.g) {
-          chips('gpct', G.pct);
-          chips('gdias', D0.dias);
-          $('#pre').innerHTML = escaparate();
+        if (d.g === 'pct') G.pct = entero;
+        if (d.g === 'dias') D0.dias = entero;
+        if (d.g === 'm') {
+          G.m = entero;
+          chips('gm', entero);
         }
+        if (d.g) $('#pre').innerHTML = escaparate();
       }
       addEventListener('input', (e) => {
         if (e.target.dataset?.g === 'fecha') {
@@ -4322,12 +4305,10 @@
       addEventListener('change', (e) => {
         if (e.target.tagName === 'SELECT') escribe(e.target);
         // Lo escrito se queda dentro de lo que cabe.
-        else if (e.target.type === 'number' && e.target.value)
-          e.target.value = entre(
-            Number(e.target.value),
-            Number(e.target.min),
-            Number(e.target.max),
-          );
+        else if (e.target.type === 'number')
+          e.target.value = e.target.value
+            ? entre(Number(e.target.value), Number(e.target.min), Number(e.target.max))
+            : (e.target.dataset.v ?? e.target.defaultValue);
       });
 
       addEventListener('click', (e) => {
@@ -4393,6 +4374,11 @@
           pinta();
           return $('[data-ini]').focus({ preventScroll: true });
         }
+        if (q('[data-base]')) {
+          quienEs.base = !quienEs.base;
+          pinta();
+          return $('[data-base]').focus({ preventScroll: true });
+        }
         if (q('[data-condias]')) {
           N.dias = N.dias ? 0 : 15;
           pinta();
@@ -4404,8 +4390,17 @@
         }
         if (q('[data-tramo]')) {
           const o = cur();
-          o.t.push({ m: o.t.at(-1)?.m ?? 12, p: { ...o.resto } });
-          return pinta();
+          // Sigue la misma bajada: lo de «desde el mes…» pasa a ser un escalón, y lo de después baja otro.
+          const [y, z] = [o.t.at(-1), o.t.at(-2)];
+          const p = {};
+          P4.forEach((k) => {
+            const salto = y && z ? Math.max(0, z.p[k] - y.p[k]) : 5;
+            p[k] = o.resto[k] || y?.p[k] || 5;
+            o.resto[k] = Math.max(0, o.resto[k] - salto);
+          });
+          o.t.push({ m: y?.m ?? 12, p });
+          pinta();
+          return $(`[data-dur="${o.t.length - 1}"]`).focus({ preventScroll: true });
         }
         if ((b = q('[data-altaof]'))) {
           A.of = b.dataset.altaof;
@@ -4430,9 +4425,11 @@
               .toLowerCase() || 'nuevo';
           while (k in VEND) k += 'x';
           VEND[k] = { n, com: copia(E), col: '#1f6f9c,#12405f', desde: 'diciembre de 2026' };
+          const c = quienEs.base ? libre(raizDe(k)) : '';
+          if (c) COD.unshift(deCod({ c, v: k, tipo: 'sin' }));
           pf = 'codigos';
           location.hash = `vendedor/${k}`;
-          return dicho(`${n} ya está. Ahora, su primer código`);
+          return dicho(c ? `${n} ya está, con su código ${c}` : `${n} ya está`);
         }
         if ((b = q('[data-guardacom]'))) {
           // Los locales de antes guardan la suya: aquí solo cambia la de los próximos.
@@ -4484,7 +4481,8 @@
           return pinta();
         }
         if ((b = q('[data-ir]'))) {
-          pf = ruta()[0] === 'comision' ? 'comision' : ruta()[0] === 'codigo' ? 'codigos' : 'mes';
+          pf =
+            ruta()[0] === 'comision' ? 'comision' : ruta()[0] === 'codigo' ? 'codigos' : 'clientes';
           location.hash = b.dataset.ir;
         }
       });

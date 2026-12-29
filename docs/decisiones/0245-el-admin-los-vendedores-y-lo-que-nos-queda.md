@@ -6,6 +6,8 @@
 
 **Tercera versión, también del 29.** Richi pidió cuatro cosas: que desde la ficha de un vendedor no se pregunte de quién es el código; el **descuento escalonado**, con tablas fáciles de montar y según el plan; la comisión separada en **tres tipos** con su nombre; y que el código **no se le pase a nadie al registrarse**. Todo se escribe ahora por pasos, uno por pantalla.
 
+**Cuarta versión, el mismo día.** A Richi le gusta, y pidió pulirla: **códigos sin descuento**, los primeros y en otro color, porque quien vende sin rebajar también hay que saber quién es; el **pago inicial, el último**; los **plazos escritos en meses**, los que sean, sin lista donde elegir; y quitar lo que salía repetido o descolocado.
+
 La maqueta: [`el-admin-y-los-vendedores.html`](../maquetas/el-admin-y-los-vendedores.html), navegable, en claro y oscuro, con «Verlo en el móvil» y «Qué cambia aquí».
 
 **Cambia, si Richi dice que sí**, dos cosas de la [0076](0076-a3-los-vendedores.md): las comisiones dejan de llevarse fuera de Estook, y el descuento deja de ser solo del primer mes. **Sigue igual** que el vendedor no entra en Estook.
@@ -48,23 +50,25 @@ La maqueta: [`el-admin-y-los-vendedores.html`](../maquetas/el-admin-y-los-vended
 
 ### El general, para todo el mundo
 
-Se enciende en «Oferta general» y **sale en los precios de la web y de la app**, sin código: el precio normal tachado, el de la oferta y lo que se paga después. Se elige cuánto, durante cuánto (un mes, unos meses, un año o siempre), en qué planes y hasta qué día se ofrece. Al lado se ve cómo queda. Los días gratis para todos, que ya existen, siguen ahí.
+Se enciende en «Oferta general» y **sale en los precios de la web y de la app**, sin código: el precio normal tachado, el de la oferta y lo que se paga después. Se elige cuánto, durante cuánto (los meses que se escriban, o siempre), en qué planes y hasta qué día se ofrece. Al lado se ve cómo queda. Los días gratis para todos, que ya existen, siguen ahí.
 
 **El precio tachado tiene que ser el de verdad.** Al anunciar una rebaja, el precio anterior es el más bajo de los treinta días de antes ([Ley 7/1996, art. 20](https://www.boe.es/buscar/act.php?id=BOE-A-1996-1072)). Esa ley habla de artículos para el destinatario final, y Estook vende un servicio a negocios: **es dudoso que obligue**, pero engañar en el precio tampoco se puede entre empresas ([Ley 3/1991, art. 5](https://www.boe.es/buscar/act.php?id=BOE-A-1991-628)). Así que se tacha siempre el precio normal, y si se vuelve a encender antes de treinta días, el admin avisa, sin impedirlo.
 
 ### Los códigos, de cada vendedor
 
-**Cada código es de un vendedor y lleva su propia oferta.** Los que quiera Richi para cada uno, y con ellos se sabe quién trajo a cada cliente. Son tres tipos, y a los dos primeros se les pueden **añadir días gratis antes**:
+**Cada código es de un vendedor y lleva su propia oferta.** Los que quiera Richi para cada uno, y con ellos se sabe quién trajo a cada cliente. Son cuatro tipos, y a los dos descuentos se les pueden **añadir días gratis antes**:
 
-| Tipo                     | Ejemplo, con un Pro de 69 € al mes                                                                         |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| **Descuento fijo**       | 20 % el primer mes: 55,20 €, y después 69 €. O 5 % para siempre: 65,55 €                                   |
-| **Descuento escalonado** | 20 % el primer año (55,20 €), 15 % el segundo (58,65 €), 10 % el tercero (62,10 €) y 5 % después (65,55 €) |
-| **Días gratis**          | 30 días sin pagar, y después 69 €                                                                          |
+| Tipo                     | Ejemplo, con un Pro de 69 € al mes                                                                             |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| **Sin descuento**        | El restaurante paga 69 €. Sirve para saber quién lo trajo                                                      |
+| **Descuento fijo**       | 20 % el primer mes: 55,20 €, y después 69 €. O 5 % para siempre: 65,55 €                                       |
+| **Descuento escalonado** | 20 % los 12 primeros meses (55,20 €), 15 % otros 12 (58,65 €), 10 % otros 12 (62,10 €) y 5 % después (65,55 €) |
+| **Días gratis**          | 30 días sin pagar, y después 69 €                                                                              |
 
 - **Generar uno, por pasos**: qué ofrece, cuánto y el código. **Desde la ficha de un vendedor ya es suyo y no se pregunta**; desde «Todos los códigos», es lo primero que se elige.
-- **La tabla escalonada se rellena con una frase**: «Empieza en 20 % y baja 5 puntos cada año, hasta el 5 %, y ahí se queda». Después se cambia cualquier casilla: cuánto dura cada escalón y su tanto por ciento. **«Distinto en cada plan»** abre una casilla para Gestión, Esencial, Pro y Pay. Diez escalones como mucho.
-- **Al lado se ve cómo queda**: lo que paga el restaurante, lo que se le regala, lo que gana el vendedor y lo que nos queda.
+- **El código sin descuento se crea solo con cada vendedor** (se puede apagar), y es también el primero al generar otro. La base ya lo admite hoy: un código puede dar 0 %. **A quien llega con él no se le promete nada**: lee «Código de vendedor apuntado», y si hay descuento general, lo tiene entero sin elegir.
+- **La tabla escalonada se escribe entera**: cuántos meses dura cada escalón (5, 12, 18…) y su tanto por ciento. «Añadir un escalón» sigue la misma bajada. **«Distinto en cada plan»** abre una casilla para Gestión, Esencial, Pro y Pay. Diez escalones como mucho.
+- **Debajo, en una fila, lo que sale**: lo que paga el restaurante, lo que se le regala, lo que gana el vendedor y lo que nos queda. Los precios están solo en la tabla.
 - **Los dos descuentos no se suman.** Con el general encendido, quien llega con un código ve los dos en «Elige tu plan» y elige uno. **Elija el que elija, es cliente de su vendedor**, que gana su comisión.
 - **Los días gratis para todos sí van con el descuento de un código**, como hoy. Si el código trae sus días, cuentan los del código.
 - **Lo prometido no cambia**: se cierra un código, y quien lo usó conserva su oferta. Si cambia de plan, sigue en el mismo escalón, con el tanto por ciento de su plan nuevo.
@@ -92,20 +96,20 @@ Se enciende en «Oferta general» y **sale en los precios de la web y de la app*
 
 **Al darlo de alta: quién es, cómo cobra y cuánto.** La comisión es solo suya. Son los tres tipos que dijo Richi:
 
-| Tipo                | Cómo es                                                                | Ejemplo con un Pro                                        |
-| ------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------- |
-| **Cuota lineal**    | El mismo tanto por ciento, para siempre o durante un tiempo, por local | 20 % siempre: 13,80 € al mes                              |
-| **Pago inicial**    | Un importe, una sola vez por cada local que trae                       | 45 € cuando el local paga su segundo mes                  |
-| **Pago escalonado** | Un tanto por ciento que va bajando, hasta quedarse fijo o pararse      | 20 %, 15 %, 10 % y 5 %: 13,80 €, 10,35 €, 6,90 € y 3,45 € |
+| Tipo                | Cómo es                                                                 | Ejemplo con un Pro                                        |
+| ------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------- |
+| **Cuota lineal**    | El mismo tanto por ciento, para siempre o durante unos meses, por local | 20 % siempre: 13,80 € al mes                              |
+| **Pago escalonado** | Un tanto por ciento que va bajando, hasta quedarse fijo o pararse       | 20 %, 15 %, 10 % y 5 %: 13,80 €, 10,35 €, 6,90 € y 3,45 € |
+| **Pago inicial**    | Un importe, una sola vez por cada local que trae                        | 45 € cuando el local paga su segundo mes                  |
 
 - **Lo que se añade a lo que dijo**: a la cuota lineal y al escalonado se les puede sumar **un pago inicial**. Es lo habitual cuando el vendedor necesita cobrar algo ya, y evita un cuarto tipo.
 - **El pago inicial se gana cuando el local paga** su primer, segundo o tercer mes. Se propone el segundo: si se va antes, no se ha pagado nada. Se ve en qué mes se recupera.
-- **Todo puede ser distinto en cada plan**, y la tabla escalonada se rellena con la misma frase que la de los códigos.
-- **En su ficha la comisión se lee en una tabla**, y se cambia aparte, con «Cambiar su comisión».
+- **Todo puede ser distinto en cada plan**, y la tabla escalonada es la misma que la de los códigos.
+- **En su ficha la comisión se lee en una tabla**, y se cambia aparte, con «Cambiar su comisión». Lo que gana con cada cliente está en la lista de sus clientes, y ya no en otra pestaña.
 
 **Los tantos por ciento de esta tabla y de la maqueta son ejemplos.** Los que Richi pacte con cada uno no se escriben aquí: el repositorio es público.
 
-**Mientras se escribe, se ve lo que cuesta**: lo que gana con cada plan cada año, y lo que se le pagaría si vende uno, tres o diez al mes de un plan, con lo que nos queda. **De Gestión no se dice lo que nos queda**: lo que cuesta ese local no está calculado, y es de los dos que ya se venden. Se calcula antes de la entrega 4.
+**Mientras se escribe, se ve lo que cuesta**: lo que gana cada mes con cada plan, y lo que se le pagaría en 36 meses si vende los que se escriban de un plan al mes, con lo que nos queda. **De Gestión no se dice lo que nos queda**: lo que cuesta ese local no está calculado, y es de los dos que ya se venden. Se calcula antes de la entrega 4.
 
 **Sale siempre de lo que el restaurante ha pagado de verdad, sin IVA.** Si con su código el bar paga 55,20 € en vez de 69 €, un 20 % son 11,04 €, y no 13,80 €. El descuento lo pagan los dos, cada uno su parte.
 
@@ -163,7 +167,7 @@ Leído el 28-dic en las fuentes oficiales; entero, en [lo investigado, I](../leg
 
 ## 9 · Lo que contestó Richi, y lo que falta
 
-**Contestado el 29-dic**: la oferta la lleva el código, y el código se lo da el vendedor. Los porcentajes no son fijos: cada vendedor, los suyos. Las comisiones son de tres tipos. El código, lo primero al registrarse, y también al elegir plan.
+**Contestado el 29-dic**: la oferta la lleva el código, y el código se lo da el vendedor. Los porcentajes no son fijos: cada vendedor, los suyos. Las comisiones son de tres tipos. Hay códigos sin descuento. Los plazos, en meses y escritos. El código, lo primero al registrarse, y también al elegir plan.
 
 **Falta:**
 

@@ -4,7 +4,6 @@ import {
   MESES_COMO_MUCHO,
   PASO_DEL_DESCUENTO,
   PLANES_CON_OFERTA,
-  conSuDescuento,
   elPrecioEnLetra,
   elTramoEnLetra,
   type MenosPorPlan,
@@ -18,17 +17,23 @@ import {
   sinEseEscalon,
   unEscalonMas,
   type Borrador,
+  type LoEscrito,
+  type QueEs,
 } from './borrador.ts';
 import { elPlan } from '../../datos/vendedores.ts';
 
-/** Cuánto descuenta un código, escrito: los meses, el tanto por ciento y lo que sale en cada plan (0247). */
+/**
+ * Un tanto por ciento, escrito: los meses, cuánto es y lo que sale en cada plan (0247). Es lo que descuenta un
+ * código o la parte que se lleva un vendedor (0248).
+ */
 
 const MESES = ['mes', 'meses'] as const;
 
-interface DelBorrador {
-  readonly borrador: Borrador;
-  readonly alCambiar: (b: Borrador) => void;
+interface DelBorrador<B = Borrador> {
+  readonly borrador: B;
+  readonly alCambiar: (b: B) => void;
 }
+type DeLaTabla<B> = DelBorrador<B> & { readonly que: QueEs };
 
 /** Los meses, escritos, o sin fin. */
 export function Plazo({
@@ -68,17 +73,19 @@ export function Plazo({
   );
 }
 
-/** Lo que paga el restaurante en cada plan. Si es distinto en cada uno, ahí mismo se escribe. */
+/** Lo que sale en cada plan. Si es distinto en cada uno, ahí mismo se escribe. */
 function LosPlanes({
   menos,
   igual,
   enLaTabla = false,
+  que,
   de,
   alCambiar,
 }: {
   readonly menos: MenosPorPlan;
   readonly igual: boolean;
   readonly enLaTabla?: boolean;
+  readonly que: QueEs;
   /** «Descuento, meses 1 a 12»: para quien no ve la tabla. */
   readonly de: string;
   readonly alCambiar: (menos: MenosPorPlan) => void;
@@ -111,7 +118,7 @@ function LosPlanes({
               />
             )}
             <b className="text-secundario font-bold whitespace-nowrap tabular-nums min-[1101px]:text-cuerpo">
-              {elPrecioEnLetra(conSuDescuento(alMes, menos[p]))} €
+              {elPrecioEnLetra(que.sale(alMes, menos[p]))} €
             </b>
           </span>
         );
@@ -120,11 +127,11 @@ function LosPlanes({
   );
 }
 
-function DistintoEnCadaPlan({ borrador, alCambiar }: DelBorrador) {
+function DistintoEnCadaPlan<B extends LoEscrito>({ borrador, alCambiar, que }: DeLaTabla<B>) {
   return (
     <ConInterruptor
       titulo="Distinto en cada plan"
-      nota="Por ejemplo, más descuento en Pro que en Gestión."
+      nota={que.ejemplo}
       puesto={!borrador.igual}
       alCambiar={(si) => {
         alCambiar(distintoEnCadaPlan(borrador, si));
@@ -133,7 +140,7 @@ function DistintoEnCadaPlan({ borrador, alCambiar }: DelBorrador) {
   );
 }
 
-export function CuantoFijo({ borrador: b, alCambiar }: DelBorrador) {
+export function CuantoFijo<B extends LoEscrito>({ borrador: b, alCambiar, que }: DeLaTabla<B>) {
   const poner = (menos: MenosPorPlan) => {
     alCambiar({ ...b, menos });
   };
@@ -141,9 +148,9 @@ export function CuantoFijo({ borrador: b, alCambiar }: DelBorrador) {
     <>
       <div className="grid grid-cols-1 gap-[22px] min-[861px]:grid-cols-2 min-[861px]:gap-e4">
         {b.igual && (
-          <Grupo titulo="Cuánto menos paga">
+          <Grupo titulo={que.cuanto}>
             <Casilla
-              nombre="Descuento, en tanto por ciento"
+              nombre={`${que.nombre}, en tanto por ciento`}
               valor={b.menos.pro}
               maximo={100}
               salto={PASO_DEL_DESCUENTO}
@@ -165,18 +172,22 @@ export function CuantoFijo({ borrador: b, alCambiar }: DelBorrador) {
           />
         </Grupo>
       </div>
-      <Grupo titulo="Lo que paga cada mes">
+      <Grupo titulo={que.cadaMes}>
         <span className="rounded-grande border border-borde bg-fondo px-e2 py-[14px] min-[861px]:px-e4">
-          <LosPlanes menos={b.menos} igual={b.igual} de="Descuento" alCambiar={poner} />
+          <LosPlanes menos={b.menos} igual={b.igual} que={que} de={que.nombre} alCambiar={poner} />
         </span>
       </Grupo>
-      <DistintoEnCadaPlan borrador={b} alCambiar={alCambiar} />
+      <DistintoEnCadaPlan borrador={b} alCambiar={alCambiar} que={que} />
     </>
   );
 }
 
 /** Una fila por escalón: cuántos meses dura y cuánto es. La última es en lo que se queda. */
-export function CuantoEscalonado({ borrador: b, alCambiar }: DelBorrador) {
+export function CuantoEscalonado<B extends LoEscrito>({
+  borrador: b,
+  alCambiar,
+  que,
+}: DeLaTabla<B>) {
   let empieza = 1;
   const filas = [
     ...b.escalones.map((e, i) => {
@@ -232,7 +243,7 @@ export function CuantoEscalonado({ borrador: b, alCambiar }: DelBorrador) {
       {b.igual && (
         <span className="max-[1100px]:row-start-2">
           <Casilla
-            nombre={`Descuento, ${cuando.toLowerCase()}`}
+            nombre={`${que.nombre}, ${cuando.toLowerCase()}`}
             valor={menos.pro}
             maximo={100}
             salto={PASO_DEL_DESCUENTO}
@@ -248,7 +259,8 @@ export function CuantoEscalonado({ borrador: b, alCambiar }: DelBorrador) {
           menos={menos}
           igual={b.igual}
           enLaTabla
-          de={`Descuento, ${cuando.toLowerCase()}`}
+          que={que}
+          de={`${que.nombre}, ${cuando.toLowerCase()}`}
           alCambiar={poner}
         />
       </span>
@@ -283,7 +295,7 @@ export function CuantoEscalonado({ borrador: b, alCambiar }: DelBorrador) {
           >
             <span>Cuándo</span>
             <span>Dura</span>
-            {b.igual && <span>Descuento</span>}
+            {b.igual && <span>{que.nombre}</span>}
             <span className="grid grid-cols-4 gap-e2 text-center">
               {PLANES_CON_OFERTA.map((p) => (
                 <span key={p}>{elPlan(p).nombre}</span>
@@ -334,7 +346,7 @@ export function CuantoEscalonado({ borrador: b, alCambiar }: DelBorrador) {
           </p>
         )}
       </div>
-      <DistintoEnCadaPlan borrador={b} alCambiar={alCambiar} />
+      <DistintoEnCadaPlan borrador={b} alCambiar={alCambiar} que={que} />
     </>
   );
 }

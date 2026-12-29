@@ -386,6 +386,8 @@ export interface ElPagoDeUnMes {
   readonly pago: PagoApuntado | null;
   /** La retención del último pago que se le apuntó, para no elegirla cada mes. */
   readonly retencionDeAntes: number | null;
+  /** Hoy, en Madrid: el día que viene puesto en «Pagado el». */
+  readonly hoy: string;
 }
 
 async function elPagoDeUnMes(
@@ -453,6 +455,7 @@ async function elPagoDeUnMes(
     comision: laSuma(delMes),
     pago: pagos.find((p) => p.mes === e.mes) ?? null,
     retencionDeAntes: pagos[0]?.retencionPct ?? null,
+    hoy: hoyEnMadrid(contexto.ahora),
   };
 }
 

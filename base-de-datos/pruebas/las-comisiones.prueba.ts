@@ -19,7 +19,7 @@ import {
  *
  * El reloj empieza el 10 de enero del año que viene, siempre por delante de la hora de la base.
  */
-const ANO = new Date().getUTCFullYear() + 1;
+const ANO = new Date(Date.now()).getUTCFullYear() + 1;
 const mes = (n: number) => `${String(ANO)}-${String(n).padStart(2, '0')}`;
 const dia = (n: number, d: number, hora = '10:00') =>
   new Date(`${mes(n)}-${String(d).padStart(2, '0')}T${hora}:00Z`);

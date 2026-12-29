@@ -778,7 +778,7 @@ export async function apuntarElCobro(
     importe: cobro.importe,
     sin_iva: loCobradoSinIva(cobro),
     motivo: cobro.motivo,
-    apuntado_en: new Date().toISOString(),
+    apuntado_en: contexto.ahora.toISOString(),
     plan: elPlanDelProducto(cobro.producto),
     locales: cobro.locales,
     desde: cobro.desde,

@@ -1,24 +1,43 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { centimos, conSimbolo, planPorCodigo, type CifrasDeUnVendedor } from '@estook/dominio';
+import {
+  centimos,
+  conSimbolo,
+  laComisionEnCorto,
+  planPorCodigo,
+  type CifrasDeUnVendedor,
+} from '@estook/dominio';
 import { FalloDeLaApi } from '@estook/cliente-api';
 import { Avatar, Boton, Cargando, ErrorEnCristiano, Etiqueta, clases } from '@estook/ui';
 import { IconoEtiqueta } from '@estook/iconos';
 import { Carta, Pestanas, Volver } from '../../armazon/piezas.tsx';
 import { elContrato, fechaCorta, laActividad, type ClienteEnLista } from '../../datos/clientes.ts';
-import { cuantoTiempo, type FichaDeVendedor } from '../../datos/vendedores.ts';
+import {
+  COMO_COBRA,
+  cuantoTiempo,
+  sinPartir,
+  type FichaDeVendedor,
+  type LoQueGanaConUnCliente,
+} from '../../datos/vendedores.ts';
 import { usarSesion } from '../../sesion/Sesion.tsx';
 import { SusDatos } from './DatosDelVendedor.tsx';
 import { ListaDeCodigos } from './FilaDeCodigo.tsx';
 import { HojaDelCodigo } from './HojaDelCodigo.tsx';
+import { ApuntarElPago, LaFranja, SusPagos } from './Pagos.tsx';
+import { TablaDeLaComision } from './piezas-de-la-oferta.tsx';
 
-/** La ficha de un vendedor, a pantalla entera (0245): sus cifras, sus clientes y sus códigos. */
+/** La ficha de un vendedor, a pantalla entera (0245): sus clientes, sus códigos, su comisión y sus pagos. */
 
-export type PestanaDeLaFicha = 'clientes' | 'codigos';
+export type PestanaDeLaFicha = 'clientes' | 'codigos' | 'comision' | 'pagos';
 
 const PESTANAS = [
   { id: 'clientes', nombre: 'Clientes' },
   { id: 'codigos', nombre: 'Códigos' },
+] as const;
+const CON_COMISION = [
+  ...PESTANAS,
+  { id: 'comision', nombre: 'Comisión' },
+  { id: 'pagos', nombre: 'Pagos' },
 ] as const;
 
 export function FichaDelVendedor({
@@ -29,6 +48,7 @@ export function FichaDelVendedor({
   alAbrirCodigo,
   alVolver,
   alGenerar,
+  alCambiarSuComision,
   alCambiar,
 }: {
   readonly vendedorId: string;
@@ -38,10 +58,12 @@ export function FichaDelVendedor({
   readonly alAbrirCodigo: (codigoId: string | null) => void;
   readonly alVolver: () => void;
   readonly alGenerar: () => void;
+  readonly alCambiarSuComision: () => void;
   readonly alCambiar: () => Promise<void>;
 }) {
   const { cliente } = usarSesion();
   const [susDatos, setSusDatos] = useState(false);
+  const [pagando, setPagando] = useState<string | null>(null);
   const consulta = useQuery({
     queryKey: ['admin_un_vendedor', vendedorId],
     staleTime: 0,
@@ -70,6 +92,12 @@ export function FichaDelVendedor({
   const v = ficha.vendedor;
   const pila = v.nombre.split(' ')[0] ?? '';
   const codigo = v.codigos.find((c) => c.id === codigoAbierto);
+  const c = ficha.comisiones ?? null;
+  const suya = c?.comision ?? null;
+  const desde =
+    v.bajaEn === null
+      ? `con nosotros desde el ${fechaCorta(v.altaEn)}`
+      : `de baja desde el ${fechaCorta(v.bajaEn)}`;
 
   return (
     <div className="flex flex-col">
@@ -80,9 +108,9 @@ export function FichaDelVendedor({
           <div className="min-w-0">
             <h1 className="text-cifra break-words tracking-[-0.02em]">{v.nombre}</h1>
             <p className="mt-e1 text-texto-suave">
-              {v.bajaEn === null
-                ? `Con nosotros desde el ${fechaCorta(v.altaEn)}`
-                : `De baja desde el ${fechaCorta(v.bajaEn)}`}
+              {suya === null
+                ? desde.charAt(0).toUpperCase() + desde.slice(1)
+                : `${sinPartir(laComisionEnCorto(suya))} · ${desde}`}
             </p>
           </div>
         </div>
@@ -104,15 +132,64 @@ export function FichaDelVendedor({
       </div>
 
       <div className="mt-e5 flex flex-col gap-e5">
-        {ficha.clientes.length > 0 && <SusCifras cifras={v.cifras} />}
+        {ficha.clientes.length > 0 &&
+          (c === null ? (
+            <SusCifras cifras={v.cifras} />
+          ) : (
+            <LaFranja
+              violeta
+              de="Lo que gana este mes"
+              que={
+                c.baja === null
+                  ? `${pila} gana este mes`
+                  : c.baja.aunGana
+                    ? 'De baja, y aún gana'
+                    : 'De baja: lo último que ganó'
+              }
+              comision={c.gana}
+              pagado={c.pagado}
+              pie={cuantosPagan(v.cifras)}
+            />
+          ))}
         <div className="flex flex-col gap-e5">
           <Pestanas
             de={`Lo de ${v.nombre}`}
-            pestanas={PESTANAS}
+            pestanas={c === null ? PESTANAS : CON_COMISION}
             activa={pestana}
             alElegir={alCambiarPestana}
           />
-          {pestana === 'clientes' ? (
+          {c !== null && pestana === 'pagos' ? (
+            <SusPagos vendedorId={v.id} comisiones={c} alApuntar={setPagando} />
+          ) : c !== null && pestana === 'comision' ? (
+            suya === null ? (
+              <Vacia
+                titulo={`${pila} no tiene comisión`}
+                frase="Cuenta para los locales que traiga desde el día que se la pongas."
+              >
+                {v.bajaEn === null && (
+                  <Boton tono="principal" onClick={alCambiarSuComision}>
+                    Poner su comisión
+                  </Boton>
+                )}
+              </Vacia>
+            ) : (
+              <Carta
+                titulo={COMO_COBRA[suya.tipo].nombre}
+                nota="Lo que gana cada mes por cada local, al precio normal."
+                accion={
+                  v.bajaEn === null && (
+                    <Boton tono="secundario" onClick={alCambiarSuComision}>
+                      Cambiar su comisión
+                    </Boton>
+                  )
+                }
+              >
+                <div className="px-[14px] pb-[20px] min-[861px]:px-e5">
+                  <TablaDeLaComision comision={suya} />
+                </div>
+              </Carta>
+            )
+          ) : pestana === 'clientes' ? (
             ficha.clientes.length === 0 ? (
               <Vacia
                 titulo="Todavía no ha traído a nadie"
@@ -120,7 +197,7 @@ export function FichaDelVendedor({
               />
             ) : (
               <Carta>
-                <SusClientes clientes={ficha.clientes} />
+                <SusClientes clientes={ficha.clientes} pila={pila} gana={c?.clientes ?? null} />
               </Carta>
             )
           ) : v.codigos.length === 0 ? (
@@ -161,15 +238,32 @@ export function FichaDelVendedor({
       {susDatos && (
         <SusDatos
           vendedor={v}
+          comisiones={c}
           alCerrar={() => {
             setSusDatos(false);
           }}
           alHecho={alCambiar}
         />
       )}
+      {pagando !== null && (
+        <ApuntarElPago
+          vendedorId={v.id}
+          mes={pagando}
+          alCerrar={() => {
+            setPagando(null);
+          }}
+          alHecho={async () => {
+            await alCambiar();
+            setPagando(null);
+          }}
+        />
+      )}
     </div>
   );
 }
+
+const cuantosPagan = (c: CifrasDeUnVendedor) =>
+  `${String(c.pagando)} de sus ${c.traidos === 1 ? '1 cliente' : `${String(c.traidos)} clientes`} ya pagan`;
 
 export function Vacia({
   titulo,
@@ -191,7 +285,7 @@ export function Vacia({
   );
 }
 
-/** La franja violeta: lo que dejan sus clientes al mes y cómo les va. */
+/** Con la API o la base de antes de las comisiones: lo que dejan sus clientes al mes y cómo les va. */
 function SusCifras({ cifras: c }: { readonly cifras: CifrasDeUnVendedor }) {
   const lasDemas = [
     ['Traídos este mes', String(c.esteMes)],
@@ -212,10 +306,7 @@ function SusCifras({ cifras: c }: { readonly cifras: CifrasDeUnVendedor }) {
         <p className="text-[40px] leading-[1.05] font-bold tracking-[-0.03em] whitespace-nowrap tabular-nums min-[861px]:text-[46px]">
           {conSimbolo(centimos(c.alMes))}
         </p>
-        <p className="text-secundario text-white/85">
-          {c.pagando} de sus {c.traidos === 1 ? '1 cliente' : `${String(c.traidos)} clientes`} ya
-          pagan
-        </p>
+        <p className="text-secundario text-white/85">{cuantosPagan(c)}</p>
       </div>
       <dl className="grid grid-cols-2 gap-x-e4 gap-y-e3 sm:grid-cols-4">
         {lasDemas.map(([que, valor]) => (
@@ -230,33 +321,51 @@ function SusCifras({ cifras: c }: { readonly cifras: CifrasDeUnVendedor }) {
 }
 
 const DE_CLIENTE =
-  'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-[14px] gap-y-e1 px-[18px] min-[861px]:grid-cols-[minmax(170px,1.6fr)_minmax(0,1.4fr)_minmax(84px,0.6fr)] min-[861px]:gap-e4 min-[861px]:px-e5';
+  'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-[14px] gap-y-e1 px-[18px] min-[861px]:gap-e4 min-[861px]:px-e5';
+const SIN_GANAR = 'min-[861px]:grid-cols-[minmax(170px,1.6fr)_minmax(0,1.4fr)_minmax(84px,0.6fr)]';
+const CON_LO_QUE_GANA =
+  'min-[861px]:grid-cols-[minmax(170px,1.6fr)_minmax(0,1.2fr)_minmax(90px,0.6fr)_minmax(120px,0.8fr)]';
 
-function SusClientes({ clientes }: { readonly clientes: readonly ClienteEnLista[] }) {
+const cuanto = (c: number) => conSimbolo(centimos(c));
+
+function SusClientes({
+  clientes,
+  pila,
+  gana,
+}: {
+  readonly clientes: readonly ClienteEnLista[];
+  readonly pila: string;
+  /** Lo que gana con cada uno este mes. Nulo: con la API o la base de antes. */
+  readonly gana: Readonly<Record<string, LoQueGanaConUnCliente>> | null;
+}) {
+  const columnas = clases(DE_CLIENTE, gana === null ? SIN_GANAR : CON_LO_QUE_GANA);
   return (
     <>
       <div
         aria-hidden
         className={clases(
-          DE_CLIENTE,
+          columnas,
           'pt-e4 pb-[10px] text-secundario font-semibold text-texto-suave max-[860px]:hidden',
         )}
       >
         <span>Cliente</span>
         <span>Cómo está</span>
-        <span className="text-right">Paga al mes</span>
+        <span className="text-right">{gana === null ? 'Paga al mes' : 'Ha pagado'}</span>
+        {gana !== null && <span className="text-right">Gana {pila}</span>}
       </div>
       <ul className="divide-y divide-borde min-[861px]:border-t min-[861px]:border-borde">
         {clientes.map((c) => {
           const contrato = elContrato(c);
           const actividad = laActividad(c.actividad);
+          const suyo = gana?.[c.organizacionId];
           return (
-            <li key={c.organizacionId} className={clases(DE_CLIENTE, 'py-e4')}>
+            <li key={c.organizacionId} className={clases(columnas, 'py-e4')}>
               <span className="min-w-0 font-semibold break-words">
                 {c.nombre}
                 <span className="block text-secundario font-normal text-texto-suave">
                   {[
                     c.plan === null ? 'Sin plan' : (planPorCodigo(c.plan)?.nombre ?? c.plan),
+                    suyo?.mes == null ? undefined : `mes ${String(suyo.mes)}`,
                     c.vendedor?.codigo,
                     `desde el ${fechaCorta(c.alta)}`,
                   ]
@@ -269,8 +378,29 @@ function SusClientes({ clientes }: { readonly clientes: readonly ClienteEnLista[
                 <Etiqueta tono={actividad.tono}>{actividad.texto}</Etiqueta>
               </span>
               <span className="text-right font-semibold whitespace-nowrap tabular-nums">
-                {c.cuotaAlMes === null ? '—' : conSimbolo(centimos(c.cuotaAlMes))}
+                {suyo !== undefined
+                  ? cuanto(suyo.pagado)
+                  : c.cuotaAlMes === null
+                    ? '—'
+                    : cuanto(c.cuotaAlMes)}
+                {suyo !== undefined && (
+                  <span className="block text-secundario font-normal text-texto-suave min-[861px]:hidden">
+                    este mes
+                  </span>
+                )}
               </span>
+              {suyo !== undefined && (
+                <span className="text-right font-semibold tabular-nums max-[860px]:col-span-2 max-[860px]:text-left">
+                  <span className="font-normal text-texto-suave min-[861px]:hidden">
+                    Gana {pila}{' '}
+                  </span>
+                  <span className="whitespace-nowrap">{cuanto(suyo.gana)}</span>
+                  <span className="text-secundario font-normal text-texto-suave min-[861px]:block">
+                    <span className="min-[861px]:hidden">{suyo.porque === '' ? '' : ' · '}</span>
+                    {suyo.porque}
+                  </span>
+                </span>
+              )}
             </li>
           );
         })}

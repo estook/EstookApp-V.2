@@ -29,6 +29,7 @@
     /* Lo de los vendedores va en naranja y lo de los clientes en violeta, también en la Auditoría. */
     --tinta-naranja: #a84a00;
     --tinta-violeta: #5a3fae;
+    --relleno-violeta: #6b4fbb;
     --tinte-violeta: #efeafb;
     --relleno-bien: #1e8e5a;
 
@@ -80,6 +81,7 @@
 
     --tinta-naranja: #ffa04d;
     --tinta-violeta: #b8a5f2;
+    --relleno-violeta: #8f76e0;
     --tinte-violeta: #2a2342;
     --relleno-bien: #2fa36c;
 

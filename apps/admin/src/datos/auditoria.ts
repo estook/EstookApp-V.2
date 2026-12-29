@@ -1,4 +1,4 @@
-import { enMinuscula } from '@estook/dominio';
+import { centimos, conSimbolo, elMesEnLetra, enMinuscula } from '@estook/dominio';
 
 /**
  * Lo que se ha hecho en el admin, dicho en una frase (0245).
@@ -173,15 +173,50 @@ export const FRASES: Readonly<Record<string, Frase>> = {
   apagar_fogon: fogon('apagó'),
 
   // ── Vendedores ─────────────────────────────────────────────────────────────
-  crear: (l) => ['dio de alta a ', elVendedor(l), ' entre los vendedores'],
+  crear: (l) => {
+    const comision = texto(l.despues?.['comision']);
+    return [
+      'dio de alta a ',
+      elVendedor(l),
+      ' entre los vendedores',
+      comision === null ? '' : `, con ${enMinuscula(comision)}`,
+    ];
+  },
+  cambiar_la_comision: (l) => {
+    const antes = texto(l.antes?.['comision']);
+    return [
+      antes === null ? 'puso la comisión de ' : 'cambió la comisión de ',
+      elVendedor(l),
+      `: ${enMinuscula(texto(l.despues?.['comision']) ?? '')}`,
+      antes === null ? '' : `. Antes, ${enMinuscula(antes)}`,
+    ];
+  },
+  apuntar_el_pago: (l) => {
+    const total = numero(l.despues?.['total']);
+    return [
+      'apuntó el pago de ',
+      elMesEnLetra(texto(l.despues?.['mes']) ?? '2026-01'),
+      ' a ',
+      elVendedor(l),
+      total === null ? '' : `: ${conSimbolo(centimos(total))}`,
+      `, con la factura ${texto(l.despues?.['factura']) ?? '—'}`,
+    ];
+  },
   dar_de_baja: (l) => {
     const codigos = numero(l.despues?.['codigosCerrados']) ?? 0;
+    const porque = texto(l.despues?.['porque']);
+    const meses = numero(l.despues?.['meses']) ?? 0;
     return [
       'dio de baja a ',
       elVendedor(l),
       codigos === 0
         ? ''
         : ` y cerró ${codigos === 1 ? 'su código' : `sus ${String(codigos)} códigos`}`,
+      porque === null
+        ? ''
+        : meses > 0
+          ? `. Sigue ganando ${cuantos(meses, 'mes', 'meses')}`
+          : '. Deja de ganar ese día',
     ];
   },
   crear_codigo: (l) => [

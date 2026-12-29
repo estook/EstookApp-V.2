@@ -61,7 +61,7 @@ describe('el contrato de cada comisión', () => {
     });
     const { enlace } = losDatos<{ enlace: string }>(
       await m.api.consultar(m.admin, 'admin_abrir_el_contrato', {
-        contrato_id: suya?.contratos[0]?.id,
+        contrato_id: suya?.contratos[0]?.id ?? '',
       }),
     );
     expect(atob(enlace.split(',')[1] ?? '')).toContain('el primero');
@@ -162,10 +162,10 @@ describe('el contrato de cada comisión', () => {
     const [suya] = await lasSuyas();
     for (const quien of [token, null]) {
       const ver = await m.api.consultar(quien, 'admin_abrir_el_contrato', {
-        contrato_id: suya?.contratos[0]?.id,
+        contrato_id: suya?.contratos[0]?.id ?? '',
       });
       const subir = await m.api.ejecutar(quien, 'admin_subir_el_contrato', {
-        comision_id: suya?.id,
+        comision_id: suya?.id ?? '',
         contrato: { nombre: 'x.pdf', contenido: unPdf() },
       });
       for (const r of [ver, subir]) {

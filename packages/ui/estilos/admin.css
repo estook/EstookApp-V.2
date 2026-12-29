@@ -32,6 +32,9 @@
     --relleno-violeta: #6b4fbb;
     --tinte-violeta: #efeafb;
     --relleno-bien: #1e8e5a;
+    /* Las otras dos partes de lo cobrado (0251): lo que cuestan los clientes y los gastos fijos. */
+    --relleno-costes: #d96500;
+    --relleno-fijos: #0086b3;
 
     --barra-del-admin: linear-gradient(180deg, #16262a 0%, #111c1f 60%, #0d1517 100%);
     --relleno-principal: linear-gradient(180deg, #ff8c22, #ff7a00);
@@ -84,6 +87,8 @@
     --relleno-violeta: #8f76e0;
     --tinte-violeta: #2a2342;
     --relleno-bien: #2fa36c;
+    --relleno-costes: #d9761c;
+    --relleno-fijos: #2f93b8;
 
     --barra-del-admin: linear-gradient(180deg, #1c2126 0%, #181c20 100%);
     --sombra-tarjeta: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 30px -18px rgba(0, 0, 0, 0.8);

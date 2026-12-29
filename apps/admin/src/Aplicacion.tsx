@@ -18,6 +18,7 @@ import { OfertaGeneral } from './pantallas/Oferta.tsx';
 import { FogonEnElAdmin } from './pantallas/Fogon.tsx';
 import { FacturacionEnElAdmin } from './pantallas/Facturacion.tsx';
 import { Clientes, type Origen } from './pantallas/Clientes.tsx';
+import { Rentabilidad } from './pantallas/Rentabilidad.tsx';
 import { Vendedores } from './pantallas/Vendedores.tsx';
 import { Ventas, type PestanaQueSeAbre } from './pantallas/Ventas.tsx';
 import {
@@ -132,6 +133,17 @@ function Dentro({
             <Ventas
               alVerClientes={(pestana) => {
                 setDeClientes((antes) => ({ pestana, origen: 'todos', vez: antes.vez + 1 }));
+                setSeccion('clientes');
+              }}
+            />
+          ) : seccion === 'rentabilidad' ? (
+            <Rentabilidad
+              alVerClientes={() => {
+                setDeClientes((antes) => ({
+                  pestana: 'todos',
+                  origen: 'todos',
+                  vez: antes.vez + 1,
+                }));
                 setSeccion('clientes');
               }}
             />

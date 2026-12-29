@@ -1,3 +1,4 @@
+import type { LoQueNosDeja } from './rentabilidad.ts';
 import {
   NOMBRE_DE_LA_ACTIVIDAD,
   type ActividadDeCliente,
@@ -69,6 +70,8 @@ export interface LaLista {
   readonly comisiones?: Readonly<
     Record<string, { readonly pagado: number; readonly gana: number; readonly porque: string }>
   > | null;
+  /** Lo que cuesta y lo que deja cada uno este mes (0251). Falta con la API de antes. */
+  readonly dejan?: Readonly<Record<string, LoQueNosDeja>> | null;
 }
 
 export interface FichaDeCliente {

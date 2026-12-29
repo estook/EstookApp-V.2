@@ -13,6 +13,7 @@ import {
   Tabla,
   Tarjeta,
   Vistas,
+  clases,
   type Columna,
 } from '@estook/ui';
 import { IconoBuscar, IconoDescargar, IconoFiltros } from '@estook/iconos';
@@ -32,6 +33,7 @@ import { Cabecera } from '../armazon/Cabecera.tsx';
 import { Elegir } from '../armazon/piezas.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { FichaDelCliente } from './FichaDelCliente.tsx';
+import { euros } from '../datos/rentabilidad.ts';
 
 /**
  * Los clientes (entrega A2 · decisión 0041 · panel de administración 2).
@@ -246,6 +248,13 @@ export function Clientes({
       : Object.fromEntries(
           (consulta.data?.pages ?? []).flatMap((p) => Object.entries(p.comisiones ?? {})),
         );
+  // Lo que cuesta y lo que deja cada uno este mes (0251), igual.
+  const dejan: LaLista['dejan'] =
+    primera?.dejan == null
+      ? null
+      : Object.fromEntries(
+          (consulta.data?.pages ?? []).flatMap((p) => Object.entries(p.dejan ?? {})),
+        );
   // De dónde vienen se elige arriba, a la vista: solo cuenta como filtro un vendedor en concreto.
   const porOrigen = primera?.porOrigen;
   const suOrigen = elOrigen(filtros.vendedor);
@@ -284,7 +293,7 @@ export function Clientes({
             setAbierto(c.organizacionId);
           }}
           aria-label={`Abrir ${c.nombre}`}
-          className="flex w-full max-w-[16rem] min-w-0 flex-col text-left"
+          className="flex w-full max-w-[14rem] min-w-0 flex-col text-left"
         >
           <span className="truncate font-medium">{c.nombre}</span>
           <span className="truncate text-secundario text-texto-suave">
@@ -313,11 +322,18 @@ export function Clientes({
         return <Etiqueta tono={actividad.tono}>{actividad.texto}</Etiqueta>;
       },
     },
-    { clave: 'alta', titulo: 'Alta', ordenable: true, celda: (c) => fechaCorta(c.alta) },
+    {
+      clave: 'alta',
+      titulo: 'Alta',
+      ordenable: true,
+      soloAncha: dejan != null,
+      celda: (c) => fechaCorta(c.alta),
+    },
     {
       clave: 'ultimo_acceso',
       titulo: 'Último acceso',
       ordenable: true,
+      soloAncha: dejan != null,
       celda: (c) => <span className="whitespace-nowrap">{cuandoEntro(c.diasSinEntrar)}</span>,
     },
     {
@@ -345,6 +361,32 @@ export function Clientes({
                   )}
                 </span>
               );
+            },
+          },
+        ]),
+    ...(dejan == null
+      ? []
+      : [
+          {
+            clave: 'cuesta',
+            titulo: 'Cuesta',
+            numerica: true,
+            celda: (c: ClienteEnLista) => {
+              const suyo = dejan[c.organizacionId];
+              return suyo === undefined ? (
+                '—'
+              ) : (
+                <span className="whitespace-nowrap">{euros(suyo.cuesta)}</span>
+              );
+            },
+          },
+          {
+            clave: 'queda',
+            titulo: 'Nos queda',
+            numerica: true,
+            celda: (c: ClienteEnLista) => {
+              const suyo = dejan[c.organizacionId];
+              return suyo === undefined ? '—' : <LoQueQueda cuanto={suyo.queda} />;
             },
           },
         ]),
@@ -538,46 +580,54 @@ export function Clientes({
         <Tarjeta
           titulo={primera?.total === 1 ? '1 cliente' : `${String(primera?.total ?? 0)} clientes`}
         >
-          <Tabla
-            titulo="Clientes de Estook"
-            filas={clientes}
-            claveDe={(c) => c.organizacionId}
-            nombreDeLaFila={(c) => c.nombre}
-            alPulsar={(c) => {
-              setAbierto(c.organizacionId);
-            }}
-            orden={orden}
-            alOrdenar={alOrdenar}
-            filaCompacta={(c) => {
-              const contrato = elContrato(c);
-              const actividad = laActividad(c.actividad);
-              return (
-                <span className="flex flex-col gap-e1 py-e1">
-                  <span className="flex items-center justify-between gap-e2">
-                    <span className="truncate font-medium">{c.nombre}</span>
-                    <span className="shrink-0 text-secundario">
-                      {c.cuotaAlMes === null ? '' : conSimbolo(centimos(c.cuotaAlMes))}
+          <div className="md:overflow-x-auto">
+            <Tabla
+              titulo="Clientes de Estook"
+              filas={clientes}
+              claveDe={(c) => c.organizacionId}
+              nombreDeLaFila={(c) => c.nombre}
+              alPulsar={(c) => {
+                setAbierto(c.organizacionId);
+              }}
+              orden={orden}
+              alOrdenar={alOrdenar}
+              filaCompacta={(c) => {
+                const contrato = elContrato(c);
+                const actividad = laActividad(c.actividad);
+                const suyo = dejan?.[c.organizacionId];
+                return (
+                  <span className="flex flex-col gap-e1 py-e1">
+                    <span className="flex items-center justify-between gap-e2">
+                      <span className="truncate font-medium">{c.nombre}</span>
+                      <span className="shrink-0 text-secundario">
+                        {c.cuotaAlMes === null ? '' : conSimbolo(centimos(c.cuotaAlMes))}
+                      </span>
                     </span>
-                  </span>
-                  <span className="flex flex-wrap items-center gap-e2">
-                    <Etiqueta tono={contrato.tono}>{contrato.texto}</Etiqueta>
-                    <Etiqueta tono={actividad.tono}>{actividad.texto}</Etiqueta>
-                    <span className="text-secundario text-texto-suave">
-                      {cuandoEntro(c.diasSinEntrar)}
+                    <span className="flex flex-wrap items-center gap-e2">
+                      <Etiqueta tono={contrato.tono}>{contrato.texto}</Etiqueta>
+                      <Etiqueta tono={actividad.tono}>{actividad.texto}</Etiqueta>
+                      <span className="text-secundario text-texto-suave">
+                        {cuandoEntro(c.diasSinEntrar)}
+                      </span>
                     </span>
+                    {suyo !== undefined && (
+                      <span className="text-secundario text-texto-suave">
+                        Cuesta {euros(suyo.cuesta)} · <LoQueQueda cuanto={suyo.queda} /> nos queda
+                      </span>
+                    )}
                   </span>
-                </span>
-              );
-            }}
-            cuandoNoHay={
-              <p className="py-e4 text-center text-texto-suave">
-                {buscar === '' && cuantosFiltros === 0 && suOrigen === 'todos'
-                  ? 'Todavía no hay clientes aquí.'
-                  : 'Nadie con eso.'}
-              </p>
-            }
-            columnas={columnas}
-          />
+                );
+              }}
+              cuandoNoHay={
+                <p className="py-e4 text-center text-texto-suave">
+                  {buscar === '' && cuantosFiltros === 0 && suOrigen === 'todos'
+                    ? 'Todavía no hay clientes aquí.'
+                    : 'Nadie con eso.'}
+                </p>
+              }
+              columnas={columnas}
+            />
+          </div>
           {consulta.hasNextPage && (
             <div className="flex justify-center pt-e3">
               <Boton
@@ -612,6 +662,17 @@ export function Clientes({
         />
       )}
     </div>
+  );
+}
+
+/** En verde, o en rojo si este mes se pierde dinero con él. */
+function LoQueQueda({ cuanto }: { readonly cuanto: number }) {
+  return (
+    <span
+      className={clases('font-semibold whitespace-nowrap', cuanto < 0 ? 'text-mal' : 'text-bien')}
+    >
+      {euros(cuanto)}
+    </span>
   );
 }
 

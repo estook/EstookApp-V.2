@@ -401,10 +401,10 @@ test('la comisión se pacta por pasos, se lee en su ficha y se cambia', async ({
   await page.getByRole('button', { name: /^Pago escalonado/ }).click();
   await page.getByRole('switch', { name: 'Añadir un pago inicial' }).click();
   await page.getByRole('textbox', { name: 'Pago inicial con Pro, en euros' }).fill('30');
-  // Lo que se le pagaría, y lo que queda: de Gestión no se dice, que no está calculado.
+  // Lo que se le pagaría, y lo que queda, también de Gestión (0251).
   await expect(page.getByText(/El pago inicial se recupera en el mes 2/)).toBeVisible();
   await page.getByRole('combobox', { name: 'Con qué plan' }).selectOption('gestion');
-  await expect(page.getByText(/no está calculado todavía/)).toBeVisible();
+  await expect(page.getByText(/El pago inicial se recupera en el mes 2/)).toBeVisible();
   await page.getByRole('button', { name: 'Crear el vendedor' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: nombre })).toBeVisible();

@@ -10,6 +10,7 @@ import {
   type TipoDeComision,
 } from '@estook/dominio';
 import type { ClienteEnLista } from './clientes.ts';
+import type { LoQueNosDeja } from './rentabilidad.ts';
 
 /**
  * Lo que la API del admin dice de los vendedores (A3 · 0076). Las formas son las de
@@ -53,7 +54,12 @@ export interface LosVendedores {
   readonly deLaWeb?: CifrasDeUnVendedor;
   /** Lo que se paga a cada uno (0248). Falta con la API de antes, y es nulo sin su migración. */
   readonly comisiones?: LasComisiones | null;
+  /** Lo que nos deja cada uno este mes, y «web» (0251). Falta con la API de antes, y es nulo sin su migración. */
+  readonly dejan?: Readonly<Record<string, LoQueNosDeja>> | null;
 }
+
+/** Quien este mes no ha pagado ni ha costado nada. */
+export const NO_DEJA_NADA: LoQueNosDeja = { pagado: 0, comision: 0, cuesta: 0, queda: 0 };
 
 export interface EsteMes {
   readonly comision: (Comision & { readonly desde: string }) | null;
@@ -165,6 +171,11 @@ export interface FichaDeVendedor {
   readonly vendedor: VendedorEnLista;
   readonly clientes: readonly ClienteEnLista[];
   readonly comisiones?: LasDeUnVendedor | null;
+  /** Lo que nos deja, mes a mes y con cada cliente (0251). Falta, o es nulo, con la API o la base de antes. */
+  readonly deja?: {
+    readonly meses: readonly (LoQueNosDeja & { readonly mes: string })[];
+    readonly clientes: Readonly<Record<string, LoQueNosDeja>>;
+  } | null;
 }
 
 /** Lo que da un código, lo diga la API de ahora o la de antes. */

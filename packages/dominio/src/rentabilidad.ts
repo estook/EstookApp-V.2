@@ -129,8 +129,9 @@ export interface LoDeUnCliente {
 
 export interface LaCuentaDeUnMes {
   readonly porCliente: readonly LoDeUnCliente[];
-  /** Cuántos han pagado. */
+  /** Cuántos han pagado, y cuántos tenían que pagar. */
   readonly pagan: number;
+  readonly tenianQuePagar: number;
   /** Lo que habrían pagado todos a su precio normal; y por qué no es eso lo que ha entrado. */
   readonly aPrecioNormal: number;
   readonly descuentos: number;
@@ -278,15 +279,17 @@ export function laCuentaDelMes(d: {
     d.apuntes.filter((a) => a.tipo === 'devolucion'),
     (a) => -a.pagado,
   );
+  const pagan = new Set(
+    d.apuntes.filter((a) => a.tipo === 'cuota' && a.pagado > 0).map((a) => a.organizacionId),
+  ).size;
   const sinCobrar = suma(d.clientes, (c) => c.sinCobrar);
   const iaDeLosClientes = suma(porCliente, (c) => c.ia);
   // La suma de todo, redondeada una sola vez, como en la sección Fogón: si no, un céntimo por cliente.
   const ia = Math.max(iaDeLosClientes, centimosDeMicroEuros(suma(d.medido, (m) => m.microEuros)));
   return {
     porCliente,
-    pagan: new Set(
-      d.apuntes.filter((a) => a.tipo === 'cuota' && a.pagado > 0).map((a) => a.organizacionId),
-    ).size,
+    pagan,
+    tenianQuePagar: pagan + d.clientes.filter((c) => c.sinCobrar > 0).length,
     aPrecioNormal: cobrado + descuentos + sinCobrar,
     descuentos,
     sinCobrar,

@@ -13,6 +13,8 @@ import { IconoEtiqueta } from '@estook/iconos';
 import { Carta, Pestanas, Volver } from '../../armazon/piezas.tsx';
 import { elContrato, fechaCorta, laActividad, type ClienteEnLista } from '../../datos/clientes.ts';
 import {
+  NO_DEJA_NADA,
+  elNombreDelMes,
   COMO_COBRA,
   cuantoTiempo,
   sinPartir,
@@ -24,7 +26,9 @@ import { ComisionesDeAntes, SusContratos } from './Contrato.tsx';
 import { SusDatos } from './DatosDelVendedor.tsx';
 import { ListaDeCodigos } from './FilaDeCodigo.tsx';
 import { HojaDelCodigo } from './HojaDelCodigo.tsx';
-import { ApuntarElPago, LaFranja, SusPagos } from './Pagos.tsx';
+import { LaFranja, LoQueDejanLosClientes, PorMeses } from '../rentabilidad/piezas.tsx';
+import { euros } from '../../datos/rentabilidad.ts';
+import { ApuntarElPago, SusPagos } from './Pagos.tsx';
 import { TablaDeLaComision } from './piezas-de-la-oferta.tsx';
 
 /** La ficha de un vendedor, a pantalla entera (0245): sus clientes, sus códigos, su comisión y sus pagos. */
@@ -95,6 +99,9 @@ export function FichaDelVendedor({
   const codigo = v.codigos.find((c) => c.id === codigoAbierto);
   const c = ficha.comisiones ?? null;
   const suya = c?.comision ?? null;
+  // Lo que nos deja, mes a mes: el último es el que está en curso (0251).
+  const deja = c === null ? null : (ficha.deja ?? null);
+  const esteMes = deja?.meses.at(-1);
   const [laDeAhora, ...lasDeAntes] = c?.lasQueHaTenido ?? [];
   const desde =
     v.bajaEn === null
@@ -148,9 +155,20 @@ export function FichaDelVendedor({
                     ? 'De baja, y aún gana'
                     : 'De baja: lo último que ganó'
               }
-              comision={c.gana}
-              pagado={c.pagado}
+              cifra={c.gana}
               pie={cuantosPagan(v.cifras)}
+              partes={
+                esteMes === undefined
+                  ? [
+                      { parte: 'antes', cuanto: c.pagado - c.gana },
+                      { parte: 'comision', cuanto: c.gana },
+                    ]
+                  : [
+                      { parte: 'queda', cuanto: esteMes.queda },
+                      { parte: 'comision', cuanto: esteMes.comision },
+                      { parte: 'cuesta', cuanto: esteMes.cuesta },
+                    ]
+              }
             />
           ))}
         <div className="flex flex-col gap-e5">
@@ -161,7 +179,40 @@ export function FichaDelVendedor({
             alElegir={alCambiarPestana}
           />
           {c !== null && pestana === 'pagos' ? (
-            <SusPagos vendedorId={v.id} comisiones={c} alApuntar={setPagando} />
+            deja === null || ficha.clientes.length === 0 ? (
+              <SusPagos vendedorId={v.id} comisiones={c} alApuntar={setPagando} />
+            ) : (
+              <div className="grid grid-cols-1 items-start gap-e4 min-[861px]:gap-e5 min-[1241px]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+                <div className="flex min-w-0 flex-col gap-e4">
+                  <SusPagos vendedorId={v.id} comisiones={c} alApuntar={setPagando} />
+                </div>
+                <Carta titulo="Lo que nos deja, mes a mes">
+                  <PorMeses
+                    partes={['queda', 'comision', 'cuesta']}
+                    alto={250}
+                    columnas={deja.meses.map((m) => ({
+                      mes: m.mes,
+                      partes: m,
+                      dice: [
+                        elNombreDelMes(m.mes, true),
+                        `Pagan ${euros(m.pagado)}`,
+                        `Nos queda ${euros(m.queda)}`,
+                        `Comisión ${euros(m.comision)}`,
+                        `Cuestan ${euros(m.cuesta)}`,
+                      ],
+                    }))}
+                    titulos={['Mes', 'Pagan', 'Comisión', 'Cuestan', 'Nos queda']}
+                    filas={deja.meses.map((m) => [
+                      elNombreDelMes(m.mes).slice(0, 3),
+                      euros(m.pagado),
+                      euros(m.comision),
+                      euros(m.cuesta),
+                      euros(m.queda),
+                    ])}
+                  />
+                </Carta>
+              </div>
+            )
           ) : c !== null && pestana === 'comision' ? (
             suya === null ? (
               <Vacia
@@ -207,7 +258,20 @@ export function FichaDelVendedor({
               />
             ) : (
               <Carta>
-                <SusClientes clientes={ficha.clientes} pila={pila} gana={c?.clientes ?? null} />
+                {deja === null ? (
+                  <SusClientes clientes={ficha.clientes} pila={pila} gana={c?.clientes ?? null} />
+                ) : (
+                  <LoQueDejanLosClientes
+                    comision={`Gana ${pila}`}
+                    filas={ficha.clientes.map((x) => ({
+                      ...(deja.clientes[x.organizacionId] ?? NO_DEJA_NADA),
+                      cliente: x,
+                      mes: c?.clientes[x.organizacionId]?.mes ?? null,
+                      porque: c?.clientes[x.organizacionId]?.porque ?? '',
+                    }))}
+                    bajo={(x) => x.vendedor?.codigo}
+                  />
+                )}
               </Carta>
             )
           ) : v.codigos.length === 0 ? (

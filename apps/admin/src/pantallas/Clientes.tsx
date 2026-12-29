@@ -28,6 +28,7 @@ import {
   type Pestana,
 } from '../datos/clientes.ts';
 import type { LosVendedores } from '../datos/vendedores.ts';
+import { Cabecera } from '../armazon/Cabecera.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { FichaDelCliente } from './FichaDelCliente.tsx';
 
@@ -304,42 +305,43 @@ export function Clientes({
   ];
 
   return (
-    <div className="flex flex-col gap-e4">
-      <div className="flex items-start justify-between gap-e3">
-        <div className="min-w-0">
-          <h1 className="text-pantalla font-semibold">Clientes</h1>
-          {primera !== undefined && (
-            <p className="text-secundario text-texto-suave">
-              {primera.cobro.pagan === 1 ? '1 paga' : `${String(primera.cobro.pagan)} pagan`} ·{' '}
-              {conSimbolo(centimos(primera.cobro.alMes))} al mes
-              {primera.cobro.alAno > 0
-                ? ` y ${conSimbolo(centimos(primera.cobro.alAno))} al año`
-                : ''}
-              , IVA incluido
-            </p>
-          )}
-          {primera !== undefined && (
-            <p className="flex flex-wrap items-center gap-x-e2 text-secundario text-texto-suave">
-              <span>
-                {primera.foto === null
-                  ? 'La actividad todavía no se ha calculado'
-                  : `Actividad del ${fechaCorta(primera.foto)}`}
-              </span>
-              {esTotal && (
-                <button
-                  type="button"
-                  disabled={calculando}
-                  onClick={() => {
-                    void calcularAhora();
-                  }}
-                  className="inline-flex min-h-toque items-center font-medium text-texto hover:underline disabled:text-texto-suave"
-                >
-                  {calculando ? 'Calculando…' : 'Calcular ahora'}
-                </button>
-              )}
-            </p>
-          )}
-        </div>
+    <div className="flex flex-col gap-e5">
+      <Cabecera
+        titulo="Clientes"
+        frase={
+          primera === undefined ? undefined : (
+            <>
+              <p>
+                {primera.cobro.pagan === 1 ? '1 paga' : `${String(primera.cobro.pagan)} pagan`} ·{' '}
+                {conSimbolo(centimos(primera.cobro.alMes))} al mes
+                {primera.cobro.alAno > 0
+                  ? ` y ${conSimbolo(centimos(primera.cobro.alAno))} al año`
+                  : ''}
+                , IVA incluido
+              </p>
+              <p className="flex flex-wrap items-center gap-x-e2 text-secundario">
+                <span>
+                  {primera.foto === null
+                    ? 'La actividad todavía no se ha calculado'
+                    : `Actividad del ${fechaCorta(primera.foto)}`}
+                </span>
+                {esTotal && (
+                  <button
+                    type="button"
+                    disabled={calculando}
+                    onClick={() => {
+                      void calcularAhora();
+                    }}
+                    className="inline-flex min-h-toque items-center font-medium text-texto hover:underline disabled:text-texto-suave"
+                  >
+                    {calculando ? 'Calculando…' : 'Calcular ahora'}
+                  </button>
+                )}
+              </p>
+            </>
+          )
+        }
+      >
         {esTotal && (
           <Boton
             tono="secundario"
@@ -353,7 +355,7 @@ export function Clientes({
             <span className="hidden sm:inline">Exportar</span>
           </Boton>
         )}
-      </div>
+      </Cabecera>
 
       <Vistas
         vistas={PESTANAS.map((p) => ({

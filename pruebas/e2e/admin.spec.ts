@@ -1,7 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { abrirSinQueSeCaiga } from './abrir.ts';
+import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { escribirLaContrasena } from './en-la-app.ts';
-import { ADMIN, codigoAhora, entrarEnElAdmin } from './entrar-en-el-admin.ts';
+import {
+  ADMIN,
+  codigoAhora,
+  entrarEnElAdmin,
+  irALaSeccion,
+  salirDelAdmin,
+} from './entrar-en-el-admin.ts';
 
 /**
  * La puerta del admin, desde la pantalla (0041, entrega A1).
@@ -44,10 +50,7 @@ test.describe('la puerta del admin', () => {
     const nombre = `Prueba ${info.project.name}`;
 
     await entrarEnElAdmin(page);
-    await page
-      .getByRole('navigation', { name: 'Secciones del admin' })
-      .getByRole('button', { name: 'Administradores' })
-      .click();
+    await irALaSeccion(page, 'Administradores');
 
     // ── Quién tiene acceso: al menos quien ha entrado ───────────────────────
     // La tabla se pinta dos veces —tabla en escritorio, tarjetas en móvil— y una
@@ -95,14 +98,24 @@ test.describe('la puerta del admin', () => {
     await expect(page.getByText('Lo tuvieron')).toBeVisible();
 
     // ── Y en la auditoría, dicho en una frase ───────────────────────────────
-    await page.getByRole('button', { name: 'Auditoría', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Auditoría' })).toBeVisible();
+    await irALaSeccion(page, 'Auditoría');
     await expect(page.getByText(`dio acceso total a ${nombre}, con cuenta nueva`)).toBeVisible();
     await expect(page.getByText(`quitó el acceso a ${nombre}`)).toBeVisible();
     await expect(page.getByText('Motivo: «Era una prueba»').first()).toBeVisible();
 
+    // Se filtra por lo que es, y desde dónde se hizo sale al pasar por la hora (0245).
+    const filtros = page.getByRole('group', { name: 'De qué' });
+    await filtros.getByRole('button', { name: 'Vendedores' }).click();
+    await expect(page.getByText(`dio acceso total a ${nombre}`)).toHaveCount(0);
+    await filtros.getByRole('button', { name: 'Accesos' }).click();
+    await expect(page.getByText(`dio acceso total a ${nombre}, con cuenta nueva`)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /^Hoy, / })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /Desde la dirección|Sin dirección apuntada/ }).first(),
+    ).toBeVisible();
+
     // ── Salir de verdad ─────────────────────────────────────────────────────
-    await page.getByRole('button', { name: 'Salir', exact: true }).click();
+    await salirDelAdmin(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Entra en el admin' })).toBeVisible();
   });
 });
@@ -125,4 +138,28 @@ test('la cuenta del admin, en la app, dice que no tiene negocio y no pide el có
   });
   await expect(page.getByText(/estook\.com\/admin/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Tu código de seis dígitos' })).toHaveCount(0);
+});
+
+/**
+ * El aspecto del admin (0245): el tema se elige con un botón, se queda y **no toca el de la app**,
+ * que vive en el mismo dominio y comparte su almacén.
+ */
+test('el tema oscuro del admin se queda al volver, y es solo suyo', async ({ page }) => {
+  await entrarEnElAdmin(page);
+  const pagina = page.locator('html');
+  await expect(pagina).toHaveAttribute('data-tema', 'claro');
+  await page.getByRole('button', { name: 'Ver en oscuro' }).filter({ visible: true }).click();
+  await expect(pagina).toHaveAttribute('data-tema', 'oscuro');
+
+  await recargarSinQueSeCaiga(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Clientes' })).toBeVisible();
+  await expect(pagina).toHaveAttribute('data-tema', 'oscuro');
+  expect(await page.evaluate(() => window.localStorage.getItem('estook.tema'))).toBeNull();
+
+  // El catálogo enseña los dos temas sin cambiar el elegido: al salir, vuelve.
+  await irALaSeccion(page, 'Sistema de diseño');
+  await page.getByRole('button', { name: 'Claro', exact: true }).click();
+  await expect(pagina).toHaveAttribute('data-tema', 'claro');
+  await irALaSeccion(page, 'Vendedores');
+  await expect(pagina).toHaveAttribute('data-tema', 'oscuro');
 });

@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { entrarEnElAdmin } from './entrar-en-el-admin.ts';
+import { entrarEnElAdmin, irALaSeccion } from './entrar-en-el-admin.ts';
 import { abrirConTema, entrarEnLaApp, irA, type TemaDePrueba } from './en-la-app.ts';
 
 /**
@@ -186,9 +186,8 @@ for (const tema of TEMAS) {
     test.setTimeout(90_000);
 
     await entrarEnElAdmin(page);
-    await page.getByRole('button', { name: 'Sistema de diseño', exact: true }).click();
-    await page.getByRole('heading', { level: 1, name: 'Sistema de diseño' }).waitFor();
-    if (tema === 'oscuro') await page.getByRole('button', { name: 'Oscuro' }).click();
+    await irALaSeccion(page, 'Sistema de diseño');
+    if (tema === 'oscuro') await page.getByRole('button', { name: 'Oscuro', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-tema', tema);
 
     for (const familia of FAMILIAS) {

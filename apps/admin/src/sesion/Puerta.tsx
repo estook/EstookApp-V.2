@@ -29,13 +29,11 @@ function Marco({
   readonly children: ReactNode;
 }) {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-fondo px-e4 py-e6">
+    <main className="zona-admin flex min-h-dvh items-center justify-center px-e4 py-e6">
       <div className="w-full max-w-[28rem]">
         <div className="mb-e5 flex flex-col items-center gap-e2">
           <Logo alto={36} />
-          <span className="text-etiqueta font-medium uppercase tracking-wide text-texto-suave">
-            Admin
-          </span>
+          <span className="text-secundario font-semibold text-texto-suave">Admin</span>
         </div>
         <h1 className="mb-e2 text-center text-pantalla font-semibold">{titulo}</h1>
         {frase !== undefined && (

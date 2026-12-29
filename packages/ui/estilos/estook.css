@@ -24,6 +24,8 @@
  * del claro o del oscuro, y necesita poder ganarles el contraste.
  */
 @import './cocina.css';
+/* El admin, detrás del claro y del oscuro: se monta encima de los dos (0245). */
+@import './admin.css';
 @import './tipografia.css';
 @import './base.css';
 @import './movimiento.css';

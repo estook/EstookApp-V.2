@@ -298,6 +298,11 @@ const ICONOS = {
   wallet: 'Cartera',
   hourglass: 'Esperando',
   'corner-up-left': 'Devolver',
+
+  // ── El menú del admin (0245) ───────────────────────────────────────────────
+  handshake: 'Acuerdo',
+  'key-round': 'Llave',
+  shapes: 'Formas',
 };
 
 async function traer(nombre) {

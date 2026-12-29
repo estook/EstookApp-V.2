@@ -4177,3 +4177,7 @@ los seis pasos. El cubo ya existía y la clave de servicio llevaba tiempo en
 ### Servicio y Negocio, entrega 4 · Las reseñas, medidas
 
 _28 de diciembre de 2026._ **Se miró antes de programar** ([0244](decisiones/0244-las-resenas-lo-medido.md), sin código). La propuesta decía que Fogón buscaría las reseñas en internet. Con diez restaurantes de verdad se vio que casi todo lo que sale es de Google o de Tripadvisor, que no dejan usarlo así, y que además es viejo y a veces de otro local. Queda el camino bueno: que el dueño conecte su ficha de Google. Hay que pedírselo a Google, y sus pasos están escritos.
+
+### El admin y los vendedores, entrega 1 · El aspecto y la Auditoría
+
+_29 de diciembre de 2026._ **El admin, a todo lo ancho** ([0246](decisiones/0246-el-aspecto-del-admin-y-la-auditoria-en-frases.md), sin migración). Las nueve secciones iban en una tira arriba y el contenido, en una columna estrecha: en la pantalla de Richi, más de media página vacía. Ahora el menú va a la izquierda y por grupos, las letras son más grandes y hay tema oscuro, que se guarda aparte del de la app. La Auditoría decía «Ada ver lo cobrado»: solo tenían frase seis acciones de treinta. Ya la tienen todas, y una prueba lee los comandos del servidor para que ninguna nueva se quede sin ella.

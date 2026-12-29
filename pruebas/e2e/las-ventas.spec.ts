@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
-import { entrarEnElAdmin } from './entrar-en-el-admin.ts';
+import { entrarEnElAdmin, irALaSeccion } from './entrar-en-el-admin.ts';
 
 /**
  * A4 · Las ventas (decisión 0077 · migración 0059), desde la pantalla.
@@ -23,10 +23,7 @@ test('abrir el enlace de un vendedor cuenta una visita, y se ve en su ficha', as
   const nombre = `Lola ${unico()}`;
   const codigo = `LOLA${unico()}`;
   await entrarEnElAdmin(page);
-  await page
-    .getByRole('navigation', { name: 'Secciones del admin' })
-    .getByRole('button', { name: 'Vendedores' })
-    .click();
+  await irALaSeccion(page, 'Vendedores');
   await page.getByRole('button', { name: 'Nuevo vendedor' }).first().click();
   const alta = page.getByRole('dialog', { name: 'Nuevo vendedor' });
   await alta.getByLabel('Nombre').fill(nombre);
@@ -58,11 +55,7 @@ test('el tablero de ventas: las cifras, el periodo, y de una cifra a sus cliente
   page,
 }) => {
   await entrarEnElAdmin(page);
-  await page
-    .getByRole('navigation', { name: 'Secciones del admin' })
-    .getByRole('button', { name: 'Ventas' })
-    .click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Ventas' })).toBeVisible();
+  await irALaSeccion(page, 'Ventas');
 
   // Con el Stripe de prueba, se dice.
   await expect(

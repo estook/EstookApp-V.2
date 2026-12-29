@@ -42,7 +42,9 @@ const TONOS: Record<TonoDeBoton, string> = {
     // mismo color; con el color de un local que haya encendido «usar mi color»,
     // no: sobre un azul noche el charcoal no se lee, y ahí es donde se pierde el
     // texto del botón principal. La ficha la calcula `color.ts`, midiendo.
-    'bg-naranja text-sobre-naranja border border-naranja hover:brightness-95 active:brightness-90 shadow-s1',
+    'bg-naranja text-sobre-naranja border border-naranja hover:brightness-95 active:brightness-90 shadow-s1 ' +
+    // El degradado y su sombra, donde los haya: hoy, en el admin (`admin.css`, 0245).
+    '[background-image:var(--relleno-principal,none)] enabled:[box-shadow:var(--sombra-principal,var(--s1))]',
   secundario:
     'bg-superficie text-texto border border-borde-fuerte hover:bg-fondo active:bg-borde/40',
   texto:

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarEsencial, sinElAlta, unico } from './cuenta-nueva.ts';
 import { API, APP, ejecutarEnLaApi } from './en-la-app.ts';
-import { entrarEnElAdmin } from './entrar-en-el-admin.ts';
+import { entrarEnElAdmin, irALaSeccion } from './entrar-en-el-admin.ts';
 
 /**
  * Fogón 1 · 1 · la base (decisión 0097), en la pantalla.
@@ -123,8 +123,7 @@ test('con Fogón encendido, se le pregunta y rellena el borrador de un escandall
 
 test('el admin tiene su sección de Fogón, con el interruptor general', async ({ page }) => {
   await entrarEnElAdmin(page);
-  await page.getByRole('button', { name: 'Fogón', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Fogón' })).toBeVisible();
+  await irALaSeccion(page, 'Fogón');
 
   const general = page.getByRole('switch', { name: 'Fogón encendido' });
   // Solo se enciende, nunca se apaga: otras pruebas pueden estar usándolo a la vez. Se

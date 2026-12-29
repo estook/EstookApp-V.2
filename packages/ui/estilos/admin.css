@@ -1,0 +1,87 @@
+/*
+ * La zona del admin (0245), la maqueta que aprobó Richi el 29-dic.
+ *
+ * Las mismas fichas, con las letras un escalón más grandes y los grises más oscuros: el admin
+ * se lee sentado y en una pantalla ancha, y ahí 13 y 15 px se quedaban cortos. Va en una zona
+ * (`.zona-admin`), como la de Estook TPV, y no en toda la página, por el **Sistema de diseño**:
+ * es una sección más del admin y tiene que enseñar las piezas como salen en la app.
+ *
+ * Lo mide `contraste.prueba.ts`, en claro y en oscuro.
+ */
+
+@layer base {
+  .zona-admin {
+    --color-borde: #e2ddd4;
+
+    --color-texto-suave: #465154;
+    --color-texto-tenue: #566063;
+
+    --color-bien: #14673f;
+    --color-atencion: #8a5200;
+    --color-mal: #b52d22;
+    --color-info: #235d85;
+
+    --color-bien-suave: #e3f4ea;
+    --color-atencion-suave: #fdf0db;
+    --color-mal-suave: #fbe9e7;
+    --color-info-suave: #e6eff6;
+
+    /* Lo de los vendedores va en naranja y lo de los clientes en violeta, también en la Auditoría. */
+    --tinta-naranja: #a84a00;
+    --tinta-violeta: #5a3fae;
+    --tinte-violeta: #efeafb;
+
+    --barra-del-admin: linear-gradient(180deg, #16262a 0%, #111c1f 60%, #0d1517 100%);
+    --relleno-principal: linear-gradient(180deg, #ff8c22, #ff7a00);
+    --sombra-principal: 0 10px 20px -12px rgba(255, 122, 0, 0.95);
+    --sombra-tarjeta: 0 1px 2px rgba(17, 28, 31, 0.05), 0 14px 30px -18px rgba(17, 28, 31, 0.28);
+    --radius-mayor: 20px;
+
+    /* Las letras: 16 lo normal, 14 lo secundario y 13 lo más pequeño. */
+    --text-cifra: calc(32px * var(--escala));
+    --text-pantalla: calc(24px * var(--escala));
+    --text-seccion: calc(20px * var(--escala));
+    --text-cuerpo: calc(16px * var(--escala));
+    --text-secundario: calc(14px * var(--escala));
+    --text-etiqueta: calc(13px * var(--escala));
+    --font-weight-medium: 600;
+
+    background: var(--color-fondo);
+    color: var(--color-texto);
+    font-size: var(--text-cuerpo);
+  }
+
+  @media (max-width: 860px) {
+    .zona-admin {
+      --text-cifra: calc(27px * var(--escala));
+      --text-pantalla: calc(22px * var(--escala));
+      --text-seccion: calc(18px * var(--escala));
+    }
+  }
+
+  :root[data-tema='oscuro'] .zona-admin {
+    --color-borde: #333a42;
+    --color-borde-fuerte: #66727d;
+
+    --color-texto-suave: #bcc5cc;
+    --color-texto-tenue: #a5afb7;
+
+    --color-bien: #5fd49a;
+    --color-atencion: #f3b75d;
+    --color-mal: #f58a7e;
+    --color-info: #7fbde6;
+
+    --color-bien-suave: #13301f;
+    --color-atencion-suave: #33280f;
+    --color-mal-suave: #361d1a;
+    --color-info-suave: #152836;
+    --color-naranja-suave: #3a270f;
+
+    --tinta-naranja: #ffa04d;
+    --tinta-violeta: #b8a5f2;
+    --tinte-violeta: #2a2342;
+
+    --barra-del-admin: linear-gradient(180deg, #1c2126 0%, #181c20 100%);
+    --sombra-tarjeta: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 30px -18px rgba(0, 0, 0, 0.8);
+  }
+}

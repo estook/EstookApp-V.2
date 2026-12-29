@@ -12,6 +12,7 @@ import {
 } from '@estook/ui';
 import { FalloDeLaApi, type ErrorDeLaApi } from '@estook/cliente-api';
 import { fechaYHora } from '../datos/cliente.ts';
+import { Cabecera } from '../armazon/Cabecera.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
@@ -402,13 +403,10 @@ export function FacturacionEnElAdmin() {
 
   return (
     <div className="flex flex-col gap-e5">
-      <div>
-        <h1 className="text-pantalla font-semibold">Facturación</h1>
-        <p className="text-secundario text-texto-suave">
-          Todo en pruebas hasta las once condiciones. Lo que se emite en pruebas nunca llega a
-          Hacienda de verdad.
-        </p>
-      </div>
+      <Cabecera
+        titulo="Facturación"
+        frase="Todo en pruebas hasta las once condiciones. Lo que se emite en pruebas nunca llega a Hacienda de verdad."
+      />
 
       {error !== null && <ErrorEnCristiano error={error} />}
 
@@ -425,59 +423,61 @@ export function FacturacionEnElAdmin() {
                 desplegado desde que se puso.
               </Aviso>
             )}
-            <ProbarVerifacti puede={puede} />
+            <div className="grid gap-e4 min-[1100px]:grid-cols-2">
+              <ProbarVerifacti puede={puede} />
 
-            <Tarjeta titulo="La empresa de pruebas de Verifacti">
-              <div className="flex flex-col gap-e3">
-                <p className="text-secundario text-texto-suave">
-                  Para probar en una cuenta de la casa: el alta de ese local se salta el alta del
-                  NIF y la firma, que ya vienen hechas.
-                </p>
-                <Selector
-                  etiqueta="En qué local"
-                  value={local}
-                  disabled={!puede}
-                  onChange={(ev) => {
-                    setLocal(ev.currentTarget.value);
-                  }}
-                  sinElegir="Elige un local de la casa"
-                  cuandoNoHay="No hay cuentas de la casa"
-                  opciones={datos.localesDeLaCasa.map((l) => ({
-                    valor: l.localId,
-                    texto: `${l.organizacion} · ${l.local}${l.empresa === null ? '' : l.dePruebas ? ' (ya la tiene)' : ` (con ${l.empresa})`}`,
-                  }))}
-                />
-                <div>
-                  <Boton
-                    tono="secundario"
-                    disabled={!puede || local === '' || haciendo !== null}
-                    cargando={haciendo === 'pruebas'}
-                    onClick={() => {
-                      void hacer('pruebas', 'admin_poner_la_empresa_de_pruebas', {
-                        local_id: local,
-                      });
+              <Tarjeta titulo="La empresa de pruebas de Verifacti">
+                <div className="flex flex-col gap-e3">
+                  <p className="text-secundario text-texto-suave">
+                    Para probar en una cuenta de la casa: el alta de ese local se salta el alta del
+                    NIF y la firma, que ya vienen hechas.
+                  </p>
+                  <Selector
+                    etiqueta="En qué local"
+                    value={local}
+                    disabled={!puede}
+                    onChange={(ev) => {
+                      setLocal(ev.currentTarget.value);
                     }}
-                  >
-                    Ponerla en ese local
-                  </Boton>
-                  {datos.localesDeLaCasa.some((l) => l.localId === local && l.dePruebas) && (
-                    // Por si se puso donde no era (0129): el local vuelve a quedarse sin empresa.
+                    sinElegir="Elige un local de la casa"
+                    cuandoNoHay="No hay cuentas de la casa"
+                    opciones={datos.localesDeLaCasa.map((l) => ({
+                      valor: l.localId,
+                      texto: `${l.organizacion} · ${l.local}${l.empresa === null ? '' : l.dePruebas ? ' (ya la tiene)' : ` (con ${l.empresa})`}`,
+                    }))}
+                  />
+                  <div>
                     <Boton
-                      tono="texto"
-                      disabled={!puede || haciendo !== null}
-                      cargando={haciendo === 'quitar'}
+                      tono="secundario"
+                      disabled={!puede || local === '' || haciendo !== null}
+                      cargando={haciendo === 'pruebas'}
                       onClick={() => {
-                        void hacer('quitar', 'admin_quitar_la_empresa_de_pruebas', {
+                        void hacer('pruebas', 'admin_poner_la_empresa_de_pruebas', {
                           local_id: local,
                         });
                       }}
                     >
-                      Quitarla de ese local
+                      Ponerla en ese local
                     </Boton>
-                  )}
+                    {datos.localesDeLaCasa.some((l) => l.localId === local && l.dePruebas) && (
+                      // Por si se puso donde no era (0129): el local vuelve a quedarse sin empresa.
+                      <Boton
+                        tono="texto"
+                        disabled={!puede || haciendo !== null}
+                        cargando={haciendo === 'quitar'}
+                        onClick={() => {
+                          void hacer('quitar', 'admin_quitar_la_empresa_de_pruebas', {
+                            local_id: local,
+                          });
+                        }}
+                      >
+                        Quitarla de ese local
+                      </Boton>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </Tarjeta>
+              </Tarjeta>
+            </div>
 
             <LasOnce datos={datos} puede={puede} alCambiar={releer} />
             <ElProductor datos={datos} puede={puede} alCambiar={releer} />

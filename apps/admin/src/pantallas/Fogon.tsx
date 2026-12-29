@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Aviso, Boton, Cargando, ErrorEnCristiano, Interruptor, Tarjeta } from '@estook/ui';
 import { FalloDeLaApi, type ErrorDeLaApi } from '@estook/cliente-api';
-import { centimos, enEuros } from '@estook/dominio';
+import { centimos, conSimbolo } from '@estook/dominio';
 import { fechaYHora } from '../datos/cliente.ts';
+import { Cabecera } from '../armazon/Cabecera.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
@@ -144,13 +145,10 @@ export function FogonEnElAdmin() {
 
   return (
     <div className="flex flex-col gap-e5">
-      <div>
-        <h1 className="text-pantalla font-semibold">Fogón</h1>
-        <p className="text-secundario text-texto-suave">
-          Quién tiene la IA encendida y lo que ha costado este mes. Apagado, todo lo demás de la app
-          sigue igual.
-        </p>
-      </div>
+      <Cabecera
+        titulo="Fogón"
+        frase="Quién tiene la IA encendida y lo que ha costado este mes. Apagado, todo lo demás de la app sigue igual."
+      />
 
       {error && <ErrorEnCristiano error={error} />}
 
@@ -161,33 +159,35 @@ export function FogonEnElAdmin() {
       ) : (
         datos !== undefined && (
           <>
-            <Tarjeta
-              titulo={datos.encendido ? 'Encendido' : 'Apagado para todos'}
-              origen={
-                datos.cambiadoPor === null
-                  ? 'Sin cambiar desde que existe'
-                  : `Lo cambió ${datos.cambiadoPor} el ${fechaYHora(datos.cambiadoEn)}`
-              }
-            >
-              <div className="flex flex-col gap-e4">
-                <Interruptor
-                  etiqueta="Fogón encendido"
-                  puesto={datos.encendido}
-                  disabled={!puedeCambiar || cambiando !== null}
-                  alCambiar={(puesto) => {
-                    void cambiar('general', 'admin_encender_fogon', { encendido: puesto });
-                  }}
-                  ayuda="El general. Apagado, Fogón no habla con nadie aunque el cliente lo tenga encendido: para un cambio de IA o un mantenimiento."
-                />
-                <p className="text-secundario">
-                  Este mes: <strong>{datos.mes.llamadas}</strong> llamadas ·{' '}
-                  <strong>{datos.mes.creditos}</strong> créditos ·{' '}
-                  <strong>{enEuros(centimos(datos.mes.centimos))}</strong>
-                </p>
-              </div>
-            </Tarjeta>
+            <div className="grid gap-e4 min-[1100px]:grid-cols-2">
+              <Tarjeta
+                titulo={datos.encendido ? 'Encendido' : 'Apagado para todos'}
+                origen={
+                  datos.cambiadoPor === null
+                    ? 'Sin cambiar desde que existe'
+                    : `Lo cambió ${datos.cambiadoPor} el ${fechaYHora(datos.cambiadoEn)}`
+                }
+              >
+                <div className="flex flex-col gap-e4">
+                  <Interruptor
+                    etiqueta="Fogón encendido"
+                    puesto={datos.encendido}
+                    disabled={!puedeCambiar || cambiando !== null}
+                    alCambiar={(puesto) => {
+                      void cambiar('general', 'admin_encender_fogon', { encendido: puesto });
+                    }}
+                    ayuda="El general. Apagado, Fogón no habla con nadie aunque el cliente lo tenga encendido: para un cambio de IA o un mantenimiento."
+                  />
+                  <p className="text-secundario">
+                    Este mes: <strong>{datos.mes.llamadas}</strong> llamadas ·{' '}
+                    <strong>{datos.mes.creditos}</strong> créditos ·{' '}
+                    <strong>{conSimbolo(centimos(datos.mes.centimos))}</strong>
+                  </p>
+                </div>
+              </Tarjeta>
 
-            <ProbarLaConexion puede={puedeCambiar} />
+              <ProbarLaConexion puede={puedeCambiar} />
+            </div>
 
             {!datos.encendido && (
               <Aviso tono="info" titulo="Con el general apagado, ningún cliente lo tiene">
@@ -211,7 +211,7 @@ export function FogonEnElAdmin() {
                         <p className="text-secundario text-texto-suave">
                           {c.llamadas === 0
                             ? 'Nada este mes'
-                            : `${String(c.llamadas)} llamadas · ${String(c.creditos)} créditos · ${enEuros(centimos(c.centimos))}`}
+                            : `${String(c.llamadas)} llamadas · ${String(c.creditos)} créditos · ${conSimbolo(centimos(c.centimos))}`}
                         </p>
                       </div>
                       <Interruptor

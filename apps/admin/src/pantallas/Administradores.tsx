@@ -14,6 +14,7 @@ import {
 } from '@estook/ui';
 import { FalloDeLaApi, type ErrorDeLaApi } from '@estook/cliente-api';
 import { fechaYHora } from '../datos/cliente.ts';
+import { Cabecera } from '../armazon/Cabecera.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
@@ -73,13 +74,10 @@ export function Administradores() {
 
   return (
     <div className="flex flex-col gap-e5">
-      <div className="flex flex-wrap items-end justify-between gap-e3">
-        <div className="min-w-0">
-          <h1 className="text-pantalla font-semibold">Administradores</h1>
-          <p className="text-secundario text-texto-suave">
-            Quién puede entrar en el admin de Estook, desde cuándo y quién se lo dio.
-          </p>
-        </div>
+      <Cabecera
+        titulo="Administradores"
+        frase="Quién puede entrar en el admin de Estook, desde cuándo y quién se lo dio."
+      >
         {puedeDar && (
           <Boton
             tono="principal"
@@ -90,7 +88,7 @@ export function Administradores() {
             Dar acceso
           </Boton>
         )}
-      </div>
+      </Cabecera>
 
       {consulta.isLoading ? (
         <Cargando que="Quién tiene acceso" lineas={3} />

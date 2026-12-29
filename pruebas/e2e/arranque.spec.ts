@@ -89,10 +89,11 @@ for (const aplicacion of APLICACIONES) {
 }
 
 /**
- * Las que no eligen tema se quedan claras, **aunque el sistema sea oscuro**.
+ * Las que no siguen el tema del aparato se quedan claras, **aunque el sistema sea oscuro**.
  *
- * De las cinco aplicaciones, solo `app` tiene modo oscuro, y `tpv` (T1) y la web pública (0174)
- * son siempre oscuras: la carta no llama a `usarTema`, así que su `<html>` no lleva `data-tema`. Si el
+ * De las cinco aplicaciones, solo `app` lo sigue, y `tpv` (T1) y la web pública (0174) son siempre
+ * oscuras. El admin tiene su oscuro desde la 0246, pero **se elige con su botón** y empieza en claro.
+ * La carta no llama a `usarTema`, así que su `<html>` no lleva `data-tema`. Si el
  * gancho que decide el logotipo respondiera «lo que diga el sistema» por defecto,
  * con el móvil en oscuro la carta pintaría **el logotipo claro sobre una página
  * clara**: invisible. Es el mismo fallo del logotipo, al revés.
@@ -107,13 +108,15 @@ test.describe('con el sistema en oscuro', () => {
     test(`${nombre} sigue clara, y su logotipo se lee`, async ({ page }) => {
       await abrirSinQueSeCaiga(page, url);
 
-      // Sin `data-tema`: esta aplicación no elige, así que no hay nada que elegir.
-      await expect(page.locator('html')).not.toHaveAttribute('data-tema', /.+/);
+      // La carta no elige tema, así que no lo dice; el admin sí, y sin tocar nada es el claro.
+      const pagina = page.locator('html');
+      if (nombre === 'admin') await expect(pagina).toHaveAttribute('data-tema', 'claro');
+      else await expect(pagina).not.toHaveAttribute('data-tema', /.+/);
 
       const fondo = await page.evaluate(() =>
         window.getComputedStyle(document.documentElement).getPropertyValue('--color-fondo').trim(),
       );
-      expect(fondo, 'la carta no tiene modo oscuro').toBe('#f1efea');
+      expect(fondo, 'sin elegirlo, no se pinta en oscuro').toBe('#f1efea');
 
       const logos = page.getByRole('img', { name: 'Estook', exact: true });
       if ((await logos.count()) > 0) {

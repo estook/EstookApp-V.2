@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { APP, consultarEnLaApi, ejecutarEnLaApi, entrarEnLaApp } from './en-la-app.ts';
-import { entrarEnElAdmin } from './entrar-en-el-admin.ts';
+import { entrarEnElAdmin, irALaSeccion } from './entrar-en-el-admin.ts';
 import { LA_PUERTA } from './la-puerta-del-tpv.ts';
 
 const TPV = 'http://localhost:5178/';
@@ -42,7 +42,7 @@ test('el ticket de prueba sale con su número, y en Tickets y facturas con su QR
 
   // El admin le pone la empresa de pruebas de Verifacti, si no la tiene ya.
   await entrarEnElAdmin(page);
-  await page.getByRole('button', { name: 'Facturación', exact: true }).click();
+  await irALaSeccion(page, 'Facturación');
   const enQueLocal = page.getByLabel('En qué local');
   const faro = await enQueLocal.locator('option', { hasText: 'Bar Faro' }).getAttribute('value');
   expect(faro).not.toBeNull();

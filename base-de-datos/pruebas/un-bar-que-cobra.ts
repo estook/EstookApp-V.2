@@ -88,7 +88,12 @@ export interface UnBar {
 
 /** Una zona horaria en la que ahora es la una de la madrugada: pasada la medianoche, antes del corte. */
 export function dondeEsLaUna(): string {
-  const mas = ((1 - new Date(Date.now()).getUTCHours() + 36) % 24) - 12;
+  return dondeSonLas(1);
+}
+
+/** Una zona horaria en la que ahora es esa hora: para lo que no puede depender de cuándo se pasa la prueba. */
+export function dondeSonLas(hora: number): string {
+  const mas = ((hora - new Date(Date.now()).getUTCHours() + 36) % 24) - 12;
   // En los nombres `Etc` el signo va al revés: «GMT-2» es dos horas más que Greenwich.
   return mas === 0 ? 'Etc/GMT' : `Etc/GMT${mas > 0 ? '-' : '+'}${String(Math.abs(mas))}`;
 }

@@ -44,16 +44,21 @@ export const QUE_HACE_CADA_TEMA: Record<Tema, string> = {
   sistema: 'Sigue a tu móvil o a tu ordenador, y cambia con ellos.',
 };
 
+/**
+ * Dónde se guarda. El admin lleva el suyo (0245): vive en el mismo dominio que la app y comparte
+ * su almacén, y elegir el oscuro en uno no puede cambiar el otro.
+ */
 const DONDE_SE_GUARDA = 'estook.tema';
+export const DONDE_SE_GUARDA_EL_DEL_ADMIN = 'estook.admin.tema';
 
 export function esTema(valor: unknown): valor is Tema {
   return typeof valor === 'string' && (TEMAS as readonly string[]).includes(valor);
 }
 
-function leerGuardado(): Tema {
+function leerGuardado(donde: string): Tema {
   if (typeof window === 'undefined') return 'claro';
   try {
-    const guardado = window.localStorage.getItem(DONDE_SE_GUARDA);
+    const guardado = window.localStorage.getItem(donde);
     return esTema(guardado) ? guardado : 'claro';
   } catch {
     // Navegacion privada, o almacenamiento bloqueado. Se ve el claro y ya.
@@ -61,11 +66,11 @@ function leerGuardado(): Tema {
   }
 }
 
-export function usarTema(): {
+export function usarTema(donde: string = DONDE_SE_GUARDA): {
   readonly tema: Tema;
   readonly poner: (tema: Tema) => void;
 } {
-  const [tema, setTema] = useState<Tema>(leerGuardado);
+  const [tema, setTema] = useState<Tema>(() => leerGuardado(donde));
 
   useEffect(() => {
     document.documentElement.dataset['tema'] = tema;
@@ -80,14 +85,17 @@ export function usarTema(): {
       ?.setAttribute('content', oscuro ? 'black' : 'default');
   }, [tema]);
 
-  const poner = useCallback((nuevo: Tema) => {
-    setTema(nuevo);
-    try {
-      window.localStorage.setItem(DONDE_SE_GUARDA, nuevo);
-    } catch {
-      // Se aplica igual, solo que no se recordara la proxima vez.
-    }
-  }, []);
+  const poner = useCallback(
+    (nuevo: Tema) => {
+      setTema(nuevo);
+      try {
+        window.localStorage.setItem(donde, nuevo);
+      } catch {
+        // Se aplica igual, solo que no se recordara la proxima vez.
+      }
+    },
+    [donde],
+  );
 
   return { tema, poner };
 }

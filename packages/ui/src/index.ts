@@ -285,6 +285,7 @@ export {
   esTema,
   usarSeVeOscuro,
   usarTema,
+  DONDE_SE_GUARDA_EL_DEL_ADMIN,
 } from './ganchos/usarTema.ts';
 export type { Tema } from './ganchos/usarTema.ts';
 export { usarElColorDeLaApp } from './ganchos/usarElColorDeLaApp.ts';

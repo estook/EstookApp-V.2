@@ -26,7 +26,7 @@ ventas (A4) también** ([0077](decisiones/0077-a4-las-ventas.md)). **Lo que falt
 | Entrar con contraseña y segundo factor obligatorio, sesión de 8 h                           | **Hecho y en producción** (A1, #53)                                                                   |
 | Sesión del admin y de la app separadas; el acceso se mira en cada petición                  | **Hecho y en producción**                                                                             |
 | Administradores: dar acceso total y quitarlo, con el código otra vez                        | **Hecho y en producción**                                                                             |
-| Auditoría del admin: quién, qué, cuándo, motivo y dirección IP                              | **Hecho y en producción** (el aparato se guarda, no se enseña)                                        |
+| Auditoría del admin: quién, qué, cuándo, motivo y dirección IP                              | **Hecho y en producción**. En frases, por días y con filtros, desde la 0246                           |
 | `bd:dar-admin`: dar el primer acceso, y rescatar (clave nueva, segundo factor)              | **Hecho y en producción** (rescatar llegó con el repaso, #54)                                         |
 | El catálogo del sistema de diseño detrás de la puerta                                       | **Hecho y en producción**                                                                             |
 | **Niveles** comercial, soporte y vendedor                                                   | Existen en la base; **no se pueden dar**. Vendedor, descartado (0076)                                 |
@@ -399,10 +399,13 @@ borrar**: lo impide la base de datos, como la auditoría de M1.
 | Desde dónde     | IP y aparato                                                  |
 | El hilo         | La correlación, para unirlo con el registro del servidor      |
 
-**Se lee así**, con una línea por campo:
+**Se lee así** ([0246](decisiones/0246-el-aspecto-del-admin-y-la-auditoria-en-frases.md)), en una frase, por días y con el color de lo que es:
 
-> **Ricardo** cambió el **correo de contacto** de Restaurante X de `a@x.es` a `b@x.es`
-> · 16/09/2026 13:41 · motivo: «lo pidió por teléfono» · desde Madrid, Chrome
+> **Hoy, 29 de diciembre**
+> **Ricardo** cambió el teléfono y el correo de **Restaurante X** · 13:41
+> Motivo: «lo pidió por teléfono»
+
+Al pasar por la hora sale la dirección. Quien entra varias veces el mismo día ocupa una línea, con cuántas fueron. Los filtros son Todo, Dinero, Clientes, Vendedores y Accesos. **Una acción nueva sin su frase la para una prueba.**
 
 **Lo que se hace sobre un cliente se copia a la auditoría de ese cliente**, que la ve
 (Roles 4.3). **Las consultas no se auditan**, salvo tres: **exportar**, **abrir los
@@ -454,5 +457,7 @@ necesita el reloj de la entrega R de las mejoras.
   `security definer` que devuelven agregados**, nunca filas de un restaurante, y la
   prueba que cuenta esas funciones las nombra una a una.
 - **El dinero, en céntimos** (regla 9). **Las fechas, del servidor** (regla 10).
+- **Una pantalla nueva** se añade al menú en `apps/admin/src/armazon/secciones.ts` y empieza con su `Cabecera`.
+  Los colores y las letras son los de `packages/ui/estilos/admin.css` (0246), en claro y en oscuro.
 - **Nada de esto va en el paquete de `app`**: vive en `apps/admin`, que tiene su propio
   presupuesto.

@@ -14,6 +14,7 @@ import {
   type TableroDeVentas,
 } from '@estook/dominio';
 import { fechaCorta } from '../datos/clientes.ts';
+import { Cabecera } from '../armazon/Cabecera.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
@@ -65,17 +66,15 @@ export function Ventas({
   const t = consulta.data;
 
   return (
-    <div className="flex flex-col gap-e4">
-      <div className="flex flex-col gap-e3 md:flex-row md:items-end md:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-pantalla font-semibold">Ventas</h1>
-          {t !== undefined && (
-            <p className="text-secundario text-texto-suave">
-              Sin IVA · {CONTRA_QUE[t.periodo]}
-              {t.clientes.deLaCasa > 0 ? ' · sin contar lo de la casa' : ''}
-            </p>
-          )}
-        </div>
+    <div className="flex flex-col gap-e5">
+      <Cabecera
+        titulo="Ventas"
+        frase={
+          t === undefined
+            ? undefined
+            : `Sin IVA · ${CONTRA_QUE[t.periodo]}${t.clientes.deLaCasa > 0 ? ' · sin contar lo de la casa' : ''}`
+        }
+      >
         <Vistas
           vistas={PERIODOS_DE_VENTAS.map((p) => ({ id: p, nombre: NOMBRE_DEL_PERIODO[p] }))}
           activa={periodo}
@@ -85,7 +84,7 @@ export function Ventas({
             setPeriodo(id as PeriodoDeVentas);
           }}
         />
-      </div>
+      </Cabecera>
 
       {consulta.isPending ? (
         <Cargando que="las ventas" lineas={6} />

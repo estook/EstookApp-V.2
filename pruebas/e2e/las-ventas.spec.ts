@@ -20,22 +20,20 @@ function unico(): string {
 }
 
 test('abrir el enlace de un vendedor cuenta una visita, y se ve en su ficha', async ({ page }) => {
-  const nombre = `Lola ${unico()}`;
+  // Su código sin descuento se crea con él, y se llama como él (0247).
   const codigo = `LOLA${unico()}`;
+  const nombre = `${codigo} Prado`;
   await entrarEnElAdmin(page);
   await irALaSeccion(page, 'Vendedores');
-  await page.getByRole('button', { name: 'Nuevo vendedor' }).first().click();
-  const alta = page.getByRole('dialog', { name: 'Nuevo vendedor' });
-  await alta.getByLabel('Nombre').fill(nombre);
-  await alta.getByRole('button', { name: 'Crear el vendedor' }).click();
-  const ficha = page.getByRole('dialog', { name: nombre });
-  await ficha.getByRole('button', { name: 'Nuevo código' }).click();
-  const hoja = page.getByRole('dialog', { name: 'Nuevo código' });
-  await hoja.getByLabel('El código').fill(codigo);
-  await hoja.getByRole('button', { name: 'Crear el código' }).click();
-  await expect(hoja).toHaveCount(0);
-  await expect(ficha.getByText('0 clientes · 0 visitas')).toBeVisible();
-  await ficha.getByRole('button', { name: 'Cerrar', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Nuevo vendedor' }).click();
+  await page.getByLabel('Nombre').fill(nombre);
+  await page.getByRole('button', { name: 'Crear el vendedor' }).click();
+  const abrirlo = page.getByRole('button', { name: `Abrir ${codigo}`, exact: true });
+  await abrirlo.click();
+  const hoja = page.getByRole('dialog', { name: codigo });
+  const visitas = hoja.locator('dl > div', { hasText: 'Veces que se ha abierto' }).locator('dd');
+  await expect(visitas).toHaveText('0');
+  await hoja.getByRole('button', { name: 'Cerrar', exact: true }).click();
 
   // Alguien abre su enlace.
   const web = await page.context().newPage();
@@ -45,10 +43,11 @@ test('abrir el enlace de un vendedor cuenta una visita, y se ve en su ficha', as
   await web.close();
 
   // Y en su ficha, una visita.
+  await irALaSeccion(page, 'Vendedores');
   await page.getByRole('button', { name: `Abrir ${nombre}` }).click();
-  await expect(
-    page.getByRole('dialog', { name: nombre }).getByText('0 clientes · 1 visita'),
-  ).toBeVisible();
+  await page.getByRole('tab', { name: 'Códigos' }).click();
+  await abrirlo.click();
+  await expect(visitas).toHaveText('1');
 });
 
 test('el tablero de ventas: las cifras, el periodo, y de una cifra a sus clientes', async ({

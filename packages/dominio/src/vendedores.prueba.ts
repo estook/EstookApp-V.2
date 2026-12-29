@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   comoCodigoDeVendedor,
   conLaLlegada,
-  elDescuentoEnPalabras,
   elEnlaceALaWeb,
   elEnlaceDelCodigo,
   elNombreDeLaWeb,
-  esDescuentoValido,
   laLlegadaDelEnlace,
   lasCifrasDelVendedor,
   porDondeLlego,
@@ -32,23 +30,6 @@ describe('el código de un vendedor', () => {
     expect(comoCodigoDeVendedor('JUAN_26')).toBeNull();
     expect(comoCodigoDeVendedor('')).toBeNull();
     expect(comoCodigoDeVendedor(null)).toBeNull();
-  });
-});
-
-describe('el descuento del primer mes', () => {
-  it('es un entero de 0 a 100', () => {
-    expect(esDescuentoValido(0)).toBe(true);
-    expect(esDescuentoValido(50)).toBe(true);
-    expect(esDescuentoValido(100)).toBe(true);
-    expect(esDescuentoValido(101)).toBe(false);
-    expect(esDescuentoValido(-1)).toBe(false);
-    expect(esDescuentoValido(12.5)).toBe(false);
-  });
-
-  it('se dice en palabras, y sin descuento no se dice nada', () => {
-    expect(elDescuentoEnPalabras(0)).toBeNull();
-    expect(elDescuentoEnPalabras(50)).toBe('50 % menos el primer mes');
-    expect(elDescuentoEnPalabras(100)).toBe('El primer mes, gratis');
   });
 });
 

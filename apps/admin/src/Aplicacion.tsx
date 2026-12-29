@@ -98,6 +98,8 @@ function Dentro({
   readonly alCambiarTema: (tema: Tema) => void;
 }) {
   const [seccion, setSeccion] = useState<Seccion>('clientes');
+  // Tocar «Vendedores» en el menú estando en la ficha de uno vuelve a la lista.
+  const [vueltas, setVueltas] = useState(0);
   // La pestaña con que se abre Clientes, y una vuelta para que se abra de nuevo con
   // ella aunque ya estuviera montada (A4: tocar una cifra de Ventas).
   const [deClientes, setDeClientes] = useState<{
@@ -107,7 +109,15 @@ function Dentro({
   }>({ pestana: 'todos', origen: 'todos', vez: 0 });
 
   return (
-    <Armazon seccion={seccion} alIr={setSeccion} tema={tema} alCambiarTema={alCambiarTema}>
+    <Armazon
+      seccion={seccion}
+      alIr={(a) => {
+        setSeccion(a);
+        setVueltas((n) => n + 1);
+      }}
+      tema={tema}
+      alCambiarTema={alCambiarTema}
+    >
       {seccion === 'diseno' ? (
         <Catalogo key={tema} entorno={entorno} sesionId={sesionId} enOscuro={tema === 'oscuro'} />
       ) : (
@@ -127,6 +137,7 @@ function Dentro({
             />
           ) : seccion === 'vendedores' ? (
             <Vendedores
+              key={vueltas}
               alVerLosDeLaWeb={() => {
                 setDeClientes((antes) => ({
                   pestana: 'todos',

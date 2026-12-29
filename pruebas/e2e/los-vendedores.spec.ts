@@ -1,19 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
+import { sinCodigoDeVendedor } from './cuenta-nueva.ts';
 import { entrarEnElAdmin, irALaSeccion } from './entrar-en-el-admin.ts';
 
 /**
- * A3 · Los vendedores (decisión 0076 · migración 0058), desde la pantalla.
+ * Los vendedores y sus códigos, desde la pantalla (A3 · 0076; con las ofertas, 0247).
  *
- * Lo que hace Richi: dar de alta a un vendedor, hacerle un código con descuento y
- * sacar su QR. Lo que ve quien llega por el enlace: el descuento en la portada, el
- * código ya escrito al crear la cuenta y el descuento al elegir plan. Y lo que ve
- * Richi después: con quién vino ese cliente y las cifras del vendedor.
+ * Lo que hace Richi: dar de alta a un vendedor, que sale ya con su código sin descuento, y hacerle otro
+ * con lo que quiera dar. Lo que ve quien llega por el QR: «Crea tu cuenta» con el código puesto y, al
+ * elegir plan, los precios ya rebajados. Y lo que ve Richi después: con quién vino ese cliente.
  *
- * Las reglas —quién lo lee, que el código no se cambia, cuándo se pone el descuento
- * en Stripe— están probadas contra la base en `los-vendedores.prueba.ts`.
+ * Las reglas —quién lo lee, que el código no se cambia, qué se le pide a Stripe— están probadas contra la
+ * base en `los-vendedores.prueba.ts` y `las-ofertas*.prueba.ts`.
  *
- * Cada navegador hace **su** vendedor y **su** código: corren a la vez.
+ * Cada navegador hace **su** vendedor y **su** código: corren a la vez. Por eso el descuento para todos,
+ * que es uno solo, aquí se enseña con una respuesta puesta y no se enciende de verdad.
  */
 const WEB = 'http://localhost:5173/';
 const APP = 'http://localhost:5174/';
@@ -23,74 +24,116 @@ function unico(): string {
   return `${String(Date.now()).slice(-6)}${String(Math.floor(Math.random() * 1e4))}`;
 }
 
-/** La sección Vendedores del admin. */
-async function aVendedores(page: Page) {
-  await irALaSeccion(page, 'Vendedores');
-}
+const aVendedores = (page: Page) => irALaSeccion(page, 'Vendedores');
 
-/** Da de alta a un vendedor con un código del 50 % y devuelve el código. */
-async function unVendedorConCodigo(page: Page, nombre: string, codigo: string) {
+/** Da de alta a un vendedor y le hace un código con un 20 % menos durante los meses que se digan. */
+async function unVendedorConCodigo(page: Page, nombre: string, codigo: string, meses = 5) {
   await entrarEnElAdmin(page);
   await aVendedores(page);
-  await page.getByRole('button', { name: 'Nuevo vendedor' }).first().click();
-  const alta = page.getByRole('dialog', { name: 'Nuevo vendedor' });
-  await alta.getByLabel('Nombre').fill(nombre);
-  await alta.getByLabel('Teléfono').fill('+34 600 123 456');
-  await alta.getByRole('button', { name: 'Crear el vendedor' }).click();
+  await page.getByRole('button', { name: 'Nuevo vendedor' }).click();
+  await page.getByLabel('Nombre').fill(nombre);
+  await page.getByLabel('Teléfono').fill('+34 600 123 456');
+  await expect(page.getByRole('switch', { name: 'Código sin descuento' })).toBeChecked();
+  await page.getByRole('button', { name: 'Crear el vendedor' }).click();
 
-  const ficha = page.getByRole('dialog', { name: nombre });
-  await expect(ficha).toBeVisible();
-  await ficha.getByRole('button', { name: 'Nuevo código' }).click();
-  const hoja = page.getByRole('dialog', { name: 'Nuevo código' });
-  await hoja.getByLabel('El código').fill(codigo.toLowerCase());
-  await expect(hoja.getByText(`Su enlace: estook.com/?ref=${codigo}`)).toBeVisible();
-  await hoja.getByLabel('Campaña').fill('Bares del barrio');
-  await hoja.getByLabel('Descuento para el cliente').selectOption('50');
-  await hoja.getByRole('button', { name: 'Crear el código' }).click();
-  await expect(hoja).toHaveCount(0);
-  await expect(ficha.getByText(codigo, { exact: true })).toBeVisible();
-  await expect(ficha.getByText(/50 % menos el primer mes/)).toBeVisible();
-  return ficha;
+  // Su ficha, a pantalla entera, con el código sin descuento ya hecho.
+  await expect(page.getByRole('heading', { level: 1, name: nombre })).toBeVisible();
+  await expect(page.getByText('Sin descuento', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Generar un código' }).click();
+  // Desde su ficha no se pregunta de quién es.
+  await expect(page.getByText('De quién es')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Descuento fijo/ }).click();
+  await page.getByRole('textbox', { name: 'Cuántos meses' }).fill(String(meses));
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(page.getByText(new RegExp(`Es de ${nombre}`))).toBeVisible();
+  await page.getByLabel('Cómo se llama').fill(codigo.toLowerCase());
+  await page.getByRole('button', { name: 'Generar el código' }).click();
+
+  const hoja = page.getByRole('dialog', { name: codigo });
+  await expect(hoja.getByText(`20 % menos los ${String(meses)} primeros meses`)).toBeVisible();
+  return hoja;
 }
+
+const cerrar = (page: Page, nombre: string) =>
+  page
+    .getByRole('dialog', { name: nombre })
+    .getByRole('button', { name: 'Cerrar', exact: true })
+    .first()
+    .click();
 
 test('un vendedor, su código con descuento y su QR', async ({ page }) => {
   const codigo = `JUAN${unico()}`;
-  const ficha = await unVendedorConCodigo(page, `Juan ${unico()}`, codigo);
+  const hoja = await unVendedorConCodigo(page, `Juan ${unico()}`, codigo);
 
-  await ficha.getByRole('button', { name: 'El QR' }).click();
-  const qr = page.getByRole('dialog', { name: `El QR de ${codigo}` });
-  await expect(qr.getByRole('img', { name: `QR de ${codigo}` })).toBeVisible();
-  await expect(qr.getByText(`https://estook.com/?ref=${codigo}`)).toBeVisible();
+  await expect(hoja.getByRole('img', { name: `QR de ${codigo}` })).toBeVisible();
+  // Lo que paga el restaurante, mes a mes.
+  await expect(hoja.getByRole('row', { name: /^Meses 1 a 5/ })).toContainText('55,20 €');
+  await expect(hoja.getByRole('row', { name: /^Desde el mes 6/ })).toContainText('69 €');
   const descarga = page.waitForEvent('download');
-  await qr.getByRole('button', { name: 'Bajar en PNG' }).click();
+  await hoja.getByRole('button', { name: 'Imagen (PNG)' }).click();
   expect((await descarga).suggestedFilename()).toBe(`estook-${codigo.toLowerCase()}.png`);
 });
 
-test('quien llega por el enlace ve el descuento, crea su cuenta con el código, y el admin sabe con quién vino', async ({
+test('desde todos los códigos se elige de quién es, y el escalonado se escribe', async ({
+  page,
+}) => {
+  const nombre = `Eva${unico()} Rey`;
+  await unVendedorConCodigo(page, nombre, `EVA${unico()}`);
+  await page.keyboard.press('Escape');
+  await aVendedores(page);
+  await page.getByRole('tab', { name: 'Todos los códigos' }).click();
+  await page.getByRole('button', { name: 'Generar un código' }).click();
+  await page.getByRole('button', { name: nombre }).click();
+  await page.getByRole('button', { name: /^Descuento escalonado/ }).click();
+
+  // Uno más sigue la bajada, y uno menos la deja como estaba.
+  await expect(page.getByText('Desde el mes 37')).toBeVisible();
+  await page.getByRole('button', { name: 'Añadir un escalón' }).click();
+  await expect(page.getByText('Desde el mes 49')).toBeVisible();
+  await page.getByRole('button', { name: 'Quitar: Meses 37 a 48' }).click();
+  await page.getByRole('textbox', { name: 'Cuántos meses dura el escalón 1' }).fill('6');
+  await expect(page.getByText('Meses 7 a 18')).toBeVisible();
+  // Distinto en cada plan: la casilla de Pro cambia solo Pro.
+  await page.getByRole('switch', { name: 'Distinto en cada plan' }).click();
+  await page.getByRole('textbox', { name: 'Descuento, meses 1 a 6, Pro' }).fill('50');
+  await expect(page.getByText('34,50 €')).toBeVisible();
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await page.getByRole('button', { name: 'Generar el código' }).click();
+  await expect(
+    page.getByRole('dialog').getByText('Un descuento que va bajando, según el plan'),
+  ).toBeVisible();
+});
+
+test('quien llega por el QR crea su cuenta con el código, paga menos, y el admin sabe con quién vino', async ({
   page,
   request,
 }, info) => {
   const codigo = `ANA${unico()}`;
   const vendedor = `Ana ${unico()}`;
   await unVendedorConCodigo(page, vendedor, codigo);
+  await cerrar(page, codigo);
 
-  // La portada, con el enlace del vendedor.
+  // La portada, con el enlace a la web del vendedor.
   const web = await page.context().newPage();
   await abrirSinQueSeCaiga(web, `${WEB}?ref=${codigo}`);
-  await expect(web.getByText(`Con ${codigo}: 50 % menos el primer mes`)).toBeVisible();
+  await expect(web.getByText(`Con ${codigo}: 20 % menos los 5 primeros meses`)).toBeVisible();
+  // El código viaja, y la visita ya contada no se cuenta otra vez al llegar a la app.
   await expect(
     web
       .getByRole('main')
       .getByRole('link', { name: /Crear cuenta|Empezar la prueba/ })
       .first(),
-  ).toHaveAttribute('href', `/app/?ref=${codigo}#/crear-cuenta`);
+  ).toHaveAttribute('href', `/app/?ref=${codigo}&v=1#/crear-cuenta`);
   await web.close();
 
-  // Crear cuenta, con el código ya escrito.
+  // El QR: directo a crear la cuenta, con el código puesto y lo que da.
   const app = await page.context().newPage();
   await abrirSinQueSeCaiga(app, `${APP}?ref=${codigo}#/crear-cuenta`);
-  await expect(app.getByLabel('Código de vendedor')).toHaveValue(codigo);
-  await expect(app.getByText('Código correcto: 50 % menos el primer mes.')).toBeVisible();
+  await expect(app.getByRole('heading', { level: 1, name: 'Crea tu cuenta' })).toBeVisible();
+  await expect(app.getByRole('status').filter({ hasText: codigo })).toContainText(
+    '20 % menos los 5 primeros meses',
+  );
 
   const negocio = `Bar de ${vendedor}`;
   const correo = `bar-${unico()}-${info.project.name}@correo-de-prueba.com`;
@@ -107,21 +150,27 @@ test('quien llega por el enlace ve el descuento, crea su cuenta con el código, 
   await app.getByLabel('El código').fill(/\b(\d{6})\b/.exec(asunto)?.[1] ?? '');
   await app.getByRole('button', { name: 'Crear mi cuenta' }).click();
 
-  // Al elegir plan, su descuento.
-  await expect(app.getByText(`Con ${codigo}: 50 % menos el primer mes`)).toBeVisible();
-  await app.getByRole('radio', { name: /Al año/ }).click();
+  // Al elegir plan, los precios ya rebajados, y al año el normal.
+  await expect(app.getByText(`Con ${codigo}: 20 % menos los 5 primeros meses`)).toBeVisible();
+  const pro = app.getByRole('list', { name: 'Los planes' }).locator('.plan.pro');
+  await expect(pro).toContainText('55,20');
+  await expect(pro).toContainText('Los 5 primeros meses. Después, 69 €');
+  await app.getByRole('radio', { name: /Al año/ }).check();
   await expect(app.getByText(/es para el pago al mes/)).toBeVisible();
+  await expect(pro).toContainText('759');
+  await app.getByRole('radio', { name: /Al mes/ }).check();
+  await app.getByRole('button', { name: /^(Elegir|Probar) Pro/ }).click();
+  await expect(app.getByText(`Con ${codigo}, los 5 primeros meses`)).toBeVisible();
+  await expect(app.getByText('66,79 €').first()).toBeVisible();
   await app.close();
 
-  // Y en el admin: en Clientes, con quién vino; en Vendedores, que lo ha traído.
-  await page
-    .getByRole('dialog', { name: vendedor })
-    .getByRole('button', { name: 'Cerrar', exact: true })
-    .first()
-    .click();
+  // Y en el admin: en Clientes, entre los de vendedores y con quién vino; y en su ficha.
   await irALaSeccion(page, 'Clientes');
   await page.getByLabel('Buscar').fill(codigo);
   await expect(page.getByRole('heading', { name: '1 cliente', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^De la web/ }).click();
+  await expect(page.getByRole('heading', { name: '0 clientes', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^De vendedores/ }).click();
   await page
     .getByRole('button', { name: `Abrir ${negocio}` })
     .filter({ visible: true })
@@ -132,9 +181,11 @@ test('quien llega por el enlace ve el descuento, crea su cuenta con el código, 
   await ficha.getByRole('button', { name: 'Cerrar', exact: true }).first().click();
 
   await aVendedores(page);
-  const tarjeta = page.getByRole('button', { name: `Abrir ${vendedor}` });
-  await expect(tarjeta).toContainText('Traídos');
-  await expect(tarjeta).toContainText('1 este mes');
+  const fila = page.getByRole('button', { name: `Abrir ${vendedor}` });
+  await expect(fila).toContainText('0 de 1');
+  await fila.click();
+  await expect(page.getByText('0 de sus 1 cliente ya pagan')).toBeVisible();
+  await expect(page.getByText(negocio)).toBeVisible();
 });
 
 test('se edita, se le pone a un cliente que se olvidó del código, se cierra el código y se da de baja', async ({
@@ -170,16 +221,18 @@ test('se edita, se le pone a un cliente que se olvidó del código, se cierra el
 
   const codigo = `PEPE${unico()}`;
   const vendedor = `Pepe ${unico()}`;
-  const ficha = await unVendedorConCodigo(page, vendedor, codigo);
+  await unVendedorConCodigo(page, vendedor, codigo);
+  await cerrar(page, codigo);
 
-  // Editar sus datos.
-  await ficha.getByRole('button', { name: 'Editar' }).click();
-  const editar = page.getByRole('dialog', { name: 'Editar el vendedor' });
-  await editar.getByLabel('Notas').fill('Lo pactado: un 10 % el primer año, fuera de Estook');
-  await editar.getByRole('button', { name: 'Guardar' }).click();
-  await expect(editar).toHaveCount(0);
-  await expect(ficha.getByText('Lo pactado: un 10 % el primer año, fuera de Estook')).toBeVisible();
-  await ficha.getByRole('button', { name: 'Cerrar', exact: true }).first().click();
+  // Sus datos.
+  await page.getByRole('button', { name: 'Sus datos' }).click();
+  const datos = page.getByRole('dialog', { name: 'Sus datos' });
+  await datos.getByLabel('Notas').fill('Lleva la zona del puerto');
+  await datos.getByRole('button', { name: 'Guardar' }).click();
+  await expect(datos).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sus datos' }).click();
+  await expect(datos.getByLabel('Notas')).toHaveValue('Lleva la zona del puerto');
+  await cerrar(page, 'Sus datos');
 
   // Ponérselo a un cliente que se olvidó del código.
   await irALaSeccion(page, 'Clientes');
@@ -200,6 +253,7 @@ test('se edita, se le pone a un cliente que se olvidó del código, se cierra el
   await poner.getByRole('button', { name: 'Guardar' }).click();
   await expect(poner).toHaveCount(0);
   await expect(cliente.getByText(`${vendedor} · ${codigo}`)).toBeVisible();
+  await expect(cliente.getByText('Lo que da su código')).toBeVisible();
   await cliente.getByRole('tab', { name: 'Actividad' }).click();
   await expect(cliente.getByText('Cambió con qué vendedor vino')).toBeVisible();
   await cliente.getByRole('button', { name: 'Cerrar', exact: true }).first().click();
@@ -207,32 +261,108 @@ test('se edita, se le pone a un cliente que se olvidó del código, se cierra el
   // Cerrar el código, y dar de baja al vendedor.
   await aVendedores(page);
   await page.getByRole('button', { name: `Abrir ${vendedor}` }).click();
-  const suya = page.getByRole('dialog', { name: vendedor });
-  await suya.getByRole('button', { name: 'Cerrar el código' }).click();
-  const cerrar = page.getByRole('dialog', { name: `Cerrar ${codigo}` });
-  await cerrar.getByLabel('Por qué').fill('Fin de la campaña');
-  await cerrar.getByRole('button', { name: 'Cerrar el código' }).click();
-  await expect(cerrar).toHaveCount(0);
-  await expect(suya.getByText(/cerrado el/)).toBeVisible();
+  await page.getByRole('tab', { name: 'Códigos' }).click();
+  await page.getByRole('button', { name: `Abrir ${codigo}` }).click();
+  const hoja = page.getByRole('dialog', { name: codigo });
+  await expect(hoja.getByText(negocio)).toBeVisible();
+  await hoja.getByRole('button', { name: 'Cerrar el código' }).click();
+  await hoja.getByLabel('Por qué').fill('Fin de la campaña');
+  await hoja.getByRole('button', { name: `Cerrar ${codigo}` }).click();
+  await expect(hoja.getByText(/Cerrado el/)).toBeVisible();
+  await cerrar(page, codigo);
 
-  await suya.getByRole('button', { name: 'Dar de baja' }).click();
+  await page.getByRole('button', { name: 'Sus datos' }).click();
+  await datos.getByRole('button', { name: 'Dar de baja' }).click();
   const baja = page.getByRole('dialog', { name: `Dar de baja a ${vendedor}` });
   await baja.getByLabel('Por qué').fill('Ya no trabaja con nosotros');
-  await baja.getByRole('button', { name: 'Dar de baja' }).click();
+  await baja.getByRole('button', { name: /^Dar de baja a/ }).click();
   await expect(baja).toHaveCount(0);
-  await expect(suya.getByText(/de baja desde el/)).toBeVisible();
+  await expect(page.getByText(/^De baja desde el/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Generar un código' })).toHaveCount(0);
   // Su cliente sigue siendo suyo.
-  await expect(suya.getByText(negocio)).toBeVisible();
+  await page.getByRole('tab', { name: 'Clientes' }).click();
+  await expect(page.getByText(negocio)).toBeVisible();
 });
 
-test('sin enlace, la casilla va plegada, y un código que no vale se avisa sin frenar', async ({
+test('sin enlace se pregunta primero, y un código que no vale se avisa sin frenar', async ({
   page,
 }) => {
   await abrirSinQueSeCaiga(page, `${APP}#/crear-cuenta`);
-  await expect(page.getByLabel('Código de vendedor')).toHaveCount(0);
-  await page.getByRole('button', { name: '¿Tienes un código de vendedor?' }).click();
-  await page.getByLabel('Código de vendedor').fill('NOEXISTE');
-  await expect(page.getByText(/Ese código no existe o ya no vale/)).toBeVisible();
-  // El botón de crear la cuenta sigue ahí: el código es opcional.
+  await expect(
+    page.getByRole('heading', { level: 1, name: '¿Tienes un código de vendedor?' }),
+  ).toBeVisible();
+  const con = page.getByRole('button', { name: 'Continuar con el código' });
+  await expect(con).toBeDisabled();
+  await page.getByLabel('Tu código').fill('NOEXISTE');
+  await expect(
+    page.getByText('Ese código no existe o ya no vale. Puedes seguir sin él.'),
+  ).toBeVisible();
+  await expect(con).toBeDisabled();
+  await sinCodigoDeVendedor(page);
   await expect(page.getByRole('button', { name: 'Crear cuenta', exact: true })).toBeEnabled();
+  await expect(page.getByText('NOEXISTE')).toHaveCount(0);
+  // Y se puede volver atrás, a ponerlo.
+  await page.getByRole('button', { name: 'Atrás' }).click();
+  await expect(page.getByLabel('Tu código')).toBeVisible();
+});
+
+test('el descuento para todos sale igual en los precios de la web', async ({ page }) => {
+  await page.route('**/v1/consultas/como_se_entra**', async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const cuerpo = (await respuesta.json()) as { datos: Record<string, unknown> };
+    cuerpo.datos['descuentoGeneral'] = {
+      porcentaje: 25,
+      meses: 6,
+      planes: ['gestion', 'pro'],
+      hasta: '2030-01-31',
+    };
+    await ruta.fulfill({ response: respuesta, json: cuerpo });
+  });
+  await abrirSinQueSeCaiga(page, `${WEB}precios/`);
+  await expect(
+    page.getByText('25 % menos los 6 primeros meses, en Gestión y Pro · hasta el 31 de enero'),
+  ).toBeVisible();
+  const deLa = (plan: string) => page.locator(`.tarjeta-plan[data-plan="${plan}"]`);
+  await expect(deLa('pro').locator('strong')).toHaveText('51,75');
+  await expect(deLa('pro').locator('s')).toHaveText('69 €');
+  await expect(deLa('pro')).toContainText('Los 6 primeros meses. Después, 69 €');
+  // El que no entra en la oferta, y el año, con su precio de siempre.
+  await expect(deLa('pay').locator('strong')).toHaveText('79');
+  const fila = page.getByRole('row', { name: /^Al mes, por local/ });
+  await expect(fila).toContainText('51,75 €');
+  await expect(fila).toContainText('11,24 €');
+  await page.getByRole('button', { name: /^Al año/ }).click();
+  await expect(deLa('pro').locator('strong')).toHaveText('759');
+  await expect(deLa('pro').locator('s')).toBeEmpty();
+});
+
+test('el descuento para todos se prepara en el admin y no se ve hasta guardarlo', async ({
+  page,
+}) => {
+  let mandado: unknown;
+  await page.route('**/v1/comandos/admin_cambiar_el_descuento_general', async (ruta) => {
+    mandado = ruta.request().postDataJSON();
+    await ruta.fulfill({ json: { datos: {} } });
+  });
+  await entrarEnElAdmin(page);
+  await irALaSeccion(page, 'Oferta general');
+  await page.getByRole('switch', { name: 'Descuento para todos' }).click();
+  await page.getByRole('textbox', { name: 'Cuánto menos pagan, en tanto por ciento' }).fill('25');
+  await page.getByRole('textbox', { name: 'Cuántos meses' }).fill('6');
+  await page.getByRole('button', { name: 'Pay', exact: true }).click();
+  await expect(page.getByText('Sin guardar: todavía no lo ve nadie')).toBeVisible();
+  await expect(
+    page.getByText('25 % menos los 6 primeros meses').filter({ visible: true }),
+  ).toBeVisible();
+  await expect(page.getByText('51,75 €')).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect
+    .poll(() => mandado)
+    .toEqual({
+      activo: true,
+      porcentaje: 25,
+      meses: 6,
+      planes: ['gestion', 'esencial', 'pro'],
+      hasta: null,
+    });
 });

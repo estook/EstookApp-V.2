@@ -43,20 +43,6 @@ export function elEnlaceALaWeb(codigo: string): string {
   return `${DIRECCION_DE_ESTOOK}/?ref=${encodeURIComponent(codigo)}`;
 }
 
-/** El descuento del primer mes, en tanto por ciento. Cero: sin descuento. */
-export const DESCUENTO_MAXIMO = 100;
-
-export function esDescuentoValido(descuento: number): boolean {
-  return Number.isInteger(descuento) && descuento >= 0 && descuento <= DESCUENTO_MAXIMO;
-}
-
-/** «50 % menos el primer mes», o nulo si el código no da nada. */
-export function elDescuentoEnPalabras(descuento: number): string | null {
-  if (descuento <= 0) return null;
-  if (descuento >= DESCUENTO_MAXIMO) return 'El primer mes, gratis';
-  return `${String(descuento)} % menos el primer mes`;
-}
-
 // ── Por dónde llegó ──────────────────────────────────────────────────────────
 
 export type OrigenDeLlegada =

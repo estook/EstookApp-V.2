@@ -930,16 +930,13 @@ export type { ActividadDeCliente, LoQueHaceUnCliente, PestanaDeClientes } from '
 
 // ── A3 · los vendedores (0076) ───────────────────────────────────────────────
 export {
-  DESCUENTO_MAXIMO,
   FORMA_DEL_CODIGO_DE_VENDEDOR,
   NOMBRE_DEL_ORIGEN,
   comoCodigoDeVendedor,
   conLaLlegada,
-  elDescuentoEnPalabras,
   elEnlaceALaWeb,
   elEnlaceDelCodigo,
   elNombreDeLaWeb,
-  esDescuentoValido,
   laLlegadaDelEnlace,
   lasCifrasDelVendedor,
   porDondeLlego,

@@ -4,7 +4,7 @@
 
 ## 1 · Fusionar
 
-- **Dónde:** en GitHub, la **#PR** (la rentabilidad), **después de la #369 y de la #370**.
+- **Dónde:** en GitHub, la **#371** (la rentabilidad), **después de la #369 y de la #370**.
 - **Qué debe salir antes:** las tres comprobaciones obligatorias en verde. Si alguna está en rojo, no fusiones y dime cuál.
 
 ## 2 · Traer los cambios y poner la migración

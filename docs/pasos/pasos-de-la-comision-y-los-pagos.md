@@ -4,7 +4,7 @@
 
 ## 1 · Fusionar
 
-- **Dónde:** en GitHub, el pull request de la comisión y los pagos.
+- **Dónde:** en GitHub, la **#368** (la comisión de cada vendedor y los pagos).
 - **Qué debe salir antes:** las tres comprobaciones obligatorias en verde. Si alguna está en rojo, no fusiones y dime cuál.
 
 ## 2 · Traer los cambios y poner la migración

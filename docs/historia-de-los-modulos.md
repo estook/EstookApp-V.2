@@ -4185,3 +4185,7 @@ _29 de diciembre de 2026._ **El admin, a todo lo ancho** ([0246](decisiones/0246
 ### El admin y los vendedores, entrega 2 · Los códigos y el descuento para todos
 
 _29 de diciembre de 2026._ **Cada código, con su oferta** ([0247](decisiones/0247-los-codigos-y-el-descuento-general.md), migración 0206). Un código solo podía rebajar el primer mes, y la casilla estaba al final del registro. Ahora hay cuatro tipos, el código es lo primero que se pregunta y los precios salen ya rebajados al elegir plan. El descuento para todos se enciende en el admin y sale igual en la web y en la app. Antes de construirlo se probó contra Stripe: su calendario ya lo usa la bajada de plan, así que es Estook quien cambia el descuento en cada escalón.
+
+### El admin y los vendedores, entrega 3 · La comisión y los pagos
+
+_29 de diciembre de 2026._ **Lo que gana cada vendedor, y qué se le paga** ([0248](decisiones/0248-la-comision-y-los-pagos.md), migración 0207). Hasta ahora se pactaba fuera de Estook. Ahora la comisión se pone al darlo de alta, de tres tipos y a su medida, y sale de cada cobro de verdad: con su descuento, sin IVA, sin los días gratis y restando lo devuelto. El día 1 se cierra el mes anterior y no cambia más. Al ir a pagar, los locales que no pagaron salen arriba y en rojo, y se apunta el día y la factura: el dinero lo mueve Richi desde su banco. Al dar de baja a un vendedor se elige si sigue ganando o no.

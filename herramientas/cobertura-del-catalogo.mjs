@@ -71,6 +71,12 @@ const LA_DEUDA = {
     'Solo se alarga una prueba en marcha, y la prueba nace de la oferta, que es una para todo Estook: encenderla desde una prueba de pantalla cambiaría las cuentas que crean las demás a la vez. La prueba contra el Stripe de mentira en `los-clientes.prueba.ts`. Se paga cuando las pruebas de pantalla tengan una base por navegador.',
   'comando:admin_cambiar_el_descuento_general':
     'El descuento para todos es uno para todo Estook: guardarlo desde una prueba de pantalla rebajaría los precios que miran las demás a la vez. En la pantalla se prueba con la respuesta puesta (`los-vendedores.spec.ts`), y contra la base en `las-ofertas.prueba.ts`.',
+  'consulta:admin_el_pago_de_un_mes':
+    'Necesita un mes cerrado, y se cierra el día 1: la API de pruebas no adelanta el reloj. En la pantalla se prueba con la respuesta puesta (`los-vendedores.spec.ts`), y contra la base, cerrando el mes de verdad, en `las-comisiones.prueba.ts`.',
+  'consulta:admin_el_resumen_de_un_vendedor':
+    'El PDF de un mes cerrado: igual que la anterior. Contra la base, en `las-comisiones.prueba.ts`.',
+  'comando:admin_apuntar_el_pago_al_vendedor':
+    'Solo se apunta el pago de un mes cerrado: igual que las dos anteriores. Contra la base, en `las-comisiones.prueba.ts`.',
   'consulta:recetas_de_referencia':
     'No la consume ninguna pantalla todavía: quien copia una receta a una ficha técnica es M9. Se paga en M9.',
   'comando:cambiar_mi_idioma':

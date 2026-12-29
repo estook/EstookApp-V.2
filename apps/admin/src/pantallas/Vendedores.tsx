@@ -22,7 +22,7 @@ import {
   type LosVendedores,
   type VendedorEnLista,
 } from '../datos/vendedores.ts';
-import type { LoQueNosDeja } from '../datos/rentabilidad.ts';
+import type { LoQueNosDeja } from '../datos/clientes.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { LaFranja } from './rentabilidad/piezas.tsx';
 import { euros } from '../datos/rentabilidad.ts';

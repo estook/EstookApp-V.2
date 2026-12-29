@@ -333,9 +333,7 @@ function unosMesesDespues(cuando: Date, meses: number): Date {
  * mitad de año, los que queden. Un pico de menos de cinco días no es otro mes: son los finales de mes, que
  * no miden lo mismo (del 28 de febrero al 31 de marzo hay un mes y tres días).
  */
-export function losMesesDelCobro(
-  c: Pick<CobroDelCliente, 'desde' | 'hasta'>,
-): readonly Date[] {
+export function losMesesDelCobro(c: Pick<CobroDelCliente, 'desde' | 'hasta'>): readonly Date[] {
   const meses = [c.desde];
   if (c.hasta === null) return meses;
   const tope = c.hasta.getTime() - 5 * DIA_MS;

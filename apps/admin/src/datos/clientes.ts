@@ -1,9 +1,16 @@
-import type { LoQueNosDeja } from './rentabilidad.ts';
 import {
   NOMBRE_DE_LA_ACTIVIDAD,
   type ActividadDeCliente,
   type OrigenDeLlegada,
 } from '@estook/dominio';
+
+/** Lo que deja un cliente o un vendedor en un mes, antes de los gastos fijos. */
+export interface LoQueNosDeja {
+  readonly pagado: number;
+  readonly comision: number;
+  readonly cuesta: number;
+  readonly queda: number;
+}
 
 /**
  * Lo que la API del admin dice de los clientes (A2 · 0041), como lo pinta la

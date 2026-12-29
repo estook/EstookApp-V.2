@@ -1,18 +1,10 @@
 import { centimos, conSimbolo } from '@estook/dominio';
-import type { ClienteEnLista } from './clientes.ts';
+import type { ClienteEnLista, LoQueNosDeja } from './clientes.ts';
 
 /**
  * Lo que la API del admin dice de lo que nos queda (0251). Las formas son las de
  * `servidor/aplicacion/consultas/rentabilidad.ts`.
  */
-
-/** Lo que deja un cliente o un vendedor en un mes, antes de los gastos fijos. */
-export interface LoQueNosDeja {
-  readonly pagado: number;
-  readonly comision: number;
-  readonly cuesta: number;
-  readonly queda: number;
-}
 
 export interface GastoFijo {
   readonly nombre: string;

@@ -9,8 +9,7 @@ import {
   type TipoDeCodigo,
   type TipoDeComision,
 } from '@estook/dominio';
-import type { ClienteEnLista } from './clientes.ts';
-import type { LoQueNosDeja } from './rentabilidad.ts';
+import type { ClienteEnLista, LoQueNosDeja } from './clientes.ts';
 
 /**
  * Lo que la API del admin dice de los vendedores (A3 · 0076). Las formas son las de

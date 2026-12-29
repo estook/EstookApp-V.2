@@ -4197,3 +4197,7 @@ _29 de diciembre de 2026._ **El contrato que firmó cada vendedor, junto a la co
 ### El admin y los vendedores · El cliente que se va y vuelve
 
 _29 de diciembre de 2026._ **Quien se va del todo y vuelve lo hace sin su descuento, y sin vendedor si el suyo está de baja** ([0250](decisiones/0250-el-cliente-que-se-va-y-vuelve.md), migración 0209). Si su vendedor sigue con Estook, sigue siendo suyo. Lo ya ganado no cambia.
+
+### El admin y los vendedores, entrega 4 · La rentabilidad
+
+_29 de diciembre de 2026._ **Cuánto queda cada mes, y cuánto deja cada cliente** ([0251](decisiones/0251-la-rentabilidad.md), migración 0210). A lo que pagan los clientes se le restan las comisiones, la IA, Stripe, Verifacti, el servidor y los gastos fijos, y cada línea dice si es medida, calculada, supuesta o escrita. El día 1 se guarda el mes y no cambia, aunque se borre una empresa. «Cuesta» y «Nos queda» salen también en Vendedores, en su ficha y en Clientes. Con esto acaba la 0245.

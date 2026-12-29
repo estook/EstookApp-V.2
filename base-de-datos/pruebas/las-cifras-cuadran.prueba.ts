@@ -367,6 +367,30 @@ describe('lo devuelto resta de donde se cobró, y a la hora en que se vendió', 
   }, 120_000);
 });
 
+describe('una mesa que pide antes de que el local cambie de día y paga después', () => {
+  // Son las cuatro y este bar cambia de día a las tres: lo de hace dos horas es de la jornada de ayer.
+  conUnBar(dondeSonLas(4));
+  const porHoras = async (periodo: string) =>
+    (await bar.leer<{ dias: { ventas: number[] }[] }>('las_horas_fuertes', { periodo })).dias
+      .flatMap((d) => d.ventas)
+      .filter((h) => h !== 0);
+
+  it('lo devuelto resta en la jornada en que se cobró, que es donde sumó', async () => {
+    const mesa = await bar.pedir('mesa', [{ plato: 'Hamburguesa', cantidad: 2 }]);
+    const { documentoId } = await bar.cobrar(mesa, { importe: 2200, forma: 'efectivo' });
+    await bar.comoDuena(
+      `update estook.linea_de_cuenta set pedida_en = pedida_en - interval '2 hours' where cuenta_id = $1`,
+      [mesa],
+    );
+    await bar.enEstook();
+    expect(await porHoras('dia')).toEqual([2000]);
+    await bar.devolver(documentoId, 'Hamburguesa', 1, 'de_mas');
+    expect(await lasCifras()).toEqual(cuadran(1000, 1100, 200));
+    expect(await porHoras('dia')).toEqual([1000]);
+    expect(await porHoras('anio')).toEqual([1000]);
+  }, 120_000);
+});
+
 describe('cuatro cañas en dos tickets', () => {
   conUnBar();
   it('pagada una, se ha vendido una; devuelta una del segundo, vuelve una', async () => {

@@ -217,8 +217,10 @@ function conLoDeDentroDeLosMenus(lineas: readonly LineaVendida[]): LineaVendida[
 }
 
 export interface DevueltoDeUnaHora {
-  readonly hora: number;
-  readonly diaDeSemana: number;
+  /** Cuándo se pidió: de ahí sale la hora. */
+  readonly pedidaEn: Date;
+  /** **La jornada en que se vendió, la de su mesa** y no la del pedido: es la que usa `las_lineas_vendidas`. */
+  readonly jornada: string;
   readonly importe: number;
 }
 
@@ -374,24 +376,27 @@ async function aQueHoraSeVendio(
     .filter((d) => suyas.has(d.rectificativaId))
     .map((d) => ({ id: d.rectificativaId, linea_id: d.lineaId, importe: d.importe }));
   const platos = [...enSuTicket, ...enSuFactura];
-  // La hora de esos platos, y la primera de cada mesa, con las mismas cuentas que `las_lineas_vendidas`.
+  // Cuándo se pidieron esos platos, y lo primero de cada mesa, con la jornada de `las_lineas_vendidas`: la que
+  // pide antes de que el local cambie de día y paga después es del día nuevo, y ahí resta.
   const horas = await enNombreDelSistema(
     contexto,
-    () => contexto.sql<{ id: string; hora: number; dia: number }[]>`
-      select x.id, extract(hour from (x.en at time zone l.zona_horaria))::integer as hora,
-             extract(isodow from (x.en at time zone l.zona_horaria))::integer as dia
+    () => contexto.sql<{ id: string; en: Date | string; jornada: string }[]>`
+      select x.id, x.en,
+             to_char((coalesce(c.liberada_en, c.abierta_en) at time zone l.zona_horaria)
+                       - l.hora_de_corte::interval, 'YYYY-MM-DD') as jornada
         from (
-          select ld.id::text as id, ld.pedida_en as en
+          select ld.id::text as id, ld.cuenta_id, ld.pedida_en as en
             from estook.linea_de_cuenta ld
            where ld.local_id = ${localId}::uuid
              and ld.id = any (${[...new Set(platos.map((p) => p.linea_id))]}::uuid[])
           union all
-          select ld.cuenta_id::text, min(ld.pedida_en)
+          select ld.cuenta_id::text, ld.cuenta_id, min(ld.pedida_en)
             from estook.linea_de_cuenta ld
            where ld.local_id = ${localId}::uuid
              and ld.cuenta_id = any (${[...new Set(devoluciones.map((d) => d.cuenta_id))]}::uuid[])
            group by ld.cuenta_id
         ) x
+        join estook.cuenta c on c.id = x.cuenta_id
         join estook.local l on l.id = ${localId}::uuid
     `,
   );
@@ -404,7 +409,7 @@ async function aQueHoraSeVendio(
         const h = horaDe.get(id);
         const cuanto = Math.min(queda, importe);
         if (h === undefined || cuanto <= 0) return;
-        partes.push({ hora: h.hora, diaDeSemana: h.dia, importe: cuanto });
+        partes.push({ pedidaEn: new Date(h.en), jornada: h.jornada, importe: cuanto });
         queda -= cuanto;
       };
       for (const p of platos) if (p.id === d.id) poner(p.linea_id, p.importe);

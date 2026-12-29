@@ -13,7 +13,6 @@ import {
   centimos,
   comoVaFrenteAlObjetivo,
   conSimbolo,
-  diaDeLaSemana,
   diasDelMes,
   elCuartoDeHora,
   elDiaQueSeCubre,
@@ -773,26 +772,16 @@ function loDevueltoEnSuHora(
   devoluciones: readonly UnaDevolucion[],
 ): readonly (readonly [string, readonly number[]])[] {
   const dias = new Map([...guardados].map(([dia, suyos]) => [dia, [...suyos]]));
-  const [h = 0, m = 0] = local.corte.split(':').map(Number);
-  const corte = h * 60 + m;
-  const sumar = (dia: string | undefined, cuarto: number, importe: number) => {
-    const suyos = dia === undefined ? undefined : dias.get(dia);
-    if (suyos !== undefined) suyos[cuarto] = (suyos[cuarto] ?? 0) + importe;
+  const sumar = (dia: string, instante: Date, importe: number) => {
+    const suyos = dias.get(dia);
+    if (suyos === undefined) return;
+    const cuarto = elCuartoDeHora(elMinutoDeLaJornada(instante, local.zonaHoraria, local.corte));
+    suyos[cuarto] = (suyos[cuarto] ?? 0) + importe;
   };
   for (const d of devoluciones) {
-    sumar(
-      d.jornada,
-      elCuartoDeHora(elMinutoDeLaJornada(d.en, local.zonaHoraria, local.corte)),
-      d.importe,
-    );
-    for (const { hora, diaDeSemana, importe } of d.porHoraDeLaVenta) {
-      // La una de la madrugada del sábado es de la jornada del viernes.
-      const deLaJornada = hora * 60 < corte ? ((diaDeSemana + 5) % 7) + 1 : diaDeSemana;
-      const suDia = [...dias.keys()]
-        .filter((dia) => dia <= d.jornada && diaDeLaSemana(fechaOperativa(dia)) === deLaJornada)
-        .sort()
-        .at(-1);
-      sumar(suDia, elCuartoDeHora((hora * 60 - corte + 1440) % 1440), -importe);
+    sumar(d.jornada, d.en, d.importe);
+    for (const { pedidaEn, jornada, importe } of d.porHoraDeLaVenta) {
+      sumar(jornada, pedidaEn, -importe);
     }
   }
   return [...dias];

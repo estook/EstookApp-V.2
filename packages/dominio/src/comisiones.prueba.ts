@@ -18,6 +18,7 @@ import {
   type LoQueHayParaLaCuenta,
   type PagoInicial,
 } from './comisiones.ts';
+import { centimos, desdeEuros, porFraccion } from './dinero.ts';
 import { loMismoEnTodos } from './ofertas.ts';
 
 /** La comisión de cada vendedor (0245, apartado 5): todas las filas de su tabla «Qué pasa / Qué se hace». */
@@ -53,7 +54,7 @@ function cobro(desde: string, que: Partial<CobroDelCliente> = {}): CobroDelClien
     organizacionId: 'bar',
     cobradoEn: dia(desde),
     sinIva,
-    importe: Math.round(sinIva * 1.21),
+    importe: porFraccion(centimos(sinIva), 1.21),
     plan: 'pro',
     locales: 1,
     desde: dia(desde),
@@ -412,13 +413,13 @@ describe('lo que se escribe', () => {
     );
     const cuesta = (caso: string) => {
       const fila = doc.split('\n').find((l) => l.startsWith(`| ${caso}`));
-      return Math.round(
+      return desdeEuros(
         Number(
           fila
             ?.split('|')[7]
             ?.replace(/[^0-9,]/g, '')
             .replace(',', '.'),
-        ) * 100,
+        ),
       );
     };
     expect(LO_QUE_CUESTA_UN_LOCAL).toEqual({

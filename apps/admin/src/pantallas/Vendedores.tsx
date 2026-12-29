@@ -382,7 +382,7 @@ function QuienTrae({
         aria-hidden
         className={clases(
           COLUMNAS,
-          'pb-[10px] text-secundario font-semibold text-texto-suave max-[1000px]:hidden',
+          'border-t border-borde py-[10px] text-secundario font-semibold text-texto-suave max-[1000px]:hidden',
         )}
       >
         <span />

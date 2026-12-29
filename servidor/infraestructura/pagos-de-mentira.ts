@@ -231,6 +231,24 @@ export function pagosDeMentira(
     d.setUTCDate(Math.min(dia, ultimo));
     return Math.floor(d.getTime() / 1000);
   };
+  /** De qué es una factura (0248): el producto, los locales y el periodo que cubre, como lo dice Stripe. */
+  const lasLineas = (s: SuscripcionGuardada, desde: number, base: number) => {
+    const linea = s.items.data[0];
+    return {
+      data: [
+        {
+          amount: base,
+          quantity: linea?.quantity ?? 1,
+          period: { start: desde, end: linea?.current_period_end ?? desde },
+          pricing: {
+            price_details: {
+              product: `estook-${/^estook-([a-z]+)-/.exec(linea?.price.lookup_key ?? '')?.[1] ?? 'pro'}`,
+            },
+          },
+        },
+      ],
+    };
+  };
   const elPuesto = (s: SuscripcionGuardada) => s.discounts[0]?.source.coupon ?? null;
   /** Cuántos cobros aguanta un cupón, por su nombre: `-1`, uno; `-3`, tres; `-siempre`, todos. */
   const puesto = (cupon: string | null): SuscripcionGuardada['discounts'] => {
@@ -457,6 +475,11 @@ export function pagosDeMentira(
       const suLinea = s.items.data[0];
       const { porAvisar } = s;
       const empieza = s.schedule !== null;
+      // Lo que cubre esta factura: desde que acabó lo pagado, o desde hoy si es la primera.
+      const desde =
+        porAvisar !== null && s.schedule === null
+          ? ahoraS()
+          : (suLinea?.current_period_end ?? ahoraS());
       s.porAvisar = null;
       if (porAvisar !== null && s.schedule === null) {
         // La de cuando pagó: no empieza otro periodo.
@@ -489,6 +512,7 @@ export function pagosDeMentira(
           : 'subscription_create',
         status_transitions: { paid_at: ahoraS() },
         created: ahoraS(),
+        lines: lasLineas(s, desde, base),
       };
       if (total > 0) {
         facturas.push({ factura, organizacionId, cargo: nuevo('ch'), devuelto: 0 });
@@ -507,6 +531,7 @@ export function pagosDeMentira(
         object: 'charge',
         customer: suya.factura['customer'],
         amount: suya.factura['amount_paid'],
+        created: suya.factura['created'],
         amount_refunded: suya.devuelto,
         refunded: suya.devuelto >= Number(suya.factura['amount_paid']),
         livemode: false,
@@ -629,6 +654,10 @@ export function pagosDeMentira(
       }
       if (loCambia) cambiar();
       else if (cambios.cupon !== undefined) s.discounts = puesto(cambios.cupon);
+      // Con lo nuevo ya puesto: la factura dice de qué plan es y hasta cuándo.
+      if (cobrada !== null) {
+        cobrada['lines'] = lasLineas(s, ahoraS(), Number(cobrada['total_excluding_tax']));
+      }
       if (cambios.cancelarAlAcabar !== undefined) s.cancel_at_period_end = cambios.cancelarAlAcabar;
       if (cambios.pruebaHasta !== undefined) {
         s.trial_end = Math.trunc(cambios.pruebaHasta.getTime() / 1000);

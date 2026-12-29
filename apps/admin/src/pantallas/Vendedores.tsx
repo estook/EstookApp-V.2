@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { centimos, conSimbolo, type CifrasDeUnVendedor } from '@estook/dominio';
+import {
+  centimos,
+  conSimbolo,
+  elMesEnLetra,
+  laComisionEnCorto,
+  type CifrasDeUnVendedor,
+} from '@estook/dominio';
 import { FalloDeLaApi } from '@estook/cliente-api';
 import { IconoEtiqueta, IconoAnadir, IconoNegocio } from '@estook/iconos';
 import {
@@ -14,13 +20,26 @@ import {
 } from '@estook/ui';
 import { Cabecera } from '../armazon/Cabecera.tsx';
 import { Carta, Pestanas, Flecha } from '../armazon/piezas.tsx';
-import { clientes, type LosVendedores, type VendedorEnLista } from '../datos/vendedores.ts';
+import {
+  clientes,
+  sinPartir,
+  type LasComisiones,
+  type LosVendedores,
+  type VendedorEnLista,
+} from '../datos/vendedores.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { CodigoNuevo } from './vendedores/CodigoNuevo.tsx';
+import { CambiarLaComision } from './vendedores/Comision.tsx';
 import { NuevoVendedor } from './vendedores/DatosDelVendedor.tsx';
 import { FichaDelVendedor, Vacia, type PestanaDeLaFicha } from './vendedores/FichaDelVendedor.tsx';
 import { ListaDeCodigos } from './vendedores/FilaDeCodigo.tsx';
 import { HojaDelCodigo } from './vendedores/HojaDelCodigo.tsx';
+import {
+  ApuntarElPago,
+  HojaDeLosPagos,
+  LaFranja,
+  LoQueFaltaPorPagar,
+} from './vendedores/Pagos.tsx';
 
 /**
  * Los vendedores (A3 · 0076; con el aspecto y los códigos de la 0245, en la 0247).
@@ -40,6 +59,7 @@ type Vista =
       readonly pestana: PestanaDeLaFicha;
       readonly abierto?: string | null;
     }
+  | { readonly que: 'comision'; readonly id: string }
   | { readonly que: 'codigo'; readonly de: string | null };
 
 const PESTANAS = [
@@ -51,6 +71,8 @@ export function Vendedores({ alVerLosDeLaWeb }: { readonly alVerLosDeLaWeb: () =
   const { cliente } = usarSesion();
   const cache = useQueryClient();
   const [vista, setVista] = useState<Vista>({ que: 'vendedores' });
+  // Los pagos del mes cerrado: la lista, o el de un vendedor.
+  const [pagos, setPagos] = useState<'todos' | { vendedorId: string; mes: string } | null>(null);
 
   const consulta = useQuery({
     queryKey: ['admin_los_vendedores'],
@@ -77,10 +99,13 @@ export function Vendedores({ alVerLosDeLaWeb }: { readonly alVerLosDeLaWeb: () =
   }
 
   const datos = consulta.data;
+  const comisiones = datos?.comisiones ?? null;
 
-  if (vista.que === 'nuevo') {
+  // Hasta que llega la lista no se sabe si se pide la comisión: preguntar solo el nombre lo crearía sin ella.
+  if (vista.que === 'nuevo' && datos !== undefined) {
     return (
       <NuevoVendedor
+        conComision={comisiones !== null}
         alVolver={() => {
           ir({ que: 'vendedores' });
         }}
@@ -110,9 +135,32 @@ export function Vendedores({ alVerLosDeLaWeb }: { readonly alVerLosDeLaWeb: () =
         alGenerar={() => {
           ir({ que: 'codigo', de: vista.id });
         }}
+        alCambiarSuComision={() => {
+          ir({ que: 'comision', id: vista.id });
+        }}
         alCambiar={alCambiar}
       />
     );
+  }
+  if (vista.que === 'comision') {
+    const { id } = vista;
+    const suyo = datos?.vendedores.find((v) => v.id === id);
+    if (suyo !== undefined) {
+      const aSuFicha = () => {
+        ir({ que: 'ficha', id, pestana: 'comision' });
+      };
+      return (
+        <CambiarLaComision
+          vendedor={suyo}
+          tiene={comisiones?.de[id]?.comision ?? null}
+          alVolver={aSuFicha}
+          alGuardar={async () => {
+            await alCambiar();
+            aSuFicha();
+          }}
+        />
+      );
+    }
   }
   if (vista.que === 'codigo' && datos !== undefined) {
     const { de } = vista;
@@ -176,9 +224,11 @@ export function Vendedores({ alVerLosDeLaWeb }: { readonly alVerLosDeLaWeb: () =
         frase={
           enCodigos
             ? 'Cada código es de un vendedor. Con descuento o sin él, se sabe quién trajo a cada cliente'
-            : datos !== undefined && datos.vendedores.length > 0
-              ? `${clientes(traidos)} con vendedor · ${String(datos.sinVendedor)} de la web`
-              : undefined
+            : comisiones !== null
+              ? `${mayuscula(elMesEnLetra(comisiones.mes))}, sin IVA`
+              : datos !== undefined && datos.vendedores.length > 0
+                ? `${clientes(traidos)} con vendedor · ${String(datos.sinVendedor)} de la web`
+                : undefined
         }
       >
         {(!enCodigos || hayQuienVenda) && (
@@ -224,17 +274,31 @@ export function Vendedores({ alVerLosDeLaWeb }: { readonly alVerLosDeLaWeb: () =
           </Carta>
         )
       ) : (
-        <Carta titulo="Quién trae clientes">
-          <QuienTrae
-            vendedores={datos.vendedores}
-            deLaWeb={datos.deLaWeb}
-            sinVendedor={datos.sinVendedor}
-            alAbrir={(id) => {
-              ir({ que: 'ficha', id, pestana: 'clientes' });
-            }}
-            alVerLosDeLaWeb={alVerLosDeLaWeb}
-          />
-        </Carta>
+        <div className="flex flex-col gap-e4 min-[861px]:gap-[20px]">
+          {comisiones !== null && (
+            <>
+              <LoDeEsteMes comisiones={comisiones} />
+              <LoQueFaltaPorPagar
+                comisiones={comisiones}
+                alVer={() => {
+                  setPagos('todos');
+                }}
+              />
+            </>
+          )}
+          <Carta titulo="Quién trae clientes">
+            <QuienTrae
+              vendedores={datos.vendedores}
+              deLaWeb={datos.deLaWeb}
+              sinVendedor={datos.sinVendedor}
+              comisiones={comisiones}
+              alAbrir={(id) => {
+                ir({ que: 'ficha', id, pestana: 'clientes' });
+              }}
+              alVerLosDeLaWeb={alVerLosDeLaWeb}
+            />
+          </Carta>
+        </div>
       )}
 
       {abierto !== undefined && (
@@ -247,7 +311,48 @@ export function Vendedores({ alVerLosDeLaWeb }: { readonly alVerLosDeLaWeb: () =
           alHecho={alCambiar}
         />
       )}
+      {comisiones !== null && pagos === 'todos' && (
+        <HojaDeLosPagos
+          comisiones={comisiones}
+          alApuntar={(p) => {
+            setPagos({ vendedorId: p.vendedorId, mes: p.mes });
+          }}
+          alCerrar={() => {
+            setPagos(null);
+          }}
+        />
+      )}
+      {pagos !== null && pagos !== 'todos' && (
+        <ApuntarElPago
+          {...pagos}
+          alCerrar={() => {
+            setPagos('todos');
+          }}
+          alHecho={async () => {
+            await alCambiar();
+            setPagos('todos');
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const euros = (c: number) => conSimbolo(centimos(c));
+
+/** Lo que hay que pagarles por el mes en curso, y de cuánto sale. */
+function LoDeEsteMes({ comisiones: c }: { readonly comisiones: LasComisiones }) {
+  const suyos = Object.values(c.de);
+  const pagado = suyos.reduce((s, v) => s + v.pagado, 0);
+  return (
+    <LaFranja
+      de="Lo de este mes"
+      que="Ganan este mes"
+      comision={suyos.reduce((s, v) => s + v.gana, 0)}
+      pagado={pagado}
+      pie={`De ${sinPartir(euros(pagado))} que han pagado sus clientes`}
+    />
   );
 }
 
@@ -261,12 +366,14 @@ function QuienTrae({
   vendedores,
   deLaWeb,
   sinVendedor,
+  comisiones,
   alAbrir,
   alVerLosDeLaWeb,
 }: {
   readonly vendedores: readonly VendedorEnLista[];
   readonly deLaWeb: CifrasDeUnVendedor | undefined;
   readonly sinVendedor: number;
+  readonly comisiones: LasComisiones | null;
   readonly alAbrir: (id: string) => void;
   readonly alVerLosDeLaWeb: () => void;
 }) {
@@ -276,26 +383,37 @@ function QuienTrae({
         aria-hidden
         className={clases(
           COLUMNAS,
-          'pb-[10px] text-secundario font-semibold text-texto-suave max-[1000px]:hidden',
+          'border-t border-borde py-[10px] text-secundario font-semibold text-texto-suave max-[1000px]:hidden',
         )}
       >
         <span />
-        <span>Vendedor y sus códigos</span>
+        <span>{comisiones === null ? 'Vendedor y sus códigos' : 'Vendedor y su comisión'}</span>
         <span>Clientes que pagan</span>
-        <span className="text-right">Este mes</span>
-        <span className="text-right">Dejan al mes</span>
+        <span className="text-right">{comisiones === null ? 'Este mes' : 'Han pagado'}</span>
+        <span className="text-right">{comisiones === null ? 'Dejan al mes' : 'A pagarle'}</span>
       </div>
       <ul className="divide-y divide-borde border-t border-borde">
         {vendedores.map((v) => {
           const vivos = v.codigos.filter((c) => c.cerradoEn === null).map((c) => c.codigo);
+          const suyo = comisiones?.de[v.id];
+          const comision = suyo?.comision ?? null;
           return (
             <Fila
               key={v.id}
               nombre={v.nombre}
               etiqueta={v.bajaEn === null ? undefined : 'De baja'}
-              bajo={vivos.length === 0 ? 'Sin códigos abiertos' : losCodigos(vivos)}
+              bajo={
+                suyo !== undefined
+                  ? comision === null
+                    ? 'Sin comisión puesta'
+                    : sinPartir(laComisionEnCorto(comision))
+                  : vivos.length === 0
+                    ? 'Sin códigos abiertos'
+                    : losCodigos(vivos)
+              }
               dibujo={<Avatar nombre={v.nombre} tamano={44} />}
               cifras={v.cifras}
+              esteMes={suyo}
               alAbrir={() => {
                 alAbrir(v.id);
               }}
@@ -314,6 +432,7 @@ function QuienTrae({
             </span>
           }
           cifras={deLaWeb}
+          esteMes={comisiones === null ? undefined : { pagado: comisiones.deLaWeb, gana: null }}
           total={sinVendedor}
           alAbrir={alVerLosDeLaWeb}
         />
@@ -335,6 +454,7 @@ function Fila({
   bajo,
   dibujo,
   cifras: c,
+  esteMes,
   total = c?.traidos ?? 0,
   alAbrir,
 }: {
@@ -344,6 +464,8 @@ function Fila({
   readonly dibujo: React.ReactNode;
   /** Falta en los de la web con la API de antes. */
   readonly cifras: CifrasDeUnVendedor | undefined;
+  /** Lo pagado y lo que gana en el mes. Los de la web no son de nadie; con la API de antes, falta. */
+  readonly esteMes: { readonly pagado: number; readonly gana: number | null } | undefined;
   readonly total?: number;
   readonly alAbrir: () => void;
 }) {
@@ -365,15 +487,35 @@ function Fila({
           {pagan}
           <span className="text-secundario text-texto-suave min-[1001px]:hidden">
             {' '}
-            pagan{c !== undefined && c.esteMes > 0 ? ` · ${String(c.esteMes)} este mes` : ''}
+            pagan
+            {esteMes !== undefined
+              ? ` · ${sinPartir(euros(esteMes.pagado))} este mes`
+              : c !== undefined && c.esteMes > 0
+                ? ` · ${String(c.esteMes)} este mes`
+                : ''}
           </span>
         </span>
-        <span className="text-right tabular-nums max-[1000px]:hidden">{c?.esteMes ?? '—'}</span>
-        <span className="text-right font-semibold whitespace-nowrap text-bien tabular-nums">
-          {c === undefined ? '—' : conSimbolo(centimos(c.alMes))}
-          <span className="block text-secundario font-normal text-texto-suave min-[1001px]:hidden">
-            al mes
-          </span>
+        <span className="text-right tabular-nums max-[1000px]:hidden">
+          {esteMes === undefined ? (c?.esteMes ?? '—') : euros(esteMes.pagado)}
+        </span>
+        <span
+          className={clases(
+            'text-right font-semibold whitespace-nowrap tabular-nums',
+            esteMes === undefined && 'text-bien',
+          )}
+        >
+          {esteMes !== undefined
+            ? esteMes.gana === null
+              ? '—'
+              : euros(esteMes.gana)
+            : c === undefined
+              ? '—'
+              : euros(c.alMes)}
+          {esteMes?.gana !== null && (
+            <span className="block text-secundario font-normal text-texto-suave min-[1001px]:hidden">
+              {esteMes === undefined ? 'al mes' : 'a pagarle'}
+            </span>
+          )}
         </span>
         <span className="max-[1000px]:hidden">
           <Flecha />

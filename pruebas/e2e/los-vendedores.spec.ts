@@ -33,7 +33,9 @@ async function unVendedorConCodigo(page: Page, nombre: string, codigo: string, m
   await page.getByRole('button', { name: 'Nuevo vendedor' }).click();
   await page.getByLabel('Nombre').fill(nombre);
   await page.getByLabel('Teléfono').fill('+34 600 123 456');
+  await page.getByRole('button', { name: 'Siguiente' }).click();
   await expect(page.getByRole('switch', { name: 'Código sin descuento' })).toBeChecked();
+  await page.getByRole('button', { name: /^Cuota lineal/ }).click();
   await page.getByRole('button', { name: 'Crear el vendedor' }).click();
 
   // Su ficha, a pantalla entera, con el código sin descuento ya hecho.
@@ -274,10 +276,11 @@ test('se edita, se le pone a un cliente que se olvidó del código, se cierra el
   await page.getByRole('button', { name: 'Sus datos' }).click();
   await datos.getByRole('button', { name: 'Dar de baja' }).click();
   const baja = page.getByRole('dialog', { name: `Dar de baja a ${vendedor}` });
-  await baja.getByLabel('Por qué').fill('Ya no trabaja con nosotros');
+  await expect(baja.getByRole('radio', { name: /^Ha fallado a su contrato/ })).toBeChecked();
+  await baja.getByLabel('Qué ha pasado').fill('Ofrecía otro programa a la vez');
   await baja.getByRole('button', { name: /^Dar de baja a/ }).click();
   await expect(baja).toHaveCount(0);
-  await expect(page.getByText(/^De baja desde el/)).toBeVisible();
+  await expect(page.getByText(/de baja desde el/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Generar un código' })).toHaveCount(0);
   // Su cliente sigue siendo suyo.
   await page.getByRole('tab', { name: 'Clientes' }).click();
@@ -384,4 +387,279 @@ test('el descuento para todos se prepara en el admin y no se ve hasta guardarlo'
       planes: ['gestion', 'esencial', 'pro'],
       hasta: null,
     });
+});
+
+// ── La comisión y los pagos (0248) ───────────────────────────────────────────
+
+test('la comisión se pacta por pasos, se lee en su ficha y se cambia', async ({ page }) => {
+  const nombre = `Lola${unico()} Mar`;
+  await entrarEnElAdmin(page);
+  await aVendedores(page);
+  await page.getByRole('button', { name: 'Nuevo vendedor' }).click();
+  await page.getByLabel('Nombre').fill(nombre);
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await page.getByRole('button', { name: /^Pago escalonado/ }).click();
+  await page.getByRole('switch', { name: 'Añadir un pago inicial' }).click();
+  await page.getByRole('textbox', { name: 'Pago inicial con Pro, en euros' }).fill('30');
+  // Lo que se le pagaría, y lo que queda: de Gestión no se dice, que no está calculado.
+  await expect(page.getByText(/El pago inicial se recupera en el mes 2/)).toBeVisible();
+  await page.getByRole('combobox', { name: 'Con qué plan' }).selectOption('gestion');
+  await expect(page.getByText(/no está calculado todavía/)).toBeVisible();
+  await page.getByRole('button', { name: 'Crear el vendedor' }).click();
+
+  await expect(page.getByRole('heading', { level: 1, name: nombre })).toBeVisible();
+  await page.getByRole('tab', { name: 'Comisión' }).click();
+  await expect(page.getByRole('row', { name: /^Al pagar su mes 2, una vez/ })).toContainText(
+    '30 €',
+  );
+  await expect(page.getByRole('row', { name: /^Meses 1 a 12 · 20 %/ })).toContainText('13,80 €');
+  await page.getByRole('tab', { name: 'Pagos' }).click();
+  await expect(page.getByText('Todavía no hay ningún mes cerrado')).toBeVisible();
+
+  // Cambiarla parte de la suya, y vale para los que traiga desde hoy.
+  await page.getByRole('tab', { name: 'Comisión' }).click();
+  await page.getByRole('button', { name: 'Cambiar su comisión' }).click();
+  await expect(page.getByText(/Los de antes siguen igual/)).toBeVisible();
+  await page.getByRole('button', { name: /^Cuota lineal/ }).click();
+  await expect(page.getByRole('switch', { name: 'Añadir un pago inicial' })).toBeChecked();
+  await page.getByRole('switch', { name: 'Añadir un pago inicial' }).click();
+  await page.getByRole('textbox', { name: 'Su parte, en tanto por ciento' }).fill('0');
+  await expect(page.getByRole('button', { name: 'Guardar su comisión' })).toBeDisabled();
+  await page.getByRole('textbox', { name: 'Su parte, en tanto por ciento' }).fill('12,5');
+  await page.getByRole('button', { name: 'Guardar su comisión' }).click();
+  await expect(page.getByRole('row', { name: /^Siempre · 12,5 %/ })).toBeVisible();
+
+  // En la lista se lee, y en la Auditoría queda dicho lo de antes y lo de ahora.
+  await aVendedores(page);
+  await expect(page.getByRole('button', { name: `Abrir ${nombre}` })).toContainText(
+    /Cuota lineal · 12,5\s%/,
+  );
+  await irALaSeccion(page, 'Auditoría');
+  await expect(
+    page.getByText(
+      new RegExp(
+        `cambió la comisión de ${nombre}: cuota lineal · 12,5 % siempre\\. Antes, pago escalonado`,
+      ),
+    ),
+  ).toBeVisible();
+});
+
+test('un vendedor que se va sin haber fallado sigue ganando los meses que se escriban', async ({
+  page,
+}) => {
+  const nombre = `Hugo${unico()} Gil`;
+  await unVendedorConCodigo(page, nombre, `HUGO${unico()}`);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Sus datos' }).click();
+  await page.getByRole('button', { name: 'Dar de baja' }).click();
+  const baja = page.getByRole('dialog', { name: `Dar de baja a ${nombre}` });
+  await baja.getByRole('radio', { name: /^Se va sin haber fallado/ }).click();
+  await expect(baja.getByLabel('Qué ha pasado')).toHaveCount(0);
+  const meses = baja.getByRole('textbox', { name: 'Cuántos meses sigue ganando' });
+  await expect(meses).toHaveValue('12');
+  await meses.fill('3');
+  await baja.getByRole('button', { name: /^Dar de baja a/ }).click();
+  await expect(baja).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Comisión' }).click();
+  await expect(page.getByRole('button', { name: 'Cambiar su comisión' })).toHaveCount(0);
+  await irALaSeccion(page, 'Auditoría');
+  await expect(
+    page.getByText(new RegExp(`dio de baja a ${nombre}.*Sigue ganando 3 meses`)),
+  ).toBeVisible();
+});
+
+/**
+ * Los pagos necesitan un mes cerrado, y el día 1 no llega en una prueba: aquí se enseñan con respuestas
+ * puestas. Que el mes se cierre, lo que cuenta y lo que se guarda, en `las-comisiones.prueba.ts`.
+ */
+test('antes de pagar se ve quién no cuenta, y el pago se apunta con su factura', async ({
+  page,
+}) => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const enMas = { gestion: 20, esencial: 20, pro: 20, pay: 20 };
+  const comision = {
+    tipo: 'lineal',
+    escalones: [{ meses: null, menos: enMas }],
+    inicial: null,
+    desde: '2026-10-01',
+  };
+  const cifras = {
+    traidos: 3,
+    esteMes: 0,
+    pagando: 2,
+    enPrueba: 0,
+    seVan: 0,
+    sinPagar: 1,
+    loUsan: 2,
+    dormidos: 0,
+    alMes: 13_800,
+    diasDeMedia: 60,
+  };
+  const marta = {
+    id,
+    nombre: 'Marta Ejemplo',
+    telefono: null,
+    correo: null,
+    notas: null,
+    altaEn: '2026-10-01T10:00:00Z',
+    bajaEn: null,
+    codigos: [],
+    cifras,
+  };
+  let pagado = false;
+  let mandado: unknown;
+  await page.route('**/v1/consultas/admin_los_vendedores**', (ruta) =>
+    ruta.fulfill({
+      json: {
+        datos: {
+          vendedores: [marta],
+          sinVendedor: 0,
+          deLaWeb: { ...cifras, traidos: 0, pagando: 0 },
+          comisiones: {
+            mes: '2026-12',
+            ultimoCerrado: '2026-11',
+            de: { [id]: { comision, pagado: 13_800, gana: 2760 } },
+            deLaWeb: 0,
+            pagos: [
+              {
+                mes: '2026-11',
+                vendedorId: id,
+                nombre: 'Marta Ejemplo',
+                clientes: 2,
+                importe: 2760,
+                pagado,
+              },
+            ],
+          },
+        },
+      },
+    }),
+  );
+  await page.route('**/v1/consultas/admin_el_pago_de_un_mes**', (ruta) =>
+    ruta.fulfill({
+      json: {
+        datos: {
+          nombre: 'Marta Ejemplo',
+          mes: '2026-11',
+          pagaron: [
+            {
+              cliente: 'Bar Uno',
+              plan: 'pro',
+              mesDelCliente: 2,
+              pagado: 6900,
+              importe: 1380,
+              porque: '20 %',
+            },
+            {
+              cliente: 'Bar Dos',
+              plan: 'pro',
+              mesDelCliente: 1,
+              pagado: 6900,
+              importe: 1380,
+              porque: '20 %',
+            },
+          ],
+          noCuentan: [{ cliente: 'Bar Tres', motivo: 'impago' }],
+          devueltos: [],
+          arrastre: 0,
+          despues: [],
+          comision: 2760,
+          pago: null,
+          retencionDeAntes: null,
+          hoy: '2026-12-29',
+        },
+      },
+    }),
+  );
+  await page.route('**/v1/comandos/admin_apuntar_el_pago_al_vendedor', async (ruta) => {
+    mandado = ruta.request().postDataJSON();
+    pagado = true;
+    await ruta.fulfill({ json: { datos: { total: 2926 } } });
+  });
+  await entrarEnElAdmin(page);
+  await aVendedores(page);
+  await expect(page.getByText(/Noviembre está cerrado: falta 1 pago, 27,60\s€/)).toBeVisible();
+  await page.getByRole('button', { name: 'Ver los pagos' }).click();
+  await page.getByRole('button', { name: 'Apuntar el pago de Marta Ejemplo' }).click();
+  const hoja = page.getByRole('dialog', { name: 'Noviembre de Marta Ejemplo' });
+  await expect(hoja.getByText('2 locales pagaron noviembre y 1 no cuenta')).toBeVisible();
+  await expect(hoja.getByRole('list', { name: 'Los que no cuentan' })).toContainText(
+    'Bar TresNo ha pagado: no cuenta',
+  );
+  // 27,60 € + 5,80 € − 4,14 €; y si es una empresa, sin retención.
+  await expect(hoja.getByText('29,26 €')).toBeVisible();
+  await hoja.getByRole('button', { name: 'Es una empresa' }).click();
+  await expect(hoja.getByText('33,40 €')).toBeVisible();
+  await expect(hoja.getByText(/Retención de IRPF/)).toHaveCount(0);
+  await hoja.getByRole('button', { name: '15 %', exact: true }).click();
+  await hoja.getByLabel('Número de su factura').fill('F-7');
+  await hoja.getByRole('button', { name: 'Apuntar el pago' }).click();
+  await expect
+    .poll(() => mandado)
+    .toEqual({
+      vendedor_id: id,
+      mes: '2026-11',
+      retencion: 15,
+      factura: 'F-7',
+      pagado_el: '2026-12-29',
+    });
+  await expect(page.getByRole('dialog', { name: 'Pagos de noviembre' })).toContainText('Pagado');
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('Noviembre está pagado entero.')).toBeVisible();
+});
+
+test('con la API de antes de las comisiones, el alta y la baja son las de siempre', async ({
+  page,
+}) => {
+  for (const cual of ['admin_los_vendedores', 'admin_un_vendedor', 'admin_los_clientes']) {
+    await page.route(`**/v1/consultas/${cual}**`, async (ruta) => {
+      const respuesta = await ruta.fetch();
+      const cuerpo = (await respuesta.json()) as { datos?: Record<string, unknown> };
+      if (cuerpo.datos !== undefined) delete cuerpo.datos['comisiones'];
+      await ruta.fulfill({ response: respuesta, json: cuerpo });
+    });
+  }
+  let mandado: Record<string, unknown> = {};
+  await page.route('**/v1/comandos/admin_crear_vendedor', async (ruta) => {
+    mandado = ruta.request().postDataJSON() as Record<string, unknown>;
+    await ruta.continue();
+  });
+  const nombre = `Pía${unico()} Sol`;
+  await entrarEnElAdmin(page);
+  await aVendedores(page);
+  await page.getByRole('button', { name: 'Nuevo vendedor' }).click();
+  await page.getByLabel('Nombre').fill(nombre);
+  await page.getByRole('button', { name: 'Crear el vendedor' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: nombre })).toBeVisible();
+  expect(Object.keys(mandado)).not.toContain('comision');
+  await expect(page.getByRole('tab', { name: 'Pagos' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sus datos' }).click();
+  await page.getByRole('button', { name: 'Dar de baja' }).click();
+  const baja = page.getByRole('dialog', { name: `Dar de baja a ${nombre}` });
+  await baja.getByLabel('Por qué').fill('Ya no trabaja con nosotros');
+  await baja.getByRole('button', { name: /^Dar de baja a/ }).click();
+  await expect(page.getByText(/^De baja desde el/)).toBeVisible();
+  // Al acabar puede quedar una lista a medio pedir, y su respuesta ya no tendría a quién llegar.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('aunque se toque «Nuevo vendedor» antes de que llegue la lista, se pregunta la comisión', async ({
+  page,
+}) => {
+  await entrarEnElAdmin(page);
+  let llega = () => {};
+  const espera = new Promise<void>((resuelve) => {
+    llega = resuelve;
+  });
+  await page.route('**/v1/consultas/admin_los_vendedores**', async (ruta) => {
+    await espera;
+    await ruta.continue();
+  });
+  await irALaSeccion(page, 'Vendedores');
+  await page.getByRole('button', { name: 'Nuevo vendedor' }).click();
+  await expect(page.getByRole('button', { name: 'Crear el vendedor' })).toHaveCount(0);
+  llega();
+  await expect(page.getByLabel('Nombre')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Siguiente' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Crear el vendedor' })).toHaveCount(0);
 });

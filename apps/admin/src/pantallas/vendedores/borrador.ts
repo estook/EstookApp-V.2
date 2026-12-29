@@ -1,6 +1,9 @@
 import {
   PLANES_CON_OFERTA,
+  centimos,
+  conSuDescuento,
   loMismoEnTodos,
+  porFraccion,
   type EscalonDeOferta,
   type MenosPorPlan,
   type Oferta,
@@ -17,16 +20,20 @@ export interface Escalon {
   readonly menos: MenosPorPlan;
 }
 
-export interface Borrador {
-  readonly tipo: TipoDeCodigo;
+/** Un tanto por ciento por meses y por plan: el descuento de un código o la parte de un vendedor (0248). */
+export interface LoEscrito {
   /** El mismo tanto por ciento en todos los planes. */
   readonly igual: boolean;
-  /** Lo del fijo: cuánto y durante cuántos meses. Nulo: siempre. */
+  /** Lo que no cambia: cuánto y durante cuántos meses. Nulo: siempre. */
   readonly menos: MenosPorPlan;
   readonly meses: number | null;
   /** Lo del escalonado: los escalones con meses, y en qué se queda después. */
   readonly escalones: readonly Escalon[];
   readonly resto: MenosPorPlan;
+}
+
+export interface Borrador extends LoEscrito {
+  readonly tipo: TipoDeCodigo;
   /** Los días gratis. Nulo: ninguno propio. */
   readonly dias: number | null;
 }
@@ -42,7 +49,13 @@ export const EN_BLANCO: Borrador = {
   dias: null,
 };
 
-const descuenta = (menos: MenosPorPlan) => PLANES_CON_OFERTA.some((p) => menos[p] > 0);
+const hayAlgo = (menos: MenosPorPlan) => PLANES_CON_OFERTA.some((p) => menos[p] > 0);
+
+/** Los escalones escritos y, si al final se queda en algo, eso para siempre. */
+export const losEscalones = (b: LoEscrito): readonly EscalonDeOferta[] => [
+  ...b.escalones,
+  ...(hayAlgo(b.resto) ? [{ meses: null, menos: b.resto }] : []),
+];
 
 /** Lo escrito, como lo entiende Estook. */
 export function laOfertaDelBorrador(b: Borrador): Oferta {
@@ -50,9 +63,7 @@ export function laOfertaDelBorrador(b: Borrador): Oferta {
   if (tipo === 'sin') return { tipo, escalones: [], dias: null };
   if (tipo === 'dias') return { tipo, escalones: [], dias: b.dias };
   const escalones: readonly EscalonDeOferta[] =
-    tipo === 'fijo'
-      ? [{ meses: b.meses, menos: b.menos }]
-      : [...b.escalones, ...(descuenta(b.resto) ? [{ meses: null, menos: b.resto }] : [])];
+    tipo === 'fijo' ? [{ meses: b.meses, menos: b.menos }] : losEscalones(b);
   return { tipo, escalones, dias: b.dias };
 }
 
@@ -64,7 +75,7 @@ const enCadaPlan = (hacer: (plan: PlanConOferta) => number): MenosPorPlan => ({
 });
 
 /** Al volver a «igual en todos los planes», manda lo que hubiera en Pro. */
-export function distintoEnCadaPlan(b: Borrador, distinto: boolean): Borrador {
+export function distintoEnCadaPlan<B extends LoEscrito>(b: B, distinto: boolean): B {
   if (distinto) return { ...b, igual: false };
   return {
     ...b,
@@ -76,7 +87,7 @@ export function distintoEnCadaPlan(b: Borrador, distinto: boolean): Borrador {
 }
 
 /** Un escalón más sigue la misma bajada: lo de «desde el mes…» pasa a ser suyo, y lo de después baja otro. */
-export function unEscalonMas(b: Borrador): Borrador {
+export function unEscalonMas<B extends LoEscrito>(b: B): B {
   const ultimo = b.escalones.at(-1);
   const anterior = b.escalones.at(-2);
   const salto = (p: PlanConOferta) =>
@@ -96,7 +107,7 @@ export function unEscalonMas(b: Borrador): Borrador {
   };
 }
 
-export const sinEseEscalon = (b: Borrador, cual: number): Borrador => ({
+export const sinEseEscalon = <B extends LoEscrito>(b: B, cual: number): B => ({
   ...b,
   escalones: b.escalones.filter((_, i) => i !== cual),
 });
@@ -109,3 +120,29 @@ export function conOtroPorcentaje(
 ): MenosPorPlan {
   return plan === 'todos' ? loMismoEnTodos(cuanto) : { ...menos, [plan]: cuanto };
 }
+
+/** Qué es el tanto por ciento que se escribe: la tabla es la misma y cambia lo que dice (0248). */
+export interface QueEs {
+  readonly nombre: string;
+  readonly cuanto: string;
+  readonly cadaMes: string;
+  readonly ejemplo: string;
+  /** Lo que sale en un plan con ese tanto por ciento. */
+  readonly sale: (alMes: number, tanto: number) => number;
+}
+
+export const EL_DESCUENTO: QueEs = {
+  nombre: 'Descuento',
+  cuanto: 'Cuánto menos paga',
+  cadaMes: 'Lo que paga cada mes',
+  ejemplo: 'Por ejemplo, más descuento en Pro que en Gestión.',
+  sale: conSuDescuento,
+};
+
+export const SU_PARTE: QueEs = {
+  nombre: 'Su parte',
+  cuanto: 'Qué parte se lleva',
+  cadaMes: 'Lo que gana cada mes, por local',
+  ejemplo: 'Por ejemplo, más por un Pro que por un Gestión.',
+  sale: (alMes, tanto) => porFraccion(centimos(alMes), tanto / 100),
+};

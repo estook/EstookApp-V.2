@@ -1,10 +1,13 @@
 import {
+  elMesEnLetra,
   loMismoEnTodos,
   planPorCodigo,
   type CifrasDeUnVendedor,
+  type Comision,
   type Oferta,
   type PlanConOferta,
   type TipoDeCodigo,
+  type TipoDeComision,
 } from '@estook/dominio';
 import type { ClienteEnLista } from './clientes.ts';
 
@@ -48,11 +51,102 @@ export interface LosVendedores {
   readonly vendedores: readonly VendedorEnLista[];
   readonly sinVendedor: number;
   readonly deLaWeb?: CifrasDeUnVendedor;
+  /** Lo que se paga a cada uno (0248). Falta con la API de antes, y es nulo sin su migración. */
+  readonly comisiones?: LasComisiones | null;
+}
+
+export interface EsteMes {
+  readonly comision: (Comision & { readonly desde: string }) | null;
+  /** Lo que han pagado sus clientes en el mes en curso, sin IVA, y lo que gana él. */
+  readonly pagado: number;
+  readonly gana: number;
+}
+
+export interface UnPagoDelMes {
+  readonly mes: string;
+  readonly vendedorId: string;
+  readonly nombre: string;
+  readonly clientes: number;
+  readonly importe: number;
+  readonly pagado: boolean;
+}
+
+export interface LasComisiones {
+  readonly mes: string;
+  readonly ultimoCerrado: string | null;
+  readonly de: Readonly<Record<string, EsteMes>>;
+  readonly deLaWeb: number;
+  readonly pagos: readonly UnPagoDelMes[];
+}
+
+/** Lo que gana su vendedor con un cliente este mes, y de dónde sale. */
+export interface LoQueGanaConUnCliente {
+  readonly pagado: number;
+  readonly gana: number;
+  readonly porque: string;
+  readonly mes: number | null;
+}
+
+export interface PagoApuntado {
+  readonly mes: string;
+  readonly total: number;
+  readonly comision: number;
+  readonly iva: number;
+  readonly retencionPct: number;
+  readonly retencion: number;
+  readonly factura: string;
+  readonly pagadoEl: string;
+}
+
+export interface MesDeUnVendedor {
+  readonly mes: string;
+  readonly clientes: number;
+  readonly pagado: number;
+  readonly importe: number;
+  readonly pago: PagoApuntado | null;
+}
+
+export interface LasDeUnVendedor extends EsteMes {
+  readonly mes: string;
+  readonly ultimoCerrado: string | null;
+  readonly baja: {
+    readonly porque: 'fallo' | 'se_va' | null;
+    readonly ganaHasta: string;
+    readonly aunGana: boolean;
+  } | null;
+  readonly meses: readonly MesDeUnVendedor[];
+  readonly clientes: Readonly<Record<string, LoQueGanaConUnCliente>>;
+}
+
+interface LineaDelPago {
+  readonly cliente: string;
+  readonly pagado: number;
+  readonly importe: number;
+  readonly porque: string;
+}
+
+/** Lo que se comprueba antes de pagar un mes: qué locales pagaron y cuáles no cuentan. */
+export interface ElPagoDeUnMes {
+  readonly nombre: string;
+  readonly mes: string;
+  readonly pagaron: readonly LineaDelPago[];
+  readonly noCuentan: readonly {
+    readonly cliente: string;
+    readonly motivo: 'impago' | 'baja' | 'sin_cobro';
+  }[];
+  readonly devueltos: readonly LineaDelPago[];
+  readonly arrastre: number;
+  readonly despues: readonly { readonly cliente: string; readonly importe: number }[];
+  readonly comision: number;
+  readonly pago: PagoApuntado | null;
+  readonly retencionDeAntes: number | null;
+  readonly hoy: string;
 }
 
 export interface FichaDeVendedor {
   readonly vendedor: VendedorEnLista;
   readonly clientes: readonly ClienteEnLista[];
+  readonly comisiones?: LasDeUnVendedor | null;
 }
 
 /** Lo que da un código, lo diga la API de ahora o la de antes. */
@@ -96,6 +190,34 @@ export const LO_QUE_OFRECE: Readonly<
   },
   dias: { nombre: 'Días gratis', que: 'Prueba sin pagar, y después el precio normal.' },
 };
+
+/** Las tres formas de cobrar de un vendedor, en el orden en que se eligen (0245). */
+export const COMO_COBRA: Readonly<
+  Record<TipoDeComision, { readonly nombre: string; readonly que: string }>
+> = {
+  lineal: {
+    nombre: 'Cuota lineal',
+    que: 'El mismo tanto por ciento cada mes, para siempre o durante unos meses.',
+  },
+  escalonado: {
+    nombre: 'Pago escalonado',
+    que: 'Empieza alto y va bajando, hasta quedarse fijo o pararse.',
+  },
+  inicial: {
+    nombre: 'Pago inicial',
+    que: 'Un importe fijo, una sola vez por cada local que trae.',
+  },
+};
+
+/** «Noviembre», o con su año: «Noviembre de 2026». */
+export function elNombreDelMes(mes: string, conAno = false): string {
+  const letra = elMesEnLetra(mes);
+  const nombre = conAno ? letra : (letra.split(' ')[0] ?? letra);
+  return nombre.charAt(0).toUpperCase() + nombre.slice(1);
+}
+
+/** Que «45 €» o «20 %» no se partan en dos líneas. */
+export const sinPartir = (t: string): string => t.replace(/(\d) ([€%])/g, '$1\u00a0$2');
 
 /** El nombre de un plan y lo que cuesta al mes, sin descuento. */
 export const elPlan = (p: PlanConOferta) => ({

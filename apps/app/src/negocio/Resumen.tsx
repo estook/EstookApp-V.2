@@ -22,6 +22,7 @@ import { usarElAppccDeHoy } from '../ganchos/usarElAppcc.ts';
 import { usarElPeriodoDeNegocio } from '../ganchos/usarElPeriodoDeNegocio.ts';
 import { usarLaPista } from '../ganchos/usarLaPista.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
+import { usarTodoEnSuSitio } from '../ganchos/usarTodoEnSuSitio.ts';
 import { euros, eurosConCentimos } from '../panel/elPanel/piezas.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { MiNotaEnGoogle } from './contrato.ts';
@@ -61,6 +62,7 @@ export function Resumen() {
   );
   const [busqueda] = useSearchParams();
   const d = lectura.data;
+  const quieto = usarTodoEnSuSitio(d !== undefined);
 
   if (!ve) return <NoEsTuyo frase="Cómo va el negocio lo ve quien ve las ventas del local." />;
   if (d === undefined) {
@@ -113,7 +115,8 @@ export function Resumen() {
         {d.periodo !== 'dia' && <LasVentas d={d} />}
       </div>
       <ElMosaico d={d} />
-      {d.origen !== 'nada' && (
+      {/* Cuando ya nada lo empuja: si no, se mueve bajo el dedo y el toque se pierde (lección 412). */}
+      {d.origen !== 'nada' && quieto && (
         <div className="mandos chicos">
           <BotonDelDocumento
             consulta={'el_resumen_en_pdf'}

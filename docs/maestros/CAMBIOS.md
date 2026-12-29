@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 29 de diciembre, con la comisión y los pagos** ([0248](../decisiones/0248-la-comision-y-los-pagos.md), **aprobado por Richi**), sin cambiar de versión: el **Plan** (M26) dice que la entrega 3 está hecha y que solo queda la rentabilidad.
+
 **El 29 de diciembre, con los códigos y el descuento para todos** ([0247](../decisiones/0247-los-codigos-y-el-descuento-general.md), **aprobado por Richi**), sin cambiar de versión: el **Plan** (M26) dice que la entrega 2 está hecha y qué queda.
 
 **El 28 de diciembre, con la propuesta del admin y los vendedores** ([0245](../decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md), **aprobado por Richi el 29-dic**), sin cambiar de versión: el **Plan** (M26) dice qué se construye.

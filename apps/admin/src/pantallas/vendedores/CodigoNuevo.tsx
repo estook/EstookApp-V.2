@@ -17,13 +17,13 @@ import {
 } from '@estook/dominio';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { Avatar, Aviso, Boton, CAJA, ErrorEnCristiano, clases } from '@estook/ui';
-import { IconoHecho } from '@estook/iconos';
 import { Cabecera } from '../../armazon/Cabecera.tsx';
 import { Carta, Elegir, Grupo, Volver, Flecha } from '../../armazon/piezas.tsx';
 import { LO_QUE_OFRECE, elPlan, type VendedorEnLista } from '../../datos/vendedores.ts';
 import { usarSesion } from '../../sesion/Sesion.tsx';
-import { EN_BLANCO, laOfertaDelBorrador, type Borrador } from './borrador.ts';
+import { EL_DESCUENTO, EN_BLANCO, laOfertaDelBorrador, type Borrador } from './borrador.ts';
 import { CuantoEscalonado, CuantoFijo, CuantosDias, DiasGratisAntes, Plazo } from './Cuanto.tsx';
+import { Pasos } from './Pasos.tsx';
 import { FilaDelTipo } from './piezas-de-la-oferta.tsx';
 
 /**
@@ -182,9 +182,13 @@ export function CodigoNuevo({
               ) : (
                 <>
                   {borrador.tipo === 'fijo' ? (
-                    <CuantoFijo borrador={borrador} alCambiar={setBorrador} />
+                    <CuantoFijo borrador={borrador} alCambiar={setBorrador} que={EL_DESCUENTO} />
                   ) : (
-                    <CuantoEscalonado borrador={borrador} alCambiar={setBorrador} />
+                    <CuantoEscalonado
+                      borrador={borrador}
+                      alCambiar={setBorrador}
+                      que={EL_DESCUENTO}
+                    />
                   )}
                   <DiasGratisAntes borrador={borrador} alCambiar={setBorrador} />
                 </>
@@ -283,60 +287,6 @@ export function CodigoNuevo({
         )}
       </div>
     </div>
-  );
-}
-
-/** En qué paso va: a los hechos se vuelve tocándolos. */
-function Pasos({
-  pasos,
-  aqui,
-  alIr,
-}: {
-  readonly pasos: readonly string[];
-  readonly aqui: number;
-  readonly alIr: (paso: number) => void;
-}) {
-  return (
-    <ol className="my-e5 flex gap-e2">
-      {pasos.map((nombre, i) => {
-        const hecho = i < aqui;
-        const suyo = i === aqui;
-        return (
-          <li key={nombre} className="flex-1 basis-0" aria-current={suyo ? 'step' : undefined}>
-            <button
-              type="button"
-              disabled={!hecho}
-              onClick={() => {
-                alIr(i);
-              }}
-              className={clases(
-                'flex h-full w-full flex-col items-start gap-[6px] border-b-4 pt-[10px] pb-e3 text-left text-secundario font-semibold min-[861px]:flex-row min-[861px]:items-center min-[861px]:gap-[10px] min-[861px]:text-cuerpo',
-                suyo
-                  ? 'border-naranja'
-                  : hecho
-                    ? 'border-[var(--relleno-bien)]'
-                    : 'border-borde text-texto-suave',
-              )}
-            >
-              <b
-                aria-hidden
-                className={clases(
-                  'grid size-[28px] shrink-0 place-items-center rounded-redondo border text-secundario',
-                  suyo
-                    ? 'border-naranja bg-naranja text-sobre-naranja'
-                    : hecho
-                      ? 'border-transparent bg-bien-suave text-bien'
-                      : 'border-borde-fuerte bg-superficie',
-                )}
-              >
-                {hecho ? <IconoHecho size={15} /> : i + 1}
-              </b>
-              {nombre}
-            </button>
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 

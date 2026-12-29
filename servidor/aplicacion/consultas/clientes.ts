@@ -20,6 +20,7 @@ import {
   type PestanaDeClientes,
 } from '@estook/dominio';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
+import { lasComisiones, loDeCadaCliente, type LoQueGanaConUnCliente } from '../comisiones.ts';
 import { comoLista } from '../listas.ts';
 import { laOfertaDeLaFila, sabeDeOfertas } from '../la-oferta.ts';
 import { hoyEnMadrid, pagoConTarjetaDePrueba } from '../pago.ts';
@@ -312,6 +313,8 @@ export interface SalidaLosClientes {
    * dinero (regla 9). Sin los ejemplos ni los de la casa.
    */
   readonly cobro: { readonly pagan: number; readonly alMes: number; readonly alAno: number };
+  /** Lo que gana su vendedor con cada uno de los que salen (0248). Nulo: la base aún no las conoce. */
+  readonly comisiones: Readonly<Record<string, LoQueGanaConUnCliente>> | null;
 }
 
 /** De cincuenta en cincuenta: con mil clientes, la lista no puede cargarlos todos. */
@@ -435,6 +438,7 @@ export const adminLosClientes = consulta<EntradaLosClientes, SalidaLosClientes>(
     const ordenados = ordenar(enLaPestana, e.orden ?? 'alta', e.sentido ?? 'desc');
     const desde = e.desde ?? 0;
     const trozo = ordenados.slice(desde, desde + CLIENTES_POR_VEZ);
+    const comisiones = await lasComisiones(contexto, clientes);
     return {
       clientes: trozo.map(sinLoBuscable),
       total: ordenados.length,
@@ -447,6 +451,7 @@ export const adminLosClientes = consulta<EntradaLosClientes, SalidaLosClientes>(
       },
       foto,
       cobro: loQueSeCobra(clientes),
+      comisiones: comisiones === null ? null : loDeCadaCliente(comisiones, trozo),
     };
   },
 });

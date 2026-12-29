@@ -2,11 +2,28 @@ import { z } from 'zod';
 import {
   elEnlaceALaWeb,
   elEnlaceDelCodigo,
+  elMesEnLetra,
+  elPorcentajeEnLetra,
   lasCifrasDelVendedor,
   type CifrasDeUnVendedor,
   type Oferta,
 } from '@estook/dominio';
+import { documentoDeLaComision } from '@estook/documentos';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
+import {
+  elPorque,
+  lasComisiones,
+  laSuma,
+  loDeCadaCliente,
+  susMeses,
+  type ComisionDelVendedor,
+  type LasComisiones,
+  type LoQueGanaConUnCliente,
+  type MesDeUnVendedor,
+  type PagoApuntado,
+  type PorQueNoCuenta,
+} from '../comisiones.ts';
+import { hacerElPdf, hechoEl, type UnPdf } from '../documentos.ts';
 import { laOfertaDeLaFila } from '../la-oferta.ts';
 import { hoyEnMadrid } from '../pago.ts';
 import { losClientes, sinLoBuscable, type ClienteEnLista } from './clientes.ts';
@@ -166,6 +183,77 @@ export interface SalidaLosVendedores {
   readonly sinVendedor: number;
   /** Las cifras de los que llegaron solos, para ponerlos al lado de los de cada vendedor (0247). */
   readonly deLaWeb: CifrasDeUnVendedor;
+  /** Lo que se paga a cada uno (0248). Nulo: la base todavía no conoce las comisiones. */
+  readonly comisiones: LasComisionesEnLista | null;
+}
+
+/** Lo de un vendedor en el mes en curso, sin IVA. */
+export interface EsteMesDeUnVendedor {
+  readonly comision: ComisionDelVendedor | null;
+  /** Lo que han pagado sus clientes, menos lo devuelto. */
+  readonly pagado: number;
+  readonly gana: number;
+}
+
+export interface UnPagoDelMes {
+  readonly mes: string;
+  readonly vendedorId: string;
+  readonly nombre: string;
+  readonly clientes: number;
+  readonly importe: number;
+  readonly pagado: boolean;
+}
+
+export interface LasComisionesEnLista {
+  readonly mes: string;
+  readonly ultimoCerrado: string | null;
+  readonly de: Readonly<Record<string, EsteMesDeUnVendedor>>;
+  /** Lo que han pagado este mes los que llegaron solos. */
+  readonly deLaWeb: number;
+  /** Los del último mes cerrado, pagados o no, y los de antes que falten. */
+  readonly pagos: readonly UnPagoDelMes[];
+}
+
+function lasDeLaLista(
+  c: LasComisiones,
+  vendedores: readonly VendedorEnLista[],
+): LasComisionesEnLista {
+  const este = c.lineas.filter((l) => l.mes === c.mes);
+  return {
+    mes: c.mes,
+    ultimoCerrado: c.ultimoCerrado,
+    de: Object.fromEntries(
+      vendedores.map((v) => {
+        const suyas = este.filter((l) => l.vendedorId === v.id);
+        return [
+          v.id,
+          {
+            comision: c.pactada.get(v.id) ?? null,
+            pagado: laSuma(suyas, 'pagado'),
+            gana: laSuma(suyas),
+          },
+        ];
+      }),
+    ),
+    deLaWeb: laSuma(
+      este.filter((l) => l.vendedorId === null),
+      'pagado',
+    ),
+    pagos: vendedores
+      .flatMap((v) =>
+        susMeses(c, v.id)
+          .filter((m) => m.importe > 0 && (m.pago === null || m.mes === c.ultimoCerrado))
+          .map((m) => ({
+            mes: m.mes,
+            vendedorId: v.id,
+            nombre: v.nombre,
+            clientes: m.clientes,
+            importe: m.importe,
+            pagado: m.pago !== null,
+          })),
+      )
+      .sort((a, b) => b.mes.localeCompare(a.mes) || a.nombre.localeCompare(b.nombre, 'es')),
+  };
 }
 
 export const adminLosVendedores = consulta<Record<string, never>, SalidaLosVendedores>({
@@ -176,10 +264,12 @@ export const adminLosVendedores = consulta<Record<string, never>, SalidaLosVende
   async ejecutar(contexto) {
     const { vendedores, clientes } = await losVendedores(contexto);
     const deLaWeb = clientes.filter((c) => c.vendedor === null && !c.esEjemplo);
+    const comisiones = await lasComisiones(contexto, clientes);
     return {
       vendedores,
       sinVendedor: deLaWeb.length,
       deLaWeb: lasCifras(deLaWeb, hoyEnMadrid(contexto.ahora)),
+      comisiones: comisiones === null ? null : lasDeLaLista(comisiones, vendedores),
     };
   },
 });
@@ -190,6 +280,21 @@ export interface FichaDeVendedor {
   readonly vendedor: VendedorEnLista;
   /** Sus clientes de verdad, de los más nuevos a los más antiguos. */
   readonly clientes: readonly ClienteEnLista[];
+  /** Lo que gana y lo que se le ha pagado (0248). Nulo: la base todavía no conoce las comisiones. */
+  readonly comisiones: LasDeUnVendedor | null;
+}
+
+export interface LasDeUnVendedor extends EsteMesDeUnVendedor {
+  readonly mes: string;
+  readonly ultimoCerrado: string | null;
+  /** Si está de baja: por qué, y hasta qué día sigue ganando. */
+  readonly baja: {
+    readonly porque: 'fallo' | 'se_va' | null;
+    readonly ganaHasta: string;
+    readonly aunGana: boolean;
+  } | null;
+  readonly meses: readonly MesDeUnVendedor[];
+  readonly clientes: Readonly<Record<string, LoQueGanaConUnCliente>>;
 }
 
 export const adminUnVendedor = consulta<{ vendedor_id: string }, FichaDeVendedor>({
@@ -206,6 +311,179 @@ export const adminUnVendedor = consulta<{ vendedor_id: string }, FichaDeVendedor
     const suyos = [...susClientes(clientes, vendedor.id)].sort((a, b) =>
       b.alta.localeCompare(a.alta),
     );
-    return { vendedor, clientes: suyos.map(sinLoBuscable) };
+    const c = await lasComisiones(contexto, clientes);
+    return {
+      vendedor,
+      clientes: suyos.map(sinLoBuscable),
+      comisiones: c === null ? null : await lasSuyas(contexto, c, vendedor, suyos),
+    };
+  },
+});
+
+async function lasSuyas(
+  contexto: Contexto,
+  c: LasComisiones,
+  vendedor: VendedorEnLista,
+  suyos: readonly ClienteEnLista[],
+): Promise<LasDeUnVendedor> {
+  const suyas = c.lineas.filter((l) => l.mes === c.mes && l.vendedorId === vendedor.id);
+  const ganaHasta = c.gananHasta.get(vendedor.id);
+  const [baja] = await contexto.sql<{ porque: 'fallo' | 'se_va' | null }[]>`
+    select baja_porque as porque from plataforma.vendedor where id = ${vendedor.id}
+  `;
+  return {
+    mes: c.mes,
+    ultimoCerrado: c.ultimoCerrado,
+    comision: c.pactada.get(vendedor.id) ?? null,
+    pagado: laSuma(suyas, 'pagado'),
+    gana: laSuma(suyas),
+    baja:
+      ganaHasta === undefined
+        ? null
+        : {
+            porque: baja?.porque ?? null,
+            ganaHasta: hoyEnMadrid(ganaHasta),
+            aunGana: ganaHasta > contexto.ahora,
+          },
+    meses: susMeses(c, vendedor.id),
+    clientes: loDeCadaCliente(c, suyos),
+  };
+}
+
+// ── Un mes de un vendedor: lo que se comprueba antes de pagar, y su resumen ──
+
+const entradaDeUnMes = z
+  .object({
+    vendedor_id: z.string().uuid(),
+    mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  })
+  .strict();
+
+export interface LineaDelPago {
+  readonly cliente: string;
+  readonly plan: string | null;
+  readonly mesDelCliente: number | null;
+  readonly pagado: number;
+  readonly importe: number;
+  /** «20 %», «pago inicial»… */
+  readonly porque: string;
+}
+
+export interface ElPagoDeUnMes {
+  readonly nombre: string;
+  readonly mes: string;
+  /** Los que pagaron ese mes. */
+  readonly pagaron: readonly LineaDelPago[];
+  /** Los que no cuentan, con su porqué: salen arriba. */
+  readonly noCuentan: readonly { readonly cliente: string; readonly motivo: PorQueNoCuenta }[];
+  /** Cobros devueltos en ese mes: ya van restados. */
+  readonly devueltos: readonly LineaDelPago[];
+  /** Lo que quedó sin restar del mes anterior. Cero o negativo. */
+  readonly arrastre: number;
+  /** Devuelto después de cerrarse: se resta en el mes que sigue abierto. */
+  readonly despues: readonly { readonly cliente: string; readonly importe: number }[];
+  readonly comision: number;
+  readonly pago: PagoApuntado | null;
+  /** La retención del último pago que se le apuntó, para no elegirla cada mes. */
+  readonly retencionDeAntes: number | null;
+  /** Hoy, en Madrid: el día que viene puesto en «Pagado el». */
+  readonly hoy: string;
+}
+
+async function elPagoDeUnMes(
+  contexto: Contexto,
+  e: { vendedor_id: string; mes: string },
+): Promise<ElPagoDeUnMes> {
+  const [vendedor] = await contexto.sql<{ nombre: string }[]>`
+    select nombre from plataforma.vendedor where id = ${e.vendedor_id}
+  `;
+  if (vendedor === undefined) {
+    throw new FalloDeAplicacion('no_existe', { porque: 'Ese vendedor no está.' });
+  }
+  const { clientes } = await losClientes(contexto);
+  const c = await lasComisiones(contexto, clientes);
+  if (c?.ultimoCerrado == null || e.mes > c.ultimoCerrado) {
+    throw new FalloDeAplicacion('no_existe', {
+      porque: 'Ese mes todavía no está cerrado: se cierra el día 1.',
+    });
+  }
+  const suyas = c.lineas.filter((l) => l.vendedorId === e.vendedor_id);
+  const delMes = suyas.filter((l) => l.mes === e.mes);
+  const deCadaUno = new Map<string, typeof delMes>();
+  for (const l of delMes) {
+    if ((l.tipo === 'cuota' || l.tipo === 'inicial') && l.organizacionId !== null) {
+      deCadaUno.set(l.organizacionId, [...(deCadaUno.get(l.organizacionId) ?? []), l]);
+    }
+  }
+  const pagos = c.pagos
+    .filter((p) => p.vendedorId === e.vendedor_id)
+    .sort((a, b) => b.mes.localeCompare(a.mes));
+  return {
+    nombre: vendedor.nombre,
+    mes: e.mes,
+    pagaron: [...deCadaUno].map(([organizacionId, lineas]) => {
+      const cuota = lineas.findLast((l) => l.tipo === 'cuota') ?? lineas[0];
+      return {
+        cliente: cuota?.cliente ?? '',
+        plan: cuota?.plan ?? null,
+        mesDelCliente: cuota?.mesDelCliente ?? null,
+        pagado: laSuma(lineas, 'pagado'),
+        importe: laSuma(lineas),
+        porque: elPorque(lineas, c.laDeCadaCliente.get(organizacionId) ?? null),
+      };
+    }),
+    noCuentan: delMes.flatMap((l) =>
+      l.motivo === null ? [] : [{ cliente: l.cliente, motivo: l.motivo }],
+    ),
+    devueltos: delMes
+      .filter((l) => l.tipo === 'devolucion')
+      .map((l) => ({
+        cliente: l.cliente,
+        plan: l.plan,
+        mesDelCliente: l.mesDelCliente,
+        pagado: l.pagado,
+        importe: l.importe,
+        porque: l.parte > 0 ? elPorcentajeEnLetra(l.parte) : '',
+      })),
+    arrastre: laSuma(delMes.filter((l) => l.tipo === 'arrastre')),
+    despues:
+      e.mes === c.ultimoCerrado
+        ? suyas
+            .filter((l) => l.mes > e.mes && l.tipo === 'devolucion')
+            .map((l) => ({ cliente: l.cliente, importe: l.importe }))
+        : [],
+    comision: laSuma(delMes),
+    pago: pagos.find((p) => p.mes === e.mes) ?? null,
+    retencionDeAntes: pagos[0]?.retencionPct ?? null,
+    hoy: hoyEnMadrid(contexto.ahora),
+  };
+}
+
+/** Antes de pagar un mes: qué locales pagaron, cuáles no cuentan y por qué (0245). */
+export const adminElPagoDeUnMes = consulta<z.infer<typeof entradaDeUnMes>, ElPagoDeUnMes>({
+  nombre: 'admin_el_pago_de_un_mes',
+  entrada: entradaDeUnMes,
+  soloAdmin: true,
+  ejecutar: elPagoDeUnMes,
+});
+
+/** Su resumen, para enviárselo: cada cliente y su cuenta. Lleva los nombres de sus clientes, y nada más. */
+export const adminElResumenDeUnVendedor = consulta<z.infer<typeof entradaDeUnMes>, UnPdf>({
+  nombre: 'admin_el_resumen_de_un_vendedor',
+  entrada: entradaDeUnMes,
+  soloAdmin: true,
+
+  async ejecutar(contexto, e) {
+    const m = await elPagoDeUnMes(contexto, e);
+    const cuando = elMesEnLetra(e.mes);
+    const html = documentoDeLaComision({
+      ...m,
+      cuando,
+      hechoEl: hechoEl(contexto.ahora, 'Europe/Madrid'),
+    });
+    return hacerElPdf(contexto, html, {
+      nombre: `comision-${e.mes}.pdf`,
+      pie: `Estook · La comisión de ${m.nombre} · ${cuando}`,
+    });
   },
 });

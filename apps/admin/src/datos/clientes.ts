@@ -65,6 +65,10 @@ export interface LaLista {
   };
   readonly foto: string | null;
   readonly cobro: { readonly pagan: number; readonly alMes: number; readonly alAno: number };
+  /** Lo que gana su vendedor con cada uno este mes (0248). Falta con la API de antes. */
+  readonly comisiones?: Readonly<
+    Record<string, { readonly pagado: number; readonly gana: number; readonly porque: string }>
+  > | null;
 }
 
 export interface FichaDeCliente {

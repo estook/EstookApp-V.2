@@ -568,11 +568,18 @@ import {
 import { publicarLaCarta, quitarLaCarta, subirPaginaDeLaCarta } from './comandos/carta.ts';
 import { cuantoSeCobra, miSuscripcion, quePasaAlCerrar } from './consultas/suscripcion.ts';
 import { adminLosClientes, adminUnCliente } from './consultas/clientes.ts';
-import { adminLosVendedores, adminUnVendedor } from './consultas/vendedores.ts';
+import {
+  adminElPagoDeUnMes,
+  adminElResumenDeUnVendedor,
+  adminLosVendedores,
+  adminUnVendedor,
+} from './consultas/vendedores.ts';
 import { adminLasVentas } from './consultas/ventas.ts';
 import { contarLaVisita } from './comandos/visitas.ts';
 import {
+  adminApuntarElPagoAlVendedor,
   adminCambiarElVendedor,
+  adminCambiarLaComision,
   adminCerrarUnCodigo,
   adminCrearUnCodigo,
   adminCrearVendedor,
@@ -1083,6 +1090,9 @@ export const catalogo = {
     // A3 · los vendedores (migración 0058): la lista con sus cifras y la ficha de cada uno.
     [adminLosVendedores.nombre]: adminLosVendedores,
     [adminUnVendedor.nombre]: adminUnVendedor,
+    // Un mes de un vendedor (0248): lo que se comprueba antes de pagarle, y su resumen en PDF.
+    [adminElPagoDeUnMes.nombre]: adminElPagoDeUnMes,
+    [adminElResumenDeUnVendedor.nombre]: adminElResumenDeUnVendedor,
     // A4 · las ventas (migración 0059): el tablero, contado en el servidor.
     [adminLasVentas.nombre]: adminLasVentas,
     // ── H1 (0068): los PDF, el registro para la Inspección y el aparato para fichar.
@@ -1611,6 +1621,9 @@ export const catalogo = {
     [adminCrearVendedor.nombre]: adminCrearVendedor,
     [adminCambiarElVendedor.nombre]: adminCambiarElVendedor,
     [adminDarDeBajaAlVendedor.nombre]: adminDarDeBajaAlVendedor,
+    // Su comisión y sus pagos (0248).
+    [adminCambiarLaComision.nombre]: adminCambiarLaComision,
+    [adminApuntarElPagoAlVendedor.nombre]: adminApuntarElPagoAlVendedor,
     [adminCrearUnCodigo.nombre]: adminCrearUnCodigo,
     [adminCerrarUnCodigo.nombre]: adminCerrarUnCodigo,
     [adminPonerElVendedor.nombre]: adminPonerElVendedor,

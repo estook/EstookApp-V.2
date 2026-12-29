@@ -239,6 +239,13 @@ export function Clientes({
 
   const primera = consulta.data?.pages[0];
   const clientes = consulta.data?.pages.flatMap((p) => p.clientes) ?? [];
+  // Lo que gana el vendedor de cada uno este mes (0248). Con la API o la base de antes, no hay columna.
+  const comisiones: LaLista['comisiones'] =
+    primera?.comisiones == null
+      ? null
+      : Object.fromEntries(
+          (consulta.data?.pages ?? []).flatMap((p) => Object.entries(p.comisiones ?? {})),
+        );
   // De dónde vienen se elige arriba, a la vista: solo cuenta como filtro un vendedor en concreto.
   const porOrigen = primera?.porOrigen;
   const suOrigen = elOrigen(filtros.vendedor);
@@ -277,10 +284,11 @@ export function Clientes({
             setAbierto(c.organizacionId);
           }}
           aria-label={`Abrir ${c.nombre}`}
-          className="flex w-full max-w-[18rem] min-w-0 flex-col text-left"
+          className="flex w-full max-w-[16rem] min-w-0 flex-col text-left"
         >
           <span className="truncate font-medium">{c.nombre}</span>
           <span className="truncate text-secundario text-texto-suave">
+            {c.plan === null ? '' : `${planPorCodigo(c.plan)?.nombre ?? c.plan} · `}
             {c.codigo}
             {c.esEjemplo ? ' · de ejemplo' : ''}
           </span>
@@ -313,17 +321,33 @@ export function Clientes({
       celda: (c) => <span className="whitespace-nowrap">{cuandoEntro(c.diasSinEntrar)}</span>,
     },
     {
-      clave: 'plan',
-      titulo: 'Plan',
-      celda: (c) => (c.plan === null ? '—' : (planPorCodigo(c.plan)?.nombre ?? c.plan)),
-    },
-    {
       clave: 'cuota',
       titulo: 'Cuota/mes',
       numerica: true,
       ordenable: true,
       celda: (c) => (c.cuotaAlMes === null ? '—' : conSimbolo(centimos(c.cuotaAlMes))),
     },
+    ...(comisiones == null
+      ? []
+      : [
+          {
+            clave: 'comision',
+            titulo: 'Comisión',
+            numerica: true,
+            celda: (c: ClienteEnLista) => {
+              const suya = c.vendedor === null ? undefined : comisiones[c.organizacionId];
+              if (suya === undefined) return '—';
+              return (
+                <span>
+                  <span className="whitespace-nowrap">{conSimbolo(centimos(suya.gana))}</span>
+                  {suya.porque !== '' && (
+                    <span className="block text-secundario text-texto-suave">{suya.porque}</span>
+                  )}
+                </span>
+              );
+            },
+          },
+        ]),
   ];
 
   return (

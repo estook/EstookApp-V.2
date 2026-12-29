@@ -211,9 +211,10 @@ function rebajarLaTarjeta(
     }`;
   }
   tachado.textContent = tachado.dataset[cual] ?? '';
-  cifra.textContent = elPrecioEnLetra(Number(cifra.dataset[cual]) * 100);
+  cifra.textContent = elPrecioEnLetra(precio[cual].precio);
   nota.textContent = nota.dataset[cual === 'mes' ? 'notaMes' : 'notaAno'] ?? '';
   cifra.parentElement?.append(tachado);
+  cifra.parentElement?.classList.toggle('con-descuento', precio[cual].antes !== null);
 }
 
 /** Su tarjeta del carrusel, o su columna de la tabla. */

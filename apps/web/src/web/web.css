@@ -2160,7 +2160,7 @@ h3 {
   color: var(--suave);
   font-weight: 600;
 }
-.tarjeta-plan .precio:has(s:not(:empty)) + .nota {
+.tarjeta-plan .precio.con-descuento + .nota {
   color: #4ade80;
 }
 .comparar td s,

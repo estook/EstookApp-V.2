@@ -28,9 +28,11 @@ cuenta** (en el móvil, en su menú). Abajo, el pie con lo legal.
 terminar se cierra; al subir ya no se vuelve, solo con «Ver la intro otra vez». En la misma visita no se repite (`sessionStorage`, sin
 consentimiento: 0174, apartado 3).
 
-**La oferta y el vendedor:** si está encendida en **admin → Oferta**, la portada dice «Prueba N días
-gratis» y los botones pasan a «Empezar la prueba» (`como_se_entra`); con `?ref=`, el descuento del
-vendedor, y el código viaja en todos los enlaces. Si la API no contesta, no se anuncia nada.
+**La oferta y el vendedor:** si está encendida en **admin → Oferta general**, la portada dice «Prueba N días
+gratis» y los botones pasan a «Empezar la prueba» (`como_se_entra`); con `?ref=`, lo que da el código
+del vendedor, y el código viaja en todos los enlaces. **El descuento para todos** (0247) sale encima de
+los precios y los rebaja en las tarjetas y en la tabla, con el normal tachado; al año, solo si es de
+años enteros o para siempre. Si la API no contesta, no se anuncia nada y salen los precios de siempre.
 
 ## Dónde está el código
 

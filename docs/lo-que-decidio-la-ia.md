@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Los códigos y el descuento para todos (29-dic), en la [0247](decisiones/0247-los-codigos-y-el-descuento-general.md), apartado 4: cuándo se guarda la oferta general, que la visita se cuente una vez, qué precio enseña la web a quien trae un código, dónde queda la campaña y qué cifras salen hasta que lleguen las comisiones.
 - El aspecto del admin y la Auditoría (29-dic), en la [0246](decisiones/0246-el-aspecto-del-admin-y-la-auditoria-en-frases.md), apartado 4: que Rentabilidad no salga hasta la entrega 4, dónde queda Salir, «Oferta general» desde ya, los accesos repetidos en una línea y de qué color es cada cosa.
 - Servicio y Negocio, entrega 3 (28-dic), en la [0243](decisiones/0243-la-gestoria.md), apartado 4: que va por trimestres y en Excel, cómo se juntan los tickets, qué va en «Para revisar», las cuentas que vienen puestas y que en Canarias, Ceuta y Melilla no salen los programas.
 - Servicio y Negocio, entrega 2 (28-dic), en la [0242](decisiones/0242-el-resumen-el-dinero-y-los-platos.md), apartado 4: los nombres de los objetivos, hasta dónde se leen los cobros uno a uno, cuándo deja de contar un ticket anulado, desde qué food cost se propone otro precio y hasta cuánto llega un gasto fijo.

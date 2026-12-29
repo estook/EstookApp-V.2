@@ -21,24 +21,24 @@ cómo se entra en los datos de un cliente.
 vendedores (A3, [0076](decisiones/0076-a3-los-vendedores.md)), en producción.** **Las
 ventas (A4) también** ([0077](decisiones/0077-a4-las-ventas.md)). **Lo que falta, en el Plan, M26 y M27.**
 
-| Qué                                                                                         | Cómo está                                                                                             |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Entrar con contraseña y segundo factor obligatorio, sesión de 8 h                           | **Hecho y en producción** (A1, #53)                                                                   |
-| Sesión del admin y de la app separadas; el acceso se mira en cada petición                  | **Hecho y en producción**                                                                             |
-| Administradores: dar acceso total y quitarlo, con el código otra vez                        | **Hecho y en producción**                                                                             |
-| Auditoría del admin: quién, qué, cuándo, motivo y dirección IP                              | **Hecho y en producción**. En frases, por días y con filtros, desde la 0246                           |
-| `bd:dar-admin`: dar el primer acceso, y rescatar (clave nueva, segundo factor)              | **Hecho y en producción** (rescatar llegó con el repaso, #54)                                         |
-| El catálogo del sistema de diseño detrás de la puerta                                       | **Hecho y en producción**                                                                             |
-| **Niveles** comercial, soporte y vendedor                                                   | Existen en la base; **no se pueden dar**. Vendedor, descartado (0076)                                 |
-| **Clientes**: lista, filtros, búsqueda, CSV, ficha, contrato, actividad, notas, editar      | **Hecho en A2** (#74). Sin CIF: la organización no lo tiene                                           |
-| Copiar a la auditoría del cliente lo que el admin haga sobre él                             | **Hecho en A2**                                                                                       |
-| **Vendedores y códigos**: enlace, QR, `?ref=`, llegadas, descuento del primer mes, cifras   | **Hecho en A3** y en producción (0058). Sin panel ni comisiones (0076)                                |
-| **Ventas**: tablero y gráficas                                                              | **Hecho en A4** y en producción (0059): sin IVA, lo cobrado, las visitas y el correo del lunes (0077) |
-| Borrar solas las IP de más de dos años                                                      | **Falta** · necesita el reloj (R); se cierra en M27                                                   |
-| Cambiar el correo de acceso de un cliente con doble confirmación                            | **Hecho en A2**                                                                                       |
-| Suscripciones: ver todo de Stripe y tres gestos (alargar, de la casa, cancelar al acabar)   | **Hecho en A2**. Las comisiones se pactan fuera (0076)                                                |
-| Entrar a los datos de un cliente con su permiso (Roles 4.3), costes, integraciones, soporte | **M26**                                                                                               |
-| `admin.estook.com` en vez de `estook.com/admin/`                                            | **M27**, si cambia el alojamiento                                                                     |
+| Qué                                                                                         | Cómo está                                                                                                         |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Entrar con contraseña y segundo factor obligatorio, sesión de 8 h                           | **Hecho y en producción** (A1, #53)                                                                               |
+| Sesión del admin y de la app separadas; el acceso se mira en cada petición                  | **Hecho y en producción**                                                                                         |
+| Administradores: dar acceso total y quitarlo, con el código otra vez                        | **Hecho y en producción**                                                                                         |
+| Auditoría del admin: quién, qué, cuándo, motivo y dirección IP                              | **Hecho y en producción**. En frases, por días y con filtros, desde la 0246                                       |
+| `bd:dar-admin`: dar el primer acceso, y rescatar (clave nueva, segundo factor)              | **Hecho y en producción** (rescatar llegó con el repaso, #54)                                                     |
+| El catálogo del sistema de diseño detrás de la puerta                                       | **Hecho y en producción**                                                                                         |
+| **Niveles** comercial, soporte y vendedor                                                   | Existen en la base; **no se pueden dar**. Vendedor, descartado (0076)                                             |
+| **Clientes**: lista, filtros, búsqueda, CSV, ficha, contrato, actividad, notas, editar      | **Hecho en A2** (#74). Sin CIF: la organización no lo tiene                                                       |
+| Copiar a la auditoría del cliente lo que el admin haga sobre él                             | **Hecho en A2**                                                                                                   |
+| **Vendedores y códigos**: enlace, QR, `?ref=`, llegadas, la oferta de cada código, cifras   | **Hecho en A3** (0058) y con sus cuatro tipos de oferta desde la 0247. Las comisiones, en la entrega 3 de la 0245 |
+| **Ventas**: tablero y gráficas                                                              | **Hecho en A4** y en producción (0059): sin IVA, lo cobrado, las visitas y el correo del lunes (0077)             |
+| Borrar solas las IP de más de dos años                                                      | **Falta** · necesita el reloj (R); se cierra en M27                                                               |
+| Cambiar el correo de acceso de un cliente con doble confirmación                            | **Hecho en A2**                                                                                                   |
+| Suscripciones: ver todo de Stripe y tres gestos (alargar, de la casa, cancelar al acabar)   | **Hecho en A2**. Las comisiones se pactan fuera (0076)                                                            |
+| Entrar a los datos de un cliente con su permiso (Roles 4.3), costes, integraciones, soporte | **M26**                                                                                                           |
+| `admin.estook.com` en vez de `estook.com/admin/`                                            | **M27**, si cambia el alojamiento                                                                                 |
 
 ---
 
@@ -297,7 +297,7 @@ con otra nota. Se pueden fijar arriba.
 > Estook, y **las comisiones se pactan fuera**. Lo que se escribió aquí el 16-sep —panel
 > del vendedor, asignaciones, comisiones y liquidaciones— se descartó.
 
-> **Aprobado por Richi el 29-dic, por construir** ([0245](decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md)): un descuento general en la web y en la app, códigos de cada vendedor con su oferta (sin descuento, fija, escalonada o días gratis), la comisión de cada uno (cuota lineal, pago escalonado o pago inicial), los pagos y la rentabilidad. Lo de abajo es lo que hay hoy.
+> **Cambiado el 29-dic** ([0245](decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md), aprobada por Richi): los cuatro tipos de código, el código al registrarse y el descuento para todos están hechos ([0247](decisiones/0247-los-codigos-y-el-descuento-general.md), migración `0206`). **Faltan** la comisión de cada vendedor, sus pagos y la rentabilidad.
 
 ### El modelo
 
@@ -307,8 +307,9 @@ vendedor ──1:N──▶ código ──1:N──▶ llegada (el cliente que v
 
 - **El vendedor**: nombre, teléfono, correo y notas. Se da de baja, no se borra.
 - **El código**: `JUAN26`. **Único para siempre**, sin distinguir mayúsculas; un código
-  cerrado **no se reutiliza**. Tiene su campaña y **su descuento del primer mes**, que no
-  cambia. Se cierra, y cerrado no se abre.
+  cerrado **no se reutiliza**. Lleva **su oferta**, que no cambia: sin descuento, un descuento
+  fijo, uno escalonado o días gratis. Se cierra, y cerrado no se abre. El código sin descuento
+  se crea con cada vendedor.
 - **La llegada**: con qué código vino el cliente y **por dónde** (vendedor, anuncios,
   buscadores, otra web o directo), con las marcas de campaña del enlace y solo el nombre
   de la web de la que venía. La apunta la base **en la misma transacción que crea la
@@ -316,19 +317,24 @@ vendedor ──1:N──▶ código ──1:N──▶ llegada (el cliente que v
 
 ### Cómo llega un código
 
-1. El vendedor reparte su enlace, `estook.com/?ref=JUAN26`, o su **QR**.
-2. La portada enseña el descuento y **pasa el código a cada enlace** de la web. **No se
-   guarda en el navegador**: pediría un aviso de cookies (0076, tres).
-3. En «Crear cuenta» el código sale **ya escrito**; sin enlace, la casilla «¿Tienes un
-   código de vendedor?» deja escribirlo. Uno que no vale se avisa y no frena nada.
-4. **Manda el del registro**. Si el cliente se olvidó, lo pone un admin con motivo.
+1. El vendedor reparte su **QR** o su enlace, que abren **«Crea tu cuenta» con el código puesto**. El
+   enlace a la web, `estook.com/?ref=JUAN26`, sigue valiendo: la portada enseña lo que da y **pasa el
+   código a cada enlace**. **No se guarda en el navegador**: pediría un aviso de cookies (0076, tres).
+2. Quien llega sin él ve primero **«¿Tienes un código de vendedor?»**. Uno que no vale se avisa y no
+   frena nada.
+3. También se puede poner en **«Elige tu plan», hasta el primer pago**, y solo quien lleva la facturación.
+4. Después del primer pago, lo pone un admin con motivo.
 
-### El descuento
+### Los descuentos
 
-Un tanto por ciento del **primer cobro mensual** (el anual ya lleva dos meses gratis).
-Sin prueba, va en la página de pago de Stripe; con prueba, **se pone cuando Stripe avisa de
-que la prueba acaba**, para que caiga en el primer cobro de verdad. Los días de prueba
-siguen siendo los de la oferta del admin.
+- **El de un código** es suyo: fijo unos meses o siempre, o escalonado, igual en todos los planes o
+  distinto en cada uno, y con días gratis delante si se quiere.
+- **El de todos** se enciende en «Oferta general» y sale en todos los precios de la web y de la app.
+- **No se suman**: con los dos, el cliente elige uno, y sigue siendo de su vendedor.
+- **La oferta se guarda con el cliente al pagar.** Cerrar el código o apagar el general no se la quita.
+- **Pagando al año**, solo los de años enteros y los de siempre.
+- **Quién cambia el descuento en Stripe en cada escalón es Estook**, con cada cobro, y el reloj lo repasa
+  cada día. Por qué no lo hace Stripe solo, en la 0247, apartado 3.
 
 ### La ficha del vendedor
 

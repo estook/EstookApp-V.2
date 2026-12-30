@@ -68,6 +68,7 @@ import { lasLineasDelTicket } from '../el-iva-del-cobro.ts';
 import {
   apuntarQueSeCobro,
   elRepartoDe,
+  losQueTraeElReparto,
   elTicketDeLaBolsa,
   type ElTicketDeLaBolsa,
 } from '../el-reparto.ts';
@@ -685,9 +686,17 @@ export const entradaCobrar = z
     turno_id: id.optional(),
     /** En la caja: el efectivo que dejó pendiente un camarero (0145)… */
     pendiente_id: id.optional(),
-    /** …y lo que da el cliente. Sin él, justo. */
+    /** …y lo que da el cliente. Sin él, lo que apuntó el camarero (0260) o, si no lo dijo, justo. */
     entregado: z.number().int().min(1).max(10000000).optional(),
-    /** El PIN de quien cobra: el cobro queda a su nombre aunque la caja la tenga otro (0145). */
+    /**
+     * **Al final no paga en efectivo** (0260): lo que esperaba en la caja se cobra con tarjeta o Bizum, y
+     * queda resuelto en el mismo cobro. No toca el cajón: vale también en el comandero.
+     */
+    en_vez_de_efectivo: z.enum(['tarjeta', 'bizum']).optional(),
+    /**
+     * El PIN de quien cobra: el cobro queda a su nombre aunque la caja la tenga otro (0145). **Estook TPV lo
+     * pide siempre que se abre el cajón** (0260); sin él, a nombre de quien está dentro, como antes.
+     */
     pin: z.string().optional(),
     /** «Han dejado propina» (0140): todo el cambio del efectivo o una parte. Fuera del ticket. */
     propina: z.number().int().min(1).max(100000).optional(),
@@ -725,6 +734,8 @@ export interface Cobrado {
   readonly yaEstaba: boolean;
   /** Quién cobró: quien tecleó su PIN, o quien está en el aparato. */
   readonly cobradoPor: string;
+  /** Su nombre de pila, si tecleó su PIN (0260): para «lo abrió Lucía» del cajón. */
+  readonly cobradoPorNombre?: string | null;
   /** Lo que se quedó de propina (E5, 0152); cero sin ella. El cambio ya la descuenta. */
   readonly propina: number;
   /** A dónde fue la propina (0140): al bote, de fábrica, o al cajón si el local lo tiene así. */
@@ -977,6 +988,9 @@ interface FilaDelPendiente {
   readonly quitado_en: string | null;
   /** Si la mesa se libera al cobrarlo (0167); nulo, como diga quien lo cobra. */
   readonly liberar: boolean | null;
+  /** Con cuánto paga y lo que deja de propina (0260), si lo dijo el camarero. */
+  readonly entregado: number | null;
+  readonly propina: number;
 }
 
 /** Si el efectivo pendiente ya está en Estook (sin internet puede no haber subido aún). */
@@ -1000,8 +1014,11 @@ async function elPendiente(
   const filas = await contexto.sql<FilaDelPendiente[]>`
     select id::text as id, cuenta_id::text as cuenta_id, que, lineas::text[] as lineas, cantidades,
            parte, de_partes, importe, ya_pagado, descuento, descuento_como, cobro_id::text as cobro_id,
-           quitado_en::text as quitado_en, liberar
-      from estook.cobro_pendiente
+           quitado_en::text as quitado_en, liberar,
+           -- De la fila entera: con la API desplegada antes que la 0214, nulos (lección 225).
+           (to_jsonb(c) ->> 'entregado')::integer as entregado,
+           coalesce((to_jsonb(c) ->> 'propina')::integer, 0) as propina
+      from estook.cobro_pendiente c
      where id = ${pendienteId}::uuid and local_id = ${localId}::uuid
      for update
   `;
@@ -1012,14 +1029,81 @@ async function elPendiente(
   return fila;
 }
 
+/** Un efectivo que sigue esperando en la caja. */
+interface UnoQueEspera {
+  readonly id: string;
+  readonly parte: number | null;
+  readonly que: string;
+  readonly lineas: string[] | null;
+  readonly importe: number;
+  /** Lo que ya se cobró en la mesa con tarjeta, Bizum o cheque: está cobrado de verdad. */
+  readonly ya_cobrado: boolean;
+}
+
 /** Los que siguen esperando en la caja para una cuenta. */
 export async function losPendientesDeLaCuenta(
   contexto: Contexto,
   cuentaId: string,
-): Promise<{ id: string; parte: number | null }[]> {
-  return contexto.sql<{ id: string; parte: number | null }[]>`
-    select id::text as id, parte from estook.cobro_pendiente
+): Promise<UnoQueEspera[]> {
+  return contexto.sql<UnoQueEspera[]>`
+    select id::text as id, parte, que, lineas::text[] as lineas, importe,
+           ya_pagado <> '[]'::jsonb as ya_cobrado
+      from estook.cobro_pendiente
      where cuenta_id = ${cuentaId}::uuid and cobro_id is null and quitado_en is null
+     order by marcado_en
+  `;
+}
+
+/**
+ * **Si lo que se cobra ahora y lo que espera en la caja son lo mismo** (0260). Dos partes distintas, unos
+ * platos y otros, o dos importes que caben en lo que queda son de dos personas: uno paga en efectivo y va
+ * de camino a la caja, y al de al lado se le cobra con tarjeta en la mesa. Lo demás se pisa.
+ */
+function sePisan(
+  p: UnoQueEspera,
+  entrada: { readonly que: string; readonly lineas?: readonly string[] | undefined },
+  cubre: Pick<LoQueCubre, 'parte' | 'importe' | 'queda'>,
+  esperan: readonly UnoQueEspera[],
+): boolean {
+  if (p.que !== entrada.que) return true;
+  if (p.que === 'parte') return p.parte === null || p.parte === cubre.parte?.parte;
+  if (p.que === 'platos') return (p.lineas ?? []).some((l) => entrada.lineas?.includes(l) === true);
+  if (p.que === 'importe') {
+    return esperan.reduce((s, e) => s + e.importe, 0) + cubre.importe > cubre.queda;
+  }
+  return true;
+}
+
+/**
+ * **Si cobrar la cuenta entera se lleva por delante lo que esperaba** (0260): el efectivo que dejó un
+ * camarero es un recado, no dinero cobrado. Con la cuenta cobrada entera ya no queda nada que cobrar, así
+ * que se resuelve con ese cobro. **No** si lo que espera es solo una parte (es el dinero de una persona, y
+ * se cobraría dos veces), si parte ya se cobró de verdad en la mesa con el datáfono (hay que cobrar ese
+ * pendiente, con su tarjeta en el mismo ticket), ni si el dinero lo trae quien reparte.
+ */
+async function seResuelvenSolos(
+  contexto: Contexto,
+  esperan: readonly UnoQueEspera[],
+): Promise<boolean> {
+  if (esperan.some((p) => p.ya_cobrado || p.que !== 'toda')) return false;
+  const deCamino = await losQueTraeElReparto(
+    contexto,
+    esperan.map((p) => p.id),
+  );
+  return deCamino.size === 0;
+}
+
+/** Quita lo que esperaba en la caja: queda quién y cuándo. */
+async function quitarLoQueEspera(
+  contexto: Contexto,
+  cuales: readonly string[],
+  personaId: string,
+): Promise<void> {
+  if (cuales.length === 0) return;
+  await contexto.sql`
+    update estook.cobro_pendiente
+       set quitado_en = ${contexto.ahora.toISOString()}::timestamptz, quitado_por = ${personaId}::uuid
+     where id = any (${comoLista(cuales)}::text::uuid[]) and cobro_id is null and quitado_en is null
   `;
 }
 
@@ -1324,12 +1408,15 @@ export async function hacerElCobro(
 
   // **Quien cobra**: quien teclea su PIN, aunque la caja la tenga abierta otro (0145); sin internet,
   // quien cobró, aunque lo suba otro (0157).
+  const conSuPin =
+    delReparto === undefined && entrada.pin !== undefined
+      ? await quienEsElPin(contexto, entrada.pin, 'accion.cobrar')
+      : null;
   const cobradoPor =
     delReparto !== undefined
       ? delReparto.cobradoPor
-      : entrada.pin !== undefined
-        ? (await quienEsElPin(contexto, entrada.pin, 'accion.cobrar')).personaId
-        : (await quienLoHizo(contexto, localId, entrada.hecho_por, 'cobrar')).personaId;
+      : (conSuPin?.personaId ??
+        (await quienLoHizo(contexto, localId, entrada.hecho_por, 'cobrar')).personaId);
 
   const caja = await laCajaDelCobro(contexto, localId, entrada.turno_id);
 
@@ -1348,10 +1435,22 @@ export async function hacerElCobro(
     entrada.pendiente_id === undefined
       ? null
       : await elPendiente(contexto, localId, entrada.pendiente_id);
+  if (entrada.en_vez_de_efectivo !== undefined && pendiente === null) {
+    throw new FalloDeAplicacion('faltan_datos', { porque: 'Di qué cobro pendiente se cambia.' });
+  }
   if (pendiente !== null) {
-    if (!caja.conCajon) {
+    if (!caja.conCajon && entrada.en_vez_de_efectivo === undefined) {
       throw new FalloDeAplicacion('faltan_datos', {
         porque: 'El efectivo pendiente se cobra en la caja, que es donde está el cajón.',
+      });
+    }
+    // El que trae quien reparte se recibe con lo demás que trae: no se cambia desde aquí (0255).
+    if (
+      entrada.en_vez_de_efectivo !== undefined &&
+      (await losQueTraeElReparto(contexto, [pendiente.id])).size > 0
+    ) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'Ese dinero lo trae quien reparte: se recibe cuando vuelva.',
       });
     }
     if (pendiente.cobro_id !== null || pendiente.quitado_en !== null) {
@@ -1377,13 +1476,21 @@ export async function hacerElCobro(
         };
   const cubre = await loQueCubre(contexto, localId, loQue);
 
-  // Una cuenta con un efectivo pendiente en la caja no se cobra por otro lado: se quita antes.
-  if (pendiente === null) {
-    const esperan = await losPendientesDeLaCuenta(contexto, cubre.cuenta.id);
-    const pisa = esperan.some(
-      (p) => p.parte === null || cubre.parte === null || p.parte === cubre.parte.parte,
-    );
-    if (pisa) {
+  // **Una cuenta con un efectivo pendiente no se cobra dos veces.** En la caja, cobrarla entera lo
+  // resuelve (0260): antes se rechazaba, y desde la caja no había dónde quitarlo. En un comandero, o
+  // cobrando una parte, se rechaza: el dinero puede estar ya de camino a la caja.
+  let resueltos: readonly UnoQueEspera[] = [];
+  const esperan =
+    pendiente === null ? await losPendientesDeLaCuenta(contexto, cubre.cuenta.id) : [];
+  if (
+    esperan.length > 0 &&
+    caja.conCajon &&
+    entrada.que === 'toda' &&
+    (await seResuelvenSolos(contexto, esperan))
+  ) {
+    resueltos = esperan;
+  } else if (pendiente === null) {
+    if (esperan.some((p) => sePisan(p, entrada, cubre, esperan))) {
       throw new FalloDeAplicacion('faltan_datos', {
         porque:
           'Esta cuenta tiene un cobro en efectivo pendiente en la caja. Cóbralo allí, o quítalo antes.',
@@ -1401,14 +1508,36 @@ export async function hacerElCobro(
         porque: 'No queda nada por cobrar en efectivo.',
       });
     }
-    pagos = [
-      ...pendiente.ya_pagado.map((p) => ({ forma: p.forma, importe: p.importe })),
-      {
-        forma: 'efectivo' as const,
-        importe: enEfectivo,
-        entregado: entrada.entregado ?? enEfectivo,
-      },
-    ];
+    const cambiado = entrada.en_vez_de_efectivo;
+    if (cambiado !== undefined) {
+      if (entrada.entregado !== undefined || entrada.propina !== undefined) {
+        throw new FalloDeAplicacion('faltan_datos', {
+          porque: 'Sin efectivo no hay cambio ni propina del cambio.',
+        });
+      }
+      // Si ya había algo con esa misma forma, es un solo pago por las dos cosas: el ticket dice cada
+      // forma una vez.
+      const conEsa = pendiente.ya_pagado
+        .filter((p) => p.forma === cambiado)
+        .reduce((s, p) => s + p.importe, 0);
+      pagos = [
+        ...pendiente.ya_pagado
+          .filter((p) => p.forma !== cambiado)
+          .map((p) => ({ forma: p.forma, importe: p.importe })),
+        { forma: cambiado, importe: enEfectivo + conEsa },
+      ];
+    } else {
+      pagos = [
+        ...pendiente.ya_pagado.map((p) => ({ forma: p.forma, importe: p.importe })),
+        {
+          forma: 'efectivo' as const,
+          importe: enEfectivo,
+          entregado:
+            entrada.entregado ??
+            (pendiente.entregado === null ? enEfectivo : Math.max(enEfectivo, pendiente.entregado)),
+        },
+      ];
+    }
   } else {
     if (entrada.pagos === undefined) {
       throw new FalloDeAplicacion('faltan_datos', { porque: 'Di cómo se paga.' });
@@ -1592,6 +1721,20 @@ export async function hacerElCobro(
            where id = ${pendiente.id}::uuid
         `;
     }
+    // **Lo que esperaba, resuelto con este cobro** (0260): el primero queda unido a él, y si había más
+    // (dos partes), se quitan: con la cuenta entera cobrada no queda nada que cobrar.
+    const [primero, ...losDemas] = resueltos;
+    if (primero !== undefined) {
+      await contexto.sql`
+          update estook.cobro_pendiente set cobro_id = ${entrada.cobro_id}::uuid
+           where id = ${primero.id}::uuid
+        `;
+      await quitarLoQueEspera(
+        contexto,
+        losDemas.map((p) => p.id),
+        cobradoPor,
+      );
+    }
     if (propina > 0) {
       await contexto.sql`
           insert into estook.movimiento_de_caja
@@ -1664,6 +1807,10 @@ export async function hacerElCobro(
     pagos: pagos.map((p) => ({ forma: p.forma, importe: p.importe })),
     ...(cubre.parte === null ? {} : { parte: cubre.parte.parte, de: cubre.parte.de }),
     ...(pendiente === null ? {} : { pendiente: pendiente.id }),
+    ...(entrada.en_vez_de_efectivo === undefined
+      ? {}
+      : { en_vez_de_efectivo: entrada.en_vez_de_efectivo }),
+    ...(resueltos.length === 0 ? {} : { resuelve: resueltos.map((p) => p.id) }),
     ...(cobradoPor === enElAparato ? {} : { cobrado_por: cobradoPor }),
     ...(propina > 0 ? { propina, al_bote: propinaAlBote } : {}),
     ...(descuento.quita > 0 ? { descuento: descuento.quita, descuento_como: descuento.como } : {}),
@@ -1684,6 +1831,7 @@ export async function hacerElCobro(
     cajonAbierto,
     yaEstaba: false,
     cobradoPor,
+    cobradoPorNombre: conSuPin === null ? null : nombreCorto(conSuPin.nombre),
     propina,
     propinaAlBote: propina > 0 && propinaAlBote,
     descuento: descuento.quita,
@@ -1721,6 +1869,10 @@ export const entradaDejarElCobroEnLaCaja = z
     liberar: liberarLaMesa,
     /** El descuento puesto en el comandero (0173): la caja cobra lo que queda después de él. */
     descuento: unDescuento,
+    /** **Con cuánto paga** (0260): en la caja, el cambio ya sale hecho. Sin él, se pregunta allí. */
+    entregado: z.number().int().min(1).max(10000000).optional(),
+    /** Lo que el cliente deja de ese cambio (0260): «quédate con la vuelta». */
+    propina: z.number().int().min(1).max(100000).optional(),
   })
   .strict();
 export type EntradaDejarElCobroEnLaCaja = z.infer<typeof entradaDejarElCobroEnLaCaja>;
@@ -1797,33 +1949,75 @@ export const dejarElCobroEnLaCaja = comando<EntradaDejarElCobroEnLaCaja, CobroDe
         porque: 'Esa forma de pago no está encendida en este local.',
       });
     }
+    // **Con cuánto paga y lo que deja** (0260): nunca menos de lo que hay que cobrar, y la propina sale
+    // del cambio.
+    const entregado = entrada.entregado ?? null;
+    const propina = entrada.propina ?? 0;
+    if (entregado !== null && entregado < enEfectivo) {
+      throw new FalloDeAplicacion('faltan_datos', { porque: POR_QUE_NO_SE_COBRA.entregado_corto });
+    }
+    if (propina > 0 && propina > (entregado ?? enEfectivo) - enEfectivo) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'La propina sale del cambio: no puede ser más.',
+      });
+    }
     const esperan = await losPendientesDeLaCuenta(contexto, cubre.cuenta.id);
-    if (
-      esperan.some((p) => p.parte === null || cubre.parte === null || p.parte === cubre.parte.parte)
-    ) {
+    const pisa = esperan.some((p) => sePisan(p, entrada, cubre, esperan));
+    // **La cuenta cambió después de dejarlo** (0260: pidieron otra caña): lo de ahora sustituye a lo de
+    // antes. Aquel ya no se podía cobrar, porque su importe no era el de la cuenta.
+    const loSustituye =
+      pisa &&
+      entrada.que === 'toda' &&
+      esperan.every((p) => p.que === 'toda' && p.importe !== cubre.importe) &&
+      (await seResuelvenSolos(contexto, esperan));
+    if (pisa && !loSustituye) {
       throw new FalloDeAplicacion('ya_hecho', {
         porque: 'Esta cuenta ya tiene un cobro pendiente en la caja.',
       });
     }
 
+    if (loSustituye) {
+      await quitarLoQueEspera(
+        contexto,
+        esperan.map((p) => p.id),
+        personaId,
+      );
+    }
     await comoQuien(
       contexto,
       quien.otro,
+      // Por la fila entera: con la API desplegada antes que la 0214, lo que la tabla aún no tiene (con
+      // cuánto paga) se deja, y el efectivo se guarda igual (lección 225).
       () => contexto.sql`
         insert into estook.cobro_pendiente
-          (id, local_id, cuenta_id, que, lineas, cantidades, parte, de_partes, importe, ya_pagado,
-           liberar, marcado_por, marcado_desde, marcado_en, descuento, descuento_como)
-        values (${entrada.pendiente_id}::uuid, ${localId}::uuid, ${cubre.cuenta.id}::uuid,
-                ${entrada.que}, ${entrada.que === 'platos' ? (entrada.lineas ?? null) : null}::uuid[],
-                ${entrada.que === 'platos' && entrada.cantidades !== undefined ? JSON.stringify(entrada.cantidades) : null}::text::jsonb,
-                ${cubre.parte?.parte ?? null}, ${cubre.parte?.de ?? null}, ${cubre.importe},
-                ${JSON.stringify(yaPagado)}::text::jsonb, ${entrada.liberar ?? null}::boolean,
-                ${personaId}::uuid,
-                ${contexto.sesion?.aparato?.terminalId ?? null}::uuid,
-                ${(sinInternet ?? contexto.ahora).toISOString()}::timestamptz,
-                ${descuento.quita}, ${descuento.como})
+        select * from jsonb_populate_record(null::estook.cobro_pendiente, ${JSON.stringify({
+          id: entrada.pendiente_id,
+          local_id: localId,
+          cuenta_id: cubre.cuenta.id,
+          que: entrada.que,
+          lineas: entrada.que === 'platos' ? (entrada.lineas ?? null) : null,
+          cantidades: entrada.que === 'platos' ? (entrada.cantidades ?? null) : null,
+          parte: cubre.parte?.parte ?? null,
+          de_partes: cubre.parte?.de ?? null,
+          importe: cubre.importe,
+          ya_pagado: yaPagado,
+          liberar: entrada.liberar ?? null,
+          marcado_por: personaId,
+          marcado_desde: contexto.sesion?.aparato?.terminalId ?? null,
+          marcado_en: (sinInternet ?? contexto.ahora).toISOString(),
+          descuento: descuento.quita,
+          descuento_como: descuento.como,
+          entregado,
+          propina,
+        })}::text::jsonb)
       `,
-    );
+    ).catch((error: unknown) => {
+      // Sin la 0214 solo cabe un efectivo esperando por cuenta: se dice, como hasta ahora.
+      if ((error as { code?: string }).code !== '23505') throw error;
+      throw new FalloDeAplicacion('ya_hecho', {
+        porque: 'Esta cuenta ya tiene un cobro pendiente en la caja.',
+      });
+    });
     // **La rápida, pagada al camarero** (0187): el efectivo que deja para la caja ya lo tiene en la
     // mano. Si con esto queda pagada entera, lo pedido va a la cocina ahora, como al cobrarla. Sin
     // internet lo manda el aparato al subir, detrás de esto.
@@ -1838,6 +2032,9 @@ export const dejarElCobroEnLaCaja = comando<EntradaDejarElCobroEnLaCaja, CobroDe
         : {}),
       en_efectivo: enEfectivo,
       ya_pagado: yaPagado,
+      ...(entregado === null ? {} : { entregado }),
+      ...(propina > 0 ? { propina } : {}),
+      ...(loSustituye ? { sustituye: esperan.map((p) => p.id) } : {}),
     });
     await tocarElServicio(contexto, localId);
     return { pendienteId: entrada.pendiente_id, enEfectivo, yaEstaba: false };

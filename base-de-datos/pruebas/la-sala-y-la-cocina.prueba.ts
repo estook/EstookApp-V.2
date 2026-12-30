@@ -1310,7 +1310,9 @@ describe('«todo junto», «marchar todo» y la barra', () => {
         nombre: 'Iker',
       }),
     );
-    expect((await elPlano(saraTpv)).sinMesa.map((c) => c.titulo)).toContain('Barra · Iker');
+    expect((await elPlano(saraTpv)).sinMesa.map((c) => c.titulo)).toContainEqual(
+      expect.stringMatching(/^Rápida \d+ · Iker$/),
+    );
     expect(
       elFallo(await api.ejecutar(saraTpv, 'abrir_mesa', { cuenta_id: crypto.randomUUID() })),
     ).toBe('faltan_datos');
@@ -2030,7 +2032,7 @@ describe('servido y cambiar un plato (R2 · 2, 0132)', () => {
       {
         cantidad: '-1',
         por: 'hecho_y_no_cobrado',
-        motivo: 'Barra · Quitar · 1 Entrecot',
+        motivo: expect.stringMatching(/^Rápida \d+ · Quitar · 1 Entrecot$/) as string,
         queda: '2',
       },
     ]);
@@ -2125,7 +2127,9 @@ describe('servido y cambiar un plato (R2 · 2, 0132)', () => {
     expect((await lasMermasDe(filete)).at(-1)).toEqual({
       cantidad: '-3',
       por: 'hecho_y_no_cobrado',
-      motivo: 'Barra · Se fueron, anulada · 2 Entrecot, 1 Entrecot',
+      motivo: expect.stringMatching(
+        /^Rápida \d+ · Se fueron, anulada · 2 Entrecot, 1 Entrecot$/,
+      ) as string,
       queda: '-1',
     });
     const { rows } = await base.bd.query<{ despues: unknown; hechas: string }>(

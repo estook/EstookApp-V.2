@@ -241,6 +241,9 @@ export interface CobroPendienteEnLaMesa {
   readonly desde: string;
   /** **El descuento** puesto al dejarlo (0173): la caja cobra con él. Nada sin descuento. */
   readonly descuento?: { readonly centimos: number; readonly como: string };
+  /** **Con cuánto paga** (0260), si lo dijo el camarero, y lo que deja del cambio. */
+  readonly entregado?: number;
+  readonly propina?: number;
 }
 
 /** Los cobros en efectivo que esperan en la caja, por cuenta (0145). */
@@ -264,11 +267,16 @@ export async function losPendientesPorCuenta(
       descuento_como: string | null;
       por: string;
       desde: string;
+      entregado: number | null;
+      propina: number | null;
     }[]
   >`
     select c.id::text as id, c.cuenta_id::text as cuenta_id, c.que, c.lineas::text[] as lineas,
            c.parte, c.de_partes, c.importe, c.ya_pagado, c.descuento, c.descuento_como, p.nombre as por,
-           to_char(c.marcado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as desde
+           to_char(c.marcado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as desde,
+           -- De la fila entera: con la API desplegada antes que la 0214, nulos (lección 225).
+           (to_jsonb(c) ->> 'entregado')::integer as entregado,
+           (to_jsonb(c) ->> 'propina')::integer as propina
       from estook.cobro_pendiente c join estook.persona p on p.id = c.marcado_por
      where c.cuenta_id = any (${cuentas as string[]}::uuid[])
        and c.cobro_id is null and c.quitado_en is null
@@ -293,6 +301,8 @@ export async function losPendientesPorCuenta(
         ...(f.descuento > 0
           ? { descuento: { centimos: f.descuento, como: f.descuento_como ?? '' } }
           : {}),
+        ...(f.entregado === null ? {} : { entregado: f.entregado }),
+        ...((f.propina ?? 0) > 0 ? { propina: f.propina ?? 0 } : {}),
       },
     ]);
   }

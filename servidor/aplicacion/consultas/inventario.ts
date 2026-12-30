@@ -156,8 +156,16 @@ async function losInventarios(
  */
 async function lasMesasSinCobrar(contexto: Contexto, localId: string): Promise<string[]> {
   if (!(await loVendidoBaja(contexto, localId))) return [];
-  const filas = await contexto.sql<{ tipo: string; mesa: string | null; nombre: string | null }[]>`
-    select cu.tipo, m.nombre as mesa, cu.nombre
+  const filas = await contexto.sql<
+    {
+      tipo: string;
+      mesa: string | null;
+      nombre: string | null;
+      numero_de_llevar: number | null;
+    }[]
+  >`
+    select cu.tipo, m.nombre as mesa, cu.nombre,
+           (to_jsonb(cu) ->> 'numero_de_llevar')::integer as numero_de_llevar
       from estook.cuenta cu
       left join estook.mesa m on m.id = cu.mesa_id
      where cu.local_id = ${localId}::uuid and cu.tipo <> 'reparto'

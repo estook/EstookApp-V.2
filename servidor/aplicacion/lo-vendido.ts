@@ -259,6 +259,7 @@ interface ElCobro {
   readonly tipo: string;
   readonly mesa: string | null;
   readonly nombre: string | null;
+  readonly numero_de_llevar: number | null;
   readonly zona_horaria: string;
   readonly hora_de_corte: string;
   readonly queda: number;
@@ -280,7 +281,8 @@ interface LineaQueSeVendio {
 async function restarUnCobro(contexto: Contexto, localId: string, cobroId: string): Promise<void> {
   const [cobro] = await contexto.sql<ElCobro[]>`
     select c.cuenta_id::text as cuenta_id, c.cobrado_en, cu.tipo, m.nombre as mesa, cu.nombre,
-           l.zona_horaria, to_char(l.hora_de_corte, 'HH24:MI') as hora_de_corte,
+           (to_jsonb(cu) ->> 'numero_de_llevar')::integer as numero_de_llevar, l.zona_horaria,
+           to_char(l.hora_de_corte, 'HH24:MI') as hora_de_corte,
            (coalesce((select sum(x.precio_centimos * x.cantidad) from estook.linea_de_cuenta x
                        where x.cuenta_id = c.cuenta_id and x.quitada_en is null), 0)
             - coalesce((select sum(y.importe) from estook.cobro y
@@ -320,7 +322,7 @@ async function restarUnCobro(contexto: Contexto, localId: string, cobroId: strin
   );
   if (deLaCarta.length === 0) return;
 
-  const titulo = elTituloDeLaCuenta({ tipo: cobro.tipo, mesa: cobro.mesa, nombre: cobro.nombre });
+  const titulo = elTituloDeLaCuenta(cobro);
   const cuando = new Date(cobro.cobrado_en);
   await bajarLasLineas(
     contexto,

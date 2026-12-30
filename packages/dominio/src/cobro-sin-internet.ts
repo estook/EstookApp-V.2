@@ -120,6 +120,9 @@ export interface LoDejadoSinInternet {
   readonly enEfectivo: number;
   /** **El descuento puesto en el comandero** (0173): la caja cobra con él. */
   readonly descuento?: ElDescuentoSinInternet;
+  /** **Con cuánto paga** y lo que deja del cambio (0260). Una caja de antes no lo mira. */
+  readonly entregado?: number;
+  readonly propina?: number;
   /** Lo consumido en la mesa (0220): la caja quizá no conoce esa mesa. */
   readonly consumido?: LoConsumido;
   readonly yaPagado: readonly UnPagoSinInternet[];
@@ -283,6 +286,8 @@ export function esLoDejadoSinInternet(valor: unknown): valor is LoDejadoSinInter
     yaPagado.every((p) => p.forma !== 'efectivo') &&
     esDescuentoONada(v['descuento']) &&
     (v['consumido'] === undefined || esLoConsumido(v['consumido'])) &&
+    (v['entregado'] === undefined || esEntero(v['entregado'], v['enEfectivo'], 10_000_000)) &&
+    (v['propina'] === undefined || esEntero(v['propina'], 0, 100_000)) &&
     suma(yaPagado) + v['enEfectivo'] + loDescontado(v['descuento']) === v['totalCentimos'] &&
     (v['que'] === 'toda' || v['que'] === 'platos' || v['que'] === 'parte') &&
     Array.isArray(lineasIds) &&

@@ -1,5 +1,6 @@
 import {
   elPaseHaSalido,
+  elTituloDeLaRapida,
   enSuOrden,
   esElEnvio,
   horaDeCorte,
@@ -307,10 +308,18 @@ export function loQueQuedaPorServirEn(
  */
 export const MOTIVO_DE_VOLVER_SIN_COBRAR = 'Venta rápida sin cobrar: volvió al ticket';
 
-/** El título de la cuenta: «Mesa 6», «Barra», «Para llevar · Laura». */
-export function elTituloDeLaCuenta(cuenta: Pick<FilaDeCuenta, 'tipo' | 'mesa' | 'nombre'>): string {
+/**
+ * El título de la cuenta: «Mesa 6», «Rápida 23 · Laura», «Para llevar · Laura». **La venta rápida se llama
+ * como su sitio en el TPV y con su número del día** (0260; Richi, 30-dic: «confunde porque lo llamas
+ * barra»); una de antes, sin número, «Rápida».
+ */
+export function elTituloDeLaCuenta(
+  cuenta: Pick<FilaDeCuenta, 'tipo' | 'mesa' | 'nombre' | 'numero_de_llevar'>,
+): string {
   if (cuenta.tipo === 'mesa') return `Mesa ${cuenta.mesa ?? ''}`.trim();
-  if (cuenta.tipo === 'barra') return cuenta.nombre === null ? 'Barra' : `Barra · ${cuenta.nombre}`;
+  if (cuenta.tipo === 'barra') {
+    return elTituloDeLaRapida(cuenta.numero_de_llevar ?? null, cuenta.nombre);
+  }
   const tipo = cuenta.tipo === 'reparto' ? 'Reparto' : 'Para llevar';
   return cuenta.nombre === null ? tipo : `${tipo} · ${cuenta.nombre}`;
 }

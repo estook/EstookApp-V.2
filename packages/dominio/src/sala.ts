@@ -800,6 +800,16 @@ export function lasHorasParaRevisar(minutos: number): string {
 export type LoQuePideLaMesa =
   'a_revisar' | 'retraso' | 'marchar' | 'mandar' | 'pedir' | 'cobro' | 'entregar';
 
+/**
+ * **Cómo se llama una venta rápida** (0260): «Rápida 23 · Laura», con su número del día y el nombre si se
+ * puso. Sin número (una de antes, o sin internet hasta que sube), «Rápida · Laura».
+ */
+export function elTituloDeLaRapida(numero: number | null, nombre: string | null): string {
+  const conNumero = numero === null ? 'Rápida' : `Rápida ${String(numero)}`;
+  const conNombre = nombre?.trim() ?? '';
+  return conNombre === '' ? conNumero : `${conNumero} · ${conNombre}`;
+}
+
 /** Lo de llevar (del local o de una plataforma): va en su tablero, no en «Ahora» (0186). */
 export function esDeLlevar(tipo: string | undefined): boolean {
   return tipo === 'para_llevar' || tipo === 'reparto';

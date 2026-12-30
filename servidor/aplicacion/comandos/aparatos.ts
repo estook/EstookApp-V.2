@@ -479,6 +479,23 @@ async function elAparatoPorDentro(
     contexto,
     pendientes.map((p) => p.id),
   );
+  // El número de la venta rápida (0260), para que en la puerta se llame como en la sala. De la fila
+  // entera, y solo si hay algo esperando.
+  const numeros = new Map(
+    pendientes.length === 0
+      ? []
+      : (
+          await enNombreDelSistema(
+            contexto,
+            () => contexto.sql<{ id: string; numero: number | null }[]>`
+              select c.id::text as id, (to_jsonb(c) ->> 'numero_de_llevar')::integer as numero
+                from estook.cuenta c
+               where c.local_id = ${aparato.localId}::uuid
+                 and c.id = any (${comoLista(pendientes.map((p) => p.cuenta_id))}::text::uuid[])
+            `,
+          )
+        ).map((f) => [f.id, f.numero] as const),
+  );
   return {
     terminalId: aparato.terminalId,
     nombre: aparato.nombre,
@@ -511,7 +528,12 @@ async function elAparatoPorDentro(
       .map((p) => ({
         id: p.id,
         cuentaId: p.cuenta_id,
-        titulo: elTituloDeLaCuenta({ tipo: p.tipo, mesa: p.mesa, nombre: p.nombre }),
+        titulo: elTituloDeLaCuenta({
+          tipo: p.tipo,
+          mesa: p.mesa,
+          nombre: p.nombre,
+          numero_de_llevar: numeros.get(p.cuenta_id) ?? null,
+        }),
         enEfectivo: p.en_efectivo,
         por: p.por.trim().split(' ')[0] ?? p.por,
         desde: p.desde,
@@ -1741,9 +1763,17 @@ export const yoEnElTpv = consulta<Record<string, never>, YoEnElTpv>({
       >`select nombre from estook.persona where id = ${personaId}::uuid`,
       leerPermisos(contexto.sql, personaId, aparato.localId),
       comoEsta(contexto, personaId, aparato.localId),
-      contexto.sql<{ cuenta_id: string; titulo: string }[]>`
-        select c.id::text as cuenta_id,
-               coalesce(m.nombre, c.nombre, 'Barra') as titulo
+      contexto.sql<
+        {
+          cuenta_id: string;
+          tipo: string;
+          mesa: string | null;
+          nombre: string | null;
+          numero_de_llevar: number | null;
+        }[]
+      >`
+        select c.id::text as cuenta_id, c.tipo, m.nombre as mesa, c.nombre,
+               (to_jsonb(c) ->> 'numero_de_llevar')::integer as numero_de_llevar
           from estook.cuenta c
           left join estook.mesa m on m.id = c.mesa_id
          where c.local_id = ${aparato.localId}::uuid and c.camarero_id = ${personaId}::uuid
@@ -1773,7 +1803,11 @@ export const yoEnElTpv = consulta<Record<string, never>, YoEnElTpv>({
         esPersonal: aparato.duenoId !== null,
       },
       fichaje,
-      misMesas: mesas.map((m) => ({ cuentaId: m.cuenta_id, titulo: m.titulo })),
+      // La mesa, por su nombre a secas; lo demás, por su título (0260: «Rápida 23», y no «Barra»).
+      misMesas: mesas.map((m) => ({
+        cuentaId: m.cuenta_id,
+        titulo: m.mesa ?? elTituloDeLaCuenta(m),
+      })),
       companeros,
     };
   },

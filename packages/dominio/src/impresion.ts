@@ -334,7 +334,7 @@ function elPaseEnOrdinal(numero: number): string {
   return elNombreDelPase(numero) === 'Postre' ? 'Postre' : `${String(numero)}.º`;
 }
 
-/** «Mesa 4» → «4»; «Mesa Terraza 12» → «Terraza 12»; «Barra · Ana» se queda igual. */
+/** «Mesa 4» → «4»; «Mesa Terraza 12» → «Terraza 12»; «Rápida 23 · Ana» se queda igual. */
 export function elSitioSinMesa(titulo: string): string {
   const sinMesa = titulo.replace(/^mesa\s+/i, '').trim();
   return sinMesa === '' ? titulo : sinMesa;
@@ -931,6 +931,21 @@ function loConsumidoEnPapel(
 }
 
 /**
+ * **De dónde es el ticket**: «Mesa 4 · Ana», en su línea. **Una venta rápida lleva su número en grande**
+ * (0260): «Tu pedido · Rápida 23» es lo que mira el cliente cuando lo llaman, el mismo de la cocina.
+ */
+function elPedidoEnPapel(donde: string | null): PiezaDelPapel[] {
+  if (donde === null || donde === '') return [];
+  const [, pedido, resto] = /^(Rápida \d+)(?: · (.+))?$/.exec(donde) ?? [];
+  if (pedido === undefined) return [texto(donde, { alinear: 'centro' })];
+  return [
+    texto('Tu pedido', { alinear: 'centro' }),
+    texto(pedido, { tamano: 'doble', negrita: true, alinear: 'centro' }),
+    ...(resto === undefined ? [] : [texto(resto, { alinear: 'centro' })]),
+  ];
+}
+
+/**
  * **El ticket** (factura simplificada, F2; Anexo 4.6 y 4.7): **el QR tributario primero**, con
  * «QR tributario:» encima y «VERI*FACTU» debajo (Orden HAC/1177/2024, art. 21); después quién lo
  * emite, el número, la fecha, lo vendido, el total y el impuesto incluido. Fuera de VERI*FACTU,
@@ -963,7 +978,7 @@ export function elTicketEnPapel(t: ElTicketQueSeImprime): PapelCompuesto {
   if (t.fechaDeLaOperacion !== undefined && t.fechaDeLaOperacion !== null) {
     piezas.push(texto(`Fecha de la venta: ${t.fechaDeLaOperacion}`, { alinear: 'centro' }));
   }
-  if (t.donde !== null && t.donde !== '') piezas.push(texto(t.donde, { alinear: 'centro' }));
+  piezas.push(...elPedidoEnPapel(t.donde));
   if (t.rectifica !== undefined) {
     piezas.push(texto(`Rectifica: ${t.rectifica.numero}`, { alinear: 'centro' }));
     piezas.push(texto(`Motivo: ${t.rectifica.motivo}`, { alinear: 'centro' }));

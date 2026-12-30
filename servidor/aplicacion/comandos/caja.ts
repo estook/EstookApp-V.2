@@ -1477,8 +1477,8 @@ export async function hacerElCobro(
   const cubre = await loQueCubre(contexto, localId, loQue);
 
   // **Una cuenta con un efectivo pendiente no se cobra dos veces.** En la caja, cobrarla entera lo
-  // resuelve (0260): antes se rechazaba, y desde la caja no había dónde quitarlo. En un comandero, o
-  // cobrando una parte, se rechaza: el dinero puede estar ya de camino a la caja.
+  // resuelve (0260): antes se rechazaba, y desde la caja no había dónde quitarlo. En lo demás se rechaza
+  // solo si se pisan (`sePisan`): ese dinero puede estar ya de camino. La parte de otra persona, sí se cobra.
   let resueltos: readonly UnoQueEspera[] = [];
   const esperan =
     pendiente === null ? await losPendientesDeLaCuenta(contexto, cubre.cuenta.id) : [];

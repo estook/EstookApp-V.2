@@ -750,6 +750,8 @@ export interface ElTicketQueSeImprime {
   readonly pideTuFactura?: { readonly direccion: string; readonly codigo: string } | undefined;
   /** **Lo consumido en la mesa** (0220), si el ticket no dice platos. Uno de antes no lo tiene. */
   readonly consumido?: LoConsumido | undefined;
+  /** Lo que mira quien lo lleva (0255), si va en la bolsa de un pedido a domicilio. */
+  readonly reparto?: LaParteDelReparto | undefined;
 }
 
 const MARCA_DE_PRUEBAS = texto(` ${PRUEBA_SIN_VALIDEZ} `, { alinear: 'centro', negativo: true });
@@ -808,6 +810,64 @@ function lineasEnPapel(lineas: readonly LineaDelTicket[]): PiezaDelPapel[] {
       derecha: conSuLetra(`-${importeEnElPapel(descontado)}`, undefined),
     });
   }
+  return piezas;
+}
+
+/**
+ * **La parte del reparto** (0255): arriba del ticket que va en la bolsa, lo que mira quien lo lleva. El
+ * número, la calle, de quién es y lo que tiene que cobrar. Quien no lleva móvil tiene aquí todo lo que
+ * necesita. Debajo, el ticket del cliente, igual que siempre.
+ */
+export interface LaParteDelReparto {
+  /** El número del día. Nulo en un pedido de antes, sin número. */
+  readonly numero: number | null;
+  /** Nula si el reloj ya borró los datos del cliente (a los ocho meses). */
+  readonly direccion: string | null;
+  readonly piso: string | null;
+  readonly nota: string | null;
+  readonly nombre: string | null;
+  readonly telefono: string | null;
+  /** Lo que se cobra en la puerta. */
+  readonly importeCentimos: number;
+  /** «Efectivo», «Tarjeta» o «Bizum», si lo dijo. */
+  readonly forma: string | null;
+  /** Con cuánto paga, si lo dijo: con ello sale lo que hay que devolverle. */
+  readonly pagaConCentimos: number | null;
+}
+
+function elRepartoEnPapel(r: LaParteDelReparto | undefined): PiezaDelPapel[] {
+  if (r === undefined) return [];
+  const piezas: PiezaDelPapel[] = [texto('A DOMICILIO', { alinear: 'centro', negrita: true })];
+  if (r.numero !== null) {
+    piezas.push(texto(String(r.numero), { alinear: 'centro', tamano: 'doble', negrita: true }));
+  }
+  if (r.direccion !== null) {
+    piezas.push(texto(r.direccion.toUpperCase(), { tamano: 'doble', negrita: true }));
+  }
+  if (r.piso !== null) piezas.push(texto(r.piso, { tamano: 'doble', negrita: true }));
+  if (r.nota !== null) piezas.push(texto(`» ${r.nota}`));
+  const quien = [r.nombre, r.telefono].filter((x) => x !== null && x !== '').join(' · ');
+  if (quien !== '') piezas.push(texto(quien));
+  piezas.push(
+    texto(` COBRAR ${importeEnElPapel(r.importeCentimos)} EUR `, {
+      alinear: 'centro',
+      tamano: 'doble',
+      negativo: true,
+    }),
+  );
+  if (r.forma !== null) {
+    const con = r.pagaConCentimos;
+    piezas.push(
+      con !== null && con > r.importeCentimos
+        ? {
+            tipo: 'dos_columnas',
+            izquierda: `${r.forma}, con ${importeEnElPapel(con)}`,
+            derecha: `Cambio ${importeEnElPapel(con - r.importeCentimos)}`,
+          }
+        : texto(r.forma),
+    );
+  }
+  piezas.push(RAYA);
   return piezas;
 }
 
@@ -878,7 +938,7 @@ function loConsumidoEnPapel(
  * Reimprimir pinta exactamente esto, con «COPIA».
  */
 export function elTicketEnPapel(t: ElTicketQueSeImprime): PapelCompuesto {
-  const piezas: PiezaDelPapel[] = [];
+  const piezas: PiezaDelPapel[] = elRepartoEnPapel(t.reparto);
   if (t.pruebas) piezas.push(MARCA_DE_PRUEBAS);
   if (t.qr !== null) {
     piezas.push(texto('QR tributario:', { alinear: 'centro' }));
@@ -1056,6 +1116,8 @@ export interface ElJustificanteQueSeImprime {
   readonly copia?: boolean;
   /** Lo consumido en la mesa (0220), como en el ticket. */
   readonly consumido?: LoConsumido | undefined;
+  /** Lo que mira quien lo lleva (0255), como en el ticket. */
+  readonly reparto?: LaParteDelReparto | undefined;
 }
 
 /**
@@ -1067,6 +1129,7 @@ export interface ElJustificanteQueSeImprime {
 export function elJustificanteEnPapel(j: ElJustificanteQueSeImprime): PapelCompuesto {
   const piezas: PiezaDelPapel[] = [];
   if (j.abreElCajon === true) piezas.push({ tipo: 'cajon' });
+  piezas.push(...elRepartoEnPapel(j.reparto));
   if (j.pruebas) piezas.push(MARCA_DE_PRUEBAS);
   piezas.push(...empresaEnPapel(j.empresa));
   piezas.push(RAYA);

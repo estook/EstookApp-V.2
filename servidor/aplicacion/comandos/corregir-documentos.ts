@@ -30,6 +30,7 @@ import {
 } from '../emitir.ts';
 import { abrirElCajonParaDevolver, sacarDelCajonLoDevuelto } from '../caja.ts';
 import { losCobrosAnulados } from '../lo-anulado.ts';
+import { esDeUnPedidoSinCobrar } from '../el-reparto.ts';
 import { corregirElCierreDe, corregirElCierreDeHoy } from './caja.ts';
 import { loDevueltoDeLoSustituido, losDocumentosDeLaVenta } from '../de-que-ticket-es.ts';
 import { enLaBase } from '../facturacion.ts';
@@ -76,6 +77,20 @@ async function elDocumentoDelLocal(
 
 function porqueNo(porque: string): FalloDeAplicacion {
   return new FalloDeAplicacion('faltan_datos', { porque });
+}
+
+/**
+ * **El ticket de un pedido a domicilio que sigue sin cobrar** (0255) no se corrige desde Tickets: el pedido
+ * se quedaría en la calle con un ticket anulado. Se anula en Para llevar, que hace las dos cosas.
+ */
+async function siVaPorLaCalle(
+  contexto: Parameters<typeof losDocumentos>[0],
+  documentoId: string,
+): Promise<void> {
+  if (!(await esDeUnPedidoSinCobrar(contexto, documentoId))) return;
+  throw porqueNo(
+    'Este ticket es de un pedido a domicilio que aún no se ha cobrado. Si no se ha entregado, anúlalo en Para llevar.',
+  );
 }
 
 /** El cobro de Estook TPV del que salió este ticket, o nulo si no salió de un cobro. */
@@ -138,6 +153,7 @@ export const devolverElDocumento = comando<
 
   async ejecutar(contexto, entrada) {
     const { localId, doc, h } = await elDocumentoDelLocal(contexto, entrada.documento_id);
+    if (doc.tipo === 'F2') await siVaPorLaCalle(contexto, doc.id);
     if (doc.tipo !== 'F2' && doc.tipo !== 'F1' && doc.tipo !== 'F3' && doc.tipo !== 'R4') {
       throw porqueNo('Esto no se devuelve.');
     }
@@ -330,6 +346,7 @@ export const anularElDocumento = comando<
 
   async ejecutar(contexto, entrada) {
     const { localId, doc } = await elDocumentoDelLocal(contexto, entrada.documento_id);
+    if (doc.tipo === 'F2') await siVaPorLaCalle(contexto, doc.id);
     const [fila] = await enLaBase(
       () => contexto.sql<{ id: string }[]>`
         select facturacion.pedir_la_anulacion(

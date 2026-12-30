@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { esUnMovimientoDelReparto } from '@estook/dominio';
 import {
   loDeLasPlataformas,
   loVendidoPorTodas,
@@ -53,6 +54,7 @@ import {
   type UnDiaDeLaCaja,
   type UnMovimientoDeLaCaja,
 } from '../caja.ts';
+import { laGenteDelReparto } from '../el-reparto.ts';
 import { comoLista } from '../listas.ts';
 import {
   losCanceladosPorDecir,
@@ -93,6 +95,8 @@ export interface LaCajaDelAparato {
   readonly puedoAbrirElCajon: boolean;
   /** Las mesas que siguen abiertas: al cerrar caja se avisa, sin parar. */
   readonly mesasAbiertas: number;
+  /** El dinero que tienen que traer quienes reparten (0255): al cerrar se avisa, sin parar. */
+  readonly porTraer: readonly LoQueTraera[];
   /**
    * **«Retirar»** (E2, 0152): el cajón pasa de la cifra del local. Solo a quien lleva la caja, y con lo
    * que se propone sacar a la caja fuerte. `vez` cuenta lo ya sacado: si se retira y vuelve a pasar,
@@ -119,7 +123,7 @@ export const laCaja = consulta<Record<string, never>, LaCajaDelAparato>({
 
   async ejecutar(contexto) {
     const localId = elLocalDelServicio(contexto);
-    const [cajon, ajustes, hoy, puedo, mesas, cancelados] = await Promise.all([
+    const [cajon, ajustes, hoy, puedo, mesas, cancelados, porTraer] = await Promise.all([
       elCajonDelAparato(contexto),
       losAjustesDeLaCaja(contexto, localId),
       laJornadaDeHoy(contexto, localId),
@@ -133,6 +137,7 @@ export const laCaja = consulta<Record<string, never>, LaCajaDelAparato>({
          where local_id = ${localId}::uuid and liberada_en is null and anulada_en is null
       `,
       losCanceladosPorDecir(contexto, localId),
+      loQueTraeran(contexto, localId),
     ]);
     const [abierta, ultima] =
       cajon === null
@@ -157,7 +162,10 @@ export const laCaja = consulta<Record<string, never>, LaCajaDelAparato>({
         retirar = {
           propuesta,
           desde: ajustes.retirarDesde,
-          vez: lleva.movimientos.filter((m) => m.tipo === 'sacar').length,
+          // El cambio de quien reparte no es una retirada (0255).
+          vez: lleva.movimientos.filter(
+            (m) => m.tipo === 'sacar' && !esUnMovimientoDelReparto(m.motivo),
+          ).length,
         };
       }
     }
@@ -181,11 +189,24 @@ export const laCaja = consulta<Record<string, never>, LaCajaDelAparato>({
       puedoLlevarla,
       puedoAbrirElCajon: puedo[0]?.cajon === true,
       mesasAbiertas: mesas[0]?.cuantas ?? 0,
+      porTraer,
       retirar,
       cancelados,
     };
   },
 });
+
+/** Lo que tiene que entregar quien reparte: su cambio y lo cobrado en efectivo (0255). */
+export interface LoQueTraera {
+  readonly nombre: string;
+  readonly importe: number;
+}
+
+async function loQueTraeran(contexto: Contexto, localId: string): Promise<readonly LoQueTraera[]> {
+  return (await laGenteDelReparto(contexto, localId))
+    .filter((p) => p.tieneQueEntregar > 0)
+    .map((p) => ({ nombre: p.nombre, importe: p.tieneQueEntregar }));
+}
 
 export interface ComoVaLaCaja {
   readonly turnoId: string;
@@ -209,6 +230,8 @@ export interface ComoVaLaCaja {
   readonly propinasAlBote: number;
   /** De quién se recibió, si llegó entregada (E7, 0152): el fondo es lo que contó al entregarla. */
   readonly recibidaDe: string | null;
+  /** Lo que traerán quienes reparten (0255): aún no está en el cajón, y se dice para que no falte. */
+  readonly porTraer: readonly LoQueTraera[];
   /** **Los descuentos** de la caja (0173): cuántos, cuánto y de quién. */
   readonly descuentos?: LosDescuentosDeLaCaja;
   /**
@@ -266,6 +289,7 @@ export const comoVaLaCaja = consulta<Record<string, never>, ComoVaLaCaja>({
       movimientos: lleva.movimientos,
       propinas: lleva.propinas,
       propinasAlBote: lleva.propinasAlBote,
+      porTraer: await loQueTraeran(contexto, localId),
       ...(lleva.descuentos === undefined ? {} : { descuentos: lleva.descuentos }),
       recibidaDe: recibida[0] === undefined ? null : nombreCorto(recibida[0].nombre),
       dias: dias.map((d) => ({ fecha: d.fecha, cobrado: loCobradoDelDia(d), tickets: d.tickets })),

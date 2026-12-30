@@ -347,6 +347,12 @@ export interface Puertas {
    * cajón, y un comandero no lo abre aunque teclee el gerente (Anexo 11.3, punto 5).
    */
   readonly enLosAparatos?: readonly FuncionDelAparato[];
+  /**
+   * **También con la llave del reparto** (0255): el turno que se da al móvil al salir a repartir, que
+   * aguanta recargar y no pide el PIN. **Solo pasa lo que lo declara**, así que una operación nueva no se
+   * abre por olvido; y lo que lo declara mira que el pedido lo lleve esa persona.
+   */
+  readonly enElReparto?: true;
 }
 
 export interface Consulta<Entrada, Salida> extends Puertas {

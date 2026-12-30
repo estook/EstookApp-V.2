@@ -278,6 +278,15 @@ export function CerrarCaja({ alAcabar }: { readonly alAcabar: () => void }) {
               : lo que cobren en efectivo irá a la caja de mañana.
             </p>
           )}
+          {(c.porTraer ?? []).map((p) => (
+            <p
+              key={p.nombre}
+              className="rounded-grande bg-aviso-suave p-e3 font-bold text-aviso-fuerte"
+            >
+              {p.nombre} tiene que traer {eurosConSimbolo(p.importe)}. Si cierras ahora, irán a la
+              caja de mañana.
+            </p>
+          ))}
           <ContarOEscribir
             valor={loContado}
             alCambiar={setLoContado}

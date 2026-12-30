@@ -429,6 +429,8 @@ export function porQueNoPasaElAparato(
   const aparato = sesion.aparato ?? null;
   if (aparato === null) return puertas.enElTpv === 'solo' ? 'sin_permiso' : null;
   if (puertas.enElTpv === undefined) return 'sin_permiso';
+  // La llave del reparto no es el PIN: solo abre las entregas de quien la lleva (0255).
+  if (aparato.soloReparto && puertas.enElReparto !== true) return 'sin_permiso';
   if (puertas.enLosAparatos !== undefined && !puertas.enLosAparatos.includes(aparato.funcion)) {
     return 'sin_permiso';
   }

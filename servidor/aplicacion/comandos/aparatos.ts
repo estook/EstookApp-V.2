@@ -1537,6 +1537,8 @@ export const entrarConPin = comando<z.infer<typeof entradaEntrarConPin>, DentroD
         update estook.turno_del_operador
            set hasta = now(), por_que_acabo = 'otro_operador'
          where terminal_id = ${aparato.terminalId}::uuid and hasta is null
+           -- Quien está repartiendo con este móvil sigue con sus entregas (0255).
+           and coalesce(to_jsonb(turno_del_operador) ->> 'solo_reparto', 'false') <> 'true'
       `;
       await contexto.sql`
         insert into estook.turno_del_operador (terminal_id, persona_id, local_id, huella)

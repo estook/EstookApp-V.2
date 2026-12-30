@@ -806,6 +806,8 @@ describe('los secretos no se guardan para repetirlos', () => {
       [
         // La llave de la tablet de cocina (0238).
         'poner_el_appcc_en_esta_tablet',
+        // La llave del móvil de quien reparte (0255).
+        'empezar_el_reparto',
         // El token de sesión.
         'entrar',
         // El PIN, en claro y una sola vez.
@@ -902,9 +904,11 @@ describe('los secretos no se guardan para repetirlos', () => {
     // id, confirmar y cancelar los para el estado, y «Avísame» no apunta dos veces el mismo correo.
     // La Auditoría 3 (6.3) · buscar al cliente por su teléfono y buscar en el chat, en el cuerpo:
     // preguntarlo dos veces es lo mismo, y no hay por qué guardar lo buscado en ningún sitio.
+    // 0255 · acabar el reparto: acabarlo dos veces es lo mismo, y con dinero encima no se acaba.
     // 0238 · la tablet de cocina del APPCC: el día y lo que se lee en ella, que no cambian nada.
     expect(sinRecordar).toEqual([
       'abrir_pide_tu_factura',
+      'acabar_el_reparto',
       'apuntar_la_direccion_nueva',
       'apuntar_lo_impreso',
       'avisame_si_se_libera',
@@ -1049,9 +1053,35 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
   const enUnAparato = (
     funcion: 'caja' | 'comandero' | 'cocina' | 'barra' | 'fichar',
     esPersonal = false,
+    soloReparto = false,
   ): Contexto['sesion'] => ({
     ...SESION_NORMAL,
-    aparato: { terminalId: 'un-aparato', funcion, esPersonal },
+    aparato: { terminalId: 'un-aparato', funcion, esPersonal, soloReparto },
+  });
+
+  it('la llave del reparto solo abre lo del reparto (0255)', () => {
+    const repartiendo = enUnAparato('comandero', true, true);
+    expect(porQueNoPasaElAparato({ enElTpv: 'solo' }, repartiendo)).toBe('sin_permiso');
+    expect(porQueNoPasaElAparato({ enElTpv: 'tambien' }, repartiendo)).toBe('sin_permiso');
+    expect(porQueNoPasaElAparato({ enElTpv: 'solo', enElReparto: true }, repartiendo)).toBeNull();
+    // Con el PIN, lo del reparto pasa como lo demás.
+    expect(
+      porQueNoPasaElAparato({ enElTpv: 'solo', enElReparto: true }, enUnAparato('comandero')),
+    ).toBeNull();
+  });
+
+  it('con la llave del reparto se hacen seis cosas, y ninguna más (0255)', () => {
+    const abren = [...Object.values(catalogo.consultas), ...Object.values(catalogo.comandos)]
+      .filter((o) => (o as { enElReparto?: true }).enElReparto === true)
+      .map((o) => (o as { nombre: string }).nombre);
+    expect(abren.sort()).toEqual([
+      'acabar_el_reparto',
+      'apuntar_el_cambio',
+      'entregar_en_la_puerta',
+      'mi_reparto',
+      'no_se_entrego',
+      'salir_a_repartir',
+    ]);
   });
 
   it('un aparato vinculado no es una puerta a la gestión: lo que no lo declara no pasa', () => {
@@ -1286,6 +1316,20 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'cambiar_la_entrega',
         'el_reparto',
         'guardar_el_reparto',
+        // Quién lo lleva y su dinero (0255).
+        'mi_reparto',
+        'quien_lo_lleva',
+        'empezar_el_reparto',
+        'salir_a_repartir',
+        'apuntar_el_cambio',
+        'dar_el_cambio',
+        'entregar_en_la_puerta',
+        'deshacer_la_entrega',
+        'no_se_entrego',
+        'volver_a_enviarlo',
+        'anular_lo_no_entregado',
+        'recibir_el_reparto',
+        'acabar_el_reparto',
         // La impresora de cada pedido (0185, 7): la comanda y el ticket, en copia.
         'reimprimir_el_pedido',
         'imprimir_el_ticket_de_la_mesa',

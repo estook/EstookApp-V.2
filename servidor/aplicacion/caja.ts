@@ -1,4 +1,5 @@
 import {
+  esUnMovimientoDelReparto,
   AVISAR_DESDE_DE_FABRICA,
   RETIRAR_DESDE_DE_FABRICA,
   abrirElCajonEnPapel,
@@ -627,6 +628,8 @@ export async function abrirElCajonParaDevolver(
 
 /** «Sacar · Un proveedor · el pan», lo que dice el X y el Z de cada movimiento. */
 export function elMovimientoEnTexto(m: UnMovimientoDeLaCaja): string {
+  // Lo de quien reparte se lee tal cual, «Cambio · Iker»: con «Sacar» delante parecería una compra (0255).
+  if (esUnMovimientoDelReparto(m.motivo) && m.motivo !== null) return m.motivo;
   const que =
     m.tipo === 'sacar'
       ? 'Sacar'

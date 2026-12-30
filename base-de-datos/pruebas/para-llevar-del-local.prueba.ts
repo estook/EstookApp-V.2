@@ -466,6 +466,7 @@ describe('para llevar, claro y en orden (0253)', () => {
     );
     expect(losDatos(await api.consultar(await enLaCaja(), 'el_reparto', {}))).toEqual({
       minutosDeReparto: 25,
+      apuntarElReparto: false,
     });
     expect(await tarda()).toBe(25);
     expect(

@@ -4,7 +4,7 @@
 
 ## 1 · Ponerlo
 
-1. En GitHub, fusiona el pull request «Un solo cobro y la venta rápida con su número».
+1. En GitHub, fusiona el pull request «Un solo cobro y la venta rápida con su número», la #379.
    - **Qué debe salir antes:** las tres comprobaciones obligatorias en verde. Si alguna está en rojo, no fusiones y dime cuál.
 2. En PowerShell, en la carpeta del proyecto, uno cada vez:
 

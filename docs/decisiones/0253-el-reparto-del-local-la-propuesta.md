@@ -21,13 +21,13 @@ La maqueta: [`el-reparto-del-local.html`](../maquetas/el-reparto-del-local.html)
 
 ## 2 · El método: de la llamada al cajón
 
-| Paso                        | Dónde               | Qué pasa                                                                                                                                                             |
-| --------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1 · Llaman por teléfono** | La caja             | Se apunta la calle, lo que quiere y cómo va a pagar. **No se cobra nada: el cliente está en su casa**                                                                |
-| **2 · Se prepara**          | La cocina           | Como cualquier otro pedido. «Pedido listo»                                                                                                                           |
-| **3 · Alguien lo coge**     | El local            | El repartidor o un camarero lo coge con su móvil, o la caja se lo da con «¿Quién lo lleva?». **Sale su ticket, con la calle, y va en la bolsa.** Aún no está cobrado |
-| **4 · Paga en su puerta**   | En casa del cliente | En efectivo, con tarjeta o por Bizum. Quien lo lleva pulsa «Cobrado y entregado»                                                                                     |
-| **5 · Trae el efectivo**    | La caja             | «Está bien, 91,50 €»: entra en el cajón y **ahí quedan cobrados esos pedidos**. Lo de tarjeta y Bizum ya se apuntó en la puerta                                      |
+| Paso                        | Dónde               | Qué pasa                                                                                                                                                                                                                                    |
+| --------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1 · Llaman por teléfono** | La caja             | Se apunta la calle, lo que quiere y cómo va a pagar. **No se cobra nada: el cliente está en su casa**                                                                                                                                       |
+| **2 · Se prepara**          | La cocina           | Como cualquier otro pedido. «Pedido listo»                                                                                                                                                                                                  |
+| **3 · Alguien lo coge**     | El local            | El repartidor o un camarero lo coge con su móvil, o la caja se lo da con «¿Quién lo lleva?». Si alguno paga en efectivo, **se le pregunta con cuánto cambio sale**. **Sale el ticket, con la calle, y va en la bolsa.** Aún no está cobrado |
+| **4 · Paga en su puerta**   | En casa del cliente | En efectivo, con tarjeta o por Bizum. Quien lo lleva pulsa «Cobrado y entregado»                                                                                                                                                            |
+| **5 · Trae el efectivo**    | La caja             | «Está bien, 91,50 €»: entra en el cajón y **ahí quedan cobrados esos pedidos**. Lo de tarjeta y Bizum ya se apuntó en la puerta                                                                                                             |
 
 ### Dónde paga cada cliente
 
@@ -46,11 +46,31 @@ La maqueta: [`el-reparto-del-local.html`](../maquetas/el-reparto-del-local.html)
 2. **La tarjeta**: la calle en grande y sin cortar, el piso y la nota debajo, también en el comandero.
 3. **La ventana del pedido**, al tocarlo: por dónde va, dónde es, el teléfono, lo que lleva y cómo paga. Desde ahí se cambian los datos.
 4. **La calle se busca sola** mientras se escribe. Si no sale, tarda o no hay internet, se escribe a mano: nunca obliga a elegir.
-5. **«Acabados»** se divide en Listos, En reparto y Entregados. Lo no entregado sale arriba y en rojo.
-6. **Un solo papel**, al coger el pedido: arriba, el número, la calle y lo que hay que cobrar; debajo, el ticket del cliente.
-7. **Si no se entrega**: qué ha pasado, y «Lo intento luego» o «Lo llevo de vuelta». La caja lo vuelve a enviar o lo anula.
-8. **El cambio**: la caja lo da una vez, solo si va a cobrar en efectivo, y vuelve con lo cobrado.
-9. **Ajustes › Reparto**: «Apuntar quién lleva cada pedido» (**apagado de fábrica: Para llevar sigue como hoy**), lo que se tarda en llegar, el envío, el pedido mínimo, el cambio, y con qué cobra la tarjeta cada móvil.
+5. **Un solo papel**, al coger el pedido: arriba, el número, la calle y lo que hay que cobrar; debajo, el ticket del cliente.
+6. **Si no se entrega**: qué ha pasado, y «Lo intento luego» o «Lo llevo de vuelta». La caja lo vuelve a enviar o lo anula.
+7. **Ajustes › Reparto**, cuatro cosas: «Apuntar quién lleva cada pedido» (**apagado de fábrica: los pasos de Para llevar son los de hoy**), lo que se tarda en llegar, el envío y el pedido mínimo.
+
+### El cambio: se pregunta, no se fija
+
+Richi, 30-dic: «no siempre saldran con lo mismo». No hay cantidad fija ni ajuste. **«¿Con cuánto cambio sales?»**, a quien sale:
+
+- **Solo si hace falta**: con algún pedido en efectivo, y si lo que ya lleva encima no le llega. En los viajes siguientes ya lleva lo cobrado, así que casi nunca vuelve a preguntar.
+- **Un toque**: «Justo, 8,50 €» (lo que hay que devolver, si el cliente dijo con cuánto paga), 10, 20, 50, «Otra cantidad» o «Sin cambio».
+- **La caja lo ve**: «Dale 20,00 € de cambio», y un toque abre el cajón. Si no había tanto, «Corregir el cambio».
+- **Si necesita más**, «Coger más cambio» en su móvil.
+- Si el pedido lo da la caja, la misma pregunta sale en la caja.
+
+### El orden de Para llevar
+
+Manda la hora: **arriba, lo que antes hay que entregar**. Cada tarjeta dice la suya, en ámbar si queda poco y en rojo si ya pasó.
+
+| Columna      | Grupos, de arriba abajo                                                                                                                                                                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Nuevos**   | Lo de las plataformas por aceptar, y lo programado. Como hoy                                                                                                                                                                                                                                                                         |
+| **En curso** | Por hora de salida. Lo de a domicilio sale antes, porque hay que llegar                                                                                                                                                                                                                                                              |
+| **Acabados** | **No entregados**, en rojo, si hay. **Por recoger**: Rápida, lo que se recoge y las plataformas, porque hay alguien esperando en el mostrador. **Para repartir**: lo de a domicilio que nadie ha cogido. **En reparto**: una línea cada uno, que ya no hay nada que hacer. **Entregados**: el último, arriba. Un grupo vacío no sale |
+
+Arriba, junto al botón, **solo quien tiene pedidos en la calle o dinero de la caja**. Al tocarlo, sus pedidos con «Entregado» y lo que tiene que traer: así cierra la caja lo de quien va sin móvil, en una sola ventana.
 
 ### Quién lo lleva: una persona, no un aparato
 
@@ -78,7 +98,7 @@ La maqueta: [`el-reparto-del-local.html`](../maquetas/el-reparto-del-local.html)
 
 ### Cómo lo hacen otros
 
-Leído el 30-dic. **Qamarero**, un TPV español: quien reparte «registra el cobro y marca la entrega desde su app», cobra la tarjeta con el terminal del restaurante, y tiene su cuenta de efectivo, que es el cambio más lo cobrado menos lo que ingresa en la caja ([repartidores](https://qamarero.com/gestion-repartidores-restaurantes/)). **Toast**: el pedido se da a un empleado que ha fichado ([Delivery Mode](https://support.toasttab.com/article/Delivery-Mode-1493048871021)), y su cambio se da al empezar y vuelve al acabar ([fondo del repartidor](https://doc.toasttab.com/doc/platformguide/adminReimburseDriversAndCashBanks.html)). **Grupo Pascual** cobra la tarjeta con el mismo móvil Android en el que lleva los pedidos ([Getnet](https://www.santander.com/es/sala-de-comunicacion/notas-de-prensa/2025/09/getnet-convierte-el-movil-de-los-repartidores-de-grupo-pascual-en-un-tpv-para-aceptar-pagos-con-tarjeta)).
+Leído el 30-dic. **Qamarero**, un TPV español: quien reparte «registra el cobro y marca la entrega desde su app», cobra la tarjeta con el terminal del restaurante, y tiene su cuenta de efectivo, que es el cambio más lo cobrado menos lo que ingresa en la caja ([repartidores](https://qamarero.com/gestion-repartidores-restaurantes/)). **Toast**: el pedido se da a un empleado que ha fichado ([Delivery Mode](https://support.toasttab.com/article/Delivery-Mode-1493048871021)), y se le puede poner un cambio que vuelve al acabar ([fondo del repartidor](https://doc.toasttab.com/doc/platformguide/adminReimburseDriversAndCashBanks.html)). **Thrive**, un TPV con repartidores propios: el cambio sale de la caja solo si se quiere, deja dinero si lleva mucho, y entrega al volver de cada viaje o al acabar ([el efectivo](https://thrivepos.uservoice.com/knowledgebase/articles/817695-cash-overview)). **Grupo Pascual** cobra la tarjeta con el mismo móvil Android en el que lleva los pedidos ([Getnet](https://www.santander.com/es/sala-de-comunicacion/notas-de-prensa/2025/09/getnet-convierte-el-movil-de-los-repartidores-de-grupo-pascual-en-un-tpv-para-aceptar-pagos-con-tarjeta)). Ninguno explica en qué orden enseña los pedidos: el de arriba es nuestro.
 
 ## 3 · El ticket va en la bolsa, sin estar cobrado
 
@@ -98,10 +118,11 @@ El Anexo (5.5) dice que lo que trae una persona se cuenta **a ciegas**. La maque
 | Dos personas cogen el mismo a la vez                   | Lo lleva la primera, y sale un solo ticket. La otra ve «Lo lleva Iker»                                                                  |
 | Se marca entregado por error                           | «Deshacer» unos segundos. Después, desde la caja                                                                                        |
 | La caja lo cierra y el móvil, sin cobertura, también   | Vale el primero que llegó. El segundo no cobra otra vez ni da error                                                                     |
-| Cambian la dirección con el pedido en la calle         | Le llega un aviso y lo ve cambiado. Sin cobertura, la caja ve que no le ha llegado y le llama                                           |
+| Cambian la dirección con el pedido en la calle         | Se cambia en la caja y se le llama. En su móvil sale cambiada                                                                           |
 | Añaden un plato a un pedido que ya ha salido           | No se puede: su ticket ya existe. Es un pedido nuevo                                                                                    |
 | **No contesta, no lo quiere o no puede pagar**         | «Lo llevo de vuelta». No hay dinero que deshacer: se vuelve a enviar con el mismo ticket, o se anula y lo hecho va a merma              |
 | Paga una parte en efectivo y otra con tarjeta          | Lo dice al volver, y la caja lo cobra con las dos formas en su pantalla de siempre. Raro: sin botón propio en la calle                  |
+| No hay tanto cambio en la caja, o le dan otra cantidad | Pone lo que coge. Después, «Corregir el cambio»                                                                                         |
 | Trae menos (o más) de lo que toca                      | «No cuadra»: se escribe lo que hay. La diferencia queda a su nombre y el cajón cuadra con lo que tiene dentro                           |
 | **Se cierra la caja con alguien en la calle**          | Avisa de cuánto falta por traer y deja cerrar. **Cuadra**: ese dinero no había entrado. Entra en la caja que esté abierta cuando vuelva |
 | La caja está cerrada cuando cobra con tarjeta          | Espera a que se abra una, como hoy el efectivo que deja un camarero                                                                     |
@@ -109,7 +130,6 @@ El Anexo (5.5) dice que lo que trae una persona se cuenta **a ciegas**. La maque
 | Se recarga la página, o el mapa cierra el navegador    | Vuelve a sus entregas sin PIN (apartado 6)                                                                                              |
 | Pierde el móvil o se queda sin batería                 | La caja cierra sus pedidos, y si hace falta desvincula el móvil                                                                         |
 | La caja no tiene internet y el móvil sí                | El móvil no ve lo nuevo. La caja le da los pedidos, y el papel lo lleva todo                                                            |
-| Ficha la salida con dinero encima                      | Se le recuerda cuánto falta por entregar. No se bloquea                                                                                 |
 | Apagan «Apuntar quién lleva cada pedido» a media noche | Lo que está en la calle acaba como empezó. Lo siguiente ya va como siempre                                                              |
 
 ## 5 · La auditoría (30-dic)
@@ -127,14 +147,28 @@ Richi, al ver «Ya pagado» en un pedido a domicilio: «como vas a pagarlo tu en
 | Dos papeles: el de la bolsa y el ticket                                                        | Uno                                                                                                   |
 | Había que cambiar la regla de que un comandero no cobra efectivo (0145)                        | **No se cambia**: es esa misma regla. El efectivo queda pendiente a su nombre y se cobra en la caja   |
 
-Del repaso anterior, del mismo día, siguen: al volver se cogen más pedidos sin esperar a la caja, el cambio lo da la caja y solo una vez, y lo lleva quien haya fichado y pueda cobrar, sin permisos nuevos.
+Del repaso anterior, del mismo día, siguen: al volver se cogen más pedidos sin esperar a la caja, y lo lleva quien haya fichado y pueda cobrar, sin permisos nuevos.
 
-**Comprobado en la maqueta**: 24 combinaciones (repartidor o camarero, con y sin Tap to Pay, efectivo, tarjeta o Bizum, con y sin cobertura), 149 pantallas medidas en cinco anchos, sin fallos. **Comprobado el dinero** con la cuenta de hoy (`loQueDeberiaHaber`): cuadra en ocho noches distintas, también cambiando de forma de pago, sin entregar, trayendo de menos, con dos personas a la vez y cerrando la caja con una en la calle.
+### El último repaso: ¿es demasiado complejo?
+
+Lo preguntó Richi el 30-dic. **Lo principal no**: con un pedido, quien reparte toca «Salir» y «Cobrado y entregado», y una vez más si hay que coger cambio. La caja, «Está bien» al recibir el dinero. **Pero sobraban cosas, y se quitan:**
+
+| Lo que sobraba                                                                   | Cómo queda                                                           |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Un cambio fijo en Ajustes                                                        | Se pregunta, y solo cuando hace falta                                |
+| Preguntar con qué cobra la tarjeta cada móvil, cuando hoy solo hay una respuesta | No sale hasta que exista Tap to Pay                                  |
+| Todos los repartidores siempre arriba, aunque no tuvieran nada                   | Solo quien tiene pedidos o dinero                                    |
+| Una tarjeta grande para lo que ya va por la calle                                | Una línea                                                            |
+| Marcar el pedido cuando solo hay uno                                             | Ya sale marcado                                                      |
+| Avisos al fichar la salida y de si el móvil recibió un cambio de calle           | Fuera: la caja ya ve lo que falta por traer, y para lo otro se llama |
+| **Lo de Rápida, debajo de tres pedidos a domicilio**                             | «Por recoger» va primero: hay alguien esperando delante              |
+
+**Comprobado en la maqueta**: 24 combinaciones (repartidor o camarero, con y sin Tap to Pay, efectivo, tarjeta o Bizum, con y sin cobertura), más el cambio (justo, otra cantidad, ninguno, coger más, corregirlo y no preguntar dos veces) y el orden: 172 pantallas medidas en cinco anchos, sin fallos. Con la maqueta estropeada a propósito, la prueba saca 38. **Comprobado el dinero** con la cuenta de hoy (`loQueDeberiaHaber`): cuadra en ocho noches distintas, también cambiando de forma de pago, sin entregar, trayendo de menos, con dos personas a la vez y cerrando la caja con una en la calle.
 
 ## 6 · Cómo se construye para que dure
 
 - **El efectivo es lo que ya existe**: `dejar_el_cobro_en_la_caja` (0145), con el que un camarero deja hoy el efectivo de una mesa pendiente a su nombre. En la puerta es lo mismo, y al recibirlo la caja hace el `cobrar` de siempre, de todos sus pedidos a la vez.
-- **La cuenta de la caja no se toca.** El cambio es un movimiento de los de hoy: sale al darlo y entra al volver. Por eso el cierre, el Z y la caja sin internet cuadran sin cambiarlos.
+- **La cuenta de la caja no se toca.** El cambio es un movimiento de los de hoy, por lo que diga quien sale: sale al darlo y entra al volver. Por eso el cierre, el Z y la caja sin internet cuadran sin cambiarlos.
 - **El efectivo cuenta como venta cuando la caja lo recibe**, como hoy lo pendiente. «Cómo va» y el cierre dicen al lado cuánto queda por traer, para que nadie crea que falta.
 - **Lo único nuevo con Hacienda**: hacer el ticket sin cobro y unírselo después. Desde que sale, su importe no cambia, y tiene que cobrarse entero contra ese ticket: nunca nace otro.
 - **La tarjeta y el Bizum, sin cobertura**: hoy un cobro sin internet lleva un justificante, porque no hay ticket. Aquí ya lo hay, así que no lo lleva.
@@ -172,12 +206,13 @@ Del repaso anterior, del mismo día, siguen: al volver se cogen más pedidos sin
 
 Cada una sirve sola, con su pull request y sus pasos para probar.
 
-| N.º   | Qué                             | Qué deja hecho                                                                                                                                                                                                             |
-| ----- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1** | **El envío se ve bien**         | El número, la tarjeta, la ventana, cambiar los datos, la calle y la hora de llegada. Rápida, lo que se recoge y a domicilio, cada uno con su nombre. **No toca ni el cobro ni la caja**                                    |
-| **2** | **El envío y el mínimo, solos** | Que el envío se sume al pedido y el mínimo avise. Va aparte porque espera al IVA (apartado 8), y así no frena a la 1                                                                                                       |
-| **3** | **Quién lo lleva y su dinero**  | La pantalla de reparto, en su móvil y en el comandero, dar pedidos desde la caja, el ticket con la calle en la bolsa, No entregado, el cambio y la entrega del dinero. **Van juntos**: sin el dinero, la caja no cuadraría |
-| **4** | **Cobrar con el propio móvil**  | Tap to Pay, en Android, en el móvil de reparto y en el comandero, cuando esté Estook Pay · 2 · 2. En la maqueta sale como «Próximamente»                                                                                   |
+| N.º   | Qué                               | Qué deja hecho                                                                                                                                                                                              |
+| ----- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1** | **Para llevar, claro y en orden** | El número, la calle en grande, la ventana del pedido, cambiar los datos, la hora de llegada y el orden de «Acabados». **No toca ni el cobro ni la caja**, y sirve a todos los locales                       |
+| **2** | **Quién lo lleva y su dinero**    | «¿Quién lo lleva?» en la caja y «Lo llevo yo» en el comandero, el ticket en la bolsa, el cambio, cobrar en la puerta, No entregado y recibir el dinero. **Van juntos**: sin el dinero, la caja no cuadraría |
+| **3** | **El móvil que solo reparte**     | La misma pantalla de la 2, en un aparato que no enseña nada más                                                                                                                                             |
+| **4** | **Lo que ahorra teclear**         | La calle que se busca sola, y el envío y el pedido mínimo, solos. Aparte porque dependen de fuera: el buscador de calles y el IVA del envío (apartado 8)                                                    |
+| **5** | **Cobrar con el propio móvil**    | Tap to Pay, en Android, cuando esté Estook Pay · 2 · 2                                                                                                                                                      |
 
 ## 11 · Lo que decidió la IA, y se puede cambiar
 
@@ -186,8 +221,9 @@ Cada una sirve sola, con su pull request y sus pasos para probar.
 3. **«Reparto», no «Repartidores»**, para el aparato: los demás se llaman por el sitio (Caja, Cocina, Barra).
 4. **La propina en efectivo es del repartidor** y no se apunta.
 5. **El pedido mínimo avisa y deja seguir**: si es un cliente de siempre, decide el local.
-6. **No hay lista de repartidores que mantener**: lo puede llevar cualquiera que haya fichado. En Toast hace falta tener el puesto de repartidor; aquí no, porque en un bar va quien puede.
-7. **El interruptor, apagado de fábrica**: a nadie le cambia Para llevar sin pedirlo.
+6. **No hay lista de repartidores que mantener**: lo puede llevar cualquiera que haya fichado, porque en un bar va quien puede.
+7. **Lo que diga quien sale es lo que se apunta**, sin que la caja tenga que confirmarlo: lo debe él, y si no es verdad se ve al contar.
+8. **El interruptor, apagado de fábrica**: a nadie le cambia Para llevar sin pedirlo.
 
 ## 12 · Lo que se aparca
 

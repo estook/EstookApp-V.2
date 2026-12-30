@@ -87,7 +87,7 @@
 
 ## 3 · El siguiente paso
 
-**El reparto del local**, en cuanto Richi apruebe la maqueta: la entrega 1, que el envío se vea bien (0253, apartado 10).
+**El reparto del local**, en cuanto Richi apruebe la maqueta: la entrega 1, Para llevar claro y en orden (0253, apartado 10).
 
 **Los menús**, después (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta.
 

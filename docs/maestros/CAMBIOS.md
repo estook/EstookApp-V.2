@@ -5,7 +5,9 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
-**El 30 de diciembre, con la propuesta del reparto del local** ([0253](../decisiones/0253-el-reparto-del-local-la-propuesta.md), **sin aprobar**), sin cambiar de versión: el **Plan** (M29) la apunta en lo que falta. El Anexo no cambia hasta que Richi la apruebe.
+**El 30 de diciembre, con Para llevar, claro y en orden** ([0254](../decisiones/0254-para-llevar-claro-y-en-orden.md), con la maqueta **aprobada por Richi**), sin cambiar de versión: el **Anexo** dice que cada pedido para llevar tiene su número del día, qué hora oye el cliente y cuál la cocina, y que se reimprime desde su ventana; y el **Plan** (M29), lo hecho y lo que falta.
+
+**El 30 de diciembre, con la propuesta del reparto del local** ([0253](../decisiones/0253-el-reparto-del-local-la-propuesta.md), aprobada ese mismo día), sin cambiar de versión: el **Plan** (M29) la apunta en lo que falta.
 
 **El 30 de diciembre, con la tarjeta de Pay** ([0252](../decisiones/0252-el-alta-sin-codigo-y-la-tarjeta-de-pay.md), pedido por Richi), sin cambiar de versión: el **Manifiesto** (32) dice cómo se cuenta Pay.
 

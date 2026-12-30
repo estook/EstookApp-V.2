@@ -4205,3 +4205,7 @@ _29 de diciembre de 2026._ **Cuánto queda cada mes, y cuánto deja cada cliente
 ### El alta del vendedor sin código, y la tarjeta de Pay
 
 _30 de diciembre de 2026._ **Ningún código nace solo, y Pay se cuenta como Pro con los pagos integrados** ([0252](decisiones/0252-el-alta-sin-codigo-y-la-tarjeta-de-pay.md), sin migración). Lo pidió Richi al usarlo. Las tarjetas de los precios de la web ya no se ven borrosas al pasar.
+
+### El reparto del local, entrega 1 · Para llevar, claro y en orden
+
+_30 de diciembre de 2026._ **Cada pedido, de un vistazo** ([0254](decisiones/0254-para-llevar-claro-y-en-orden.md), migración 0211). Su número del día y su color, la calle en grande, una ventana con todo y sus datos que se pueden cambiar, y «Por recoger» y «Para repartir» dentro de «Acabados». Lo nuevo avisa hasta que se ve. De paso, los pedidos nuevos de Glovo ya cuentan en la barra de arriba. Richi vio y corrigió la maqueta doce veces antes de decir que sí.

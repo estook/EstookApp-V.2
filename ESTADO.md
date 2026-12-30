@@ -10,7 +10,7 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **El reparto del local**, con prioridad (Richi, 30-dic): [la propuesta](docs/decisiones/0253-el-reparto-del-local-la-propuesta.md) y [su maqueta](docs/maquetas/el-reparto-del-local.html), en la rama `el-reparto-del-local`, **sin aprobar y sin una línea de código**. Auditada el 30-dic: **a domicilio se cobra en la puerta**, y el efectivo entra en la caja al volver. Falta que Richi diga que sí. Antes de programar el ticket y el envío, lo marcado [VERIFICAR] (apartado 8).
+- **El reparto del local**, con prioridad (Richi, 30-dic), aprobado con [su maqueta](docs/maquetas/el-reparto-del-local.html) ([0253](docs/decisiones/0253-el-reparto-del-local-la-propuesta.md)). **La entrega 1, Para llevar claro y en orden** ([0254](docs/decisiones/0254-para-llevar-claro-y-en-orden.md), migración 0211), construida en la **#373**: falta fusionarla, migrar y desplegar la API. **La 2**, quién lo lleva y su dinero, se construye a continuación en otra rama que sale de esta.
 - **Servicio y Negocio** ([0240](docs/decisiones/0240-servicio-y-negocio-la-propuesta.md), aprobada por Richi con [su maqueta](docs/maquetas/servicio-y-negocio.html)), en cuatro entregas. **En producción, la 1, la 2 ([0242](docs/decisiones/0242-el-resumen-el-dinero-y-los-platos.md)) y la 3** ([0243](docs/decisiones/0243-la-gestoria.md)) (#360 a #362). Falta que Richi las pruebe.
 - **Las reseñas**, la entrega 4 ([0244](docs/decisiones/0244-las-resenas-lo-medido.md), fusionada en la #363, solo documentos): medida, y decidido solo el camino de Google. Falta que Google conteste.
 - **El admin y los vendedores** ([0245](docs/decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md), aprobada por Richi con [su maqueta](docs/maquetas/el-admin-y-los-vendedores.html)), en cuatro entregas. En producción, la 1, el aspecto y la Auditoría ([0246](docs/decisiones/0246-el-aspecto-del-admin-y-la-auditoria-en-frases.md), #365), y la 2, los códigos y el descuento para todos ([0247](docs/decisiones/0247-los-codigos-y-el-descuento-general.md), #367). Falta que Richi las pruebe.
@@ -50,7 +50,7 @@
 
 **Ahora:**
 
-0. **Mirar la maqueta del reparto** y decir que sí o qué cambia. Empieza por «Cómo va un pedido»; lo que se aprueba con ella está en la [0253](docs/decisiones/0253-el-reparto-del-local-la-propuesta.md), apartados 3 y 3 bis.
+0. **Fusionar la #373 y seguir [sus pasos](docs/pasos/pasos-del-reparto-1.md)** (la 135): lleva la migración 0211 y la API.
 1. **Probar Servicio y Negocio**, ya desplegado y por orden: [la 1](docs/pasos/pasos-de-servicio-y-negocio-1.md) (la 124), [la 2](docs/pasos/pasos-de-servicio-y-negocio-2.md) (la 125) y [la 3](docs/pasos/pasos-de-servicio-y-negocio-3.md) (la 126). Y **pedir a Google las reseñas**, con [estos](docs/pasos/pasos-de-servicio-y-negocio-4.md) (la 127).
 2. **Probar el APPCC**, ya puesto y por orden: [el día a día](docs/pasos/pasos-del-appcc-el-dia-a-dia.md) (la 121), [la cocina](docs/pasos/pasos-del-appcc-la-cocina.md) (la 122) y [Sanidad](docs/pasos/pasos-del-appcc-para-sanidad.md) (la 123).
 3. **Probar lo del 27-dic**, ya desplegado y por este orden: [el PIN de un gerente](docs/pasos/pasos-del-pin-de-quien-lleva-un-local.md) (la 114), [Stripe con dinero de mentira](docs/pasos/pasos-de-stripe-de-verdad.md) (la 111, desde B2; si la página no pide el NIF, no se enciende el de verdad), [subir y bajar de plan](docs/pasos/pasos-de-subir-y-bajar-de-plan.md) (la 115), [el Centro de control](docs/pasos/pasos-del-centro-de-control.md) (la 116), [que la caja sigue igual](docs/pasos/pasos-de-gestion-por-dentro.md) (la 117) y [contratar Gestión](docs/pasos/pasos-del-plan-de-gestion.md) (la 118).
@@ -87,12 +87,12 @@
 
 ## 3 · El siguiente paso
 
-**El reparto del local**, en cuanto Richi apruebe la maqueta: la entrega 1, Para llevar claro y en orden (0253, apartado 10).
+**El reparto del local, la entrega 2**: quién lo lleva, el ticket en la bolsa y su dinero (0253, apartado 10).
 
 **Los menús**, después (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta.
 
 **La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin, el contrato, el cliente que vuelve y la rentabilidad son nueve. No se hace hasta que él la pida.
 
-Las reseñas se construyen cuando Google conteste. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 134), va antes.
+Las reseñas se construyen cuando Google conteste. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 135), va antes.
 
-**Lo que decidió la IA por su cuenta**: en el admin, de la 0246 a la 0252; en Servicio y Negocio, en la 0243, la 0242 y la 0241, apartado 4; en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6; al rehacer elegir plan, en la 0235, apartado 5; al cerrar un local, en la 0234, apartado 6; en Gestión, en la 0232, apartados 6 y 7, y en la 0231, apartado 6; en el Centro de control, en la 0230, apartado 6; en subir y bajar de plan, en la 0229, apartado 6; y en el PIN y la contraseña, en la 0228, apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en Para llevar, en la 0254, apartado 4; en el admin, de la 0246 a la 0252; en Servicio y Negocio, en la 0243, la 0242 y la 0241, apartado 4; en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6; al rehacer elegir plan, en la 0235, apartado 5; al cerrar un local, en la 0234, apartado 6; en Gestión, en la 0232, apartados 6 y 7, y en la 0231, apartado 6; en el Centro de control, en la 0230, apartado 6; en subir y bajar de plan, en la 0229, apartado 6; y en el PIN y la contraseña, en la 0228, apartado 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

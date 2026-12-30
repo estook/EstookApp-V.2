@@ -1,6 +1,6 @@
 # 0253 · El reparto del local: la propuesta
 
-**30 de diciembre de 2026.** Lo pidió Richi, y con prioridad: que el envío a domicilio se vea bien, que al tocar un pedido salga una ventana con todo, y un aparato para el repartidor. **Es una propuesta: no se programa nada hasta que apruebe la maqueta.**
+**30 de diciembre de 2026.** Lo pidió Richi, y con prioridad: que el envío a domicilio se vea bien, que al tocar un pedido salga una ventana con todo, y un aparato para el repartidor. **Richi aprobó la maqueta el 30-dic** («por mí puedes comenzar»), y con ella los apartados 3 y 3 bis. La entrega 1 está construida ([0254](0254-para-llevar-claro-y-en-orden.md)); se construyen seguidas la 1 y la 2, cada una en su pull request.
 
 La maqueta: [`el-reparto-del-local.html`](../maquetas/el-reparto-del-local.html), nueve pantallas, en claro y oscuro. Se toca: lo que hace el móvil de quien reparte se ve a la vez en la caja, también sin cobertura. **Auditada el mismo día** de la llamada al cajón, contra el código que ya funciona (apartado 5).
 

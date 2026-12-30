@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Para llevar, claro y en orden (30-dic), en la [0254](decisiones/0254-para-llevar-claro-y-en-orden.md), apartado 4: el «+» solo en el móvil con la caja sin abrir, los números de la barra de abajo en gris, dónde se dice lo que se acaba de hacer y los 10 minutos de fábrica.
 - La comisión y los pagos (29-dic), en la [0248](decisiones/0248-la-comision-y-los-pagos.md), apartado 4: desde qué día vale, qué pasa con un cliente que vuelve, cuándo se gana el pago inicial, un mes en negativo, que un pago apuntado no se corrija y qué cifras salen hasta la rentabilidad.
 - El contrato de cada comisión (29-dic), en la [0249](decisiones/0249-el-contrato-de-cada-comision.md), apartado 3: que sea de la comisión y no del vendedor, que se pregunte antes de guardarlo, que también valga para una de antes y cuánto se guarda.
 - El alta sin código y la tarjeta de Pay (30-dic), en la [0252](decisiones/0252-el-alta-sin-codigo-y-la-tarjeta-de-pay.md), apartado 3: decir «teléfono Android», y las frases nuevas de las tarjetas de los planes.

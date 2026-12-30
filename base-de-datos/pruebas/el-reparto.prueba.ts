@@ -567,4 +567,30 @@ describe('lo que ya ha salido', () => {
     expect(await cuantosDocumentos()).toBe(documentos);
     expect((await tablero()).gente).toEqual([]);
   });
+
+  /**
+   * Un ticket que sale antes de cobrarse no puede descuadrar nada de lo que se cuenta por tickets (la gestoría,
+   * lo gastado de verdad) ni de lo que se cuenta por cobros (las ventas, el cierre): sin nadie en la calle ni
+   * dinero por traer, **lo emitido es lo cobrado**, con lo entregado, lo que volvió y lo anulado de arriba.
+   */
+  it('al acabar, lo emitido es justo lo cobrado, y ningún cobro se queda sin su ticket', async () => {
+    for (const p of (await tablero()).listos.filter((x) => x.reparto === null)) {
+      await bar.hacerEnLaCaja('salir_a_repartir', { cuentas: [p.cuentaId], persona_id: sara });
+      await bar.hacerEnLaCaja('entregar_en_la_puerta', {
+        cuenta_id: p.cuentaId,
+        cobro_id: crypto.randomUUID(),
+        forma: 'bizum',
+      });
+    }
+    const [suma] = await bar.comoDuena<{ emitido: number; cobrado: number; sin: number }>(
+      `select (select sum(total)::int from facturacion.documento where tipo in ('F2', 'R5')) as emitido,
+              (select sum(importe - descuento)::int from estook.cobro) as cobrado,
+              (select count(*)::int from estook.cobro where documento_id is null) as sin`,
+    );
+    expect(suma?.emitido).toBeGreaterThan(0);
+    expect(suma?.emitido).toBe(suma?.cobrado);
+    expect(suma?.sin).toBe(0);
+    const caja = await bar.leerEnLaCaja<{ porTraer: unknown[] }>('como_va_la_caja');
+    expect(caja.porTraer).toEqual([]);
+  });
 });

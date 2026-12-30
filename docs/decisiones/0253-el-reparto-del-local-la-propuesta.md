@@ -4,7 +4,7 @@
 
 La maqueta: [`el-reparto-del-local.html`](../maquetas/el-reparto-del-local.html), nueve pantallas, en claro y oscuro. Se toca: lo que hace el móvil de quien reparte se ve a la vez en la caja, también sin cobertura. **Auditada el mismo día** de la llamada al cajón, contra el código que ya funciona (apartado 5).
 
-**Solo es para lo que reparte el local con su gente.** Uber Eats y Glovo siguen igual.
+**Solo es para lo que reparte el local con su gente.** Uber Eats y Glovo siguen con todo lo que tienen hoy: abrir, pausar o cerrar la tienda, avisar de retraso, y aceptar o rechazar.
 
 ## 1 · Lo que falla hoy, mirado en el código
 
@@ -64,18 +64,17 @@ Richi, 30-dic: «no siempre saldran con lo mismo». No hay cantidad fija ni ajus
 
 ### El orden de Para llevar
 
-Manda la hora: **arriba, lo que antes hay que entregar**. Cada tarjeta dice la suya, en ámbar si queda poco y en rojo si ya pasó.
+**Tres fases, siempre**: Nuevos, En curso y Acabados. Dentro manda la hora: **arriba, lo que antes hay que entregar**. Cada pedido dice la suya, en ámbar si queda poco y en rojo si ya pasó.
 
-| Columna           | Grupos, de arriba abajo                                                                                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Nuevos**        | Lo de las plataformas por aceptar, y lo programado. Como hoy                                                                                                                         |
-| **En curso**      | Por hora de salida. Lo de a domicilio sale antes, porque hay que llegar. **Con más de cinco: «Ahora», los tres primeros en grande, y «Después», el resto en una línea** con su botón |
-| **Por recoger**   | Rápida, lo que se recoge y las plataformas: hay alguien esperando en el mostrador                                                                                                    |
-| **Para repartir** | **No entregados**, en rojo, si hay. Lo que nadie ha cogido. **En reparto**: una línea cada uno, que ya no hay nada que hacer                                                         |
+| Fase         | Grupos, de arriba abajo                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Nuevos**   | Lo de Uber Eats y Glovo por aceptar, y lo programado. Como hoy                                                                                                                       |
+| **En curso** | Por hora de salida. Lo de a domicilio sale antes, porque hay que llegar. **Con más de cinco: «Ahora», los tres primeros en grande, y «Después», el resto en una línea** con su botón |
+| **Acabados** | **Por recoger**: Rápida, lo que se recoge y las plataformas, que tienen a alguien en el mostrador. **Para repartir**: no entregados, en rojo; lo que nadie ha cogido; y en reparto   |
 
-Las dos terminan en **Entregados**, plegado; al abrirlo, el último arriba.
+Al final de «Acabados», **Entregados**: una sola lista para los dos, plegada; al abrirla, el último arriba, y «Ver los 13 de hoy».
 
-En «Para repartir», **solo quien tiene pedidos en la calle o dinero de la caja**. Al tocarlo, sus pedidos con «Entregado» y lo que tiene que traer: así cierra la caja lo de quien va sin móvil, en una sola ventana. **Si hay que darle cambio o trae dinero, sale también en «Por recoger»**: la caja no puede no verlo.
+En la cabecera de «Acabados», **solo quien tiene pedidos en la calle o dinero de la caja**. Al tocarlo, sus pedidos con «Entregado» y lo que tiene que traer: así cierra la caja lo de quien va sin móvil, en una sola ventana. En el PC se ve siempre; en el móvil, en «Repartir», y **también en «Recoger» si trae dinero o hay que darle cambio**: la caja no puede no verlo.
 
 ### Cada tipo, su color, y recoger y repartir, separados
 
@@ -92,40 +91,70 @@ Richi, 30-dic: Rápida y a domicilio «son casi iguales». Hoy todo lo del local
 
 El color va en el **talón** de cada pedido, con el número y el icono, y la palabra al lado donde cabe. **Nunca solo el color**: el icono está siempre, para quien no los distingue.
 
-**«Acabados» se parte en dos: «Por recoger» y «Para repartir».** Lo propuso Richi el 30-dic: «así no tienes que deslizar hacia abajo para verlo todo que se puede perder». Son dos trabajos y casi siempre dos personas: atender el mostrador, y sacar lo que va a la calle. **Sustituye al filtro**, que escondía pedidos y había que acordarse de quitarlo.
+**«Acabados» lleva dentro dos pestañas: «Por recoger» y «Para repartir».** Lo pidió Richi el 30-dic: «así no tienes que deslizar hacia abajo para verlo todo que se puede perder». La IA lo entendió mal primero e hizo una cuarta columna; él lo corrigió: «conservamos las 3 fases». **Sustituye al filtro**, que escondía pedidos y había que acordarse de quitarlo.
 
-| Pantalla           | Cómo se ve                                                                      |
-| ------------------ | ------------------------------------------------------------------------------- |
-| **PC**             | Cuatro columnas: Nuevos, En curso, Por recoger y Para repartir. Nada se esconde |
-| **Tablet tumbada** | Tres, y la última con dos pestañas: azul la de recoger, naranja la de repartir  |
-| **Tablet de pie**  | Cuatro pestañas, con los pedidos en dos columnas                                |
-| **Móvil**          | Cuatro pestañas en una línea: Nuevos, En curso, Recoger y Repartir              |
+| Lo que hay en «Acabados» | PC y tablet tumbada                       | Móvil y tablet de pie                |
+| ------------------------ | ----------------------------------------- | ------------------------------------ |
+| **Solo para recoger**    | Su nombre, sin pestañas                   | Nuevos, En curso, Recoger            |
+| **Solo para repartir**   | Su nombre, sin pestañas                   | Nuevos, En curso, Repartir           |
+| **De las dos cosas**     | Dos pestañas dentro de la tercera columna | Nuevos, En curso, Recoger y Repartir |
+| **Nada**                 | «Nada esperando»                          | Nuevos, En curso, Acabados           |
 
-1. **La segunda solo sale si ese día hay de los dos.** Un local que no reparte no ve nada nuevo.
-2. **Una vez que sale, no se quita ni cambia de lado** hasta el día siguiente: «Por recoger» siempre a la izquierda. Si se moviera según lo que entra, en hora punta se tocaría la que no es.
-3. **Cada una lleva su número**, y un **punto rojo** si dentro hay algo por hacer que ya va tarde o que no se ha entregado. Quien pidió en Rápida y aún no ha venido no lo enciende: no se le ha pasado ninguna hora.
+1. **Los pedidos no se mueven cuando aparece la segunda pestaña**: el nombre solo ocupa el mismo alto que las dos.
+2. **La que se vacía mientras se mira no se va** hasta que se toca la otra: no cambia la pantalla bajo el dedo.
+3. **«Por recoger» siempre a la izquierda**, y cada una con su número: en rojo si dentro hay algo que ya va tarde. Quien pidió en Rápida y aún no ha venido no cuenta: no se le ha pasado ninguna hora.
+4. **Si la lista se acaba de mover, el toque de los 0,4 segundos siguientes no cuenta.** Un pedido que entra justo entonces no puede hacer que se entregue otro. Solo en la app: en la maqueta no está.
+
+### Uber Eats y Glovo, arriba y con todo
+
+Como en la app de hoy, al lado del título y con el mismo menú. La maqueta anterior los había metido en «Nuevos» sin sus mandos: **estaba mal**, y Richi lo vio.
+
+| Qué se puede hacer    | Uber Eats                                   | Glovo                                                    |
+| --------------------- | ------------------------------------------- | -------------------------------------------------------- |
+| **Cerrar un rato**    | «Pausar»: 15 min, 30 min, 1 h, hasta mañana | «Cerrar»: 15 min, 30 min, 1 h, hasta mañana              |
+| **Avisar de retraso** | +10, +20 o +30 min durante una hora         | No tiene                                                 |
+| **Volver a abrir**    | Sí                                          | Sí, y sigue su horario, que se cambia en la web de Glovo |
+| **En cada pedido**    | Rechazar, o aceptar con su hora             | Cancelar o aceptar; y «+5 min» una vez en curso          |
+
+**En el móvil y en la tablet de pie van dentro de «Nuevos»**, para no quitar sitio a los pedidos. **Si una está pausada, cerrada o con retraso, se ve en todas las pestañas**: una tienda cerrada que nadie recuerda son ventas perdidas.
+
+### Lo nuevo avisa, y hasta cuándo
+
+Richi, 30-dic: «los pedidos nuevos palpitan o te avisan de alguna forma tanto en la barra de arriba como en el pedido, busca de que forma y hasta cuando». **Solo late lo nuevo.** Lo que va tarde es rojo, pero quieto: si todo se mueve, nada avisa.
+
+| Qué ha entrado                                                                                                                                    | Cómo avisa                                                                                                       | Hasta cuándo                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| **Uber Eats o Glovo, por aceptar**                                                                                                                | Late el número de «Para llevar» arriba, en rojo, estés donde estés; late el de «Nuevos»; late el pedido; y suena | **Hasta que alguien lo acepta o lo rechaza**, en cualquier aparato |
+| **Uno que no hay que decidir**: aceptado solo, apuntado en otro aparato, un programado que pasa a cocina, o uno listo que llega a la otra pestaña | El número, en naranja, y el pedido laten tres veces. El pedido dice «Nuevo»                                      | El número, hasta que se ve en ese aparato. «Nuevo», **un minuto**  |
+
+- **Lo que apuntas tú no se te avisa**, ni lo que ya estaba al abrir la pantalla.
+- **Por qué así.** Lo que hay que aceptar tiene un reloj detrás: a los 90 segundos Uber llama al local. Callarse antes sería perderlo. **Lightspeed** ofrece justo eso, repetir el sonido hasta que se acepten todos ([sus avisos](https://resto-support.lightspeedhq.com/hc/en-us/articles/360019630933-Alert-sounds-for-takeout-and-delivery-orders)), y **Toast** pone un punto al lado del pedido nuevo que se va al abrirlo ([Orders Hub](https://support.toasttab.com/en/article/Order-Hub-Overview)).
+- **Por qué tres latidos y no más**: son 3,3 segundos. La norma de accesibilidad pide que lo que se mueve solo más de cinco segundos se pueda parar ([W3C, 2.2.2](https://www.w3.org/WAI/WCAG21/Understanding/pause-stop-hide.html)). Lo que late sin fin se para de una forma: decidiendo.
+- **El minuto de «Nuevo»** es el mismo que ya usa la cocina ([0218](0218-los-cambios-llegan-a-la-cocina.md)).
+- **Con «menos movimiento» en el aparato, nada late**: quedan el color, el número y el sonido.
 
 ### La auditoría de diseño: móvil y PC
 
-Richi, 30-dic: «ocupa demasiado», «el contenido esta muy abajo», «los botones son muy genericos». **Tenía razón, y era de la maqueta**: gastaba más que la app, que ya lleva las pestañas y el «+» en una línea. Medido con la misma pantalla de 820 px:
+Richi, 30-dic: «ocupa demasiado», «el contenido esta muy abajo», «los botones son muy genericos», y después: «hazla adaptada a cualquier dispositivo, mi pc es muy ancho pero normalmente los de hosteleria no son tan anchos». **La medida es la caja típica de hostelería, 1366 × 768 y 1024 × 768**, no su monitor. Con el local lleno, 26 pedidos:
 
-| Dónde                   | Dónde empezaba el primer pedido | Ahora      | Pedidos enteros a la vista                 |
-| ----------------------- | ------------------------------- | ---------- | ------------------------------------------ |
-| **Comandero**           | 271 px                          | **146 px** | De 2 a **5**                               |
-| **Caja, en el móvil**   | 384 px                          | **119 px** | De 2 a **6**                               |
-| **Tablet de pie**       | 326 px                          | **147 px** | De 2 a **7**, todos los de su pestaña      |
-| **PC, «Por recoger»**   | 296 px                          | **144 px** | De 2 a **7**                               |
-| **PC, «Para repartir»** | Debajo de «Por recoger»         | **144 px** | **5**, y antes había que bajar a buscarlos |
-| **PC, «En curso»**      | 204 px                          | **177 px** | De 2 a **7**                               |
+| Dónde                 | Pantalla               | Pedidos enteros a la vista                             |
+| --------------------- | ---------------------- | ------------------------------------------------------ |
+| **Caja**              | 1366 × 768             | **5** en curso, **5** por recoger, **4** para repartir |
+| **Tablet tumbada**    | 1024 × 768             | **5** en curso, **5** por recoger, **4** para repartir |
+| **Tablet de pie**     | 768 de ancho           | **7**, todos los de su pestaña                         |
+| **Caja, en el móvil** | 360 y 390 de ancho     | **6**                                                  |
+| **Comandero**         | El móvil de la maqueta | **5**                                                  |
+
+En la primera maqueta cabían dos en cualquiera de ellas.
 
 **Cómo queda:**
 
-1. **Los mandos, fuera del medio.** En el móvil, una línea con las cuatro pestañas. En el PC, ninguna: «Para llevar del local» y el estado de Uber Eats y Glovo van en «Nuevos», que es por donde entra todo.
+1. **Los mandos, fuera del medio.** En el PC, una línea: el título, Uber Eats, Glovo y «Para llevar del local». En el móvil, otra, con las pestañas.
 2. **Cada pedido es un resguardo.** El talón de color, con el número grande; al lado, quién o dónde; la hora, siempre arriba a la derecha; y su botón, siempre abajo a la derecha. Así la mano aprende el sitio.
 3. **Un botón por pedido**, de 44 px, y ninguno se confunde con otro. **«Listo» es de la cocina: su gorro, y sin verde. «Entregado» es del mostrador: la caja con el visto, y verde.** Naranja lleno solo para «Cobrar», y suave para «¿Quién lo lleva?». Richi, 30-dic: «son ticks y verdes ambos».
 4. **Lo que ya no hay que hacer se pliega**: «Entregados» es una línea, y lo que va por la calle, otra cada uno.
 5. **Nada flota encima de los pedidos**: el «+ Pedido» va en la barra de arriba. Un botón flotante tapaba el de cada pedido.
-6. **La tarjeta se adapta a su columna**: si es estrecha, se va lo que ya dice el talón. **Un plato nunca se corta, y una alergia nunca se esconde.**
+6. **Se adapta a cualquier ancho**, de 344 a 2.600 px. Tres columnas desde 1.024, como hoy; por debajo, pestañas; en un monitor muy ancho, dos pedidos por fila. Si la columna es estrecha, se va lo que ya dice el talón. **Un plato nunca se corta, y una alergia nunca se esconde.**
 7. **La letra del botón naranja es la oscura de la app**: en blanco, el contraste era 2,5.
 
 **De dónde sale.** Nielsen Norman: lo fijo de arriba, lo más bajo posible, y los botones, de un centímetro ([cabeceras](https://www.nngroup.com/articles/sticky-headers/), [botones](https://www.nngroup.com/articles/touch-target-size/)); primero lo importante y el resto al pedirlo ([a dos niveles](https://www.nngroup.com/articles/progressive-disclosure/)). **Toast** tiene el reparto en su propia pantalla, aparte de lo demás, con tres pasos: sin asignar, en camino y entregado ([su reparto](https://support.toasttab.com/en/article/Delivery-Mode-1493048871021), por el resumen del buscador), y deja los platos y la dirección para cuando se abre el pedido ([Orders Hub](https://doc.toasttab.com/doc/platformguide/platformUsingOrdersHub.html)). De **Just Eat** no se pudo leer su artículo: por el resumen del buscador, subieron arriba lo que tocaba hacer, para no tener que bajar a buscarlo ([su rediseño](https://medium.com/justeatdesign/redesigning-just-eats-restaurant-app-a6cdc23f1679)).
@@ -135,8 +164,9 @@ Richi, 30-dic: «ocupa demasiado», «el contenido esta muy abajo», «los boton
 - **«Reimprimir» pasa de la tarjeta a la ventana del pedido** ([0185](0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md), 7). Se usa poco y ocupaba sitio en todas.
 - **«En curso» enseña dos platos, y «y 2 platos más»** si hay más ([0187](0187-cobrar-primero-entregar-sin-marcar-y-la-auditoria.md)). Todos, al tocar el pedido.
 - **Tocar el pedido abre su ventana**, en vez de desplegar la tarjeta (0187).
-- **La tienda de Uber Eats y de Glovo, y «Para llevar del local»**, pasan a «Nuevos». En el móvil, el «+» va en la barra de arriba.
-- **«Acabados» deja de ser una columna** y se parte en «Por recoger» y «Para repartir».
+- **«Acabados» lleva dos pestañas dentro** cuando hay de las dos cosas. Las tres fases y sus nombres, como hoy.
+- **En el móvil**, el «+» va en la barra de arriba, y Uber Eats y Glovo solo salen en «Nuevos», o en todas si alguna no está abierta.
+- **Avisa también lo que entra sin tener que aceptarlo**, con tres latidos. Hoy solo late lo de Uber Eats y Glovo por aceptar, y eso sigue igual.
 - **El botón de la cocina** deja de ser verde, y con más de cinco pedidos los de después van en una línea, sin sus platos. **Una alergia se ve también en la línea.**
 
 ### Quién lo lleva: una persona, no un aparato
@@ -228,10 +258,17 @@ Lo preguntó Richi el 30-dic. **Lo principal no**: con un pedido, quien reparte 
 | Una tarjeta grande para lo que ya va por la calle                                | Una línea                                                            |
 | Marcar el pedido cuando solo hay uno                                             | Ya sale marcado                                                      |
 | Avisos al fichar la salida y de si el móvil recibió un cambio de calle           | Fuera: la caja ya ve lo que falta por traer, y para lo otro se llama |
-| **Lo de Rápida, debajo de tres pedidos a domicilio**                             | Cada uno en su sitio: «Por recoger» y «Para repartir»                |
+| **Lo de Rápida, debajo de tres pedidos a domicilio**                             | Cada uno en su pestaña, dentro de «Acabados»                         |
 | Un filtro que había que poner, quitar y recordar                                 | Fuera: ya van separados                                              |
 
-**Comprobado en la maqueta**: 24 combinaciones (repartidor o camarero, con y sin Tap to Pay, efectivo, tarjeta o Bizum, con y sin cobertura), más el cambio (justo, otra cantidad, ninguno, coger más, corregirlo, la cuenta de cuatro pedidos a la vez y no preguntar dos veces), el orden, los colores, las dos pestañas, un día sin reparto, y la caja entera en la tablet de pie y en el móvil: 247 pantallas medidas, de 360 a 1440 px, en claro y en oscuro, sin fallos. También **con el local lleno** (26 pedidos): cuántos caben, que ningún plato se corte y que nada tape un botón. Estropeando la maqueta a propósito, la prueba lo caza. **Medido también el contraste** de los nombres sobre su color: 4,6 o más en los dos temas. **Comprobado el dinero** con la cuenta de hoy (`loQueDeberiaHaber`): cuadra en ocho noches distintas, también cambiando de forma de pago, sin entregar, trayendo de menos, con dos personas a la vez y cerrando la caja con una en la calle.
+**Comprobado en la maqueta**:
+
+- **Todos los anchos**, de 344 a 2.600 px, vacía, llena, con pedidos por aceptar, con el menú de la tienda abierto y con dinero por traer: 92 anchos y 828 pantallas en las que nada se pisa, se corta ni se sale.
+- **Todos los casos**: 24 combinaciones (repartidor o camarero, con y sin Tap to Pay, efectivo, tarjeta o Bizum, con y sin cobertura), el cambio, las tres fases con una pestaña, con dos y con ninguna, los avisos, las tiendas, y la caja entera en la tablet y en el móvil: 255 pantallas, en claro y en oscuro, sin fallos.
+- **Que la prueba sirve**: se estropeó a propósito de siete formas y las cazó todas.
+- **El contraste** de los nombres sobre su color: 4,6 o más en los dos temas.
+
+**Comprobado el dinero** con la cuenta de hoy (`loQueDeberiaHaber`): cuadra en ocho noches distintas, también cambiando de forma de pago, sin entregar, trayendo de menos, con dos personas a la vez y cerrando la caja con una en la calle.
 
 ## 6 · Cómo se construye para que dure
 
@@ -262,6 +299,13 @@ Lo preguntó Richi el 30-dic. **Lo principal no**: con un pedido, quien reparte 
 
 ## 9 · El efecto rebote: lo que hay que mirar al construirlo
 
+**Dos fallos de la app de hoy, encontrados al mirar esto.** Se arreglan en la entrega 1:
+
+- **Un pedido nuevo de Glovo no avisa en la barra de arriba.** `usarLosSitios.ts` solo cuenta los de Uber Eats (`llevar.data?.uber?.nuevos`): suena y sale en el tablero, pero el número de «Para llevar» ni sube ni late.
+- **El menú de la tienda deja ver lo de debajo** a través de los botones, y se lee mal: su fondo, `vidrio-firme`, es translúcido. Pasa a ser opaco.
+
+Y lo demás:
+
 - **Un ticket que aún no está cobrado**: lo leen la gestoría, la desviación del almacén, Tickets y las devoluciones. Cuenta para el IVA el día que sale; para las ventas y el almacén, al cobrarse.
 - **El dinero del cajón**: el cambio se tiene que leer como «Cambio · Iker», y no como una compra.
 - **El aparato nuevo**: la lista de aparatos en la base, el bloqueo con PIN, el plan (solo con Estook TPV), cerrar un local, desvincular, y Roles.
@@ -277,13 +321,13 @@ Lo preguntó Richi el 30-dic. **Lo principal no**: con un pedido, quien reparte 
 
 Cada una sirve sola, con su pull request y sus pasos para probar.
 
-| N.º   | Qué                               | Qué deja hecho                                                                                                                                                                                                                                                                                    |
-| ----- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1** | **Para llevar, claro y en orden** | El número, la calle en grande, la ventana del pedido, cambiar los datos, la hora de llegada, el resguardo con su color, y «Por recoger» y «Para repartir» separados. Lleva una migración pequeña, para saber qué viene de Rápida. **No toca ni el cobro ni la caja**, y sirve a todos los locales |
-| **2** | **Quién lo lleva y su dinero**    | «¿Quién lo lleva?» en la caja y «Lo llevo yo» en el comandero, el ticket en la bolsa, el cambio, cobrar en la puerta, No entregado y recibir el dinero. **Van juntos**: sin el dinero, la caja no cuadraría                                                                                       |
-| **3** | **El móvil que solo reparte**     | La misma pantalla de la 2, en un aparato que no enseña nada más                                                                                                                                                                                                                                   |
-| **4** | **Lo que ahorra teclear**         | La calle que se busca sola, y el envío y el pedido mínimo, solos. Aparte porque dependen de fuera: el buscador de calles y el IVA del envío (apartado 8)                                                                                                                                          |
-| **5** | **Cobrar con el propio móvil**    | Tap to Pay, en Android, cuando esté Estook Pay · 2 · 2                                                                                                                                                                                                                                            |
+| N.º   | Qué                               | Qué deja hecho                                                                                                                                                                                                                                                                                                                                                   |
+| ----- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1** | **Para llevar, claro y en orden** | El número, la calle en grande, la ventana del pedido, cambiar los datos, la hora de llegada, el resguardo con su color, «Por recoger» y «Para repartir» dentro de «Acabados», el aviso de lo nuevo y los dos fallos del apartado 9. Lleva una migración pequeña, para saber qué viene de Rápida. **No toca ni el cobro ni la caja**, y sirve a todos los locales |
+| **2** | **Quién lo lleva y su dinero**    | «¿Quién lo lleva?» en la caja y «Lo llevo yo» en el comandero, el ticket en la bolsa, el cambio, cobrar en la puerta, No entregado y recibir el dinero. **Van juntos**: sin el dinero, la caja no cuadraría                                                                                                                                                      |
+| **3** | **El móvil que solo reparte**     | La misma pantalla de la 2, en un aparato que no enseña nada más                                                                                                                                                                                                                                                                                                  |
+| **4** | **Lo que ahorra teclear**         | La calle que se busca sola, y el envío y el pedido mínimo, solos. Aparte porque dependen de fuera: el buscador de calles y el IVA del envío (apartado 8)                                                                                                                                                                                                         |
+| **5** | **Cobrar con el propio móvil**    | Tap to Pay, en Android, cuando esté Estook Pay · 2 · 2                                                                                                                                                                                                                                                                                                           |
 
 ## 11 · Lo que decidió la IA, y se puede cambiar
 
@@ -297,6 +341,8 @@ Cada una sirve sola, con su pull request y sus pasos para probar.
 8. **«Entregados», plegado**: lo que ya está hecho no compite con lo que falta.
 9. **«Por recoger» siempre a la izquierda**, aunque lo primero del día sea un reparto. Rápida y lo que se recoge van juntos porque se dan en el mismo mostrador: el color ya los distingue.
 10. **El interruptor, apagado de fábrica**: a nadie le cambia Para llevar sin pedirlo.
+11. **Hasta cuándo avisa lo nuevo**: hasta decidir, si hay que aceptarlo; tres latidos y un minuto de «Nuevo», si no.
+12. **«Entregados», una sola lista** para lo recogido y lo repartido: cuando alguien pregunta por un pedido de antes, no se sabe en cuál mirar.
 
 ## 12 · Lo que se aparca
 

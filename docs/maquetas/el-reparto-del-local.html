@@ -249,12 +249,6 @@
         box-shadow: inset 0 0 0 1px rgba(255, 122, 0, 0.35);
         color: light-dark(#a34900, #ffa353);
       }
-      .sitios .si b {
-        padding: 0 7px;
-        border-radius: 99px;
-        background: rgba(255, 255, 255, 0.28);
-        font-size: 12.5px;
-      }
       .pild {
         display: inline-flex;
         align-items: center;
@@ -501,18 +495,6 @@
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
-      }
-      .pie {
-        display: flex;
-        gap: 8px;
-      }
-      .pie .b {
-        flex: 1;
-      }
-      .pie .b.cuadro {
-        flex: none;
-        width: 46px;
-        padding: 0 !important;
       }
 
       /* ── Hojas ── */
@@ -1487,11 +1469,6 @@
         font-size: 24px;
         font-weight: 800;
       }
-      .titulo {
-        margin: 6px 0 0;
-        font-size: 18px;
-        font-weight: 800;
-      }
       .contenido > p {
         margin: -10px 0 0;
         color: var(--ink3);
@@ -1636,26 +1613,6 @@
         color: var(--ink3);
         white-space: nowrap;
       }
-      .pestanas i {
-        font-style: normal;
-        font-weight: 800;
-      }
-      /* El punto rojo: ahí dentro hay algo que va tarde. */
-      :is(.pestanas, .dostabs) em {
-        position: absolute;
-        top: 7px;
-        right: -8px;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--malfuerte);
-      }
-      :is(.pestanas, .dostabs) .recoger i {
-        color: var(--info);
-      }
-      :is(.pestanas, .dostabs) .repartir i {
-        color: var(--or2);
-      }
       .pestanas button[aria-selected='true'] {
         color: var(--ink);
         font-weight: 800;
@@ -1670,105 +1627,6 @@
       }
       .pestanas .recoger[aria-selected='true']::after {
         background: #3f97dc;
-      }
-      /* Las dos pestañas de lo acabado, donde no caben dos columnas: la tablet tumbada. */
-      .dostabs {
-        display: none;
-        flex: 1;
-        gap: 4px;
-      }
-      .dostabs button {
-        position: relative;
-        flex: 1;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        min-height: 44px;
-        padding: 0 8px;
-        border-radius: 13px;
-        font-size: 14px;
-        font-weight: 700;
-        color: var(--ink2);
-        white-space: nowrap;
-      }
-      .dostabs em {
-        top: 5px;
-        right: 6px;
-      }
-      .dostabs .ico {
-        width: 18px;
-        height: 18px;
-      }
-      .dostabs i {
-        font-style: normal;
-        font-weight: 800;
-      }
-      .dostabs button[aria-selected='true'] {
-        color: #fff;
-        font-weight: 800;
-      }
-      .dostabs button[aria-selected='true'] :is(.ico, i) {
-        color: inherit;
-      }
-      .dostabs .recoger[aria-selected='true'] {
-        background: #1d62a6;
-      }
-      .dostabs .repartir[aria-selected='true'] {
-        background: #c24e00;
-      }
-      .titulo {
-        min-height: 38px;
-        display: inline-flex;
-        align-items: center;
-        gap: 9px;
-      }
-      .titulo b {
-        white-space: nowrap;
-      }
-      .c1 .titulo .ico {
-        color: var(--malfuerte);
-      }
-      .c2 .titulo .ico,
-      .c4 .titulo .ico,
-      #lado .titulo .ico {
-        color: var(--or2);
-      }
-      .c3 .titulo .ico {
-        color: var(--info);
-      }
-      .cuatro {
-        grid-template-columns: 0.72fr 1fr 1fr 1fr;
-      }
-      /* La columna de entrada: por donde llega todo. Arriba se apunta; abajo, las plataformas. */
-      .entrada {
-        padding: 0 10px 10px;
-      }
-      .entrada .b {
-        width: 100%;
-        padding: 0 10px !important;
-      }
-      .c1 .lista {
-        grid-auto-rows: max-content;
-      }
-      .plata {
-        grid-column: 1 / -1;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px 16px;
-        padding: 10px 4px 0;
-        font-size: 13.5px;
-        font-weight: 600;
-        color: var(--ink2);
-      }
-      .plata > span {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        white-space: nowrap;
-      }
-      .plata .punto {
-        background: var(--bien);
       }
       .colcab {
         display: flex;
@@ -1785,10 +1643,6 @@
         justify-content: flex-end;
         gap: 6px;
         margin-left: auto;
-      }
-      /* En ancho ya se ve en su columna; con pestañas, aquí. */
-      .gente.vuelta {
-        display: none;
       }
       .rep {
         display: inline-flex;
@@ -2273,21 +2127,6 @@
         box-shadow: inset 0 0 0 1px rgba(255, 122, 0, 0.35);
         color: light-dark(#a34900, #ffa353);
       }
-      .abajo i {
-        position: absolute;
-        top: 3px;
-        left: calc(50% + 8px);
-        min-width: 18px;
-        padding: 0 4px;
-        border-radius: 99px;
-        background: var(--or);
-        color: #1a0d00;
-        font-style: normal;
-        font-size: 12px;
-        font-weight: 800;
-        line-height: 18px;
-        text-align: center;
-      }
       .corto {
         display: none;
       }
@@ -2303,43 +2142,12 @@
           display: none;
         }
       }
-      /* La tablet tumbada: tres columnas, y lo acabado con sus dos pestañas. */
-      @container marco (max-width: 1180px) {
-        .cuatro {
-          grid-template-columns: 0.72fr 1fr 1.08fr;
-        }
-        .cuatro .fin:not(.fin-ve) {
-          display: none;
-        }
-        .cuatro .fin .titulo {
-          display: none;
-        }
-        .cuatro .fin .dostabs {
-          display: flex;
-        }
-        .cuatro .colcab:has(.dostabs) {
-          flex-wrap: wrap;
-          padding: 5px 8px;
-        }
-        .cuatro .dostabs {
-          flex-basis: 100%;
-        }
-        .cuatro .colcab .gente {
-          margin: 2px 0 4px;
-        }
-        .cuatro .colcab .gente.vuelta {
-          display: flex;
-        }
-        .cuatro .colcab:not(:has(.gente > *)) .gente {
-          display: none;
-        }
-      }
-      @container marco (min-width: 641px) and (max-width: 900px) {
+      @container marco (min-width: 641px) and (max-width: 960px) {
         .app .ped .l1 .tipo {
           display: none;
         }
       }
-      @container marco (max-width: 900px) {
+      @container marco (max-width: 960px) {
         .sitios {
           margin: 0;
           flex: 1;
@@ -2370,9 +2178,6 @@
         .tcab {
           display: flex;
           justify-content: space-between;
-        }
-        .entrada {
-          display: none;
         }
         .columnas.columnas {
           grid-template-columns: minmax(0, 1fr);
@@ -2468,16 +2273,6 @@
         }
         .app .sitios .corto {
           display: inline;
-        }
-        .app .sitios .si b {
-          position: absolute;
-          top: 3px;
-          left: calc(50% + 8px);
-          padding: 0 5px;
-          background: var(--or);
-          color: #1a0d00;
-          font-size: 12px;
-          line-height: 18px;
         }
         .app .pestanas {
           gap: 10px;
@@ -2642,6 +2437,935 @@
           border-radius: 26px;
         }
       }
+
+      /* ── Las tres fases ── */
+      .tcab {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 46px;
+      }
+      .tcab h2 {
+        margin: 0 6px 0 4px;
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+      .tcab .mas {
+        margin-left: auto;
+      }
+      .columnas {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .colcab {
+        flex-wrap: wrap;
+        gap: 4px 9px;
+        min-height: 52px;
+        padding: 4px 10px 4px 16px;
+      }
+      .titulo {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        white-space: nowrap;
+      }
+      .c1 .titulo .ico {
+        color: var(--malfuerte);
+      }
+      .c2 .titulo .ico {
+        color: var(--or2);
+      }
+      .c3 .titulo .ico {
+        color: var(--bien);
+      }
+      .colcab .pie {
+        margin: 0 6px 0 auto;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink3);
+        white-space: nowrap;
+      }
+      .colcab:has(.gente > *) .pie {
+        display: none;
+      }
+      .colcab .gente {
+        margin-left: auto;
+        flex-wrap: nowrap;
+      }
+      .rep {
+        flex: none;
+      }
+      .rep u {
+        text-decoration: none;
+      }
+      .colcab .gente:empty {
+        display: none;
+      }
+      /* Dos o más en la calle: solo su círculo. Con dinero, además lo que trae. */
+      .gente:has(.rep + .rep) .rep:not(.trae) > span:last-child {
+        display: none;
+      }
+      .gente:has(.rep + .rep) .rep:not(.trae) {
+        padding: 0 6px !important;
+      }
+
+      /* Un número y lo que dice: gris, cuántos hay; naranja, ha entrado algo; rojo, hay algo que hacer ya. */
+      .cuenta {
+        position: relative;
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        min-width: 22px;
+        height: 22px;
+        padding: 0 6px;
+        border-radius: 99px;
+        background: light-dark(rgba(17, 40, 50, 0.1), rgba(255, 255, 255, 0.14));
+        color: var(--ink);
+        font-style: normal;
+        font-weight: 800;
+        font-size: 12.5px;
+        line-height: 1;
+      }
+      .cuenta.entra {
+        background: var(--or);
+        color: #1a0d00;
+      }
+      .cuenta.mal,
+      .cuenta.ya {
+        background: #d93a2b;
+        color: #fff;
+      }
+      .cuenta.entra::after,
+      .cuenta.ya::after {
+        content: '';
+        position: absolute;
+        inset: -2px;
+        border-radius: inherit;
+        border: 2px solid var(--or);
+        opacity: 0;
+        pointer-events: none;
+        animation: aro 1.1s ease-out 3;
+      }
+      .cuenta.ya {
+        margin: 0 3px;
+        animation: bota 1.1s ease-in-out infinite;
+      }
+      .cuenta.ya::after {
+        border-color: #d93a2b;
+        animation-iteration-count: infinite;
+      }
+      @keyframes aro {
+        0% {
+          opacity: 0.9;
+          transform: scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: scale(1.55);
+        }
+      }
+      @keyframes bota {
+        50% {
+          transform: scale(1.12);
+        }
+      }
+      @keyframes brilla {
+        0%,
+        100% {
+          opacity: 0;
+        }
+        40% {
+          opacity: 1;
+        }
+      }
+
+      /* «Acabados»: una pestaña por cada cosa que haya. Con una sola, su nombre ocupa el mismo sitio. */
+      .dostabs {
+        display: flex;
+        gap: 4px;
+        margin: 0 10px 10px;
+        padding: 4px;
+        min-height: 52px;
+        border-radius: 16px;
+        background: light-dark(rgba(17, 40, 50, 0.07), rgba(255, 255, 255, 0.06));
+      }
+      .dostabs button {
+        flex: 1 1 0;
+        min-width: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 44px;
+        padding: 0 6px;
+        border-radius: 12px;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: var(--ink2);
+        white-space: nowrap;
+      }
+      .dostabs .ico {
+        width: 18px;
+        height: 18px;
+      }
+      .dostabs .corto {
+        display: none;
+      }
+      .dostabs .recoger .ico,
+      .dostabs.recoger > .ico {
+        color: var(--info);
+      }
+      .dostabs .repartir .ico,
+      .dostabs.repartir > .ico {
+        color: var(--or2);
+      }
+      .dostabs button[aria-selected='true'] {
+        color: #fff;
+        font-weight: 800;
+      }
+      .dostabs button[aria-selected='true'] .ico {
+        color: inherit;
+      }
+      .dostabs button[aria-selected='true'] .cuenta:not(.mal) {
+        background: rgba(255, 255, 255, 0.24);
+        color: #fff;
+      }
+      .dostabs .recoger[aria-selected='true'] {
+        background: #1d62a6;
+      }
+      .dostabs .repartir[aria-selected='true'] {
+        background: #c24e00;
+      }
+      .dostabs.unica {
+        align-items: center;
+        gap: 8px;
+        padding: 4px 6px;
+        background: none;
+        font-size: 14.5px;
+      }
+      .pestanas button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .pestanas button .ico {
+        display: none;
+      }
+      .pestanas button[aria-selected='true'] {
+        color: var(--ink);
+        font-weight: 800;
+      }
+      .pestanas button[aria-selected='true']::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 3px;
+        height: 3px;
+        border-radius: 3px;
+        background: var(--or);
+      }
+      .pestanas .recoger[aria-selected='true']::after {
+        background: #3f97dc;
+      }
+      .todos {
+        grid-column: 1 / -1;
+        justify-self: center;
+        min-height: 44px;
+        padding: 0 14px;
+        font-weight: 700;
+        font-size: 14px;
+        color: var(--or2);
+      }
+      .nada,
+      .sub {
+        grid-column: 1 / -1;
+      }
+
+      /* ── Las tiendas ── */
+      .tiendas,
+      .tiendasm {
+        display: flex;
+        gap: 8px;
+      }
+      .tiendasm {
+        display: none;
+        flex-wrap: wrap;
+      }
+      .movil .tiendasm .abierta .tt small {
+        display: none;
+      }
+      .logo {
+        display: grid;
+        place-content: center;
+        flex: none;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        font-size: 10.5px;
+        font-weight: 800;
+        line-height: 0.95;
+        letter-spacing: -0.03em;
+        text-align: center;
+      }
+      .logo i {
+        display: block;
+        font-style: normal;
+        color: #06c167;
+      }
+      .logo.uber {
+        background: #000;
+        color: #fff;
+      }
+      .logo.glovo {
+        background: #ffc244;
+        color: #00a082;
+        font-size: 11.5px;
+      }
+      .tienda {
+        position: relative;
+      }
+      .tienda > button {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        height: 44px;
+        padding: 0 12px 0 5px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: var(--glass);
+        text-align: left;
+        white-space: nowrap;
+      }
+      .tienda .tt {
+        line-height: 1.15;
+      }
+      .tienda .tt b {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+      }
+      .tienda .tt .ico {
+        width: 16px;
+        height: 16px;
+      }
+      .tienda .tt small {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .tienda .punto {
+        background: var(--bien);
+      }
+      .tienda.pausada .punto {
+        background: #d93a2b;
+      }
+      .tienda.pausada .tt b {
+        color: var(--mal);
+      }
+      .tienda.retraso .tt b {
+        color: var(--ate);
+      }
+      /* Opaco: lo de detrás no se puede leer a través de los botones. */
+      .menu {
+        position: absolute;
+        z-index: 30;
+        top: calc(100% + 8px);
+        left: 0;
+        width: 300px;
+        padding: 10px;
+        border-radius: 18px;
+        border: 1px solid var(--line2);
+        background: light-dark(#ffffff, #1b282e);
+        box-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.6);
+      }
+      .menu p {
+        margin: 8px 6px 6px;
+        font-size: 13.5px;
+        font-weight: 800;
+        line-height: 1.3;
+      }
+      .menu p:first-child {
+        margin-top: 2px;
+      }
+      .menu small {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .menu p.flojo {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .menu p.ate {
+        font-size: 12.5px;
+        color: var(--ate);
+      }
+      .cuatroop,
+      .tresop {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1.3fr;
+        gap: 6px;
+      }
+      .tresop {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .cuatroop button,
+      .tresop button {
+        min-height: 44px;
+        padding: 0 2px;
+        border-radius: 11px;
+        background: light-dark(#e9eef0, #33444c);
+        font-size: 13.5px;
+        font-weight: 700;
+        line-height: 1.1;
+      }
+      .menu .abrir {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 8px;
+        border-radius: 12px;
+        background: var(--bienbg);
+        text-align: left;
+        font-weight: 800;
+        line-height: 1.25;
+      }
+
+      /* ── Lo nuevo ── */
+      .nuevo {
+        position: relative;
+        display: grid;
+        gap: 10px;
+        margin: 5px 0;
+        padding: 12px;
+        border-radius: 18px;
+        border: 2px solid var(--or);
+        background: var(--panel, light-dark(#fff, #222f36));
+      }
+      .nuevo::after {
+        content: '';
+        position: absolute;
+        inset: -6px;
+        border-radius: 22px;
+        border: 4px solid rgba(255, 122, 0, 0.55);
+        pointer-events: none;
+        animation: brilla 1.6s ease-in-out infinite;
+      }
+      .ncab {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        line-height: 1.2;
+      }
+      .ncab .logo {
+        width: 38px;
+        height: 38px;
+        font-size: 11.5px;
+      }
+      .ncab > span:not(.logo) {
+        flex: 1;
+        min-width: 0;
+      }
+      .ncab b {
+        display: block;
+        font-size: 16px;
+        font-weight: 800;
+      }
+      .ncab small {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .nuevo ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 5px;
+        font-weight: 600;
+      }
+      .nuevo li {
+        display: flex;
+        gap: 9px;
+        line-height: 1.25;
+      }
+      .nuevo li i {
+        font-style: normal;
+        font-weight: 800;
+        color: var(--or2);
+      }
+      .nuevo li small {
+        display: block;
+        font-size: 13px;
+        color: var(--ink2);
+      }
+      .nuevo .ojo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        padding: 8px 10px;
+        border-radius: 12px;
+        background: var(--atebg);
+        color: var(--ate);
+        font-size: 13.5px;
+        font-weight: 700;
+        line-height: 1.3;
+      }
+      .nuevo .ojo .ico {
+        flex: none;
+        width: 17px;
+        height: 17px;
+      }
+      .nbot {
+        display: grid;
+        grid-template-columns: 1fr 1.7fr;
+        gap: 8px;
+      }
+      .nbot .b {
+        min-height: 50px;
+        padding: 0 6px !important;
+        line-height: 1.15;
+      }
+      .nbot .b.or {
+        flex-wrap: wrap;
+        gap: 0 7px;
+      }
+      .nbot small {
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .recien::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        border: 3px solid var(--or);
+        opacity: 0;
+        pointer-events: none;
+        animation: brilla 1.1s ease-in-out 3;
+        animation-delay: var(--ya, 0s);
+      }
+      .nuevecito {
+        position: absolute;
+        inset: 0 0 auto;
+        height: 18px;
+        background: #fff;
+        color: #1a0d00;
+        font-size: 12px;
+        font-style: normal;
+        font-weight: 800;
+        line-height: 18px;
+        text-align: center;
+      }
+      .num.talon:has(.nuevecito) {
+        padding-top: 18px;
+      }
+      .ped {
+        position: relative;
+      }
+      .num.talon:is(.uber, .glovo) {
+        gap: 3px;
+        font-size: 13px;
+        letter-spacing: -0.02em;
+      }
+      .num.talon:is(.uber, .glovo) b {
+        font-size: 12px;
+        line-height: 0.95;
+        text-align: center;
+      }
+      .num.talon.uber i {
+        display: block;
+        font-style: normal;
+        color: #06c167;
+      }
+      .num.talon.glovo {
+        background: #ffc244;
+        color: #1a1300;
+        font-size: 19px;
+      }
+      .num.talon.glovo b {
+        color: #007a63;
+      }
+      .fina .num.talon:is(.uber, .glovo) {
+        flex-direction: column;
+        gap: 2px;
+        font-size: 12.5px;
+      }
+      .fina .num.talon.glovo {
+        font-size: 15px;
+      }
+      .l3:has(.mas5) {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px 8px;
+      }
+      .l3:has(.mas5) .vale {
+        flex: 1 1 100%;
+      }
+      .vale small.espera {
+        font-size: 13px;
+        color: var(--ink2);
+      }
+      .breve {
+        display: none;
+      }
+
+      /* ── La barra, como en la app ── */
+      .pild.naranja {
+        background: var(--or);
+        border-color: transparent;
+        color: #1a0d00;
+      }
+      .pild.yo {
+        padding: 0 12px 0 4px;
+      }
+      .pild.estrecha {
+        display: none;
+      }
+      .raya {
+        width: 1px;
+        height: 28px;
+        background: var(--line2);
+      }
+      .sitios > [role='button'] {
+        cursor: pointer;
+      }
+      .sitios > span {
+        min-height: 40px;
+      }
+
+      /* ── La sala, para ver el aviso desde fuera ── */
+      .salita {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 14px;
+        max-width: 760px;
+        width: 100%;
+        margin: 30px auto 0;
+      }
+      .salita > span {
+        display: grid;
+        place-content: center;
+        text-align: center;
+        aspect-ratio: 1.25;
+        border-radius: 24px;
+        border: 1px solid var(--line2);
+        background: var(--raise);
+      }
+      .salita .con {
+        border-color: transparent;
+        background: linear-gradient(140deg, #ff9438, #e25f00);
+        color: #1a0d00;
+      }
+      .salita b {
+        font-size: 26px;
+        line-height: 1.1;
+      }
+      .salita small {
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .salita + .nada {
+        max-width: 760px;
+        margin: 0 auto;
+      }
+
+      /* La caja, a todo lo ancho de la pantalla: es como se usa. */
+      @media (min-width: 1000px) {
+        #mCaja {
+          margin-inline: calc(50% - 50vw + 24px);
+        }
+      }
+      .prueba button {
+        background: transparent;
+        color: var(--pgink);
+      }
+
+      @container marco (max-width: 1280px) {
+        .pild.yo > span:last-child {
+          display: none;
+        }
+        .pild.yo {
+          padding: 0 4px;
+        }
+      }
+      @container marco (max-width: 1160px) {
+        .app .barra .pild.verde {
+          font-size: 0;
+          gap: 0;
+          min-width: 40px;
+          padding: 0;
+        }
+        .pild.naranja > span {
+          display: none;
+        }
+        .app .barra {
+          gap: 8px;
+        }
+        .app .sitios > span {
+          padding: 8px 9px;
+          gap: 6px;
+        }
+        .app .sitios {
+          gap: 2px;
+        }
+      }
+      /* La tablet de pie: los sitios, en su segunda línea, como en la app. */
+      @container marco (min-width: 641px) and (max-width: 960px) {
+        .app .barra {
+          height: auto;
+          flex-wrap: wrap;
+          gap: 8px;
+          padding: 8px 12px 8px 16px;
+        }
+        .app .marca {
+          margin-right: auto;
+        }
+        .app .sitios {
+          order: 9;
+          flex: 1 1 100%;
+          margin: 0;
+          border: 0;
+          background: none;
+          justify-content: center;
+          padding: 0;
+        }
+        .app .sitios > span:not(.si),
+        .app .sitios .largo {
+          font-size: 14px;
+          gap: 7px;
+        }
+        .app .vista {
+          inset: 134px 12px 12px;
+        }
+        .app .tcab {
+          justify-content: flex-start;
+        }
+      }
+      @container marco (max-width: 960px) {
+        .app .tcab h2,
+        .app .tiendas {
+          display: none;
+        }
+        .app .tiendasm.ve {
+          display: flex;
+        }
+        .app .dostabs {
+          display: none;
+        }
+        .c3[data-fin='recoger'] .rep:not(.trae),
+        .app .c3[data-fin='recoger'] .colcab:not(:has(.trae)) {
+          display: none;
+        }
+        .app .colcab .gente {
+          margin: 0;
+          flex-wrap: wrap;
+        }
+      }
+      @container marco (max-width: 640px) {
+        .app .barra .ancha {
+          display: none;
+        }
+        .app .pild.estrecha {
+          display: inline-flex;
+        }
+        .app .pild.yo {
+          border: 0;
+          background: none;
+          padding: 0;
+        }
+        .app .tiendasm.ve {
+          margin: 2px 0 6px;
+        }
+        .tiendasm .abierta .tt small {
+          display: none;
+        }
+        .app .sitios .cuenta {
+          position: absolute;
+          top: 2px;
+          left: calc(50% + 6px);
+        }
+        .app .sitios > span {
+          min-height: 0;
+        }
+      }
+      .movil .tiendasm.ve {
+        display: flex;
+        padding: 2px 12px 8px;
+      }
+      .movil .tiendasm .tienda > button,
+      .tiendasm .tienda > button {
+        padding-right: 9px;
+      }
+      .tiendasm .tienda.glovo .menu {
+        left: auto;
+        right: 0;
+      }
+      .movil .abajo .cuenta {
+        position: absolute;
+        top: 2px;
+        left: calc(50% + 6px);
+      }
+      .movil .abajo span {
+        position: relative;
+      }
+      .movil .pestanas .cuenta {
+        margin: 0;
+      }
+      @container marco (max-width: 700px) {
+        .app .pestanas .largo {
+          display: none;
+        }
+        .app .pestanas .corto {
+          display: inline;
+        }
+      }
+      @container marco (max-width: 400px) {
+        .app .pestanas .cuenta {
+          min-width: 19px;
+          height: 19px;
+          padding: 0 4px;
+          font-size: 12px;
+        }
+        .app .pestanas button {
+          gap: 4px;
+          font-size: 14px;
+        }
+        .app .pestanas {
+          gap: 6px;
+        }
+      }
+      @container movil (max-width: 400px) {
+        .movil .pestanas .cuenta {
+          min-width: 19px;
+          height: 19px;
+          padding: 0 4px;
+          font-size: 12px;
+        }
+        .movil .pestanas button {
+          gap: 4px;
+          font-size: 14px;
+        }
+        .movil .pestanas {
+          gap: 6px;
+        }
+      }
+      @container marco (max-width: 372px) {
+        .app .pestanas .cuenta {
+          min-width: 17px;
+          height: 18px;
+          padding: 0 3px;
+        }
+        .app .pestanas button {
+          gap: 3px;
+          font-size: 13.5px;
+        }
+        .app .pestanas {
+          gap: 4px;
+        }
+      }
+      @container marco (max-width: 350px) {
+        .app .pestanas button {
+          font-size: 13px;
+          letter-spacing: -0.02em;
+        }
+      }
+      @container movil (max-width: 372px) {
+        .movil .pestanas .cuenta {
+          min-width: 17px;
+          height: 18px;
+          padding: 0 3px;
+        }
+        .movil .pestanas button {
+          gap: 3px;
+          font-size: 13.5px;
+        }
+        .movil .pestanas {
+          gap: 4px;
+        }
+      }
+      @container movil (max-width: 350px) {
+        .movil .pestanas button {
+          font-size: 13px;
+          letter-spacing: -0.02em;
+        }
+      }
+      @container col (max-width: 385px) {
+        .dostabs .largo {
+          display: none;
+        }
+        .dostabs .corto {
+          display: inline;
+        }
+      }
+      @container col (max-width: 340px) {
+        .l3 .entero {
+          display: none;
+        }
+        .l3 .breve {
+          display: inline;
+        }
+        .colcab .pie {
+          display: none;
+        }
+      }
+      /* Justos: el círculo ya dice quién. Lo que trae, o lo que hay que darle, se queda. */
+      @container col (max-width: 440px) {
+        .rep.trae > span:last-child {
+          font-size: 0;
+        }
+        .rep.trae small {
+          margin: 0;
+        }
+        .rep u {
+          display: none;
+        }
+      }
+      /* El talón estrecho: el código de Uber Eats, con aire a los dos lados. */
+      @container col (max-width: 362px) {
+        .num.talon.uber {
+          font-size: 11px;
+          letter-spacing: -0.03em;
+        }
+      }
+      /* La palabra del tipo se va cuando el nombre necesita su sitio: el color y el icono ya lo dicen. */
+      @container col (max-width: 412px) {
+        .l1 .tipo {
+          display: none;
+        }
+      }
+      /* De dos en dos y justos: el plato en dos líneas antes que cortado. */
+      @container col (min-width: 660px) and (max-width: 840px) {
+        .l1 .tipo {
+          display: none;
+        }
+        .l3 .vale + .b {
+          min-width: 0;
+          padding: 0 12px !important;
+        }
+        .vale.platos b {
+          display: -webkit-box;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+          white-space: normal;
+        }
+      }
+      /* Quien pide menos movimiento en su aparato lo ve quieto. */
+      @media (prefers-reduced-motion: reduce) {
+        .cuenta.ya,
+        .cuenta::after,
+        .nuevo::after,
+        .recien::after {
+          animation: none !important;
+          opacity: 1;
+        }
+      }
     </style>
   </head>
   <body>
@@ -2656,12 +3380,17 @@
           d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 15.1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9.7 4.5V4a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"
         />
       </symbol>
+      <symbol id="i-candado" viewBox="0 0 24 24">
+        <rect x="5" y="11" width="14" height="10" rx="2" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      </symbol>
       <symbol id="i-reloj" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="9" />
         <path d="M12 7v5l3 2" />
       </symbol>
       <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
       <symbol id="i-flecha" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="i-abajo" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
       <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
       <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></symbol>
@@ -2868,7 +3597,38 @@
           otra: '',
           pestana: 'recoger',
           fin: 'recoger',
-          verHechos: '',
+          verHechos: false,
+          queda: '',
+          viendo: '',
+          dia: 'dos',
+          sitio: 'llevar',
+          menu: '',
+          tienda: { uber: { es: 'abierta' }, glovo: { es: 'abierta' } },
+          // Lo que ha entrado y no se ha visto en este aparato, y lo de las plataformas por aceptar.
+          sinVer: new Set(),
+          porAceptar: [],
+          entran: 0,
+          deFuera: [
+            {
+              id: 'u1',
+              pl: 'uber',
+              cod: '4F2A7',
+              nom: 'Iker M.',
+              items: [[1, 'Pizza margarita']],
+              sale: AHORA + 9,
+              est: 'curso',
+            },
+            {
+              id: 'g1',
+              pl: 'glovo',
+              cod: '307',
+              nom: 'Sofía R.',
+              items: [[2, 'Ensalada César']],
+              sale: AHORA + 16,
+              est: 'curso',
+              mas: true,
+            },
+          ],
           lleno: false,
           tarjetaVincular: 'datafono',
           pasoVincular: 1,
@@ -3075,7 +3835,13 @@
             ? cobrarAqui(p)
             : enMano
               ? b('moto', 'loLlevo', ico('moto') + 'Lo llevo yo', p.n)
-              : b('moto', 'dar', ico('moto') + '¿Quién lo lleva?', p.n);
+              : b(
+                  'moto',
+                  'dar',
+                  '<span class="entero">¿Quién lo lleva?</span><span class="breve">¿Quién va?</span>',
+                  p.n,
+                  'aria-label="¿Quién lo lleva?"',
+                );
 
         // ── Lo que se repite ───────────────────────────────────────────────────
         const como = (p) =>
@@ -3093,7 +3859,16 @@
 
         const ICONO = { rapida: 'rayo', recoge: 'bolsa', domicilio: 'moto' };
         const NOMBRE = { rapida: 'Rápida', recoge: 'Lo recoge', domicilio: 'A domicilio' };
-        const talon = (p) => `<span class="num talon ${p.como}">${p.n}${ico(ICONO[p.como])}</span>`;
+        /** Lo recién llegado: tres latidos al verlo, y «Nuevo» un minuto. Lo que apuntas tú no se te avisa. */
+        const hace = (p) => (p.visto ? Date.now() - p.visto : 0);
+        const recien = (p) => (p.late && hace(p) < 3300 ? 'recien' : '');
+        const desde = (p) => (p.late ? `style="--ya:-${(hace(p) / 1000).toFixed(2)}s"` : '');
+        const esNuevo = (p) =>
+          p.nuevo && hace(p) < 60000 ? '<em class="nuevecito">Nuevo</em>' : '';
+        const talon = (p) =>
+          `<span class="num talon ${p.como}">${esNuevo(p)}${p.n}${ico(ICONO[p.como])}</span>`;
+        const MARCA = { uber: ['Uber Eats', 'Uber<i>Eats</i>'], glovo: ['Glovo', 'glovo'] };
+        const logo = (pl) => `<span class="logo ${pl}" aria-hidden="true">${MARCA[pl][1]}</span>`;
         /** La hora, siempre arriba a la derecha: qué es, y cuándo. */
         const cuando = (que, cual, clase = '') =>
           `<span class="cuando ${clase}">${que ? `<small>${que}</small> ` : ''}${cual}</span>`;
@@ -3129,13 +3904,13 @@
             .join('')}</span>`;
         };
         const resguardo = (p, clase, arriba, medio, abajo) =>
-          `<article class="ped ${p.como} ${clase}" data-a="ver" data-n="${p.n}" aria-label="${p.n}, ${NOMBRE[p.como]}, ${p.nom}">${talon(p)}<div class="cu"><div class="l1">${p.como === 'domicilio' ? `<b class="quien">${p.calle}</b>` : `<b class="quien">${p.nom}</b><small class="tipo">${NOMBRE[p.como]}</small>`}${arriba}</div>${p.como === 'domicilio' ? `<span class="l2">${medio ?? `${p.piso} · ${p.nom}`}</span>` : ''}${abajo}</div></article>`;
+          `<article class="ped ${p.como} ${clase} ${recien(p)}" ${desde(p)} data-a="ver" data-n="${p.n}" aria-label="${p.n}, ${NOMBRE[p.como]}, ${p.nom}">${talon(p)}<div class="cu"><div class="l1">${p.como === 'domicilio' ? `<b class="quien">${p.calle}</b>` : `<b class="quien">${p.nom}</b><small class="tipo">${NOMBRE[p.como]}</small>`}${arriba}</div>${p.como === 'domicilio' ? `<span class="l2">${medio ?? `${p.piso} · ${p.nom}`}</span>` : ''}${abajo}</div></article>`;
         /** En una línea: el número, quién o dónde, cuánto queda, y el mismo botón de la cocina. */
         const fina = (p) => {
           const quedan = p.sale - AHORA;
           const platos = p.items.reduce((s, x) => s + x[0], 0);
           const alergia = p.items.find((x) => x[4]);
-          return `<article class="ped fina ${p.como}" data-a="ver" data-n="${p.n}" aria-label="${p.n}, ${NOMBRE[p.como]}, ${p.nom}">${talon(p)}<div class="cu"><span class="quien"><b>${p.como === 'domicilio' ? p.calle : p.nom}</b>${alergia ? `<em>${alergia[4]}</em>` : `<small>${platos === 1 ? '1 plato' : `${platos} platos`}</small>`}</span>${cuando(quedan < 0 ? 'tarde' : '', `${Math.abs(quedan)} min`, quedan < 0 ? 'mal' : quedan <= 5 ? 'ate' : '')}${b('cocina', 'listo', ico('gorro'), p.n, 'aria-label="Listo"')}</div></article>`;
+          return `<article class="ped fina ${p.como} ${recien(p)}" ${desde(p)} data-a="ver" data-n="${p.n}" aria-label="${p.n}, ${NOMBRE[p.como]}, ${p.nom}">${talon(p)}<div class="cu"><span class="quien"><b>${p.como === 'domicilio' ? p.calle : p.nom}</b>${alergia ? `<em>${alergia[4]}</em>` : `<small>${platos === 1 ? '1 plato' : `${platos} platos`}</small>`}</span>${cuando(quedan < 0 ? 'tarde' : '', `${Math.abs(quedan)} min`, quedan < 0 ? 'mal' : quedan <= 5 ? 'ate' : '')}${b('cocina', 'listo', ico('gorro'), p.n, 'aria-label="Listo"')}</div></article>`;
         };
         function tarjeta(p) {
           const e = p.c.est;
@@ -3185,8 +3960,73 @@
           return `<button class="fila" ${abre}><span class="num peq ${p.como}">${p.n}</span><span><b>${p.nom}</b><br>${p.c.rep ? `${p.c.rep} · ${FORMAS[p.c.forma].toLowerCase()}${porTraer(p) ? ', por traer' : ''}` : 'Cobrado en la caja'}</span><span>${hora(p.c.fin)}</span></button>`;
         }
 
-        const uber = `<article class="ped deuber"><span class="num talon uber">Uber<i>Eats</i></span><div class="cu"><div class="l1"><b class="quien">Iker M.</b>${cuando('', '9 min')}</div><div class="l3"><span class="vale platos"><b><i>1</i>Pizza margarita</b><small>#4F2A7</small></span>${b('cocina', 'nada', ico('gorro') + 'Listo')}</div></div></article>`;
-        const uberFina = `<article class="ped fina deuber"><span class="num talon uber">Uber<i>Eats</i></span><div class="cu"><span class="quien"><b>Iker M.</b><small>1 plato</small></span>${cuando('', '9 min')}${b('cocina', 'nada', ico('gorro'), undefined, 'aria-label="Listo"')}</div></article>`;
+        /** De Uber Eats o Glovo: en el talón, el código que dice su repartidor al llegar. */
+        const talonDe = (p) =>
+          `<span class="num talon ${p.pl}">${esNuevo(p)}<b>${MARCA[p.pl][1]}</b>${p.cod}</span>`;
+        const deUnaPlataforma = (p, enLinea) => {
+          const abre = `${desde(p)} data-a="verDeFuera" data-n="${p.id}" aria-label="${MARCA[p.pl][0]}, ${p.cod}, ${p.nom}"`;
+          const quedan = cuando('', `${p.sale - AHORA} min`, p.sale - AHORA <= 5 ? 'ate' : '');
+          const platos = p.items.reduce((s, x) => s + x[0], 0);
+          if (enLinea)
+            return `<article class="ped fina deuber ${recien(p)}" ${abre}>${talonDe(p)}<div class="cu"><span class="quien"><b>${p.nom}</b><small>${platos === 1 ? '1 plato' : `${platos} platos`}</small></span>${quedan}${b('cocina', 'listoDeFuera', ico('gorro'), p.id, 'aria-label="Listo"')}</div></article>`;
+          const mas = p.mas
+            ? b('gris mas5', 'masCinco', '+5 min', p.id, 'aria-label="Pedir 5 minutos más a Glovo"')
+            : '';
+          const [arriba, vale, boton] =
+            p.est === 'curso'
+              ? [
+                  quedan,
+                  loQueLleva(p),
+                  mas + b('cocina', 'listoDeFuera', ico('gorro') + 'Listo', p.id),
+                ]
+              : [
+                  '',
+                  '<span class="vale"><small class="espera">Esperando al repartidor</small></span>',
+                  b('listo', 'recogido', ico('paquete') + 'Recogido', p.id),
+                ];
+          return `<article class="ped deuber ${recien(p)}" ${abre}>${talonDe(p)}<div class="cu"><div class="l1"><b class="quien">${p.nom}</b>${arriba}</div><div class="l3">${vale}${boton}</div></div></article>`;
+        };
+        const cuentaAtras = (p) => Math.max(0, 90 - Math.floor((Date.now() - p.llega) / 1000));
+        const enMinutos = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        /** Lo que hay que aceptar, como en la app: late hasta que alguien decide. */
+        const porDecidir = (p) =>
+          `<article class="nuevo ${p.pl}" aria-label="${MARCA[p.pl][0]}: ${p.nom}, #${p.cod}"><div class="ncab">${logo(p.pl)}<span><b>${p.nom}</b><small>#${p.cod} · ${p.items.reduce((s, x) => s + x[0], 0)} platos</small></span><b>${eur(p.total)}</b></div>
+            <ul>${p.items.map(([k, n, con]) => `<li><i>${k}</i><span>${n}${con ? `<small>${con}</small>` : ''}</span></li>`).join('')}</ul>
+            <p class="ojo">${ico('campana')}<span>${p.pl === 'uber' ? (cuentaAtras(p) ? `Acepta en <b data-cuenta="${p.id}">${enMinutos(cuentaAtras(p))}</b> o Uber llama al local` : 'Uber está llamando al local') : `El repartidor llega a las <b>${hora(AHORA + 18)}</b>`}</span></p>
+            <div class="nbot">${b('gris', 'rechazar', p.pl === 'uber' ? 'Rechazar' : 'Cancelar', p.id)}${b('or', 'aceptar', p.pl === 'uber' ? `Aceptar<small>listo ${hora(AHORA + 15)}</small>` : 'Aceptar', p.id)}</div></article>`;
+
+        // ── Las tiendas: el mismo botón y el mismo menú que hoy ─────────────────
+        const PAUSAS = [
+          ['15', '15 min'],
+          ['30', '30 min'],
+          ['60', '1 h'],
+          ['manana', 'Hasta mañana'],
+        ];
+        const tienda = (pl) => {
+          const { es, hasta, mas } = S.tienda[pl];
+          const u = pl === 'uber';
+          const titulo = {
+            abierta: 'Abierta',
+            pausada: u ? 'Pausada' : 'Cerrada',
+            retraso: 'Con retraso',
+          }[es];
+          const debajo = {
+            abierta: u ? 'Uber Eats · 15 min' : 'Glovo · con su horario',
+            pausada: hasta,
+            retraso: `+${mas} min · ${hasta}`,
+          }[es];
+          const opcion = (a, n, que, texto) =>
+            `<button role="menuitem" data-a="${a}" data-n="${n}" aria-label="${que} ${texto}">${texto}</button>`;
+          const menu = `<div class="menu" role="menu" aria-label="La tienda en ${MARCA[pl][0]}">
+              ${es === 'pausada' ? `<button class="abrir" role="menuitem" data-a="abrirTienda" data-n="${pl}"><span class="bal bv">${ico('check')}</span><span>Volver a abrir<small>${u ? 'Los pedidos entran otra vez' : 'Sigue tu horario de siempre'}</small></span></button>` : ''}
+              <p>${u ? 'Pausar la tienda en Uber Eats' : 'Cerrar en Glovo un rato<small>Por encima de tu horario; luego vuelve a abrir sola</small>'}</p><div class="cuatroop">${PAUSAS.map(([v, x]) => opcion('pausar', `${pl}:${v}`, u ? 'Pausar' : 'Cerrar', x)).join('')}</div>
+              ${u ? `<p>Vamos con retraso<small>Durante una hora, el cliente ve una hora de entrega más tarde</small></p><div class="tresop">${[10, 20, 30].map((v) => opcion('retrasar', v, 'Retraso de', `+${v} min`)).join('')}</div>${es === 'retraso' ? `<p class="ate">El retraso de ahora se quita solo a las ${hora(AHORA + 60)}.</p>` : ''}` : '<p class="flojo">El horario de siempre se cambia en la web de Glovo.</p>'}</div>`;
+          return `<div class="tienda ${pl} ${es}"><button data-a="menu" data-n="${pl}" aria-haspopup="true" aria-expanded="${S.menu === pl}" aria-label="${MARCA[pl][0]}: ${titulo}">${logo(pl)}<span class="tt"><b><span class="punto"></span><span class="ttx">${titulo}</span>${ico('abajo')}</b><small>${debajo}</small></span></button>${S.menu === pl ? menu : ''}</div>`;
+        };
+        const tiendas = () => tienda('uber') + tienda('glovo');
+        /** En el móvil van en «Nuevos». Si una no está abierta, se ve en todas: es fácil olvidarla. */
+        const tiendasEnMovil = () =>
+          `<div class="tiendasm ${puesta() === 'nuevos' || Object.values(S.tienda).some((x) => x.es !== 'abierta') ? 've' : ''}">${tiendas()}</div>`;
 
         /**
          * Lo acabado son dos trabajos: atender el mostrador y sacar lo que va a la calle. Cada uno, su sitio.
@@ -3197,11 +4037,24 @@
           recoger: ['bolsa', 'Por recoger', 'Recoger'],
           repartir: ['moto', 'Para repartir', 'Repartir'],
         };
-        const fines = () => {
-          const hay = ['recoger', 'repartir'].filter((g) =>
-            S.pedidos.some((p) => grupoDe(p) === g && !['programado', 'curso'].includes(p.c.est)),
-          );
-          return hay.length ? hay : ['recoger'];
+        const deFuera = (est) =>
+          S.deFuera.filter((p) => p.est === est).sort((a, z) => a.sale - z.sale);
+        const quedanEn = (g) =>
+          S.pedidos.filter(
+            (p) => ['vuelve', 'listo', 'reparto'].includes(p.c.est) && grupoDe(p) === g,
+          ).length + (g === 'recoger' ? deFuera('listo').length : 0);
+        /** Las pestañas de «Acabados»: solo las que tienen algo. */
+        const fines = () => ['recoger', 'repartir'].filter((g) => quedanEn(g) || g === S.queda);
+        /**
+         * Antes de pintar: qué mitad de «Acabados» se ve. La que se vacía delante de quien la mira no se va
+         * hasta que toca la otra: nada cambia de sitio debajo del dedo.
+         */
+        const acomodar = () => {
+          const otra = S.fin === 'recoger' ? 'repartir' : 'recoger';
+          if (quedanEn(S.fin) || !quedanEn(otra)) S.queda = '';
+          else if (S.viendo === S.fin) S.queda = S.fin;
+          else if (S.queda !== S.fin) S.fin = otra;
+          S.viendo = quedanEn(S.fin) ? S.fin : '';
         };
         const vaTarde = (p) =>
           p.c.est === 'vuelve' ||
@@ -3213,28 +4066,35 @@
               vaTarde(p) &&
               (id === 'curso' ? p.c.est === 'curso' : p.c.est !== 'curso' && grupoDe(p) === id),
           ).length;
-        const plataformas = () =>
-          `<div class="plata"><span><span class="punto"></span>Uber Eats, abierta</span><span><span class="punto"></span>Glovo, abierta</span></div>`;
+        /** Un número, y lo que dice: gris, cuántos hay; naranja, ha entrado algo; rojo, hay algo que hacer ya. */
+        const cuenta = (n, como = '') => (n ? `<i class="cuenta ${como}">${n}</i>` : '');
         const loAcabado = (g) => {
           const de = (est) => en('c', est).filter((p) => grupoDe(p) === g);
           const [v, l, r] = [de('vuelve'), de('listo'), de('reparto')];
-          const f = de('entregado').sort((a, z) => z.c.fin - a.c.fin);
+          const fuera = g === 'recoger' ? deFuera('listo') : [];
+          const f = en('c', 'entregado').sort((a, z) => z.c.fin - a.c.fin);
           const grupo = (i, t, x) =>
             x.length
               ? `<p class="sub">${ico(i)}${t}<span class="n">${x.length}</span></p>${x.map(tarjeta).join('')}`
               : '';
-          const antes = g === 'recoger' ? 7 : 4;
-          const abierto = S.verHechos === g;
-          const entregados = `<button class="sub pliega" data-a="pliega" data-n="${g}" aria-expanded="${abierto}">${ico('paquete')}Entregados<span class="n">${antes + f.length}</span>${ico('flecha')}</button>${abierto ? `${f.map(tarjeta).join('')}<p class="nada">${f.length ? `Y ${antes} más de hoy.` : `${antes} de hoy.`}</p>` : ''}`;
-          const nada = `<p class="nada">${g === 'recoger' ? 'Nadie esperando en el mostrador.' : 'Nada para sacar.'}</p>`;
+          const hoy = 11 + f.length;
+          const entregados = `<button class="sub pliega" data-a="pliega" aria-expanded="${S.verHechos}">${ico('paquete')}Entregados<span class="n">${hoy}</span>${ico('flecha')}</button>${S.verHechos ? `${f.map(tarjeta).join('')}<button class="todos" data-a="nada">Ver los ${hoy} de hoy</button>` : ''}`;
+          const nada =
+            fines().length === 0
+              ? 'Nada esperando.'
+              : g === 'recoger'
+                ? 'Nadie esperando en el mostrador.'
+                : r.length
+                  ? ''
+                  : 'Nada para sacar.';
+          const n = v.length + l.length + fuera.length;
           return {
-            ic: FIN[g][0],
-            t: FIN[g][1],
-            n: v.length + l.length,
+            n,
             h:
               grupo('aviso', 'No entregados', v) +
               (v.length ? grupo(FIN[g][0], FIN[g][1], l) : l.map(tarjeta).join('')) +
-              (v.length + l.length ? '' : nada) +
+              fuera.map((p) => deUnaPlataforma(p)).join('') +
+              (n || !nada ? '' : `<p class="nada">${nada}</p>`) +
               grupo('ir', 'En reparto', r) +
               entregados,
           };
@@ -3242,59 +4102,82 @@
         const cols = {
           nuevos: () => {
             const pr = en('c', 'programado');
+            const q = S.porAceptar;
             return {
-              ic: 'entra',
-              t: 'Nuevos',
-              n: 0,
-              h: `<p class="nada">Los de Uber Eats y Glovo entran aquí.</p>${pr.length ? `<p class="sub">${ico('reloj')}Programados</p>` : ''}${pr.map(tarjeta).join('')}${plataformas()}`,
+              n: q.length || pr.length,
+              h: `${q.map(porDecidir).join('')}${q.length ? '' : '<p class="nada">Nada por aceptar. Los pedidos de Uber Eats y Glovo suenan aquí al entrar.</p>'}${pr.length ? `<p class="sub">${ico('reloj')}Programados</p>` : ''}${pr.map(tarjeta).join('')}`,
             };
           },
           /** Con más de cinco, los tres primeros en grande y el resto en una línea: se ve qué toca, y no se pierde nada. */
           curso: () => {
             const todos = [
               ...en('c', 'curso').map((p) => [p.sale, tarjeta(p), fina(p)]),
-              [AHORA + 9, uber, uberFina],
+              ...deFuera('curso').map((p) => [
+                p.sale,
+                deUnaPlataforma(p),
+                deUnaPlataforma(p, true),
+              ]),
             ].sort((a, z) => a[0] - z[0]);
             const lleno = todos.length > 5;
+            // En una pantalla muy ancha van de dos en dos: cuatro, para que no quede un hueco.
+            const k = $('mCaja').clientWidth > 2090 ? 4 : 3;
             const h = lleno
               ? `<p class="sub">Ahora</p>${todos
-                  .slice(0, 3)
+                  .slice(0, k)
                   .map((x) => x[1])
                   .join(
                     '',
-                  )}<p class="sub">Después<span class="n">${todos.length - 3}</span></p>${todos
-                  .slice(3)
+                  )}<p class="sub">Después<span class="n">${todos.length - k}</span></p>${todos
+                  .slice(k)
                   .map((x) => x[2])
                   .join('')}`
               : todos.map((x) => x[1]).join('');
-            return { ic: 'fuego', t: 'En curso', n: todos.length, h };
+            return { n: todos.length, h: h || '<p class="nada">Nada en marcha.</p>' };
           },
           recoger: () => loAcabado('recoger'),
           repartir: () => loAcabado('repartir'),
         };
-        const PESTANAS = {
+        const NOMBRES = {
           nuevos: ['', 'Nuevos', 'Nuevos'],
           curso: ['', 'En curso', 'En curso'],
+          fin: ['', 'Acabados', 'Acabados'],
           ...FIN,
         };
-        /** La pestaña que se ve: si su grupo no existe hoy, la que haya. */
         const puesta = () =>
-          ['nuevos', 'curso', ...fines()].includes(S.pestana) ? S.pestana : fines()[0];
-        const elFin = () => (fines().includes(S.fin) ? S.fin : fines()[0]);
-        const pestana = (id, cual, corta) => {
-          const { n } = cols[id]();
-          const t = tardes(id);
-          return `<button role="tab" class="${id}" aria-selected="${id === cual}" data-a="pestana" data-n="${id}" aria-label="${PESTANAS[id][1]}${n ? `, ${n}` : ''}${t ? `. ${t} con retraso` : ''}">${corta ? '' : ico(PESTANAS[id][0])}<span class="largo">${PESTANAS[id][1]}</span><span class="corto">${PESTANAS[id][2]}</span>${n ? ` <i>${n}</i>` : ''}${t ? '<em></em>' : ''}</button>`;
-        };
-        const columna = (id, conPestanas = false) => {
-          const c = cols[id]();
-          return `<div class="colcab"><span class="titulo">${ico(c.ic)}<b>${c.t}</b>${c.n ? `<span class="n">${c.n}</span>` : ''}</span>${
-            conPestanas
-              ? `<div class="dostabs" role="tablist">${fines()
-                  .map((g) => pestana(g, id, false))
-                  .join('')}</div>`
+          ['nuevos', 'curso'].includes(S.pestana) ? S.pestana : fines().length ? S.fin : 'fin';
+        const comoVa = (id) =>
+          id === 'nuevos'
+            ? S.porAceptar.length
+              ? 'ya'
               : ''
-          }${id === 'repartir' ? `<div class="gente">${laGente()}</div>` : id === 'recoger' && conPestanas ? `<div class="gente vuelta">${laGente(true)}</div>` : ''}</div>${id === 'nuevos' ? `<div class="entrada">${apuntar('')}</div>` : ''}<div class="lista" data-lista="${id}">${c.h}</div>`;
+            : tardes(id)
+              ? 'mal'
+              : S.sinVer.has(id)
+                ? 'entra'
+                : '';
+        const pestana = (id, cual) => {
+          const n = id === 'fin' ? 0 : cols[id]().n;
+          const t = id === 'nuevos' ? 0 : tardes(id);
+          return `<button role="tab" class="${id}" aria-selected="${id === cual}" data-a="pestana" data-n="${id}" aria-label="${NOMBRES[id][1]}${n ? `, ${n}` : ''}${t ? `. ${t} con retraso` : ''}">${FIN[id] ? ico(FIN[id][0]) : ''}<span class="largo">${NOMBRES[id][1]}</span><span class="corto">${NOMBRES[id][2]}</span>${cuenta(n, comoVa(id))}</button>`;
+        };
+        const titulo = (i, t, n, como) =>
+          `<span class="titulo">${ico(i)}<b>${t}</b>${cuenta(n, como)}</span>`;
+        const columna = (id, cual = S.fin) => {
+          if (id === 'nuevos')
+            return `<div class="colcab">${titulo('entra', 'Nuevos', S.porAceptar.length, 'ya')}<small class="pie">Aceptar o rechazar</small></div><div class="lista" data-lista="nuevos">${cols.nuevos().h}</div>`;
+          if (id === 'curso') {
+            const { n, h } = cols.curso();
+            return `<div class="colcab">${titulo('fuego', 'En curso', n, S.sinVer.has('curso') ? 'entra' : '')}<small class="pie">Por hora de salida</small></div><div class="lista" data-lista="curso">${h}</div>`;
+          }
+          const hay = fines();
+          // Con una sola, su nombre ocupa el mismo sitio: al llegar la otra, los pedidos no se mueven.
+          const tabs =
+            hay.length > 1
+              ? `<div class="dostabs" role="tablist">${hay.map((g) => pestana(g, cual)).join('')}</div>`
+              : hay.length
+                ? `<div class="dostabs unica ${cual}">${ico(FIN[cual][0])}<b>${FIN[cual][1]}</b>${cuenta(cols[cual]().n, tardes(cual) ? 'mal' : '')}</div>`
+                : '';
+          return `<div class="colcab">${titulo('check', 'Acabados', cols.recoger().n + cols.repartir().n)}<div class="gente">${laGente()}</div><small class="pie">Hoy, ${11 + en('c', 'entregado').length}</small></div>${tabs}<div class="lista" data-lista="${cual}">${cols[cual]().h}</div>`;
         };
         const apuntar = (mas) =>
           b(
@@ -3310,29 +4193,33 @@
           const trae = fuera === 0 && cobradoPor(nom, 'c') > 0;
           const { porDar } = S.gente[nom];
           const dice = porDar
-            ? `Dale ${eur(porDar)} de cambio`
+            ? `Dale ${eur(porDar)}<u> de cambio</u>`
             : trae
               ? `Trae ${eur(lleva(nom))}`
               : fuera
                 ? `${fuera} en la calle`
                 : `Lleva ${eur(lleva(nom))}`;
-          return `<button class="rep ${trae || porDar ? 'trae' : ''}" data-a="${porDar ? 'abrirCajon' : 'dinero'}" data-n="${nom}" aria-label="${nom}: ${dice}">${avatar(nom)}<span>${nom}<small>${dice}</small></span></button>`;
+          return `<button class="rep ${trae || porDar ? 'trae' : ''}" data-a="${porDar ? 'abrirCajon' : 'dinero'}" data-n="${nom}" aria-label="${nom}: ${dice.replace(/<\/?u>/g, '')}">${avatar(nom)}<span>${nom}<small>${dice}</small></span></button>`;
         };
         /** Solo quien tiene pedidos fuera o dinero de la caja: los demás no hacen falta aquí. */
-        /** Con `soloDinero`, a quien hay que darle cambio o trae dinero: se ve también en «Por recoger». */
-        const laGente = (soloDinero = false) =>
+        const laGente = () =>
           S.apunta
             ? Object.keys(S.gente)
-                .filter((q) =>
-                  S.gente[q].porDar ? true : en('c', 'reparto', q).length ? !soloDinero : lleva(q),
-                )
+                .filter((q) => S.gente[q].porDar || en('c', 'reparto', q).length || lleva(q))
                 .map(repartidor)
                 .join('')
             : '';
+        /** El número de arriba, como hoy: todo lo que está abierto. Rojo y latiendo, si hay algo por aceptar. */
+        const abiertos = () =>
+          S.pedidos.filter((p) => !['entregado', 'programado'].includes(p.c.est)).length +
+          S.deFuera.filter((p) => p.est !== 'salio').length +
+          S.porAceptar.length;
+        const numeroDeArriba = () =>
+          cuenta(abiertos(), S.porAceptar.length ? 'ya' : S.sinVer.has('arriba') ? 'entra' : '');
         const barra = () => `<header class="barra vidrio">
             <span class="marca"><span class="simbolo">E</span><span>IKATZ<small>Caja</small></span></span>
-            <div class="sitios"><span>${ico('rejilla')}Sala</span><span>${ico('rayo')}Rápida</span><span class="si">${ico('bolsa')}<span class="largo">Para llevar</span><span class="corto">Llevar</span><b>${en('c', 'curso').length + 1}</b></span><span class="solo-ancho">${ico('ticket')}Tickets</span><span>${ico('calendario')}Reservas</span></div>
-            <span class="pild verde"><span class="punto"></span>Caja abierta</span><span class="pild">${ico('campana')}</span><span class="pild">${ico('ajustes')}</span></header>`;
+            <div class="sitios"><span class="${S.sitio === 'sala' ? 'si' : ''}" role="button" tabindex="0" data-a="sitio" data-n="sala">${ico('rejilla')}Sala</span><span>${ico('rayo')}Rápida</span><span class="${S.sitio === 'llevar' ? 'si' : ''}" role="button" tabindex="0" data-a="sitio" data-n="llevar">${ico('bolsa')}<span class="largo">Para llevar</span><span class="corto">Llevar</span>${numeroDeArriba()}</span><span class="solo-ancho">${ico('ticket')}Tickets</span><span>${ico('calendario')}Reservas</span></div>
+            <span class="pild verde"><span class="punto"></span>Caja abierta</span><span class="pild naranja ancha">${ico('reloj')}<span>Fichar</span></span><span class="raya ancha"></span><span class="pild">${ico('campana')}</span><span class="pild estrecha">${ico('ticket')}</span><span class="pild ancha">${ico('ajustes')}</span><span class="pild yo"><span class="avatar">RI</span><span>Ricardo</span></span><span class="pild ancha">${ico('candado')}</span></header>`;
 
         // ── Las hojas de la caja ────────────────────────────────────────────────
         const hoja = (ancho, titulo, debajo, cuerpo, pie, delante = '') =>
@@ -3674,16 +4561,19 @@
         }
 
         // ── Las escenas de la caja ──────────────────────────────────────────────
-        const pestanas = () =>
-          `<div class="pestanas" role="tablist">${['nuevos', 'curso', ...fines()].map((id) => pestana(id, puesta(), true)).join('')}</div>`;
+        const pestanas = () => {
+          const hay = fines();
+          return `<div class="pestanas" role="tablist">${['nuevos', 'curso', ...(hay.length ? hay : ['fin'])].map((id) => pestana(id, puesta())).join('')}</div>`;
+        };
+        const sala = () =>
+          `${barra()}<section class="vista"><div class="salita">${[2, 4, 4, 6, 2, 4, 8, 4].map((s, i) => `<span class="${[1, 3, 6].includes(i) ? 'con' : ''}"><b>${i + 1}</b><small>${[1, 3, 6].includes(i) ? ['', '48,00 €', '', '92,50 €', '', '', '131,00 €'][i] : `${s} sitios`}</small></span>`).join('')}</div><p class="nada">Aquí va tu sala, como hoy. Prueba a que entre un pedido y mira el número de «Para llevar».</p></section>`;
         const tablero = () => {
-          const dos = fines().length > 1;
+          if (S.sitio === 'sala' && escena === 'caja') return sala();
           const col = (id, clase) =>
-            `<section class="col vidrio ${clase} ${id === puesta() ? 've' : ''} ${id === elFin() ? 'fin-ve' : ''}">${columna(id, dos && FIN[id] !== undefined)}</section>`;
-          return `${barra()}<section class="vista"><div class="tcab">${pestanas()}${apuntar('arriba')}</div>
-          <div class="columnas ${dos ? 'cuatro' : ''}">${col('nuevos', 'c1')}${col('curso', 'c2')}${fines()
-            .map((g) => col(g, `fin ${g === 'recoger' ? 'c3' : 'c4'}`))
-            .join('')}</div></section>`;
+            `<section class="col vidrio ${clase}" ${id === 'fin' ? `data-fin="${S.fin}"` : ''}>${columna(id)}</section>`;
+          const ve = (id) => (id === puesta() || (id === 'fin' && FIN[puesta()]) ? 've' : '');
+          return `${barra()}<section class="vista"><div class="tcab"><h2>Para llevar</h2>${pestanas()}<div class="tiendas">${tiendas()}</div>${apuntar('arriba')}</div>${tiendasEnMovil()}
+          <div class="columnas">${col('nuevos', `c1 ${ve('nuevos')}`)}${col('curso', `c2 ${ve('curso')}`)}${col('fin', `c3 ${ve('fin')}`)}</div></section>`;
         };
         const hojaCliente = () =>
           `${tablero()}${hoja(
@@ -3847,7 +4737,7 @@
           if (S.reparte) return movil();
           const id = puesta();
           enMano = true;
-          const c = cols[id]();
+          const c = cols[id === 'fin' ? 'recoger' : id]();
           const hojas = hojaDeLaCaja();
           enMano = false;
           const van = en('m', 'reparto', 'Lucía').length;
@@ -3855,8 +4745,8 @@
             ? `<button class="elige" aria-pressed="true" data-a="aRepartir"><span class="bal b1">${ico('moto')}</span><span>Llevas ${van} pedido${van > 1 ? 's' : ''}<small>Seguir con el reparto</small></span>${ico('flecha')}</button>`
             : bandaDelDinero('Lucía');
           return `<div class="reloj-movil"><span>21:40</span><span>${S.red ? 'Wifi' : 'Sin servicio'}</span></div><div class="mtop"><span class="simbolo">E</span>${b('or mas', 'nada', ico('mas') + 'Pedido', undefined, 'aria-label="Para llevar del local"')}<span class="pild">${ico('campana')}</span><span class="pild">${ico('ticket')}</span>${avatar('Lucía')}</div>
-            <div class="mmando">${pestanas()}</div>
-            <div class="mcuerpo" data-lista="com-${id}">${banda}${c.h}</div><nav class="abajo" aria-label="Sitios"><span>${ico('rejilla')}Sala</span><span>${ico('rayo')}Rápida</span><span class="si">${ico('bolsa')}Llevar<i>${en('c', 'curso').length + 1}</i></span><span>${ico('calendario')}Reservas</span></nav>${avisoDelMovil()}${hojas}${hojaDelMovil()}`;
+            <div class="mmando">${pestanas()}</div>${tiendasEnMovil()}
+            <div class="mcuerpo" data-lista="com-${id}">${banda}${c.h}</div><nav class="abajo" aria-label="Sitios"><span>${ico('rejilla')}Sala</span><span>${ico('rayo')}Rápida</span><span class="si">${ico('bolsa')}Llevar${numeroDeArriba()}</span><span>${ico('calendario')}Reservas</span></nav>${avisoDelMovil()}${hojas}${hojaDelMovil()}`;
         };
         const papel = () => {
           const p = P(14);
@@ -3942,7 +4832,7 @@
           [
             'caja',
             'La caja',
-            'Lo que se recoge y lo que se reparte, cada uno en su sitio. Debajo tienes «Llenar el local», para verlo en hora punta, y «Un día sin reparto».',
+            'Tres fases: Nuevos, En curso y Acabados. Usa los botones de debajo para que entren pedidos o se llene el local; toca «Sala» y verás cómo avisa arriba. En la app, además, suena.',
           ],
           [
             'movil',
@@ -4015,6 +4905,7 @@
             'vincular',
             'ajustes',
           ].includes(escena);
+          acomodar();
           const conMovil = ['movil', 'comandero'].includes(escena);
           $('mMovil').hidden = !conMovil;
           $('mPapel').hidden = escena !== 'papel';
@@ -4035,20 +4926,58 @@
           }
           if (conMovil) {
             $('movil').innerHTML = escena === 'movil' ? movil() : comandero();
-            $('lado').innerHTML = columna('repartir');
+            $('lado').innerHTML = columna('fin', 'repartir');
+            $('lado').dataset.fin = 'repartir';
             $('prueba').innerHTML =
               `<button data-a="red">${S.red ? 'Quitarle la cobertura' : 'Devolverle la cobertura'}</button><button data-a="tap">${S.tap ? 'Cobrar con el datáfono' : 'Cobrar con el propio móvil'}</button><button data-a="lleno">${S.lleno ? 'Vaciar el local' : 'Llenar el local'}</button><button data-a="otraVez">Empezar otra vez</button>`;
           }
+          const entra = `<button data-a="entraDeFuera">Entra uno de ${S.entran % 2 ? 'Glovo' : 'Uber Eats'}</button><button data-a="entraDelLocal">Entra uno de otro aparato</button>`;
           $('pruebaCaja').innerHTML =
             escena === 'caja'
-              ? `<button data-a="lleno">${S.lleno ? 'Vaciar el local' : 'Llenar el local'}</button><button data-a="sinReparto">${S.pedidos.some((p) => p.como === 'domicilio') ? 'Un día sin reparto' : 'Un día con reparto'}</button>`
+              ? `${entra}<button data-a="lleno">${S.lleno ? 'Vaciar el local' : 'Llenar el local'}</button>${[
+                  ['recoger', 'Solo para recoger'],
+                  ['repartir', 'Solo para repartir'],
+                  ['dos', 'Para las dos cosas'],
+                ]
+                  .filter(([d]) => d !== S.dia)
+                  .map(([d, x]) => `<button data-a="dia" data-n="${d}">${x}</button>`)
+                  .join('')}`
               : '';
           if (escena === 'papel') $('mPapel').innerHTML = papel();
           for (const l of document.querySelectorAll('[data-lista]'))
             l.scrollTop = alturas[l.dataset.lista] ?? 0;
           const nuevoCuerpo = document.querySelector('#movil .mcuerpo');
           if (nuevoCuerpo) nuevoCuerpo.scrollTop = bajado;
+          loVisto();
         }
+        /** Lo que ya está en pantalla deja de ser nuevo: su cuenta empieza al verlo, no al entrar. */
+        function loVisto() {
+          for (const l of document.querySelectorAll('[data-lista]'))
+            if (l.offsetParent) S.sinVer.delete(l.dataset.lista.replace('com-', ''));
+          if (S.sitio === 'llevar') S.sinVer.delete('arriba');
+          for (const e of document.querySelectorAll('.recien')) {
+            const caja = e.closest('.lista, .mcuerpo')?.getBoundingClientRect();
+            if (!e.offsetParent || !caja || e.getBoundingClientRect().top > caja.bottom - 20)
+              continue;
+            const p =
+              S.pedidos.find((x) => String(x.n) === e.dataset.n) ??
+              S.deFuera.find((x) => x.id === e.dataset.n);
+            if (p && !p.visto) p.visto = Date.now();
+          }
+        }
+        // La cuenta atrás de Uber, y «Nuevo», que se va solo al minuto.
+        setInterval(() => {
+          for (const e of document.querySelectorAll('[data-cuenta]')) {
+            const p = S.porAceptar.find((x) => x.id === e.dataset.cuenta);
+            if (p) e.textContent = enMinutos(cuentaAtras(p));
+          }
+          for (const e of document.querySelectorAll('.nuevecito')) {
+            const p =
+              S.pedidos.find((x) => String(x.n) === e.closest('.ped').dataset.n) ??
+              S.deFuera.find((x) => x.id === e.closest('.ped').dataset.n);
+            if (p && hace(p) >= 60000) e.remove();
+          }
+        }, 1000);
         let reloj = 0;
         const avisa = (donde, lo) => {
           S[donde] = lo;
@@ -4062,8 +4991,9 @@
         };
         function ir(a, quien = 'Iker') {
           escena = a;
-          if (a === 'comandero') S.pestana = 'repartir';
-          if (a === 'caja') S.pestana = 'recoger';
+          if (a === 'comandero') S.pestana = S.fin = 'repartir';
+          if (a === 'caja') S.pestana = S.fin = 'recoger';
+          Object.assign(S, { queda: '', menu: '', sitio: 'llevar' });
           S.hojaMovil = null;
           S.hoja = null;
           S.avisoCaja = null;
@@ -4104,6 +5034,8 @@
           cerrarVincular: () => (escena = 'ajustes'),
           listo: (n) => {
             enLosDos(P(n), { est: 'listo' });
+            Object.assign(P(n), { late: true, nuevo: false, visto: 0 });
+            S.sinVer.add(grupoDe(P(n)));
             S.hoja = null;
             avisa(
               'avisoCaja',
@@ -4311,7 +5243,7 @@
           aRepartir: () => (S.reparte = true),
           alComandero: () => {
             S.reparte = false;
-            S.pestana = 'repartir';
+            S.pestana = S.fin = 'repartir';
           },
           miDinero: (n) => (S.hojaMovil = { que: 'dinero', n }),
           cobrarAqui: (n) => {
@@ -4334,16 +5266,121 @@
           pestana: (n) => {
             S.pestana = n;
             if (FIN[n]) S.fin = n;
+            if (FIN[n] && n !== S.queda) S.queda = '';
           },
-          sinReparto: () => {
-            const quita = S.pedidos.some((p) => p.como === 'domicilio');
+          dia: (n) => {
             S = nuevo();
-            if (quita) {
-              S.pedidos = S.pedidos.filter((p) => p.como !== 'domicilio');
-              S.pestana = 'recoger';
-            }
+            S.dia = n;
+            const fuera = (p) =>
+              ['listo', 'reparto', 'vuelve'].includes(p.c.est) && grupoDe(p) !== n;
+            if (n !== 'dos') S.pedidos = S.pedidos.filter((p) => !fuera(p));
+            acomodar();
           },
-          pliega: (n) => (S.verHechos = S.verHechos === n ? '' : n),
+          sitio: (n) => {
+            S.sitio = n;
+            S.menu = '';
+          },
+          entraDeFuera: () => {
+            const k = S.entran++;
+            S.porAceptar.push(
+              k % 2
+                ? {
+                    id: `n${k}`,
+                    pl: 'glovo',
+                    cod: String(318 + k),
+                    nom: 'Leo P.',
+                    total: 2350,
+                    items: [
+                      [1, 'Pizza carbonara', 'Masa fina'],
+                      [1, 'Agua', ''],
+                    ],
+                    llega: Date.now(),
+                  }
+                : {
+                    id: `n${k}`,
+                    pl: 'uber',
+                    cod: ['9C1D4', '7B3E8', 'A52F1'][(k / 2) % 3],
+                    nom: 'Nuria S.',
+                    total: 3150,
+                    items: [
+                      [1, 'Pizza cuatro quesos', 'Masa fina · extra de queso'],
+                      [2, 'Hamburguesa', 'Sin cebolla'],
+                    ],
+                    llega: Date.now(),
+                  },
+            );
+          },
+          entraDelLocal: () => {
+            const k = S.entran++;
+            const casa = k % 2 === 0;
+            const p = pedido(38 + k, casa ? 'Berta Soto' : 'Hugo Prado', {
+              como: casa ? 'domicilio' : 'recoge',
+              calle: 'Calle Vara de Rey, 9',
+              piso: '2.º C',
+              tel: '600 000 038',
+              est: 'curso',
+              forma: 'tarjeta',
+              pedido: AHORA,
+              sale: AHORA + 2 + k,
+              items: [
+                [1, 'Hamburguesa', 1050],
+                [1, 'Pizza margarita', 1100],
+              ],
+            });
+            S.pedidos.push(Object.assign(p, { late: true, nuevo: true }));
+            S.sinVer.add('curso').add('arriba');
+          },
+          aceptar: (id) => {
+            const p = S.porAceptar.find((x) => x.id === id);
+            S.porAceptar = S.porAceptar.filter((x) => x !== p);
+            S.deFuera.push({
+              ...p,
+              sale: AHORA + 15,
+              est: 'curso',
+              mas: p.pl === 'glovo',
+              late: true,
+            });
+            S.sinVer.add('curso');
+          },
+          rechazar: (id) => {
+            S.porAceptar = S.porAceptar.filter((x) => x.id !== id);
+            avisa('avisoCaja', 'Pregunta el motivo, como hoy, y se quita.');
+          },
+          listoDeFuera: (id) => {
+            Object.assign(
+              S.deFuera.find((x) => x.id === id),
+              { est: 'listo', late: true, visto: 0 },
+            );
+            S.sinVer.add('recoger');
+          },
+          recogido: (id) => {
+            S.deFuera.find((x) => x.id === id).est = 'salio';
+          },
+          masCinco: (id) => {
+            const p = S.deFuera.find((x) => x.id === id);
+            p.sale += 5;
+            p.mas = false;
+            avisa('avisoCaja', `#${p.cod}: cinco minutos más.`);
+          },
+          verDeFuera: () => avisa('avisoCaja', 'Su ventana sigue como hoy.'),
+          menu: (n) => (S.menu = S.menu === n ? '' : n),
+          pausar: (n) => {
+            const [pl, v] = n.split(':');
+            S.tienda[pl] = {
+              es: 'pausada',
+              hasta: v === 'manana' ? 'Hasta mañana' : `Hasta las ${hora(AHORA + Number(v))}`,
+            };
+            S.menu = '';
+          },
+          retrasar: (n) => {
+            S.tienda.uber = { es: 'retraso', mas: n, hasta: `hasta ${hora(AHORA + 60)}` };
+            S.menu = '';
+          },
+          abrirTienda: (n) => {
+            S.tienda[n] = { es: 'abierta' };
+            S.menu = '';
+          },
+          pliega: () => (S.verHechos = !S.verHechos),
           vincular: () => {
             S.pasoVincular = 1;
             escena = 'vincular';
@@ -4404,7 +5441,7 @@
             desdeElMovil(p, { est: 'entregado', fin: AHORA });
             if (!en('m', 'reparto', yo()).length) {
               S.reparte = false;
-              S.pestana = 'repartir';
+              S.pestana = S.fin = 'repartir';
             }
             avisa('aviso', {
               t: conTarjeta ? `Cobrado y entregado, ${eur(p.total)}` : `${p.nom}, entregado`,
@@ -4453,6 +5490,12 @@
         document.addEventListener('click', (ev) => {
           const e = ev.target.closest('[data-e]');
           if (e) return ir(e.dataset.e);
+          // Tocar fuera cierra el menú de la tienda, como en la app.
+          if (S.menu && !ev.target.closest('.tienda')) {
+            S.menu = '';
+            pintar();
+            if (!ev.target.closest('[data-a]')) return;
+          }
           const a = ev.target.closest('[data-a]');
           if (!a || a.disabled) return;
           // Lo que se toca en la caja de al lado se ve en la caja entera.
@@ -4472,13 +5515,24 @@
           e.setSelectionRange(e.value.length, e.value.length);
         });
         document.addEventListener('keydown', (ev) => {
-          if (ev.key === 'Escape' && (S.hoja || S.hojaMovil)) {
+          if (ev.key === 'Escape' && S.menu) {
+            S.menu = '';
+            pintar();
+          } else if (ev.key === 'Escape' && (S.hoja || S.hojaMovil)) {
             HACE.cerrar();
             pintar();
           }
           if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[role=button]')) {
             ev.preventDefault();
             ev.target.click();
+          }
+        });
+        // Al girar la tablet o cambiar el tamaño, se vuelve a colocar.
+        let ancho = innerWidth;
+        addEventListener('resize', () => {
+          if (innerWidth !== ancho) {
+            ancho = innerWidth;
+            pintar();
           }
         });
         ir('camino');

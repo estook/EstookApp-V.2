@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   NOMBRE_DEL_MOTIVO_DE_LA_DIFERENCIA,
   enDinero,
+  esUnMovimientoDelReparto,
   laDiferenciaEnTexto,
   type MotivoDeLaDiferencia,
 } from '@estook/dominio';
@@ -579,8 +580,20 @@ function ElCuadre({
         .map((m, i) => (
           <Linea
             key={`${m.tipo}-${String(i)}`}
-            que={m.tipo === 'sacar' ? 'Sacado' : m.tipo === 'meter' ? 'Metido' : 'Devuelto'}
-            detalle={[m.motivo, m.nota, m.quien].filter(Boolean).join(' · ')}
+            que={
+              esUnMovimientoDelReparto(m.motivo)
+                ? (m.motivo ?? '')
+                : m.tipo === 'sacar'
+                  ? 'Sacado'
+                  : m.tipo === 'meter'
+                    ? 'Metido'
+                    : 'Devuelto'
+            }
+            detalle={
+              esUnMovimientoDelReparto(m.motivo)
+                ? 'Reparto a domicilio'
+                : [m.motivo, m.nota, m.quien].filter(Boolean).join(' · ')
+            }
             cuanto={`${m.tipo === 'meter' ? '+' : '−'}${enDinero(m.importe)}`}
           />
         ))}

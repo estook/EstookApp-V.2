@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  IconoAtencion,
   IconoBien,
   IconoEntrar,
   IconoFlechaDerecha,
   IconoFogon,
+  IconoIr,
   IconoMoto,
   IconoParaLlevar,
   IconoReloj,
@@ -21,6 +23,8 @@ import type { LasFasesDeAhora, Pestana } from '../ganchos/usarLasFases.ts';
 import { usarLoNuevo } from '../ganchos/usarLoNuevo.ts';
 import { laHora } from '../logica/texto.ts';
 import { irA } from '../navegar.ts';
+import { LaGente } from '../reparto/LaGente.tsx';
+import type { LoQueSeHaceConLaGente } from '../reparto/LaGente.tsx';
 import { ElNumero, Resguardo, type LoQueSeHaceConEl } from './ElResguardo.tsx';
 import {
   CABEN_EN_GRANDE,
@@ -44,6 +48,9 @@ import { LogoDeUber, TarjetaCanceladaDeUber, TarjetaNuevaDeUber } from './LoDeUb
  *   Nuevos     lo que hay que aceptar de Uber Eats y Glovo y, abajo, lo programado
  *   En curso   por hora de salida; con más de cinco, los primeros en grande y el resto en una línea
  *   Acabados   «Por recoger» y «Para repartir», cada uno su pestaña si hay de los dos; y lo entregado hoy
+ *
+ * **Con el reparto apuntado** (0255), «Para repartir» tiene tres montones: los no entregados, que esperan
+ * una decisión; los listos; y lo que va por la calle, en una línea. En la cabecera, quien lleva algo.
  *
  * **Un número dice tres cosas**: gris, cuántos hay; naranja, ha entrado algo que no se ha visto aquí; rojo,
  * hay algo que hacer ya (aceptar, o uno que va tarde).
@@ -189,6 +196,8 @@ export function LasFases({
   conTickets,
   hacer,
   aceptar,
+  conLaGente,
+  banda,
 }: {
   readonly lo: LoDeLlevar;
   readonly fases: LasFasesDeAhora;
@@ -201,6 +210,10 @@ export function LasFases({
   readonly conTickets: boolean;
   readonly hacer: LoQueSeHaceConEl;
   readonly aceptar: LoDeAceptar;
+  /** Lo que se hace con quien reparte. Nulo: no se apunta, o esto es un comandero. */
+  readonly conLaGente: LoQueSeHaceConLaGente | null;
+  /** En el comandero, lo que lleva quien está dentro: «Seguir con el reparto». */
+  readonly banda: ReactNode;
 }) {
   const nuevo = usarLoNuevo();
   const sinVer = nuevo?.sinVer;
@@ -328,9 +341,26 @@ export function LasFases({
   );
 
   const suyos = listas[fin];
+  const vueltos = fin === 'repartir' ? listas.noEntregados : [];
+  const enLaCalle = fin === 'repartir' ? listas.enLaCalle : [];
+  const enSuSitio = suyos.filter((p) => !vueltos.includes(p));
+  const gente = conLaGente === null ? [] : (lo.gente ?? []);
   const laDeAcabados = (
     <Lista key={fin} ids={suyos.map((p) => p.cuentaId)} mira={fin}>
-      {suyos.length === 0 && (
+      {vueltos.length > 0 && (
+        <h3 className="fase-sub a-lo-ancho">
+          <IconoAtencion size={16} aria-hidden className="text-mal" />
+          No entregados <b>{vueltos.length}</b>
+        </h3>
+      )}
+      {vueltos.map((p) => elDe(p, fin))}
+      {vueltos.length > 0 && enSuSitio.length > 0 && (
+        <h3 className="fase-sub a-lo-ancho">
+          <IconoMoto size={16} aria-hidden />
+          Para repartir <b>{enSuSitio.length}</b>
+        </h3>
+      )}
+      {suyos.length === 0 && enLaCalle.length === 0 && (
         <p className="fase-nada a-lo-ancho">
           {mitades.length === 0
             ? 'Nada esperando.'
@@ -339,7 +369,16 @@ export function LasFases({
               : 'Nada para sacar.'}
         </p>
       )}
-      {suyos.map((p) => elDe(p, fin))}
+      {enSuSitio.map((p) => elDe(p, fin))}
+      {enLaCalle.length > 0 && (
+        <h3 className="fase-sub a-lo-ancho">
+          <IconoIr size={16} aria-hidden />
+          En reparto <b>{enLaCalle.length}</b>
+        </h3>
+      )}
+      {enLaCalle.map((p) => (
+        <ElQueVaPorLaCalle key={p.cuentaId} p={p} ahora={ahora} alAbrir={hacer.alAbrir} />
+      ))}
       {lo.salieron.length > 0 && (
         <>
           <button
@@ -361,7 +400,13 @@ export function LasFases({
           {verHechos && (
             <ul aria-label="Entregados" className="a-lo-ancho flex flex-col gap-[6px]">
               {lo.salieron.map((s) => (
-                <LaEntregada key={s.cuentaId} s={s} />
+                <LaEntregada
+                  key={s.cuentaId}
+                  s={s}
+                  // Lo que aún hay que traer a la caja se puede abrir, por si no está entregado (0255).
+                  suPedido={lo.porTraer?.find((p) => p.cuentaId === s.cuentaId)}
+                  alAbrir={hacer.alAbrir}
+                />
               ))}
             </ul>
           )}
@@ -384,6 +429,12 @@ export function LasFases({
   if (!tresColumnas) {
     return (
       <div className="fase flex min-h-0 flex-1 flex-col">
+        {banda}
+        {pestana === 'acabados' && conLaGente !== null && gente.length > 0 && (
+          <div className="mb-2 flex shrink-0">
+            <LaGente gente={gente} hacer={conLaGente} />
+          </div>
+        )}
         {pestana === 'nuevos' ? laDeNuevos : pestana === 'curso' ? laDeEnCurso : laDeAcabados}
       </div>
     );
@@ -419,9 +470,15 @@ export function LasFases({
         titulo="Acabados"
         icono={IconoBien}
         color="text-bien"
-        numero={<Cuenta n={listas.esperan.length} />}
+        numero={<Cuenta n={listas.recoger.length + listas.repartir.length} />}
         debajo={`Hoy, ${String(lo.salieronHoy)}`}
+        gente={
+          conLaGente !== null && gente.length > 0 ? (
+            <LaGente gente={gente} hacer={conLaGente} />
+          ) : null
+        }
       >
+        {banda}
         {mitades.length > 1 ? (
           <div role="tablist" aria-label="Acabados" className="mitades">
             {mitades.map((m) => {
@@ -475,6 +532,7 @@ function Columna({
   color,
   numero,
   debajo,
+  gente = null,
   children,
 }: {
   readonly titulo: string;
@@ -482,6 +540,7 @@ function Columna({
   readonly color: string;
   readonly numero: ReactNode;
   readonly debajo: string;
+  readonly gente?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
@@ -493,7 +552,7 @@ function Columna({
         <Dibujo size={20} aria-hidden className={color} />
         <b className="font-extrabold">{titulo}</b>
         {numero}
-        <small className="pie">{debajo}</small>
+        {gente ?? <small className="pie">{debajo}</small>}
       </h2>
       {children}
     </section>
@@ -537,14 +596,66 @@ function Lista({
   );
 }
 
-function LaEntregada({ s }: { readonly s: LoDeLlevar['salieron'][number] }) {
+/** Ya va por la calle: no hay nada que hacer con él, así que ocupa una línea. Tocarlo abre su ventana. */
+function ElQueVaPorLaCalle({
+  p,
+  ahora,
+  alAbrir,
+}: {
+  readonly p: PedidoParaLlevar;
+  readonly ahora: number;
+  readonly alAbrir: (p: PedidoParaLlevar) => void;
+}) {
+  const llega = p.llegaALas ?? p.saleALas;
+  const tarde = Date.parse(llega) < ahora;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        alAbrir(p);
+      }}
+      className="fila-entregada"
+    >
+      <ElNumero tipo="domicilio" numero={p.numero} />
+      <span className="de-quien">
+        <b>{p.direccion ?? p.nombre}</b>
+        {p.reparto?.nombre} · salió a las {laHora(p.reparto?.salioEn ?? p.saleALas)}
+      </span>
+      <span className={`tabular-nums ${tarde ? 'tarde' : ''}`}>
+        <span className="sr-only">{tarde ? 'Tenía que llegar a las ' : 'Llega a las '}</span>
+        {laHora(llega)}
+      </span>
+    </button>
+  );
+}
+
+const COMO_PAGO = { efectivo: 'efectivo', tarjeta: 'tarjeta', bizum: 'Bizum' } as const;
+
+function LaEntregada({
+  s,
+  suPedido,
+  alAbrir,
+}: {
+  readonly s: LoDeLlevar['salieron'][number];
+  /** Si aún se puede abrir: entregado en efectivo, y el dinero por traer. */
+  readonly suPedido: PedidoParaLlevar | undefined;
+  readonly alAbrir: (p: PedidoParaLlevar) => void;
+}) {
+  const r = s.reparto ?? null;
+  const debajo =
+    r === null
+      ? null
+      : [
+          r.nombre,
+          r.forma === null ? 'ya pagado' : COMO_PAGO[r.forma] + (r.porTraer ? ', por traer' : ''),
+        ].join(' · ');
   const tipo = elTipo({
     plataforma: s.plataforma ?? null,
     como: s.como,
     deLaRapida: s.deLaRapida ?? false,
   });
-  return (
-    <li className="fila-entregada">
+  const dentro = (
+    <>
       {tipo === 'uber_eats' ? (
         <span className="logo-en-la-fila">
           <LogoDeUber tam={30} />
@@ -558,9 +669,23 @@ function LaEntregada({ s }: { readonly s: LoDeLlevar['salieron'][number] }) {
       )}
       <span className="de-quien">
         <b>{s.nombre ?? NOMBRE_DEL_TIPO[tipo]}</b>
-        {NOMBRE_DEL_TIPO[tipo]}
+        {debajo ?? NOMBRE_DEL_TIPO[tipo]}
       </span>
       <span className="tabular-nums">{laHora(s.salioEn)}</span>
+    </>
+  );
+  if (suPedido === undefined) return <li className="fila-entregada">{dentro}</li>;
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => {
+          alAbrir(suPedido);
+        }}
+        className="fila-entregada"
+      >
+        {dentro}
+      </button>
     </li>
   );
 }

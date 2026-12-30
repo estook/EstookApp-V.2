@@ -33,6 +33,7 @@ import {
   type EstadoDelDocumento,
   type FechaOperativa,
   type LineaVendida,
+  type LaParteDelReparto,
   type LoConsumido,
   type LoDevueltoDeUnaLinea,
   type LoQueRectifica,
@@ -44,6 +45,7 @@ import type { EntornoDeVerifacti, LoQuePasoAlEmitir, Verifacti } from '../factur
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import { avisar, losQueLoQuieren, quienesPuedenRecibir } from './avisos.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
+import { laParteDelRepartoDe } from './el-reparto.ts';
 import { enLaBase } from './facturacion.ts';
 import { cuandoEnElLocal, dejarEnLaCola, laImpresoraDe } from './impresion.ts';
 import { enNombreDelSistema, laApiPublica } from './pago.ts';
@@ -1912,6 +1914,8 @@ export function elPapelDelDocumento(
   pideTuFactura?: { readonly direccion: string; readonly codigo: string },
   /** Lo consumido en la mesa (0220), si lo tiene: `loConsumidoDe`. */
   consumido?: LoConsumido | null,
+  /** Lo que mira quien lo lleva, si va en la bolsa de un pedido (0255): `laParteDelRepartoDe`. */
+  reparto?: LaParteDelReparto | null,
 ): PapelCompuesto | null {
   const cuando = cuandoEnElLocal(new Date(doc.preparadoEn), doc.zonaHoraria);
   const empresa = {
@@ -1982,6 +1986,7 @@ export function elPapelDelDocumento(
         : { rectifica: { numero: h.rectifica.numero, motivo: h.rectifica.motivo } }),
       ...(pideTuFactura === undefined || h.rectifica !== null ? {} : { pideTuFactura }),
       consumido: consumido ?? undefined,
+      reparto: reparto ?? undefined,
     });
   }
   if (h.justificante !== null) {
@@ -1999,6 +2004,7 @@ export function elPapelDelDocumento(
       direccion: direccionParaPedirLaFactura(h.justificante),
       copia,
       consumido: consumido ?? undefined,
+      reparto: reparto ?? undefined,
     });
   }
   return null;
@@ -2020,6 +2026,7 @@ export async function imprimirElDocumento(
     copia,
     await laFacturaQueSePide(contexto, doc),
     await loConsumidoDe(contexto, doc),
+    doc.tipo === 'F2' ? await laParteDelRepartoDe(contexto, doc.id) : null,
   );
   if (papel === null) return false;
   // **Por la impresora del aparato que lo hizo** (0145): un comandero con la suya saca allí sus

@@ -14,6 +14,13 @@ import { enNombreDelSistema } from '../pago.ts';
 import { elHorarioEnUber, type ElHorarioEnUber } from '../la-carta-en-uber.ts';
 import { elLocalDelServicio, laJornadaDeHoy, type FilaDeLinea } from '../sala.ts';
 import { hayNumeroDeLlevar } from '../el-numero-de-llevar.ts';
+import {
+  elRepartoDe,
+  hayReparto,
+  laGenteDelReparto,
+  type LoQueLlevaUnaPersona,
+  type PedidoEnReparto,
+} from '../el-reparto.ts';
 import { lasCuentasAbiertasEnElPlano } from './sala.ts';
 import type { PlatoDeGlovo, QuienLoLlevaEnGlovo } from '../../infraestructura/glovo.ts';
 import type { PlatoDeUber } from '../../infraestructura/uber.ts';
@@ -44,6 +51,8 @@ export interface LosMinutosDeLlevar {
   readonly ambar: number;
   /** Lo que se tarda en llegar a casa del cliente (0253). Nulo con la base de antes de la 0211. */
   readonly reparto: number | null;
+  /** «Apuntar quién lleva cada pedido» (0255). Apagado de fábrica, y con la base de antes. */
+  readonly apuntarElReparto: boolean;
   /** Dónde suena el aviso de un pedido nuevo de una plataforma (0183). */
   readonly suenaEn: 'todos' | 'caja';
   /** Si se imprime en cocina al aceptarlo (0183). */
@@ -63,6 +72,7 @@ export async function losMinutosDeLlevar(
           minutos_de_preparacion?: number;
           minutos_del_ambar_para_llevar?: number;
           minutos_de_reparto?: number;
+          apuntar_el_reparto?: boolean;
           aviso_de_llevar_suena_en?: 'todos' | 'caja';
           imprimir_al_aceptar?: boolean;
         };
@@ -77,6 +87,7 @@ export async function losMinutosDeLlevar(
     ambar: fila?.minutos_del_ambar_para_llevar ?? MINUTOS_DEL_AMBAR_PARA_LLEVAR,
     reparto:
       fila?.minutos_de_reparto ?? ((await hayNumeroDeLlevar(contexto)) ? MINUTOS_DE_REPARTO : null),
+    apuntarElReparto: fila?.apuntar_el_reparto ?? false,
     suenaEn: fila?.aviso_de_llevar_suena_en ?? 'todos',
     imprimirAlAceptar: fila?.imprimir_al_aceptar ?? true,
   };
@@ -89,6 +100,8 @@ export interface PlatoParaLlevar {
   readonly cantidad: number;
   readonly opciones: readonly string[];
   readonly nota: string | null;
+  /** Sale de la barra: «No te dejes 2 Coca-Cola» en el móvil de quien lo lleva (0255). */
+  readonly deLaBarra: boolean;
 }
 
 export type Plataforma = 'uber_eats' | 'glovo';
@@ -152,6 +165,8 @@ export interface PedidoParaLlevar {
   readonly totalCentimos: number;
   readonly pendienteCentimos: number;
   readonly pagada: boolean;
+  /** Quién lo lleva, o que ha vuelto sin entregar (0255). Nulo: no ha salido, o no se apunta. */
+  readonly reparto: PedidoEnReparto | null;
 }
 
 export interface PedidoQueSalio {
@@ -164,6 +179,8 @@ export interface PedidoQueSalio {
   readonly como: ComoSeLleva;
   readonly salioEn: string;
   readonly totalCentimos: number;
+  /** Quién lo llevó y cómo pagó, si se apunta el reparto (0255). */
+  readonly reparto: PedidoEnReparto | null;
 }
 
 /** Un pedido de Uber que aún no se ha aceptado ni rechazado, o que acaba de cancelar el cliente. */
@@ -244,10 +261,15 @@ export interface SalidaLoDeLlevar {
   readonly reimprime: true;
   /** Esta API sabe cambiar los datos de un pedido (0253). */
   readonly cambiaLosDatos: true;
+  /** Si el local apunta quién lleva cada pedido (0255), y qué lleva cada persona: pedidos y dinero. */
+  readonly apuntaElReparto: boolean;
+  readonly gente: readonly LoQueLlevaUnaPersona[];
   /** Lo que se hace, y lo programado que aún no le toca: el aparato los separa con su reloj. */
   readonly enMarcha: readonly PedidoParaLlevar[];
   /** Listo, esperando a que lo recojan o a que vuelva el repartidor para cobrarlo. */
   readonly listos: readonly PedidoParaLlevar[];
+  /** Entregado en la puerta en efectivo, y todavía en el bolsillo de quien lo llevó (0255). */
+  readonly porTraer: readonly PedidoParaLlevar[];
   /** Lo que ya salió hoy, lo último primero (como mucho ocho). */
   readonly salieron: readonly PedidoQueSalio[];
   readonly salieronHoy: number;
@@ -543,7 +565,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
           )),
     );
     const repartos = deLlevar.filter((c) => c.fila.tipo === 'reparto').map((c) => c.fila.id);
-    const [entregas, deUber, uber, deGlovo] = await Promise.all([
+    const [entregas, deUber, uber, deGlovo, repartidos, gente] = await Promise.all([
       lasEntregas(
         contexto,
         localId,
@@ -555,6 +577,11 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
       ),
       loDeUberEnElTablero(contexto, localId),
       loDeGlovoEnElTablero(contexto, localId, repartos),
+      elRepartoDe(
+        contexto,
+        deLlevar.filter((c) => c.fila.tipo === 'para_llevar').map((c) => c.fila.id),
+      ),
+      laGenteDelReparto(contexto, localId),
     ]);
 
     const pedidos = deLlevar.map(({ fila, cuenta }): PedidoParaLlevar => {
@@ -616,6 +643,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
             cantidad: l.cantidad,
             opciones: l.opciones.map((o) => o.nombre),
             nota: l.nota,
+            deLaBarra: l.destino === 'barra',
             importeCentimos: [l, ...vivos.filter((p) => p.parte_de === l.id)].reduce(
               (suma, p) => suma + p.precio_centimos * p.cantidad,
               0,
@@ -630,8 +658,13 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
         // Lo de una plataforma lo pagó el cliente allí: aquí no se cobra.
         pendienteCentimos: reparto ? 0 : cuenta.pendienteCentimos,
         pagada: reparto || cuenta.pagada,
+        reparto: repartidos.get(fila.id) ?? null,
       };
     });
+    // **Lo entregado en la puerta ya no espera a nadie** (0255), aunque su cuenta siga abierta hasta que la
+    // caja reciba el efectivo: va con lo que ya salió.
+    const entregados = pedidos.filter((p) => (p.reparto?.entregadoEn ?? null) !== null);
+    const enElLocal = pedidos.filter((p) => (p.reparto?.entregadoEn ?? null) === null);
     const porSuHora = (a: PedidoParaLlevar, b: PedidoParaLlevar) =>
       a.saleALas.localeCompare(b.saleALas);
 
@@ -698,6 +731,28 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
       for (const s of suyas) deGlovoSalieron.add(s.cuenta_id);
     }
 
+    // Quién llevó cada una, si se apunta (0255).
+    const suReparto = await elRepartoDe(
+      contexto,
+      salieron.map((s) => s.cuenta_id),
+    );
+    const yaFuera = salieron.map((s): PedidoQueSalio => ({
+      cuentaId: s.cuenta_id,
+      plataforma: deGlovoSalieron.has(s.cuenta_id)
+        ? ('glovo' as const)
+        : s.tipo === 'reparto'
+          ? ('uber_eats' as const)
+          : null,
+      codigo: null,
+      numero: s.tipo === 'reparto' ? null : s.numero,
+      deLaRapida: s.de_la_rapida === true,
+      nombre: s.nombre,
+      como: s.como ?? 'recoge',
+      salioEn: s.salio_en,
+      totalCentimos: cobradoDe.get(s.cuenta_id) ?? s.total,
+      reparto: suReparto.get(s.cuenta_id) ?? null,
+    }));
+
     return {
       minutosDePreparacion: minutos.preparacion,
       minutosDelAmbar: minutos.ambar,
@@ -707,24 +762,29 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
       suenaEn: minutos.suenaEn,
       reimprime: true,
       cambiaLosDatos: true,
-      enMarcha: pedidos.filter((p) => !p.listo).sort(porSuHora),
-      listos: pedidos.filter((p) => p.listo).sort(porSuHora),
-      salieron: salieron.map((s) => ({
-        cuentaId: s.cuenta_id,
-        plataforma: deGlovoSalieron.has(s.cuenta_id)
-          ? ('glovo' as const)
-          : s.tipo === 'reparto'
-            ? ('uber_eats' as const)
-            : null,
-        codigo: null,
-        numero: s.tipo === 'reparto' ? null : s.numero,
-        deLaRapida: s.de_la_rapida === true,
-        nombre: s.nombre,
-        como: s.como ?? 'recoge',
-        salioEn: s.salio_en,
-        totalCentimos: cobradoDe.get(s.cuenta_id) ?? s.total,
-      })),
-      salieronHoy: salieron[0]?.cuantas ?? 0,
+      apuntaElReparto: minutos.apuntarElReparto,
+      gente,
+      enMarcha: enElLocal.filter((p) => !p.listo).sort(porSuHora),
+      listos: enElLocal.filter((p) => p.listo).sort(porSuHora),
+      porTraer: entregados,
+      salieron: [
+        ...entregados.map((p): PedidoQueSalio => ({
+          cuentaId: p.cuentaId,
+          plataforma: null,
+          codigo: null,
+          numero: p.numero,
+          deLaRapida: false,
+          nombre: p.nombre,
+          como: p.como,
+          salioEn: p.reparto?.entregadoEn ?? p.abiertoEn,
+          totalCentimos: p.reparto?.importeCentimos ?? p.totalCentimos,
+          reparto: p.reparto,
+        })),
+        ...yaFuera,
+      ]
+        .sort((a, b) => b.salioEn.localeCompare(a.salioEn))
+        .slice(0, 8),
+      salieronHoy: entregados.length + (salieron[0]?.cuantas ?? 0),
       leidoEn: contexto.ahora.toISOString(),
     };
   },
@@ -785,10 +845,16 @@ export const elClienteDeLlevar = consulta<{ telefono: string }, ElClienteDeLleva
 export interface ElReparto {
   /** Nulo: la base aún no lo guarda, y el ajuste no sale. */
   readonly minutosDeReparto: number | null;
+  /** «Apuntar quién lleva cada pedido» (0255). Nulo: la base aún no lo guarda. */
+  readonly apuntarElReparto: boolean | null;
 }
 
 export async function elRepartoDelLocal(contexto: Contexto, localId: string): Promise<ElReparto> {
-  return { minutosDeReparto: (await losMinutosDeLlevar(contexto, localId)).reparto };
+  const lo = await losMinutosDeLlevar(contexto, localId);
+  return {
+    minutosDeReparto: lo.reparto,
+    apuntarElReparto: (await hayReparto(contexto)) ? lo.apuntarElReparto : null,
+  };
 }
 
 export const elReparto = consulta<Record<string, never>, ElReparto>({

@@ -383,6 +383,20 @@ import {
   volverSinCobrar,
 } from './comandos/para-llevar.ts';
 import {
+  acabarElReparto,
+  anularLoNoEntregado,
+  apuntarElCambio,
+  darElCambio,
+  deshacerLaEntrega,
+  empezarElReparto,
+  entregarEnLaPuerta,
+  noSeEntrego,
+  recibirElReparto,
+  salirARepartir,
+  volverAEnviarlo,
+} from './comandos/reparto.ts';
+import { miReparto, quienLoLleva } from './consultas/reparto.ts';
+import {
   elClienteDeLlevar,
   elReparto,
   lasIntegraciones,
@@ -1018,6 +1032,8 @@ export const catalogo = {
     [lasIntegraciones.nombre]: lasIntegraciones,
     // Ajustes › Reparto (0253): lo que se tarda en llegar a casa del cliente.
     [elReparto.nombre]: elReparto,
+    [miReparto.nombre]: miReparto,
+    [quienLoLleva.nombre]: quienLoLleva,
     // M29 · 1 · 2 · Uber Eats (0183).
     [uberEatsDelLocal.nombre]: uberEatsDelLocal,
     // M29 · 2 · Carta online › Uber Eats (0190, 0192).
@@ -1455,6 +1471,17 @@ export const catalogo = {
     // «Cambiar los datos» de un pedido y Ajustes › Reparto (0253).
     [cambiarLaEntrega.nombre]: cambiarLaEntrega,
     [guardarElReparto.nombre]: guardarElReparto,
+    [empezarElReparto.nombre]: empezarElReparto,
+    [salirARepartir.nombre]: salirARepartir,
+    [apuntarElCambio.nombre]: apuntarElCambio,
+    [darElCambio.nombre]: darElCambio,
+    [entregarEnLaPuerta.nombre]: entregarEnLaPuerta,
+    [deshacerLaEntrega.nombre]: deshacerLaEntrega,
+    [noSeEntrego.nombre]: noSeEntrego,
+    [volverAEnviarlo.nombre]: volverAEnviarlo,
+    [anularLoNoEntregado.nombre]: anularLoNoEntregado,
+    [recibirElReparto.nombre]: recibirElReparto,
+    [acabarElReparto.nombre]: acabarElReparto,
     [reimprimirElPedido.nombre]: reimprimirElPedido,
     [imprimirElTicketDeLaMesa.nombre]: imprimirElTicketDeLaMesa,
     // La venta rápida (0187): entregarla sin marcar nada, y volver al ticket sin cobrar.

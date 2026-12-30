@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LosDescuentos } from './LosDescuentosDeLaCaja.tsx';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { esUnMovimientoDelReparto } from '@estook/dominio';
 import { Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { FalloDeLaSala } from '../ganchos/usarLaSala.ts';
@@ -13,6 +14,8 @@ import { RenglonDeLaCaja } from './CerrarCaja.tsx';
 import type { UnMovimiento } from './tipos.ts';
 
 function elMovimiento(m: UnMovimiento): string {
+  // «Cambio · Iker», a secas (0255): con «Sacado» delante parecería una compra.
+  if (m.motivo !== null && esUnMovimientoDelReparto(m.motivo)) return m.motivo;
   const que =
     m.tipo === 'sacar'
       ? 'Sacado'
@@ -112,6 +115,11 @@ export function ComoVa() {
         <div className="border-t border-borde pt-e2">
           <RenglonDeLaCaja que="Debería haber en el cajón" cuanto={c.deberiaHaber} fuerte />
         </div>
+        {(c.porTraer ?? []).map((p) => (
+          <span key={p.nombre} className="text-secundario font-bold text-texto-suave">
+            {p.nombre} tiene que traer {eurosConSimbolo(p.importe)}: aún no están en el cajón.
+          </span>
+        ))}
         {(c.propinasAlBote ?? 0) > 0 && (
           <span className="text-secundario text-texto-tenue">
             Propinas al bote: {eurosConSimbolo(c.propinasAlBote ?? 0)}. No cuentan en el cajón.

@@ -22,6 +22,7 @@ import {
 import { loCobradoDeUna, loQueQuedaDe } from '../lo-cobrado.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { hayNumeroDeLlevar } from '../el-numero-de-llevar.ts';
+import { elRepartoDe, elTicketDeLaBolsa, hayReparto } from '../el-reparto.ts';
 import {
   entradaDeLaEntrega,
   guardarLaEntrega,
@@ -56,6 +57,53 @@ import { apuntarElListo, decirLosListos, mandarElTiempoAUber } from '../uber-eat
 
 const id = z.string().uuid();
 
+/**
+ * Un pedido del local, listo: sale de la cocina y de la barra. Lo usan «Listo» y quien se lo lleva a repartir
+ * (0255), que también lo da por listo. Lo que no se ha mandado no se toca. Devuelve cuántas líneas salen.
+ */
+export async function darPorListo(
+  contexto: Contexto,
+  localId: string,
+  cuentaId: string,
+): Promise<number> {
+  const salen = await sacarDeLaCocina(contexto, cuentaId);
+  // Un pedido de antes, sin entrega, es uno que se recoge.
+  await contexto.sql`
+    insert into estook.entrega_de_la_cuenta (cuenta_id, local_id, como, lista_en, lista_por)
+    values (${cuentaId}::uuid, ${localId}::uuid, 'recoge', ${contexto.ahora.toISOString()}::timestamptz,
+            ${contexto.personaId}::uuid)
+    on conflict (cuenta_id) do update
+       set lista_en = excluded.lista_en, lista_por = excluded.lista_por
+     where estook.entrega_de_la_cuenta.lista_en is null
+  `;
+  return salen;
+}
+
+/**
+ * Lo mandado y sin salir, de la cocina y de la barra, sale ahora: la cocina deja de verlo en marcha.
+ *
+ * **Como el sistema, con su nombre** (0255): tachar plato a plato es de la cocina, pero dar por listo un
+ * pedido para llevar es de quien lo entrega. A un camarero se lo negaba la base, con la cocina en pantalla.
+ */
+async function sacarDeLaCocina(contexto: Contexto, cuentaId: string): Promise<number> {
+  const ahora = contexto.ahora.toISOString();
+  const salen = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ id: string }[]>`
+      update estook.linea_de_cuenta
+         set salio_en = ${ahora}::timestamptz, salio_por = ${contexto.personaId}::uuid
+       where cuenta_id = ${cuentaId}::uuid and destino in ('cocina', 'barra')
+         and mandada_en is not null and salio_en is null and quitada_en is null
+      returning id::text as id
+    `,
+  );
+  await contexto.sql`
+    update estook.pase set fuera_en = ${ahora}::timestamptz
+     where cuenta_id = ${cuentaId}::uuid and marchado_en is not null and fuera_en is null
+  `;
+  return salen.length;
+}
+
 export const listoParaLlevar = comando<{ cuenta_id: string }, { cuentaId: string }>({
   nombre: 'listo_para_llevar',
   entrada: z.object({ cuenta_id: id }).strict(),
@@ -70,46 +118,21 @@ export const listoParaLlevar = comando<{ cuenta_id: string }, { cuentaId: string
         porque: 'Solo un pedido para llevar se da por listo: una mesa se sirve.',
       });
     }
-    const ahora = contexto.ahora.toISOString();
-    // Lo mandado y sin salir, de la cocina y de la barra, sale ahora: la cocina deja de verlo en
-    // marcha. Lo que no se ha mandado no se toca.
-    const salen = await contexto.sql<{ id: string }[]>`
-      update estook.linea_de_cuenta
-         set salio_en = ${ahora}::timestamptz, salio_por = ${contexto.personaId}::uuid
-       where cuenta_id = ${cuenta.id}::uuid and destino in ('cocina', 'barra')
-         and mandada_en is not null and salio_en is null and quitada_en is null
-      returning id::text as id
-    `;
-    await contexto.sql`
-      update estook.pase set fuera_en = ${ahora}::timestamptz
-       where cuenta_id = ${cuenta.id}::uuid and marchado_en is not null and fuera_en is null
-    `;
     if (cuenta.tipo === 'reparto') {
+      const salen = await sacarDeLaCocina(contexto, cuenta.id);
       // **Uber Eats** (0183): su «listo» se apunta y se le dice a Uber al momento; si Uber no
       // contesta, el reloj de cada minuto lo vuelve a intentar. El tablero no espera a Uber.
       await apuntarElListo(contexto, cuenta.id);
       // **Glovo** (0184): igual, con «listo para recoger» o, si reparte el local, «sale a repartir».
       await apuntarElListoDeGlovo(contexto, cuenta.id);
-      await apuntarEnLaMesa(contexto, 'listo_para_llevar', cuenta.id, localId, {
-        salen: salen.length,
-      });
+      await apuntarEnLaMesa(contexto, 'listo_para_llevar', cuenta.id, localId, { salen });
       await tocarElServicio(contexto, localId);
       await decirLosListos(contexto, cuenta.id);
       await decirloAGlovo(contexto, cuenta.id);
       return { cuentaId: cuenta.id };
     }
-    // Un pedido de antes, sin entrega, es uno que se recoge.
-    await contexto.sql`
-      insert into estook.entrega_de_la_cuenta (cuenta_id, local_id, como, lista_en, lista_por)
-      values (${cuenta.id}::uuid, ${localId}::uuid, 'recoge', ${ahora}::timestamptz,
-              ${contexto.personaId}::uuid)
-      on conflict (cuenta_id) do update
-         set lista_en = excluded.lista_en, lista_por = excluded.lista_por
-       where estook.entrega_de_la_cuenta.lista_en is null
-    `;
-    await apuntarEnLaMesa(contexto, 'listo_para_llevar', cuenta.id, localId, {
-      salen: salen.length,
-    });
+    const salen = await darPorListo(contexto, localId, cuenta.id);
+    await apuntarEnLaMesa(contexto, 'listo_para_llevar', cuenta.id, localId, { salen });
     await tocarElServicio(contexto, localId);
     return { cuentaId: cuenta.id };
   },
@@ -148,6 +171,8 @@ async function losTicketsOtraVez(
   soloLoUltimo: boolean,
 ): Promise<number> {
   return enNombreDelSistema(contexto, async () => {
+    // El que va en la bolsa y aún no se ha cobrado (0255), o los de lo cobrado.
+    const deLaBolsa = await elTicketDeLaBolsa(contexto, localId, cuentaId);
     const cobros = await contexto.sql<{ id: string }[]>`
       select documento_id::text as id from estook.cobro c
        where cuenta_id = ${cuentaId}::uuid and local_id = ${localId}::uuid
@@ -156,7 +181,7 @@ async function losTicketsOtraVez(
                              where o.cuenta_id = ${cuentaId}::uuid and o.local_id = ${localId}::uuid))
        order by cobrado_en
     `;
-    const ids = cobros.map((c) => c.id);
+    const ids = [...cobros.map((c) => c.id), ...(deLaBolsa === null ? [] : [deLaBolsa.id])];
     const historias = await lasHistorias(contexto, ids);
     let salen = 0;
     for (const doc of await losDocumentos(contexto, ids)) {
@@ -308,6 +333,14 @@ export const cambiarLaEntrega = comando<EntradaCambiarLaEntrega, { cuentaId: str
       });
     }
     mirarLaEntrega(entrada.entrega, entrada.nombre);
+    // Va por la calle: la dirección se corrige y se le llama, pero ya no lo recoge nadie en el local (0255).
+    const suReparto = (await elRepartoDe(contexto, [cuenta.id])).get(cuenta.id);
+    if (entrada.entrega.como === 'recoge' && suReparto?.noEntregado === null) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque:
+          'Este pedido ya ha salido a repartir: se le puede cambiar la dirección, no que lo recoja.',
+      });
+    }
     const paraLas = entrada.para_las;
     if (typeof paraLas === 'string') {
       mirarLaHoraProgramada(contexto, new Date(paraLas), entrada.entrega.como);
@@ -351,10 +384,12 @@ const entradaDelReparto = z
       .int()
       .min(TOPES_DE_LOS_MINUTOS_DE_REPARTO.minimo)
       .max(TOPES_DE_LOS_MINUTOS_DE_REPARTO.maximo),
+    /** «Apuntar quién lleva cada pedido» (0255). Un TPV de antes no lo manda: se queda como esté. */
+    apuntar_el_reparto: z.boolean().optional(),
   })
   .strict();
 
-/** **Ajustes › Reparto** (0253): lo que se tarda en llegar a casa del cliente. */
+/** **Ajustes › Reparto** (0253, 0255): lo que se tarda en llegar, y si se apunta quién lo lleva. */
 export const guardarElReparto = comando<z.infer<typeof entradaDelReparto>, ElReparto>({
   nombre: 'guardar_el_reparto',
   entrada: entradaDelReparto,
@@ -377,6 +412,12 @@ export const guardarElReparto = comando<z.infer<typeof entradaDelReparto>, ElRep
         set minutos_de_reparto = excluded.minutos_de_reparto,
             cambiado_por = excluded.cambiado_por, cambiado_en = excluded.cambiado_en
     `;
+    if (entrada.apuntar_el_reparto !== undefined && (await hayReparto(contexto))) {
+      await contexto.sql`
+        update estook.ajustes_del_tpv set apuntar_el_reparto = ${entrada.apuntar_el_reparto}::boolean
+         where local_id = ${localId}::uuid
+      `;
+    }
     await tocarElServicio(contexto, localId);
     return elRepartoDelLocal(contexto, localId);
   },
@@ -472,16 +513,20 @@ export const entregarElPedido = comando<EntradaEntregarElPedido, { cuentaId: str
     }
 
     const ahora = contexto.ahora.toISOString();
-    // Todo sale y queda servido: la cocina y la barra dejan de verlo, y nada queda «por servir».
-    await contexto.sql`
-      update estook.linea_de_cuenta
-         set salio_en = coalesce(salio_en, ${ahora}::timestamptz),
-             salio_por = coalesce(salio_por, ${contexto.personaId}::uuid),
-             servida_en_sala = true
-       where cuenta_id = ${cuenta.id}::uuid and destino in ('cocina', 'barra')
-         and mandada_en is not null and quitada_en is null
-         and (salio_en is null or not servida_en_sala)
-    `;
+    // Todo sale y queda servido: la cocina y la barra dejan de verlo, y nada queda «por servir». Como el
+    // sistema, con su nombre: lo entrega un camarero, aunque la cocina no lo haya tachado (0255).
+    await enNombreDelSistema(
+      contexto,
+      () => contexto.sql`
+        update estook.linea_de_cuenta
+           set salio_en = coalesce(salio_en, ${ahora}::timestamptz),
+               salio_por = coalesce(salio_por, ${contexto.personaId}::uuid),
+               servida_en_sala = true
+         where cuenta_id = ${cuenta.id}::uuid and destino in ('cocina', 'barra')
+           and mandada_en is not null and quitada_en is null
+           and (salio_en is null or not servida_en_sala)
+      `,
+    );
     await contexto.sql`
       update estook.pase
          set marchado_en = coalesce(marchado_en, ${ahora}::timestamptz),

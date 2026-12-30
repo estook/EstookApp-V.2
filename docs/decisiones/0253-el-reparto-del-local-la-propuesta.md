@@ -1,6 +1,6 @@
 # 0253 · El reparto del local: la propuesta
 
-**30 de diciembre de 2026.** Lo pidió Richi, y con prioridad: que el envío a domicilio se vea bien, que al tocar un pedido salga una ventana con todo, y un aparato para el repartidor. **Richi aprobó la maqueta el 30-dic** («por mí puedes comenzar»), y con ella los apartados 3 y 3 bis. La entrega 1 está construida ([0254](0254-para-llevar-claro-y-en-orden.md)); se construyen seguidas la 1 y la 2, cada una en su pull request.
+**30 de diciembre de 2026.** Lo pidió Richi, y con prioridad: que el envío a domicilio se vea bien, que al tocar un pedido salga una ventana con todo, y un aparato para el repartidor. **Richi aprobó la maqueta el 30-dic** («por mí puedes comenzar»), y con ella los apartados 3 y 3 bis. **Construidas la 1** ([0254](0254-para-llevar-claro-y-en-orden.md)) **y la 2** ([0255](0255-quien-lo-lleva-y-su-dinero.md)), cada una en su pull request.
 
 La maqueta: [`el-reparto-del-local.html`](../maquetas/el-reparto-del-local.html), nueve pantallas, en claro y oscuro. Se toca: lo que hace el móvil de quien reparte se ve a la vez en la caja, también sin cobertura. **Auditada el mismo día** de la llamada al cajón, contra el código que ya funciona (apartado 5).
 
@@ -295,7 +295,7 @@ Lo preguntó Richi el 30-dic. **Lo principal no**: con un pedido, quien reparte 
 - **CartoCiudad**, el buscador oficial del Instituto Geográfico Nacional: probado el 30-dic, funciona sin clave y contesta en 0,3 a 1,3 segundos. Acertó en Madrid, Logroño, Málaga, Barcelona, Santiago y Pamplona, y **falló en Bilbao y San Sebastián** con los nombres en castellano. Por eso se busca solo en el municipio del local y nunca se obliga a elegir.
 - **Google Maps**, para «Ir»: sus enlaces no necesitan clave ni cuestan. Si no está instalado, abre el navegador.
 
-**[VERIFICAR] antes de programar cada cosa:** los límites de uso y la licencia exacta de CartoCiudad, y **el tipo de IVA del envío**. La ley mete los portes en la base imponible (Ley 37/1992, artículo 78), pero falta leer en la Dirección General de Tributos si va al 10 %, como la comida, o al 21 %. Candidatas, sin leer: V0264-24, V4630-16 y V3064-16. **Y del ticket**: la ley pide expedirlo «en el momento de realizarse la operación» (Real Decreto 1619/2012, artículo 11), y aquí sale unos minutos antes, al empezar el reparto; si lo no entregado se anula o se rectifica; y el límite de 400 € a domicilio, que el Anexo (4.6) ya tiene pendiente.
+**[VERIFICAR] antes de programar cada cosa:** los límites de uso y la licencia exacta de CartoCiudad, y **el tipo de IVA del envío**. La ley mete los portes en la base imponible (Ley 37/1992, artículo 78), pero falta leer en la Dirección General de Tributos si va al 10 %, como la comida, o al 21 %. Candidatas, sin leer: V0264-24, V4630-16 y V3064-16. **Lo del ticket ya está mirado** (el momento de expedirlo, lo no entregado y el límite de 400 €): en la [0255](0255-quien-lo-lleva-y-su-dinero.md), apartado 3.
 
 ## 9 · El efecto rebote: lo que hay que mirar al construirlo
 

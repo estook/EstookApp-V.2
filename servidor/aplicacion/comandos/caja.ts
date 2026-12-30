@@ -9,6 +9,7 @@ import {
   MOTIVOS_DE_LA_DIFERENCIA,
   aQueSePuedeCambiar,
   porQueNoSeCambiaLaForma,
+  type FechaOperativa,
   type FormaDePago,
   avisaDelDescuadre,
   MOTIVOS_PARA_METER,
@@ -64,6 +65,12 @@ import {
 } from '../aprobaciones.ts';
 import { elRelojYElFisco, losTiposParaCobrar } from '../desviacion.ts';
 import { lasLineasDelTicket } from '../el-iva-del-cobro.ts';
+import {
+  apuntarQueSeCobro,
+  elRepartoDe,
+  elTicketDeLaBolsa,
+  type ElTicketDeLaBolsa,
+} from '../el-reparto.ts';
 import { hayLoConsumido, prepararUnDocumento } from '../emitir.ts';
 import { losDocumentosDeLaVenta } from '../de-que-ticket-es.ts';
 import { bajarLoPendiente, ponerEnLaCola } from '../lo-vendido.ts';
@@ -256,7 +263,7 @@ async function apuntar(
  * pasado (0070). Nula si se hace ahora. La venta, el almacén y la caja van con esta hora; el documento
  * fiscal se prepara y se manda con la de ahora, que es la que pide Hacienda (Anexo 4.11).
  */
-function laHoraSinInternet(contexto: Contexto): Date | null {
+export function laHoraSinInternet(contexto: Contexto): Date | null {
   const hace = contexto.hechoHaceMs ?? null;
   return hace === null ? null : laHoraDeLoHecho(contexto.ahora, hace);
 }
@@ -1006,7 +1013,7 @@ async function elPendiente(
 }
 
 /** Los que siguen esperando en la caja para una cuenta. */
-async function losPendientesDeLaCuenta(
+export async function losPendientesDeLaCuenta(
   contexto: Contexto,
   cuentaId: string,
 ): Promise<{ id: string; parte: number | null }[]> {
@@ -1023,10 +1030,10 @@ async function losPendientesDeLaCuenta(
  * abierta y, si no, a la que se abrió antes, siempre la misma mientras siga abierta. Es lo que no pasa
  * por el cajón (tarjeta, Bizum, cheque): el efectivo espera y entra en la caja que lo recoge.
  */
-async function laCajaDelCobro(
+export async function laCajaDelCobro(
   contexto: Contexto,
   localId: string,
-  turnoElegido: string | undefined,
+  turnoElegido?: string,
 ): Promise<{ readonly id: string; readonly conCajon: boolean }> {
   const cajon = await elCajonDelAparato(contexto);
   if (cajon !== null) {
@@ -1067,6 +1074,143 @@ async function laCajaDelCobro(
 }
 
 /**
+ * **Lo que dice el ticket de un cobro** (0167; 0185, 1 · 2): los platos que cubre, con las unidades que
+ * cubre de cada uno; o, si no dice platos, «el resto», «a cuenta» o la parte. Nunca lo de otro cobro. **Y
+ * cada línea con su tipo**: en la mesa y en la barra, el del servicio; para llevar y a domicilio, el de lo
+ * que es, con el menú repartido y lo que no dice platos, por tipos.
+ *
+ * Lo usan cobrar y el ticket que va en la bolsa antes de cobrarse (0255), para que los dos digan lo mismo.
+ */
+async function loQueDiceElTicket(
+  contexto: Contexto,
+  localId: string,
+  cubre: LoQueCubre,
+  elDia: FechaOperativa,
+) {
+  const fisco = await elRelojYElFisco(contexto, localId);
+  const tipos = await losTiposParaCobrar(contexto, fisco, elDia);
+  if (tipos === null) {
+    throw new FalloDeAplicacion('faltan_datos', {
+      porque: 'Estook no sabe todavía el impuesto de tu local. Escríbenos y lo miramos.',
+    });
+  }
+  const delTicket = await lasLineasDelTicket(contexto, localId, {
+    tipoDeCuenta: cubre.cuenta.tipo,
+    tipos,
+    platos: cubre.lineasDelCobro,
+    deLaCuenta: cubre.cobrables,
+    sinPlatos:
+      cubre.lineasDelCobro.length > 0
+        ? null
+        : {
+            nombre:
+              cubre.parte !== null
+                ? laLineaDeUnaParte(cubre.titulo, cubre.parte.parte, cubre.parte.de)
+                : laLineaSinPlatos(
+                    cubre.titulo,
+                    cubre.sinPlatos === 'a_cuenta' ? 'a cuenta' : 'el resto',
+                  ),
+            importe: cubre.importe,
+          },
+  });
+  const camarero = cubre.cuenta.camarero === null ? null : nombreCorto(cubre.cuenta.camarero);
+  return {
+    fisco,
+    regimen: fisco.regimen as LineaVendida['regimen'],
+    delTicket,
+    // Lo que va al documento no lleva la línea de la cuenta: con ella solo se sabe su sitio.
+    lineasDeCarta: delTicket.lineas.map(({ lineaId: _, ...l }): LineaVendida => l),
+    donde: camarero === null ? cubre.titulo : `${cubre.titulo} · ${camarero}`,
+  };
+}
+
+/** Lo que queda por cobrar de una cuenta abierta, bloqueada. */
+async function loQueQuedaPorCobrar(
+  contexto: Contexto,
+  localId: string,
+  cuentaId: string,
+): Promise<number> {
+  const cuenta = await laCuentaAbierta(contexto, localId, cuentaId);
+  return loQueQuedaDe(
+    cuenta.tipo,
+    await losPlatos(contexto, [cuenta.id]),
+    await loCobradoDeUna(contexto, cuenta.id),
+  );
+}
+
+/**
+ * **El ticket que va en la bolsa** (0255; Richi, 30-dic): sale al coger el pedido, sin estar cobrado, porque
+ * el cliente paga en su puerta y tiene derecho a su papel. Dice lo que vale. El cobro se le une después
+ * (`cobrar`), y desde ahora el pedido no se cambia (`siYaSalioNoSeToca`).
+ *
+ * El segundo viaje de un pedido que volvió lleva el mismo. Lo ya pagado no lleva otro: importe cero.
+ */
+export async function hacerElTicketDeLaBolsa(
+  contexto: Contexto,
+  localId: string,
+  cuentaId: string,
+): Promise<{ readonly importe: number; readonly nuevo: boolean }> {
+  const queda = await loQueQuedaPorCobrar(contexto, localId, cuentaId);
+  if (queda <= 0) return { importe: 0, nuevo: false };
+  const yaHecho = await elTicketDeLaBolsa(contexto, localId, cuentaId);
+  if (yaHecho !== null) return { importe: yaHecho.total, nuevo: false };
+  if ((await losPendientesDeLaCuenta(contexto, cuentaId)).length > 0) {
+    throw new FalloDeAplicacion('faltan_datos', {
+      porque:
+        'Este pedido tiene efectivo pendiente en la caja: cóbralo allí, o quítalo, antes de salir.',
+    });
+  }
+  const cubre = await loQueCubre(contexto, localId, {
+    cuenta_id: cuentaId,
+    que: 'toda',
+    importe: queda,
+  });
+  if (cubre.importe > TOPE_DE_UN_TICKET) {
+    throw new FalloDeAplicacion('faltan_datos', {
+      porque: POR_QUE_NO_SE_COBRA.ticket_demasiado_grande,
+    });
+  }
+  const elDia = fechaEnElLocal(
+    contexto.ahora,
+    (await elRelojYElFisco(contexto, localId)).zonaHoraria,
+  );
+  const dice = await loQueDiceElTicket(contexto, localId, cubre, elDia);
+  const hecho = await prepararUnDocumento(contexto, {
+    localId,
+    tipo: 'F2',
+    descripcion: laDescripcion(dice.delTicket.paraLlevar),
+    lineas: dice.lineasDeCarta,
+    regimenDelLocal: dice.regimen,
+    zonaHoraria: dice.fisco.zonaHoraria,
+    donde: dice.donde,
+    origen: 'cobro',
+  });
+  await contexto.sql`
+    select facturacion.apuntar_el_ticket_del_reparto(
+      ${hecho.id}::uuid, ${cuentaId}::uuid, ${contexto.ahora.toISOString()}::timestamptz)
+  `;
+  return { importe: cubre.importe, nuevo: true };
+}
+
+/** Lo que ya salió con su ticket se cobra entero y por lo que dice: ni a partes, ni con descuento. */
+function siElTicketYaDiceOtraCosa(
+  deLaBolsa: ElTicketDeLaBolsa | null,
+  cubre: LoQueCubre,
+  descuento: number,
+): void {
+  if (deLaBolsa === null) return;
+  if (cubre.importe === deLaBolsa.total && cubre.importe === cubre.queda && descuento === 0) return;
+  throw new FalloDeAplicacion('faltan_datos', {
+    porque: `Este pedido ya ha salido con su ticket de ${(deLaBolsa.total / 100).toFixed(2).replace('.', ',')} €: se cobra entero, sin partirlo y sin descuento.`,
+  });
+}
+
+/** Lo que cobra el reparto (0255): a nombre de quién, y sin abrir el cajón en cada uno. */
+export interface ComoCobraElReparto {
+  readonly cobradoPor: string;
+}
+
+/**
  * **Cobrar** (Anexo 5.1 y 10.5, 0144 y 0145): un cobro, un ticket, con uno o varios pagos. La cuenta se
  * bloquea mientras se cobra: dos aparatos a la vez, gana uno y el otro lo ve. El ticket sale solo en
  * cuanto contesta Hacienda, por la impresora del aparato; con efectivo o cheque, en la caja, la
@@ -1087,61 +1231,70 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
   sinConexion: true,
   sinConexionHastaMs: LO_COBRADO_SE_SUBE_HASTA_MS,
 
-  async ejecutar(contexto, entrada) {
-    const localId = elLocalDelServicio(contexto);
-    const enElAparato = contexto.personaId;
-    if (enElAparato === null) throw new FalloDeAplicacion('sin_sesion');
-    const sinInternet = laHoraSinInternet(contexto);
-    // Sin internet siempre hay justificante: nunca una mesa cobrada sin ticket ni justificante.
-    if ((sinInternet === null) !== (entrada.justificante === undefined)) {
-      throw new FalloDeAplicacion('faltan_datos', {
-        porque:
-          sinInternet === null
-            ? 'Con internet el cobro lleva su ticket, no un justificante.'
-            : 'Lo cobrado sin internet lleva su justificante.',
-      });
-    }
-    /** La hora del cobro: la de ahora, o la de cuando se cobró sin internet. */
-    const cuando = sinInternet ?? contexto.ahora;
+  ejecutar: (contexto, entrada) => hacerElCobro(contexto, entrada),
+});
 
-    // El mismo cobro otra vez (la respuesta se perdió): lo de entonces, sin cobrar dos veces.
-    const repetido = await contexto.sql<
-      {
-        documento_id: string;
-        serie: string;
-        numero: number;
-        cuenta_id: string;
-        cobrado_por: string;
-      }[]
-    >`
+/** `cobrar`, por dentro. También lo usa el reparto (0255), para lo que se cobra en la puerta y al volver. */
+export async function hacerElCobro(
+  contexto: Contexto,
+  entrada: EntradaCobrar,
+  delReparto?: ComoCobraElReparto,
+): Promise<Cobrado> {
+  const localId = elLocalDelServicio(contexto);
+  const enElAparato = contexto.personaId;
+  if (enElAparato === null) throw new FalloDeAplicacion('sin_sesion');
+  const sinInternet = laHoraSinInternet(contexto);
+  // Sin internet siempre hay justificante: nunca una mesa cobrada sin ticket ni justificante. Lo del
+  // reparto no lo lleva: su ticket salió con la bolsa (0255).
+  if (delReparto === undefined && (sinInternet === null) !== (entrada.justificante === undefined)) {
+    throw new FalloDeAplicacion('faltan_datos', {
+      porque:
+        sinInternet === null
+          ? 'Con internet el cobro lleva su ticket, no un justificante.'
+          : 'Lo cobrado sin internet lleva su justificante.',
+    });
+  }
+  /** La hora del cobro: la de ahora, o la de cuando se cobró sin internet. */
+  const cuando = sinInternet ?? contexto.ahora;
+
+  // El mismo cobro otra vez (la respuesta se perdió): lo de entonces, sin cobrar dos veces.
+  const repetido = await contexto.sql<
+    {
+      documento_id: string;
+      serie: string;
+      numero: number;
+      cuenta_id: string;
+      cobrado_por: string;
+    }[]
+  >`
       select c.documento_id::text as documento_id, d.serie, d.numero, c.cuenta_id::text as cuenta_id,
              c.cobrado_por::text as cobrado_por
         from estook.cobro c join facturacion.documento d on d.id = c.documento_id
        where c.id = ${entrada.cobro_id}::uuid and c.local_id = ${localId}::uuid
     `;
-    const yaCobrado = repetido[0];
-    if (yaCobrado !== undefined) {
-      // **Llegó justo antes del corte** y la pantalla dio un justificante (0157): su código se une a
-      // este ticket, para que el cliente lo recoja con él.
-      if (entrada.justificante !== undefined) {
-        const tiene = await contexto.sql<{ codigo: string }[]>`
+  const yaCobrado = repetido[0];
+  if (yaCobrado !== undefined) {
+    // **Llegó justo antes del corte** y la pantalla dio un justificante (0157): su código se une a
+    // este ticket, para que el cliente lo recoja con él.
+    if (entrada.justificante !== undefined) {
+      const tiene = await contexto.sql<{ codigo: string }[]>`
           select codigo from facturacion.justificante
            where documento_id = ${yaCobrado.documento_id}::uuid
         `;
-        if (tiene.length === 0) {
-          await contexto.sql`
+      if (tiene.length === 0) {
+        await contexto.sql`
             select facturacion.apuntar_el_justificante(
               ${yaCobrado.documento_id}::uuid, ${entrada.justificante},
               ${(sinInternet ?? contexto.ahora).toISOString()}::timestamptz)
           `;
-        }
       }
-      const ahora = await comoQuedaLaCuenta(contexto, localId, yaCobrado.cuenta_id);
-      // **El cambio y la propina de entonces** (0212), de lo guardado: recalculado con lo que manda el
-      // aparato, decía de más con propina, y cero en un efectivo que esperaba en la caja.
-      const deEntonces = await contexto.sql<
-        { cambio: number; propina: number; al_bote: boolean; descuento: number }[]
-      >`
+    }
+    const ahora = await comoQuedaLaCuenta(contexto, localId, yaCobrado.cuenta_id);
+    // **El cambio y la propina de entonces** (0212), de lo guardado: recalculado con lo que manda el
+    // aparato, decía de más con propina, y cero en un efectivo que esperaba en la caja.
+    const deEntonces = await contexto.sql<
+      { cambio: number; propina: number; al_bote: boolean; descuento: number }[]
+    >`
         select coalesce((select sum(greatest(p.entregado - p.importe, 0)) from estook.pago p
                           where p.cobro_id = c.id and p.forma = 'efectivo'), 0)::integer as cambio,
                coalesce((select sum(m.importe) from estook.movimiento_de_caja m
@@ -1151,266 +1304,243 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
                c.descuento
           from estook.cobro c where c.id = ${entrada.cobro_id}::uuid
       `;
-      const propina = deEntonces[0]?.propina ?? 0;
-      return {
-        cobroId: entrada.cobro_id,
-        documentoId: yaCobrado.documento_id,
-        numero: elNumeroEntero(yaCobrado.serie, yaCobrado.numero),
-        cambio: (deEntonces[0]?.cambio ?? 0) - propina,
-        queda: ahora.queda,
-        liberada: ahora.liberada,
-        pagada: ahora.queda === 0,
-        cajonAbierto: false,
-        yaEstaba: true,
-        cobradoPor: yaCobrado.cobrado_por,
-        propina,
-        propinaAlBote: deEntonces[0]?.al_bote ?? false,
-        descuento: deEntonces[0]?.descuento ?? 0,
-      };
-    }
+    const propina = deEntonces[0]?.propina ?? 0;
+    return {
+      cobroId: entrada.cobro_id,
+      documentoId: yaCobrado.documento_id,
+      numero: elNumeroEntero(yaCobrado.serie, yaCobrado.numero),
+      cambio: (deEntonces[0]?.cambio ?? 0) - propina,
+      queda: ahora.queda,
+      liberada: ahora.liberada,
+      pagada: ahora.queda === 0,
+      cajonAbierto: false,
+      yaEstaba: true,
+      cobradoPor: yaCobrado.cobrado_por,
+      propina,
+      propinaAlBote: deEntonces[0]?.al_bote ?? false,
+      descuento: deEntonces[0]?.descuento ?? 0,
+    };
+  }
 
-    // **Quien cobra**: quien teclea su PIN, aunque la caja la tenga abierta otro (0145); sin internet,
-    // quien cobró, aunque lo suba otro (0157).
-    const cobradoPor =
-      entrada.pin !== undefined
+  // **Quien cobra**: quien teclea su PIN, aunque la caja la tenga abierta otro (0145); sin internet,
+  // quien cobró, aunque lo suba otro (0157).
+  const cobradoPor =
+    delReparto !== undefined
+      ? delReparto.cobradoPor
+      : entrada.pin !== undefined
         ? (await quienEsElPin(contexto, entrada.pin, 'accion.cobrar')).personaId
         : (await quienLoHizo(contexto, localId, entrada.hecho_por, 'cobrar')).personaId;
 
-    const caja = await laCajaDelCobro(contexto, localId, entrada.turno_id);
+  const caja = await laCajaDelCobro(contexto, localId, entrada.turno_id);
 
-    // ── Lo pendiente en la caja: lo cubre lo que dejó el camarero, con lo ya pagado en la mesa ──
-    // Sin internet, el efectivo que dejó un comandero puede no haber subido todavía: se espera a él.
-    if (
-      entrada.pendiente_id !== undefined &&
-      sinInternet !== null &&
-      !(await existeElPendiente(contexto, localId, entrada.pendiente_id))
-    ) {
-      throw esperaAOtroAparato(
-        'Este cobro espera a que suba el aparato que dejó el efectivo pendiente.',
-      );
-    }
-    const pendiente =
-      entrada.pendiente_id === undefined
-        ? null
-        : await elPendiente(contexto, localId, entrada.pendiente_id);
-    if (pendiente !== null) {
-      if (!caja.conCajon) {
-        throw new FalloDeAplicacion('faltan_datos', {
-          porque: 'El efectivo pendiente se cobra en la caja, que es donde está el cajón.',
-        });
-      }
-      if (pendiente.cobro_id !== null || pendiente.quitado_en !== null) {
-        throw new FalloDeAplicacion('ya_hecho', {
-          porque:
-            pendiente.cobro_id !== null
-              ? 'Este cobro ya lo ha cobrado otra persona.'
-              : 'Este cobro pendiente lo han quitado.',
-        });
-      }
-    }
-    const loQue =
-      pendiente === null
-        ? entrada
-        : {
-            cuenta_id: pendiente.cuenta_id,
-            que: pendiente.que,
-            lineas: pendiente.lineas ?? undefined,
-            cantidades: pendiente.cantidades ?? undefined,
-            parte: pendiente.parte ?? undefined,
-            de: pendiente.de_partes ?? undefined,
-            importe: pendiente.importe,
-          };
-    const cubre = await loQueCubre(contexto, localId, loQue);
-
-    // Una cuenta con un efectivo pendiente en la caja no se cobra por otro lado: se quita antes.
-    if (pendiente === null) {
-      const esperan = await losPendientesDeLaCuenta(contexto, cubre.cuenta.id);
-      const pisa = esperan.some(
-        (p) => p.parte === null || cubre.parte === null || p.parte === cubre.parte.parte,
-      );
-      if (pisa) {
-        throw new FalloDeAplicacion('faltan_datos', {
-          porque:
-            'Esta cuenta tiene un cobro en efectivo pendiente en la caja. Cóbralo allí, o quítalo antes.',
-        });
-      }
-    }
-
-    let pagos: readonly z.infer<typeof unPago>[];
-    if (pendiente !== null) {
-      const yaPagado = pendiente.ya_pagado.reduce((s, p) => s + p.importe, 0);
-      // Con el descuento que se puso al dejarlo (0173): se cobra lo que de verdad paga el cliente.
-      const enEfectivo = pendiente.importe - pendiente.descuento - yaPagado;
-      if (enEfectivo <= 0) {
-        throw new FalloDeAplicacion('faltan_datos', {
-          porque: 'No queda nada por cobrar en efectivo.',
-        });
-      }
-      pagos = [
-        ...pendiente.ya_pagado.map((p) => ({ forma: p.forma, importe: p.importe })),
-        {
-          forma: 'efectivo' as const,
-          importe: enEfectivo,
-          entregado: entrada.entregado ?? enEfectivo,
-        },
-      ];
-    } else {
-      if (entrada.pagos === undefined) {
-        throw new FalloDeAplicacion('faltan_datos', { porque: 'Di cómo se paga.' });
-      }
-      pagos = entrada.pagos;
-      // **Sin cajón, el efectivo no se cobra aquí** (0145): se deja pendiente en la caja.
-      if (!caja.conCajon && pagos.some((p) => p.forma === 'efectivo')) {
-        throw new FalloDeAplicacion('faltan_datos', {
-          porque: 'El efectivo se cobra en la caja: déjalo pendiente para cobrarlo allí.',
-        });
-      }
-    }
-
-    const ajustes = await losAjustesDeLaCaja(contexto, localId);
-    // **El descuento** (0173): el que se puso al dejar el efectivo en la caja, o el de ahora. El cobro
-    // salda lo de la carta (`cubre.importe`); el cliente paga eso menos el descuento.
-    if (pendiente !== null && entrada.descuento !== undefined) {
+  // ── Lo pendiente en la caja: lo cubre lo que dejó el camarero, con lo ya pagado en la mesa ──
+  // Sin internet, el efectivo que dejó un comandero puede no haber subido todavía: se espera a él.
+  if (
+    entrada.pendiente_id !== undefined &&
+    sinInternet !== null &&
+    !(await existeElPendiente(contexto, localId, entrada.pendiente_id))
+  ) {
+    throw esperaAOtroAparato(
+      'Este cobro espera a que suba el aparato que dejó el efectivo pendiente.',
+    );
+  }
+  const pendiente =
+    entrada.pendiente_id === undefined
+      ? null
+      : await elPendiente(contexto, localId, entrada.pendiente_id);
+  if (pendiente !== null) {
+    if (!caja.conCajon) {
       throw new FalloDeAplicacion('faltan_datos', {
-        porque: 'El descuento de este cobro se puso al dejarlo en la caja.',
+        porque: 'El efectivo pendiente se cobra en la caja, que es donde está el cajón.',
       });
     }
-    const descuento =
-      pendiente !== null
-        ? { quita: pendiente.descuento, como: pendiente.descuento_como }
-        : elDescuentoDelCobro(ajustes.conDescuentos, loQue.que, cubre.importe, entrada.descuento);
-    const no = porQueNoSeCobra({
-      importe: cubre.importe - descuento.quita,
-      queda: cubre.queda - descuento.quita,
-      pagos,
-      encendidas: lasFormasDelLocal(ajustes),
+    if (pendiente.cobro_id !== null || pendiente.quitado_en !== null) {
+      throw new FalloDeAplicacion('ya_hecho', {
+        porque:
+          pendiente.cobro_id !== null
+            ? 'Este cobro ya lo ha cobrado otra persona.'
+            : 'Este cobro pendiente lo han quitado.',
+      });
+    }
+  }
+  const loQue =
+    pendiente === null
+      ? entrada
+      : {
+          cuenta_id: pendiente.cuenta_id,
+          que: pendiente.que,
+          lineas: pendiente.lineas ?? undefined,
+          cantidades: pendiente.cantidades ?? undefined,
+          parte: pendiente.parte ?? undefined,
+          de: pendiente.de_partes ?? undefined,
+          importe: pendiente.importe,
+        };
+  const cubre = await loQueCubre(contexto, localId, loQue);
+
+  // Una cuenta con un efectivo pendiente en la caja no se cobra por otro lado: se quita antes.
+  if (pendiente === null) {
+    const esperan = await losPendientesDeLaCuenta(contexto, cubre.cuenta.id);
+    const pisa = esperan.some(
+      (p) => p.parte === null || cubre.parte === null || p.parte === cubre.parte.parte,
+    );
+    if (pisa) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque:
+          'Esta cuenta tiene un cobro en efectivo pendiente en la caja. Cóbralo allí, o quítalo antes.',
+      });
+    }
+  }
+
+  let pagos: readonly z.infer<typeof unPago>[];
+  if (pendiente !== null) {
+    const yaPagado = pendiente.ya_pagado.reduce((s, p) => s + p.importe, 0);
+    // Con el descuento que se puso al dejarlo (0173): se cobra lo que de verdad paga el cliente.
+    const enEfectivo = pendiente.importe - pendiente.descuento - yaPagado;
+    if (enEfectivo <= 0) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'No queda nada por cobrar en efectivo.',
+      });
+    }
+    pagos = [
+      ...pendiente.ya_pagado.map((p) => ({ forma: p.forma, importe: p.importe })),
+      {
+        forma: 'efectivo' as const,
+        importe: enEfectivo,
+        entregado: entrada.entregado ?? enEfectivo,
+      },
+    ];
+  } else {
+    if (entrada.pagos === undefined) {
+      throw new FalloDeAplicacion('faltan_datos', { porque: 'Di cómo se paga.' });
+    }
+    pagos = entrada.pagos;
+    // **Sin cajón, el efectivo no se cobra aquí** (0145): se deja pendiente en la caja.
+    if (!caja.conCajon && pagos.some((p) => p.forma === 'efectivo')) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'El efectivo se cobra en la caja: déjalo pendiente para cobrarlo allí.',
+      });
+    }
+  }
+
+  const ajustes = await losAjustesDeLaCaja(contexto, localId);
+  // **El descuento** (0173): el que se puso al dejar el efectivo en la caja, o el de ahora. El cobro
+  // salda lo de la carta (`cubre.importe`); el cliente paga eso menos el descuento.
+  if (pendiente !== null && entrada.descuento !== undefined) {
+    throw new FalloDeAplicacion('faltan_datos', {
+      porque: 'El descuento de este cobro se puso al dejarlo en la caja.',
     });
-    if (no !== null)
-      throw new FalloDeAplicacion('faltan_datos', { porque: POR_QUE_NO_SE_COBRA[no] });
-    // Con descuento, lo de la carta tampoco pasa del tope de un ticket: es lo que salda el cobro.
-    if (cubre.importe > TOPE_DE_UN_TICKET) {
-      throw new FalloDeAplicacion('faltan_datos', {
-        porque: POR_QUE_NO_SE_COBRA.ticket_demasiado_grande,
-      });
-    }
-
-    // **La propina** (E5, 0152; 0140): solo del cambio del efectivo y en la caja. No va en el ticket
-    // (Anexo 5.1). Va al bote, de fábrica, y la caja no la cuenta; con «Las propinas se quedan en el
-    // cajón», sí, para que cuadre.
-    const propina = entrada.propina ?? 0;
-    const propinaAlBote = !ajustes.propinasEnElCajon;
-    if (propina > 0) {
-      const cambio = elCambio(pagos);
-      if (!caja.conCajon || propina > cambio) {
-        throw new FalloDeAplicacion('faltan_datos', {
-          porque: !caja.conCajon
-            ? 'La propina en efectivo se apunta en la caja.'
-            : 'La propina sale del cambio: no puede ser más.',
-        });
-      }
-    }
-
-    // ── El ticket ────────────────────────────────────────────────────────────────────
-    // **La fecha de la operación es la del cobro** (0157): lo cobrado sin internet ayer es una venta de
-    // ayer, con el impuesto de ayer. La de expedición la pone el envío: la de hoy (Anexo 4.11).
-    const fisco = await elRelojYElFisco(contexto, localId);
-    const elDia = fechaEnElLocal(cuando, fisco.zonaHoraria);
-    const tipos = await losTiposParaCobrar(contexto, fisco, elDia);
-    if (tipos === null) {
-      throw new FalloDeAplicacion('faltan_datos', {
-        porque: 'Estook no sabe todavía el impuesto de tu local. Escríbenos y lo miramos.',
-      });
-    }
-    const regimen = fisco.regimen as LineaVendida['regimen'];
-    // **Cada cobro, su ticket con lo suyo** (0167): los platos que cubre, con las unidades que cubre
-    // de cada uno; o, si no dice platos, «el resto», «a cuenta» o la parte. Nunca lo de otro cobro.
-    // **Y cada línea con su tipo** (0185, 1 · 2): en la mesa y en la barra, el del servicio; para llevar
-    // y a domicilio, el de lo que es, con el menú repartido y lo que no dice platos, por tipos.
-    const delTicket = await lasLineasDelTicket(contexto, localId, {
-      tipoDeCuenta: cubre.cuenta.tipo,
-      tipos,
-      platos: cubre.lineasDelCobro,
-      deLaCuenta: cubre.cobrables,
-      sinPlatos:
-        cubre.lineasDelCobro.length > 0
-          ? null
-          : {
-              nombre:
-                cubre.parte !== null
-                  ? laLineaDeUnaParte(cubre.titulo, cubre.parte.parte, cubre.parte.de)
-                  : laLineaSinPlatos(
-                      cubre.titulo,
-                      cubre.sinPlatos === 'a_cuenta' ? 'a cuenta' : 'el resto',
-                    ),
-              importe: cubre.importe,
-            },
+  }
+  const descuento =
+    pendiente !== null
+      ? { quita: pendiente.descuento, como: pendiente.descuento_como }
+      : elDescuentoDelCobro(ajustes.conDescuentos, loQue.que, cubre.importe, entrada.descuento);
+  const no = porQueNoSeCobra({
+    importe: cubre.importe - descuento.quita,
+    queda: cubre.queda - descuento.quita,
+    pagos,
+    encendidas: lasFormasDelLocal(ajustes),
+  });
+  if (no !== null) throw new FalloDeAplicacion('faltan_datos', { porque: POR_QUE_NO_SE_COBRA[no] });
+  // Con descuento, lo de la carta tampoco pasa del tope de un ticket: es lo que salda el cobro.
+  if (cubre.importe > TOPE_DE_UN_TICKET) {
+    throw new FalloDeAplicacion('faltan_datos', {
+      porque: POR_QUE_NO_SE_COBRA.ticket_demasiado_grande,
     });
-    // Lo que va al documento no lleva la línea de la cuenta: con ella solo se sabe su sitio.
-    const lineasDeCarta: LineaVendida[] = delTicket.lineas.map(({ lineaId: _, ...l }) => l);
-    // **El descuento, repartido entre las líneas** (0173; Anexo 4.9: VERI*FACTU no tiene campo de
-    // descuento). Cada línea guarda su precio de carta para el papel.
-    const lineas: LineaVendida[] = repartirElDescuento(lineasDeCarta, descuento.quita);
-    const camarero = cubre.cuenta.camarero === null ? null : nombreCorto(cubre.cuenta.camarero);
-    // **El ticket que firmó la caja sin internet** (0159): ya es la factura del cliente; el cobro se
-    // une a él y Estook no hace otro. Si la caja aún no lo ha subido, este cobro espera, en su orden.
-    const deLaCaja =
-      entrada.justificante === undefined
-        ? null
-        : await elTicketDeLaCajaSinInternet(contexto, localId, entrada.justificante);
-    if (deLaCaja === null && entrada.ticket_sin_internet !== undefined) {
-      throw esperaAOtroAparato(
-        `Espera a que la caja suba el ticket ${entrada.ticket_sin_internet}, que firmó sin internet.`,
-      );
+  }
+  // **El que ya salió en la bolsa** (0255): el cobro se une a su ticket.
+  const deLaBolsa = await elTicketDeLaBolsa(contexto, localId, cubre.cuenta.id);
+  siElTicketYaDiceOtraCosa(deLaBolsa, cubre, descuento.quita);
+
+  // **La propina** (E5, 0152; 0140): solo del cambio del efectivo y en la caja. No va en el ticket
+  // (Anexo 5.1). Va al bote, de fábrica, y la caja no la cuenta; con «Las propinas se quedan en el
+  // cajón», sí, para que cuadre.
+  const propina = entrada.propina ?? 0;
+  const propinaAlBote = !ajustes.propinasEnElCajon;
+  if (propina > 0) {
+    const cambio = elCambio(pagos);
+    if (!caja.conCajon || propina > cambio) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: !caja.conCajon
+          ? 'La propina en efectivo se apunta en la caja.'
+          : 'La propina sale del cambio: no puede ser más.',
+      });
     }
-    const hecho =
-      deLaCaja ??
-      (await prepararUnDocumento(contexto, {
-        localId,
-        tipo: 'F2',
-        descripcion: laDescripcion(delTicket.paraLlevar),
-        lineas,
-        regimenDelLocal: regimen,
-        zonaHoraria: fisco.zonaHoraria,
-        donde: camarero === null ? cubre.titulo : `${cubre.titulo} · ${camarero}`,
-        origen: 'cobro',
-        ...(sinInternet === null ? {} : { fechaOperacion: elDia }),
-      }));
-    // **El justificante que se dio sin internet** (0157): con su código se recoge este ticket, y el
-    // documento va a Hacienda con la incidencia marcada.
-    if (entrada.justificante !== undefined && deLaCaja === null) {
-      await contexto.sql`
+  }
+
+  // ── El ticket ────────────────────────────────────────────────────────────────────
+  // **La fecha de la operación es la del cobro** (0157): lo cobrado sin internet ayer es una venta de
+  // ayer, con el impuesto de ayer. La de expedición la pone el envío: la de hoy (Anexo 4.11).
+  const elDia = fechaEnElLocal(cuando, (await elRelojYElFisco(contexto, localId)).zonaHoraria);
+  const { fisco, regimen, delTicket, lineasDeCarta, donde } = await loQueDiceElTicket(
+    contexto,
+    localId,
+    cubre,
+    elDia,
+  );
+  // **El descuento, repartido entre las líneas** (0173; Anexo 4.9: VERI*FACTU no tiene campo de
+  // descuento). Cada línea guarda su precio de carta para el papel.
+  const lineas: LineaVendida[] = repartirElDescuento(lineasDeCarta, descuento.quita);
+  // **El ticket que firmó la caja sin internet** (0159): ya es la factura del cliente; el cobro se
+  // une a él y Estook no hace otro. Si la caja aún no lo ha subido, este cobro espera, en su orden.
+  const deLaCaja =
+    entrada.justificante === undefined
+      ? null
+      : await elTicketDeLaCajaSinInternet(contexto, localId, entrada.justificante);
+  if (deLaCaja === null && entrada.ticket_sin_internet !== undefined) {
+    throw esperaAOtroAparato(
+      `Espera a que la caja suba el ticket ${entrada.ticket_sin_internet}, que firmó sin internet.`,
+    );
+  }
+  const hecho =
+    deLaCaja ??
+    deLaBolsa ??
+    (await prepararUnDocumento(contexto, {
+      localId,
+      tipo: 'F2',
+      descripcion: laDescripcion(delTicket.paraLlevar),
+      lineas,
+      regimenDelLocal: regimen,
+      zonaHoraria: fisco.zonaHoraria,
+      donde,
+      origen: 'cobro',
+      ...(sinInternet === null ? {} : { fechaOperacion: elDia }),
+    }));
+  // **El justificante que se dio sin internet** (0157): con su código se recoge este ticket, y el
+  // documento va a Hacienda con la incidencia marcada.
+  if (entrada.justificante !== undefined && deLaCaja === null && deLaBolsa === null) {
+    await contexto.sql`
         select facturacion.apuntar_el_justificante(
           ${hecho.id}::uuid, ${entrada.justificante}, ${cuando.toISOString()}::timestamptz)
       `;
-    }
+  }
 
-    // **Lo consumido en la mesa** (0220), si el ticket no dice platos: lo de todos, tal como está ahora, para
-    // el papel, la pantalla y el PDF. No va en el documento, así que no toca el total ni lo de Hacienda.
-    if (cubre.lineasDelCobro.length === 0 && (await hayLoConsumido(contexto))) {
-      const lo = loConsumido(
-        cubre.cobrables.map((l) => ({
-          id: l.id,
-          parteDe: l.parte_de,
-          nombre: l.nombre,
-          cantidad: loQueFaltaDe(l, cubre.cubiertas),
-          precioCentimos: l.precio_centimos,
-        })),
-        {
-          donde: dondeSeConsumio(cubre.cuenta.tipo),
-          pagadoAparte: cubre.cobrables.some((l) => (cubre.cubiertas.get(l.id) ?? 0) > 0),
-        },
-      );
-      if (lo !== null) {
-        await contexto.sql`
+  // **Lo consumido en la mesa** (0220), si el ticket no dice platos: lo de todos, tal como está ahora, para
+  // el papel, la pantalla y el PDF. No va en el documento, así que no toca el total ni lo de Hacienda.
+  if (cubre.lineasDelCobro.length === 0 && deLaBolsa === null && (await hayLoConsumido(contexto))) {
+    const lo = loConsumido(
+      cubre.cobrables.map((l) => ({
+        id: l.id,
+        parteDe: l.parte_de,
+        nombre: l.nombre,
+        cantidad: loQueFaltaDe(l, cubre.cubiertas),
+        precioCentimos: l.precio_centimos,
+      })),
+      {
+        donde: dondeSeConsumio(cubre.cuenta.tipo),
+        pagadoAparte: cubre.cobrables.some((l) => (cubre.cubiertas.get(l.id) ?? 0) > 0),
+      },
+    );
+    if (lo !== null) {
+      await contexto.sql`
           select facturacion.apuntar_lo_consumido(
             ${hecho.id}::uuid, ${JSON.stringify(lo)}::text::jsonb, ${cuando.toISOString()}::timestamptz)
         `;
-      }
     }
+  }
 
-    // ── El cobro, lo que cubre y cómo se pagó: a nombre de quien cobra ───────────────
-    await comoQuien(contexto, cobradoPor !== enElAparato, async () => {
-      await contexto.sql`
+  // ── El cobro, lo que cubre y cómo se pagó: a nombre de quien cobra ───────────────
+  await comoQuien(contexto, cobradoPor !== enElAparato, async () => {
+    await contexto.sql`
         insert into estook.cobro
           (id, local_id, cuenta_id, turno_id, documento_id, importe, parte, de_partes,
            cobrado_por, cobrado_desde, cobrado_en, ronda, descuento, descuento_como)
@@ -1421,49 +1551,49 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
                 ${cuando.toISOString()}::timestamptz, ${cubre.ronda}, ${descuento.quita},
                 ${descuento.como})
       `;
-      // Con su sitio en el ticket (0149): las líneas del ticket son las de precio, en este orden.
-      // Una devolución dice «la línea 2», y así se sabe qué plato es. Y las unidades que cubre (0167).
-      // **Un menú repartido para llevar** (0185, 1 · 2) no tiene línea propia: la tienen sus platos.
-      for (const d of cubre.lineasDelCobro) {
-        const posicion = delTicket.lineas.findIndex((l) => l.lineaId === d.linea.id);
-        await contexto.sql`
+    // Con su sitio en el ticket (0149): las líneas del ticket son las de precio, en este orden.
+    // Una devolución dice «la línea 2», y así se sabe qué plato es. Y las unidades que cubre (0167).
+    // **Un menú repartido para llevar** (0185, 1 · 2) no tiene línea propia: la tienen sus platos.
+    for (const d of cubre.lineasDelCobro) {
+      const posicion = delTicket.lineas.findIndex((l) => l.lineaId === d.linea.id);
+      await contexto.sql`
           insert into estook.cobro_de_linea (cobro_id, linea_id, posicion, cantidad)
           values (${entrada.cobro_id}::uuid, ${d.linea.id}::uuid, ${posicion < 0 ? null : posicion},
                   ${d.unidades})
         `;
-      }
-      // **La ronda saldada** (0167): si con este cobro no queda nada, lo que no dijo platos (las
-      // partes, los importes) se apunta pagado con él, sin salir en su ticket, y la cuenta empieza otra
-      // ronda. Así lo que pidan después se cobra aparte, y lo de ahora no se vuelve a cobrar nunca.
-      if (cubre.queda - cubre.importe === 0) {
-        const enEste = new Map(cubre.lineasDelCobro.map((d) => [d.linea.id, d.unidades]));
-        for (const l of cubre.cobrables) {
-          const falta = loQueFaltaDe(l, cubre.cubiertas) - (enEste.get(l.id) ?? 0);
-          if (falta <= 0 || enEste.has(l.id)) continue;
-          await contexto.sql`
+    }
+    // **La ronda saldada** (0167): si con este cobro no queda nada, lo que no dijo platos (las
+    // partes, los importes) se apunta pagado con él, sin salir en su ticket, y la cuenta empieza otra
+    // ronda. Así lo que pidan después se cobra aparte, y lo de ahora no se vuelve a cobrar nunca.
+    if (cubre.queda - cubre.importe === 0) {
+      const enEste = new Map(cubre.lineasDelCobro.map((d) => [d.linea.id, d.unidades]));
+      for (const l of cubre.cobrables) {
+        const falta = loQueFaltaDe(l, cubre.cubiertas) - (enEste.get(l.id) ?? 0);
+        if (falta <= 0 || enEste.has(l.id)) continue;
+        await contexto.sql`
             insert into estook.cobro_de_linea (cobro_id, linea_id, posicion, cantidad, al_saldar)
             values (${entrada.cobro_id}::uuid, ${l.id}::uuid, null, ${falta}, true)
           `;
-        }
-        await contexto.sql`
+      }
+      await contexto.sql`
           update estook.cuenta set ronda = ronda + 1 where id = ${cubre.cuenta.id}::uuid
         `;
-      }
-      for (const p of pagos) {
-        await contexto.sql`
+    }
+    for (const p of pagos) {
+      await contexto.sql`
           insert into estook.pago (cobro_id, local_id, forma, importe, entregado)
           values (${entrada.cobro_id}::uuid, ${localId}::uuid, ${p.forma}, ${p.importe},
                   ${p.forma === 'efectivo' ? (p.entregado ?? null) : null})
         `;
-      }
-      if (pendiente !== null) {
-        await contexto.sql`
+    }
+    if (pendiente !== null) {
+      await contexto.sql`
           update estook.cobro_pendiente set cobro_id = ${entrada.cobro_id}::uuid
            where id = ${pendiente.id}::uuid
         `;
-      }
-      if (propina > 0) {
-        await contexto.sql`
+    }
+    if (propina > 0) {
+      await contexto.sql`
           insert into estook.movimiento_de_caja
             (id, turno_id, local_id, tipo, importe, al_bote, motivo, cobro_id, hecho_por, hecho_desde, en)
           values (gen_random_uuid(), ${caja.id}::uuid, ${localId}::uuid, 'propina', ${propina},
@@ -1471,83 +1601,94 @@ export const cobrar = comando<EntradaCobrar, Cobrado>({
                   ${cobradoPor}::uuid, ${contexto.sesion?.aparato?.terminalId ?? null}::uuid,
                   ${cuando.toISOString()}::timestamptz)
         `;
-      }
-    });
-
-    const quedaDespues = cubre.queda - cubre.importe;
-    // **Cobrar no es liberar** (0167): la mesa queda libre si no queda nada por cobrar ni por servir
-    // (0170: ni un pase sin marchar, ni la cocina a medias, ni una bebida sin llevar) y se pidió
-    // («Liberar mesa después del cobro»; sin decirlo, como esté en los ajustes, desmarcada de
-    // fábrica desde la 0170). Liberar no hace ningún ticket. **La barra y para llevar, como
-    // siempre**: cobrada, cerrada.
-    const quiereLiberar =
-      cubre.cuenta.tipo !== 'mesa' ||
-      (entrada.liberar ?? pendiente?.liberar ?? ajustes.liberarAlCobrar);
-    // **Primero se cobra, después va a la cocina** (Richi, 14-dic, 0187): la venta rápida manda lo
-    // pedido al quedar pagada, en este mismo cobro. Si el cliente no paga, la cocina no se entera.
-    // Sin internet no: el aparato ya lo imprimió en la caja de centro y lo manda al subir, detrás de
-    // este cobro (si se mandase aquí, la comanda saldría dos veces en papel).
-    let porHacer = { sinMandar: cubre.sinMandar, porServir: cubre.porServir };
-    if (esLaRapida(cubre.cuenta.tipo) && quedaDespues === 0) {
-      if (sinInternet === null) await mandarLoQueFalta(contexto, localId, cubre.cuenta);
-      porHacer = await laRapidaPorHacer(contexto, localId, cubre.cuenta);
     }
-    const liberada =
-      quedaDespues === 0 && quiereLiberar && !porHacer.sinMandar && !porHacer.porServir;
-    if (liberada) {
-      await contexto.sql`
+  });
+
+  const quedaDespues = cubre.queda - cubre.importe;
+  // **Cobrar no es liberar** (0167): la mesa queda libre si no queda nada por cobrar ni por servir
+  // (0170: ni un pase sin marchar, ni la cocina a medias, ni una bebida sin llevar) y se pidió
+  // («Liberar mesa después del cobro»; sin decirlo, como esté en los ajustes, desmarcada de
+  // fábrica desde la 0170). Liberar no hace ningún ticket. **La barra y para llevar, como
+  // siempre**: cobrada, cerrada.
+  const quiereLiberar =
+    cubre.cuenta.tipo !== 'mesa' ||
+    (entrada.liberar ?? pendiente?.liberar ?? ajustes.liberarAlCobrar);
+  // **Primero se cobra, después va a la cocina** (Richi, 14-dic, 0187): la venta rápida manda lo
+  // pedido al quedar pagada, en este mismo cobro. Si el cliente no paga, la cocina no se entera.
+  // Sin internet no: el aparato ya lo imprimió en la caja de centro y lo manda al subir, detrás de
+  // este cobro (si se mandase aquí, la comanda saldría dos veces en papel).
+  let porHacer = { sinMandar: cubre.sinMandar, porServir: cubre.porServir };
+  if (esLaRapida(cubre.cuenta.tipo) && quedaDespues === 0) {
+    if (sinInternet === null) await mandarLoQueFalta(contexto, localId, cubre.cuenta);
+    porHacer = await laRapidaPorHacer(contexto, localId, cubre.cuenta);
+  }
+  // Lo que iba por la calle queda entregado, también si lo cobra la caja desde su cuenta (0255).
+  if (quedaDespues === 0) {
+    await apuntarQueSeCobro(contexto, {
+      cuentaId: cubre.cuenta.id,
+      cobroId: entrada.cobro_id,
+      por: enElAparato,
+      cuando,
+      forma: pagos[0]?.forma ?? null,
+    });
+  }
+  const liberada =
+    quedaDespues === 0 && quiereLiberar && !porHacer.sinMandar && !porHacer.porServir;
+  if (liberada) {
+    await contexto.sql`
         update estook.cuenta
            set liberada_en = ${cuando.toISOString()}::timestamptz,
                liberada_por = ${enElAparato}::uuid
          where id = ${cubre.cuenta.id}::uuid
       `;
-    }
-    // **Lo vendido baja del almacén** (M20 · 1, 0149): a la cola con el cobro, y se resta en un punto
-    // de guardado aparte. Si falla, el cobro sigue y lo intenta el siguiente. Nunca lanza.
-    await ponerEnLaCola(contexto, localId, 'cobro', entrada.cobro_id);
-    await bajarLoPendiente(contexto, localId);
+  }
+  // **Lo vendido baja del almacén** (M20 · 1, 0149): a la cola con el cobro, y se resta en un punto
+  // de guardado aparte. Si falla, el cobro sigue y lo intenta el siguiente. Nunca lanza.
+  await ponerEnLaCola(contexto, localId, 'cobro', entrada.cobro_id);
+  await bajarLoPendiente(contexto, localId);
 
-    // **El cajón lo abre la impresora** de esta caja, con su impulso. Un comandero no tiene cajón. Lo
-    // cobrado sin internet ya lo abrió entonces: al subirlo, no.
-    const cajonAbierto =
-      sinInternet === null && caja.conCajon && pagos.some((p) => abreElCajon(p.forma))
-        ? await abrirElCajonDeEsteAparato(contexto, localId)
-        : false;
-    await apuntar(contexto, 'cobrar', 'cuenta', cubre.cuenta.id, localId, {
-      cobro: entrada.cobro_id,
-      ticket: hecho.numero,
-      importe: cubre.importe,
-      pagos: pagos.map((p) => ({ forma: p.forma, importe: p.importe })),
-      ...(cubre.parte === null ? {} : { parte: cubre.parte.parte, de: cubre.parte.de }),
-      ...(pendiente === null ? {} : { pendiente: pendiente.id }),
-      ...(cobradoPor === enElAparato ? {} : { cobrado_por: cobradoPor }),
-      ...(propina > 0 ? { propina, al_bote: propinaAlBote } : {}),
-      ...(descuento.quita > 0
-        ? { descuento: descuento.quita, descuento_como: descuento.como }
-        : {}),
-      ...(entrada.justificante === undefined
-        ? {}
-        : { justificante: entrada.justificante, cobrado_en: cuando.toISOString() }),
-      liberada,
-    });
-    await tocarElServicio(contexto, localId);
-    return {
-      cobroId: entrada.cobro_id,
-      documentoId: hecho.id,
-      numero: hecho.numero,
-      cambio: elCambio(pagos) - propina,
-      queda: quedaDespues,
-      liberada,
-      pagada: quedaDespues === 0,
-      cajonAbierto,
-      yaEstaba: false,
-      cobradoPor,
-      propina,
-      propinaAlBote: propina > 0 && propinaAlBote,
-      descuento: descuento.quita,
-    };
-  },
-});
+  // **El cajón lo abre la impresora** de esta caja, con su impulso. Un comandero no tiene cajón. Lo
+  // cobrado sin internet ya lo abrió entonces: al subirlo, no.
+  // Lo que trae quien reparte se cobra todo de una vez: el cajón se abre una sola.
+  const cajonAbierto =
+    delReparto === undefined &&
+    sinInternet === null &&
+    caja.conCajon &&
+    pagos.some((p) => abreElCajon(p.forma))
+      ? await abrirElCajonDeEsteAparato(contexto, localId)
+      : false;
+  await apuntar(contexto, 'cobrar', 'cuenta', cubre.cuenta.id, localId, {
+    cobro: entrada.cobro_id,
+    ticket: hecho.numero,
+    importe: cubre.importe,
+    pagos: pagos.map((p) => ({ forma: p.forma, importe: p.importe })),
+    ...(cubre.parte === null ? {} : { parte: cubre.parte.parte, de: cubre.parte.de }),
+    ...(pendiente === null ? {} : { pendiente: pendiente.id }),
+    ...(cobradoPor === enElAparato ? {} : { cobrado_por: cobradoPor }),
+    ...(propina > 0 ? { propina, al_bote: propinaAlBote } : {}),
+    ...(descuento.quita > 0 ? { descuento: descuento.quita, descuento_como: descuento.como } : {}),
+    ...(entrada.justificante === undefined
+      ? {}
+      : { justificante: entrada.justificante, cobrado_en: cuando.toISOString() }),
+    liberada,
+  });
+  await tocarElServicio(contexto, localId);
+  return {
+    cobroId: entrada.cobro_id,
+    documentoId: hecho.id,
+    numero: hecho.numero,
+    cambio: elCambio(pagos) - propina,
+    queda: quedaDespues,
+    liberada,
+    pagada: quedaDespues === 0,
+    cajonAbierto,
+    yaEstaba: false,
+    cobradoPor,
+    propina,
+    propinaAlBote: propina > 0 && propinaAlBote,
+    descuento: descuento.quita,
+  };
+}
 
 /** Cómo queda una cuenta ahora: lo que falta por cobrar y si ya está libre. */
 async function comoQuedaLaCuenta(
@@ -1639,6 +1780,9 @@ export const dejarElCobroEnLaCaja = comando<EntradaDejarElCobroEnLaCaja, CobroDe
       cubre.importe,
       entrada.descuento,
     );
+    // El que ya salió en la bolsa (0255): se cobra por lo que dice su ticket.
+    const deLaBolsa = await elTicketDeLaBolsa(contexto, localId, cubre.cuenta.id);
+    siElTicketYaDiceOtraCosa(deLaBolsa, cubre, descuento.quita);
     const yaPagado = entrada.ya_pagado ?? [];
     const enMesa = yaPagado.reduce((s, p) => s + p.importe, 0);
     const enEfectivo = cubre.importe - descuento.quita - enMesa;
@@ -1722,6 +1866,12 @@ export const quitarElCobroPendiente = comando<
     if (pendiente.quitado_en !== null) return { quitado: true };
     if (pendiente.cobro_id !== null) {
       throw new FalloDeAplicacion('ya_hecho', { porque: 'Ya está cobrado: no se puede quitar.' });
+    }
+    if ((await elRepartoDe(contexto, [pendiente.cuenta_id])).get(pendiente.cuenta_id)?.porTraer) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque:
+          'Ese dinero lo trae quien reparte. Si no se ha entregado, márcalo en Para llevar: «No está entregado».',
+      });
     }
     await contexto.sql`
       update estook.cobro_pendiente

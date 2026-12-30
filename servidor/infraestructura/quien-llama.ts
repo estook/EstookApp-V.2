@@ -65,6 +65,8 @@ export interface AparatoDeLaSesion {
   readonly funcion: FuncionDelAparato;
   /** El móvil de un camarero, en el que solo entra él. */
   readonly esPersonal: boolean;
+  /** El turno que se dio al salir a repartir (0255): solo sirve para sus entregas. */
+  readonly soloReparto: boolean;
 }
 
 /** Consulta con parámetros numerados: `postgres.unsafe` o `PGlite.query`. */
@@ -125,6 +127,8 @@ export async function resolverLaSesion(
             terminalId,
             funcion: String(fila['funcion']) as FuncionDelAparato,
             esPersonal: fila['es_personal'] === true,
+            // La base de antes de la 0212 no la trae: ningún turno es solo del reparto.
+            soloReparto: fila['solo_reparto'] === true,
           },
     // La base de antes de la 0199 no trae estas dos: ningún local está cerrado.
     cierre:

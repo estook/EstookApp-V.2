@@ -560,6 +560,9 @@ export const IconoAparatos = crearIcono(
 /** Lucide `moon` */
 export const IconoLuna = crearIcono('moon', '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />');
 
+/** Lucide `navigation` */
+export const IconoIr = crearIcono('navigation', '<polygon points="3 11 22 2 13 21 11 13 3 11" />');
+
 /** Lucide `notebook-pen` */
 export const IconoCuaderno = crearIcono(
   'notebook-pen',
@@ -666,6 +669,12 @@ export const IconoCuenta = crearIcono(
 export const IconoNoPedido = crearIcono(
   'receipt-text',
   '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" /><path d="M14 8H8" /><path d="M16 12H8" /><path d="M13 16H8" />',
+);
+
+/** Lucide `refrigerator` */
+export const IconoNevera = crearIcono(
+  'refrigerator',
+  '<path d="M5 6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6Z" /><path d="M5 10h14" /><path d="M15 7v6" />',
 );
 
 /** Lucide `replace` */

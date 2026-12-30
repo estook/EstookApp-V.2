@@ -1618,6 +1618,7 @@ export type {
   LoQueSeDibuja,
   ElJustificanteQueSeImprime,
   ElTicketQueSeImprime,
+  LaParteDelReparto,
   ImpuestoDelTicket,
   LaEmpresaEnElPapel,
   LineaDelTicket,
@@ -2100,6 +2101,20 @@ export {
   losMinutosQueQuedan,
 } from './para-llevar.ts';
 export type { ColorDeLlevar, ComoSeLleva } from './para-llevar.ts';
+
+// ── El reparto del local: quién lo lleva y su dinero (0255) ─────────────────────
+export {
+  FORMAS_EN_LA_PUERTA,
+  MOTIVOS_DE_NO_ENTREGAR,
+  NOMBRE_DEL_MOTIVO_DE_NO_ENTREGAR,
+  elCambioDeTodos,
+  elMovimientoDelReparto,
+  esUnMovimientoDelReparto,
+  hayQuePreguntarElCambio,
+  lasCantidadesDeCambio,
+  pagaEnEfectivo,
+} from './el-reparto.ts';
+export type { FormaEnLaPuerta, LoQuePagaUnPedido, MotivoDeNoEntregar } from './el-reparto.ts';
 
 // ── Uber Eats, los pedidos (M29 · 1 · 2, 0183) ─────────────────────────────────
 export {

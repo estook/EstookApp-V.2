@@ -4209,3 +4209,7 @@ _30 de diciembre de 2026._ **Ningún código nace solo, y Pay se cuenta como Pro
 ### El reparto del local, entrega 1 · Para llevar, claro y en orden
 
 _30 de diciembre de 2026._ **Cada pedido, de un vistazo** ([0254](decisiones/0254-para-llevar-claro-y-en-orden.md), migración 0211). Su número del día y su color, la calle en grande, una ventana con todo y sus datos que se pueden cambiar, y «Por recoger» y «Para repartir» dentro de «Acabados». Lo nuevo avisa hasta que se ve. De paso, los pedidos nuevos de Glovo ya cuentan en la barra de arriba. Richi vio y corrigió la maqueta doce veces antes de decir que sí.
+
+### El reparto del local, entrega 2 · Quién lo lleva y su dinero
+
+_30 de diciembre de 2026._ **A domicilio se paga en la puerta, y la caja sabe quién trae qué** ([0255](decisiones/0255-quien-lo-lleva-y-su-dinero.md), migración 0212, apagada de fábrica). Un camarero o un repartidor coge los pedidos con su móvil, su ticket sale para la bolsa, cobra en la puerta aunque no haya cobertura, y al volver la caja lo recibe todo de un toque. Lo que no se entrega se vuelve a enviar o se anula con su rectificativa. El método es de Richi: «¿cómo vas a pagarlo tú en tu caja si el cliente está en su casa?». De paso, un camarero ya puede decir «Listo» en Para llevar, y la hoja de un pedido cancelado vuelve a abrirse.

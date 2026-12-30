@@ -53,6 +53,8 @@ export interface LaCajaDelAparato {
   readonly puedoLlevarla: boolean;
   readonly puedoAbrirElCajon: boolean;
   readonly mesasAbiertas: number;
+  /** Lo que traerán quienes reparten (0255). Una API de antes no lo dice. */
+  readonly porTraer?: readonly { readonly nombre: string; readonly importe: number }[];
   /** «Retirar» (E2, 0152): el cajón pasa de la cifra. Una API de antes no lo dice. */
   readonly retirar?: {
     readonly propuesta: number;
@@ -118,6 +120,8 @@ export interface ComoVaLaCaja {
   readonly propinas?: number;
   readonly propinasAlBote?: number;
   readonly recibidaDe?: string | null;
+  /** Lo que traerán quienes reparten (0255). Una API de antes no lo dice. */
+  readonly porTraer?: readonly { readonly nombre: string; readonly importe: number }[];
   /** Los descuentos de la caja (0173). Una API de antes no los dice. */
   readonly descuentos?: LosDescuentosDeLaCaja;
   /** Lo de cada día, antes de contar (0171). Una API de antes no lo dice. */

@@ -394,21 +394,24 @@ function Fija({ nombre, detalle }: { readonly nombre: string; readonly detalle: 
   );
 }
 
-function Interruptor({
+export function Interruptor({
   nombre,
   detalle,
   encendido,
   alCambiar,
+  fuerte = false,
 }: {
   readonly nombre: string;
   readonly detalle: string;
+  /** El nombre en negrita, si lo de al lado va así. */
+  readonly fuerte?: boolean;
   readonly encendido: boolean;
   readonly alCambiar: (v: boolean) => void;
 }) {
   return (
     <div className="flex items-center justify-between gap-e3">
       <span className="flex min-w-0 flex-col">
-        <span>{nombre}</span>
+        <span className={fuerte ? 'font-bold' : undefined}>{nombre}</span>
         <span className="text-secundario text-texto-tenue">{detalle}</span>
       </span>
       <button

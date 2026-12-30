@@ -5,6 +5,8 @@ import type { LoCobradoDeLaMesa } from '../caja/tipos.ts';
  */
 
 import type {
+  FormaEnLaPuerta,
+  MotivoDeNoEntregar,
   CaminoAlCentro,
   CategoriaFiscal,
   LosTiposDelLocal,
@@ -989,11 +991,75 @@ export interface PedidoParaLlevar {
     readonly sinTachar?: boolean;
     /** Lo que vale la línea entera (0253). Una API de antes no lo dice. */
     readonly importeCentimos?: number;
+    /** Sale de la barra (0255): «De la nevera», en el móvil de quien lo lleva. */
+    readonly deLaBarra?: boolean;
   }[];
   readonly unidades: number;
   readonly totalCentimos: number;
   readonly pendienteCentimos: number;
   readonly pagada: boolean;
+  /** Quién lo lleva, o que ha vuelto sin entregar (0255). Nulo o sin él: no ha salido. */
+  readonly reparto?: PedidoEnReparto | null;
+}
+
+/** Quién lleva un pedido a domicilio y cómo va (0255). */
+export interface PedidoEnReparto {
+  readonly personaId: string;
+  readonly nombre: string;
+  readonly salioEn: string;
+  /** Lo que se cobra en la puerta. Cero si ya estaba pagado. */
+  readonly importeCentimos: number;
+  readonly entregadoEn: string | null;
+  readonly forma: FormaEnLaPuerta | null;
+  /** Cobrado en efectivo, y todavía en el bolsillo de quien lo llevó. */
+  readonly porTraer: boolean;
+  readonly noEntregado: { readonly en: string; readonly motivo: MotivoDeNoEntregar } | null;
+}
+
+/** Lo que lleva una persona de la caja: sus pedidos, su cambio y lo cobrado en efectivo (0255). */
+export interface LoQueLlevaUnaPersona {
+  readonly salidaId: string;
+  readonly personaId: string;
+  readonly nombre: string;
+  readonly enLaCalle: number;
+  readonly cambio: number;
+  /** El cambio que aún no le ha dado la caja: «Dale 20,00 €». */
+  readonly porDar: number;
+  readonly cobrado: readonly {
+    readonly cuentaId: string;
+    readonly numero: number | null;
+    readonly nombre: string | null;
+    readonly importeCentimos: number;
+  }[];
+  readonly tieneQueEntregar: number;
+}
+
+/** Lo que ve el móvil de quien reparte (0255): lo suyo, y lo que está para salir. */
+export interface MiReparto {
+  readonly nombre: string;
+  readonly local: {
+    readonly nombre: string;
+    readonly telefono: string | null;
+    readonly poblacion: string | null;
+  };
+  readonly apuntaElReparto: boolean;
+  readonly formas: readonly FormaEnLaPuerta[];
+  readonly lleva: LoQueLlevaUnaPersona | null;
+  readonly enLaCalle: readonly PedidoParaLlevar[];
+  readonly devuelve: readonly PedidoParaLlevar[];
+  readonly listos: readonly PedidoParaLlevar[];
+  readonly enCocina: readonly PedidoParaLlevar[];
+  readonly leidoEn: string;
+}
+
+/** A quién se le puede dar un pedido (0255). */
+export interface QuienLoPuedeLlevar {
+  readonly personaId: string;
+  readonly nombre: string;
+  readonly haFichado: boolean;
+  readonly enLaCalle: number;
+  /** Lo que ya lleva de la caja, para saber si le llega el cambio. */
+  readonly lleva: number;
 }
 
 /** Un plato tal como lo manda Uber (0183): sin enlazar con la carta hasta M29 · 2. */
@@ -1100,8 +1166,13 @@ export interface LoDeLlevar {
   readonly minutosDeReparto?: number | null;
   /** Si la API sabe cambiar los datos de un pedido (0253). Una de antes no, y el botón no sale. */
   readonly cambiaLosDatos?: boolean;
+  /** Si el local apunta quién lleva cada pedido (0255), y qué lleva cada persona. */
+  readonly apuntaElReparto?: boolean;
+  readonly gente?: readonly LoQueLlevaUnaPersona[];
   readonly enMarcha: readonly PedidoParaLlevar[];
   readonly listos: readonly PedidoParaLlevar[];
+  /** Entregado en efectivo, y todavía por traer a la caja (0255). */
+  readonly porTraer?: readonly PedidoParaLlevar[];
   readonly salieron: readonly {
     readonly cuentaId: string;
     readonly plataforma?: PlataformaDeLlevar | null;
@@ -1111,6 +1182,7 @@ export interface LoDeLlevar {
     readonly como: ComoSeLlevaElPedido;
     readonly salioEn: string;
     readonly totalCentimos: number;
+    readonly reparto?: PedidoEnReparto | null;
   }[];
   readonly salieronHoy: number;
   readonly leidoEn: string;
@@ -1120,6 +1192,8 @@ export interface LoDeLlevar {
 export interface ElReparto {
   /** Nulo: la base aún no lo guarda. */
   readonly minutosDeReparto: number | null;
+  /** «Apuntar quién lleva cada pedido» (0255). Nulo o sin él: aún no se guarda. */
+  readonly apuntarElReparto?: boolean | null;
 }
 
 export interface ElClienteDeLlevar {

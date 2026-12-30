@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { NOMBRE_DEL_MOTIVO_DE_NO_ENTREGAR } from '@estook/dominio';
 import {
   IconoBien,
   IconoCajon,
@@ -179,6 +180,25 @@ export interface LoQueSeHaceConEl {
   readonly alRecoger: (p: PedidoParaLlevar) => void;
   readonly alMasTiempo: (p: PedidoParaLlevar) => void;
   readonly alCobrar: ((p: PedidoParaLlevar) => void) | null;
+  /** Lo del reparto (0255). Nulo: la API aún no lo sabe. */
+  readonly reparto: LoDelReparto | null;
+}
+
+/** Lo que se hace con un pedido que lleva alguien del local (0255). */
+export interface LoDelReparto {
+  /** Nulo: el local no lo apunta, y se cobra como siempre. */
+  readonly llevar: {
+    /** En el comandero, «Lo llevo yo»; en la caja, «¿Quién lo lleva?». */
+    readonly yo: boolean;
+    /** Nulo: sin permiso para cobrar. */
+    readonly alPulsar: ((p: PedidoParaLlevar) => void) | null;
+  } | null;
+  /** Nulo: lo anula quien puede devolver y anular una mesa. */
+  readonly alAnular: ((p: PedidoParaLlevar) => void) | null;
+  readonly alReenviar: (p: PedidoParaLlevar) => void;
+  readonly alEntregado: (p: PedidoParaLlevar) => void;
+  readonly alQueLoLleveOtro: (p: PedidoParaLlevar) => void;
+  readonly alNoEstabaEntregado: (p: PedidoParaLlevar) => void;
 }
 
 /** El botón de lo que toca con lo que ya está listo: cobrarlo, entregarlo, o que se lo han llevado. */
@@ -190,10 +210,37 @@ export function ElBotonDeAcabados({
 }: {
   readonly p: PedidoParaLlevar;
   readonly haciendo: boolean;
-  readonly hacer: Pick<LoQueSeHaceConEl, 'alEntregar' | 'alRecoger' | 'alCobrar'>;
+  readonly hacer: Pick<LoQueSeHaceConEl, 'alEntregar' | 'alRecoger' | 'alCobrar' | 'reparto'>;
   readonly clase?: string;
 }) {
   const deFuera = (p.plataforma ?? null) !== null;
+  const llevar = hacer.reparto?.llevar ?? null;
+  if (!deFuera && p.como === 'domicilio' && llevar !== null) {
+    // Va a la calle, pagado o no: alguien lo coge, y su ticket sale para la bolsa.
+    const { alPulsar } = llevar;
+    return (
+      <button
+        type="button"
+        disabled={haciendo || alPulsar === null}
+        title={alPulsar === null ? 'Sin permiso para cobrar' : undefined}
+        aria-label={llevar.yo ? 'Lo llevo yo' : '¿Quién lo lleva?'}
+        onClick={sinAbrir(() => alPulsar?.(p))}
+        className={`boton-del-resguardo de-llevar ${clase}`}
+      >
+        {llevar.yo ? (
+          <>
+            <IconoMoto size={18} aria-hidden />
+            Lo llevo yo
+          </>
+        ) : (
+          <>
+            <span className="entero">¿Quién lo lleva?</span>
+            <span className="breve">¿Quién va?</span>
+          </>
+        )}
+      </button>
+    );
+  }
   if (!deFuera && !p.pagada) {
     const { alCobrar } = hacer;
     return (
@@ -237,6 +284,48 @@ function AQuienEspera({ p }: { readonly p: PedidoParaLlevar }) {
             : 'Esperando al repartidor'}
       </small>
     </span>
+  );
+}
+
+/** Ha vuelto sin entregar (0255): se manda otra vez, o se anula. */
+function LoDeLoQueVuelve({
+  p,
+  haciendo,
+  reparto,
+}: {
+  readonly p: PedidoParaLlevar;
+  readonly haciendo: boolean;
+  readonly reparto: LoDelReparto;
+}) {
+  const { alAnular } = reparto;
+  return (
+    <div className="linea-3 con-dos">
+      <button
+        type="button"
+        disabled={haciendo || alAnular === null || p.pagada}
+        title={
+          p.pagada
+            ? 'Ya está pagado: se devuelve desde Tickets'
+            : alAnular === null
+              ? 'Lo anula un encargado'
+              : undefined
+        }
+        onClick={sinAbrir(() => alAnular?.(p))}
+        className="boton-del-resguardo de-gris"
+      >
+        Anular
+      </button>
+      <button
+        type="button"
+        disabled={haciendo}
+        onClick={sinAbrir(() => {
+          reparto.alReenviar(p);
+        })}
+        className="boton-del-resguardo de-cobrar"
+      >
+        Volver a enviarlo
+      </button>
+    </div>
   );
 }
 
@@ -350,8 +439,11 @@ export function Resguardo({
     );
   }
 
+  const motivo = p.reparto?.noEntregado?.motivo ?? null;
   let abajo: ReactNode;
-  if (fase === 'programado') {
+  if (motivo !== null && hacer.reparto !== null) {
+    abajo = <LoDeLoQueVuelve p={p} haciendo={haciendo} reparto={hacer.reparto} />;
+  } else if (fase === 'programado') {
     abajo = (
       <p className="linea-2">
         Pasa sola a cocina a las{' '}
@@ -413,7 +505,10 @@ export function Resguardo({
   }
 
   return (
-    <article {...comun} className={`resguardo es-${tipo} ${late ? 'recien' : ''}`}>
+    <article
+      {...comun}
+      className={`resguardo es-${tipo} ${motivo === null ? '' : 'no-entregado'} ${late ? 'recien' : ''}`}
+    >
       <ElTalon p={p} tipo={tipo} conNuevo={conNuevo} />
       <div className="resguardo-cuerpo">
         <div className="linea-1">
@@ -423,7 +518,14 @@ export function Resguardo({
           )}
           {hora !== null && <Cuando hora={hora} />}
         </div>
-        {aCasa && (
+        {motivo !== null && (
+          <p className="linea-2">
+            <b className="font-extrabold text-mal">
+              No entregado: {NOMBRE_DEL_MOTIVO_DE_NO_ENTREGAR[motivo].toLowerCase()}
+            </b>
+          </p>
+        )}
+        {aCasa && motivo === null && (
           <p className="linea-2">
             {[p.piso, elNombreDelPedido(p)].filter((x) => x !== null && x !== '').join(' · ')}
           </p>

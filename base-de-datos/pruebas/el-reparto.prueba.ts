@@ -272,6 +272,15 @@ describe('sale, cobra en la puerta y trae el dinero', () => {
     expect(await bar.leerEnLaCaja('como_va_la_caja')).toMatchObject({
       porTraer: [{ nombre: 'Sara', importe: 4200 }],
     });
+    // Viene de camino: no es «efectivo por cobrar» que alguien haya dejado en la caja, ni en la campana ni
+    // en la pantalla del PIN.
+    const plano = JSON.stringify(await bar.leerEnLaCaja('el_plano'));
+    expect(plano).toContain(uno);
+    expect(plano).not.toContain('"enEfectivo":2200');
+    const latido = losDatos<{ cobrosPendientes: unknown[] }>(
+      await bar.api.ejecutar(null, 'latir_el_aparato', { llave: caja, version: 'prueba' }),
+    );
+    expect(latido.cobrosPendientes).toEqual([]);
     const alVolver = await tablero();
     expect(alVolver.gente).toMatchObject([{ enLaCalle: 0, tieneQueEntregar: 4200 }]);
     expect(alVolver.salieron.find((p) => p.cuentaId === uno)?.reparto?.porTraer).toBe(true);

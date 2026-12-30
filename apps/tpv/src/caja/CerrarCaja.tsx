@@ -281,7 +281,7 @@ export function CerrarCaja({ alAcabar }: { readonly alAcabar: () => void }) {
           {(c.porTraer ?? []).map((p) => (
             <p
               key={p.nombre}
-              className="rounded-grande bg-aviso-suave p-e3 font-bold text-aviso-fuerte"
+              className="rounded-grande bg-atencion-suave p-e3 font-bold text-atencion"
             >
               {p.nombre} tiene que traer {eurosConSimbolo(p.importe)}. Si cierras ahora, irán a la
               caja de mañana.

@@ -7,12 +7,14 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarElReparto } from '../ganchos/usarLoDeLlevar.ts';
 import type { ElReparto } from '../datos/tipos.ts';
 import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
+import { Interruptor } from './LaCajaEnAjustes.tsx';
 import { Minutos } from './PinYBloqueo.tsx';
 
 /**
  * **Ajustes del TPV › Reparto** (0253; maqueta aprobada el 30-dic): lo que lleva la gente del local a casa
- * del cliente. De momento, lo que se tarda en llegar: con ello se le dice al cliente a qué hora llega, y lo
- * programado sale a tiempo. Se guarda solo, y el tablero lo coge al momento.
+ * del cliente. Dos cosas: **si se apunta quién lleva cada pedido** (0255), que cambia «Cobrar» por «¿Quién lo
+ * lleva?», y lo que se tarda en llegar: con ello se le dice al cliente a qué hora llega, y lo programado sale
+ * a tiempo. Se guarda solo, y el tablero lo coge al momento.
  */
 export function ElRepartoEnAjustes() {
   const { cliente } = usarSesion();
@@ -20,15 +22,18 @@ export function ElRepartoEnAjustes() {
   const leido = usarElReparto();
   /** Lo que se acaba de tocar, mientras se guarda. */
   const [puesto, setPuesto] = useState<number | null>(null);
+  const [apunta, setApunta] = useState<boolean | null>(null);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [guardado, setGuardado] = useState(false);
 
-  async function guardar(minutos: number) {
+  async function guardar(minutos: number, apuntar?: boolean) {
     setPuesto(minutos);
+    if (apuntar !== undefined) setApunta(apuntar);
     setError(null);
     setGuardado(false);
     const respuesta = await cliente.ejecutar<ElReparto>('guardar_el_reparto', {
       minutos_de_reparto: minutos,
+      ...(apuntar === undefined ? {} : { apuntar_el_reparto: apuntar }),
     });
     if (respuesta.ok) {
       cache.setQueryData(['sala', 'el_reparto'], respuesta.datos);
@@ -36,10 +41,12 @@ export function ElRepartoEnAjustes() {
       await cache.invalidateQueries({ queryKey: ['sala', 'lo_de_llevar'] });
     } else setError(respuesta.error);
     setPuesto(null);
+    setApunta(null);
   }
 
   if (leido.data === undefined) return <CargandoOFallo que="el reparto" error={leido.error} />;
   const minutos = puesto ?? leido.data.minutosDeReparto;
+  const seApunta = apunta ?? leido.data.apuntarElReparto ?? null;
   return (
     <div className="flex max-w-[46rem] flex-col gap-e5">
       <div className="flex flex-col gap-e1">
@@ -56,6 +63,15 @@ export function ElRepartoEnAjustes() {
       ) : (
         <>
           <section className="flex flex-col gap-e4 rounded-mayor bg-superficie p-e5">
+            {seApunta !== null && (
+              <Interruptor
+                nombre="Apuntar quién lleva cada pedido"
+                detalle="Apagado, se cobra desde la caja como hasta ahora"
+                fuerte
+                encendido={seApunta}
+                alCambiar={(si) => void guardar(minutos, si)}
+              />
+            )}
             <Minutos
               titulo="Lo que se tarda en llegar"
               frase="Se suma a la preparación para decir al cliente a qué hora llega"

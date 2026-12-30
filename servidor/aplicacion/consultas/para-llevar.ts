@@ -268,6 +268,8 @@ export interface SalidaLoDeLlevar {
   readonly enMarcha: readonly PedidoParaLlevar[];
   /** Listo, esperando a que lo recojan o a que vuelva el repartidor para cobrarlo. */
   readonly listos: readonly PedidoParaLlevar[];
+  /** Entregado en la puerta en efectivo, y todavía en el bolsillo de quien lo llevó (0255). */
+  readonly porTraer: readonly PedidoParaLlevar[];
   /** Lo que ya salió hoy, lo último primero (como mucho ocho). */
   readonly salieron: readonly PedidoQueSalio[];
   readonly salieronHoy: number;
@@ -764,6 +766,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
       gente,
       enMarcha: enElLocal.filter((p) => !p.listo).sort(porSuHora),
       listos: enElLocal.filter((p) => p.listo).sort(porSuHora),
+      porTraer: entregados,
       salieron: [
         ...entregados.map((p): PedidoQueSalio => ({
           cuentaId: p.cuentaId,

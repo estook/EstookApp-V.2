@@ -142,6 +142,25 @@ export async function laParteDelRepartoDe(
 
 // ── Quién lleva cada uno ──────────────────────────────────────────────────────────
 
+/**
+ * De esos efectivos pendientes, **los que trae quien reparte**. No son «efectivo por cobrar» que un camarero
+ * haya dejado en la caja: el dinero aún viene de camino, y se recibe todo junto («Trae 51,00 €»).
+ */
+export async function losQueTraeElReparto(
+  contexto: Contexto,
+  pendientes: readonly string[],
+): Promise<ReadonlySet<string>> {
+  if (pendientes.length === 0 || !(await hayReparto(contexto))) return new Set();
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ id: string }[]>`
+      select pendiente_id::text as id from estook.pedido_en_reparto
+       where pendiente_id = any (${comoLista(pendientes)}::text::uuid[]) and cobro_id is null
+    `,
+  );
+  return new Set(filas.map((f) => f.id));
+}
+
 /** Por dónde va un pedido que se lleva alguien del local. */
 export interface PedidoEnReparto {
   readonly personaId: string;

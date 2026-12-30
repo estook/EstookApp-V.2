@@ -214,6 +214,9 @@ const ICONOS = {
   merge: 'Juntar',
   // Para llevar (0253): el teléfono del cliente.
   phone: 'Telefono',
+  // El reparto del local (0255): «Ir» abre el mapa, y «De la nevera», las bebidas que no hay que dejarse.
+  navigation: 'Ir',
+  refrigerator: 'Nevera',
   'credit-card': 'Cobrar',
   zap: 'Prisa',
   'list-ordered': 'Pases',

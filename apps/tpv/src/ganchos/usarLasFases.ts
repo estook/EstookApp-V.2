@@ -3,6 +3,7 @@ import type { LoDeLlevar } from '../datos/tipos.ts';
 import {
   acomodarLaMitad,
   AL_EMPEZAR,
+  comoVaElReparto,
   lasMitades,
   suMitad,
   type LaMitadALaVista,
@@ -16,10 +17,14 @@ export type Pestana = 'nuevos' | 'curso' | 'acabados';
 function lasListas(lo: LoDeLlevar | undefined, ahora: number) {
   if (lo === undefined) return null;
   const { programados, enCurso, esperan } = lasColumnasDeLlevar(lo, ahora);
+  const enLaCalle = esperan.filter((p) => comoVaElReparto(p) === 'en_la_calle');
+  // Lo que ha vuelto sin entregar va lo primero (0255): alguien tiene que decidir.
+  const noEntregados = esperan.filter((p) => comoVaElReparto(p) === 'ha_vuelto');
   const de = (m: Mitad) => {
-    const suyos = esperan.filter((p) => suMitad(p) === m);
+    const suyos = esperan.filter((p) => suMitad(p) === m && comoVaElReparto(p) === 'en_el_local');
     // Lo del local primero: lo de una plataforma solo espera a su repartidor.
     return [
+      ...noEntregados.filter((p) => suMitad(p) === m),
       ...suyos.filter((p) => (p.plataforma ?? null) === null),
       ...suyos.filter((p) => (p.plataforma ?? null) !== null),
     ];
@@ -30,10 +35,14 @@ function lasListas(lo: LoDeLlevar | undefined, ahora: number) {
   return {
     programados,
     enCurso,
+    /** Lo que hay que hacer en cada mitad. Lo que va por la calle, aparte: ya no hay nada que hacer. */
     recoger: de('recoger'),
     repartir: de('repartir'),
+    noEntregados,
+    enLaCalle: enLaCalle.sort((a, b) =>
+      (a.llegaALas ?? a.saleALas).localeCompare(b.llegaALas ?? b.saleALas),
+    ),
     porAceptar,
-    esperan,
   };
 }
 
@@ -47,7 +56,8 @@ export function usarLasFases(
   const listas = lasListas(lo, ahora);
   const cuantos = {
     recoger: listas?.recoger.length ?? 0,
-    repartir: listas?.repartir.length ?? 0,
+    // Con algo por la calle sigue teniendo su sitio, aunque no quede nada por sacar.
+    repartir: (listas?.repartir.length ?? 0) + (listas?.enLaCalle.length ?? 0),
   };
   const [antes, setMitad] = useState<LaMitadALaVista>(AL_EMPEZAR);
   const mitad =

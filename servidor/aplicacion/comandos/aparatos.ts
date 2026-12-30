@@ -33,6 +33,7 @@ import {
   type Contexto,
 } from '../contrato.ts';
 import { deUnoEnUno } from '../los-intentos.ts';
+import { losQueTraeElReparto } from '../el-reparto.ts';
 import { cerrarLosQueTocan, subeLoDelCerrado } from '../cerrar-un-local.ts';
 import { enNombreDelSistema, queLleveEstookTpv, seHizoAntesDe } from '../pago.ts';
 import { leerPermisos } from '../consultas/quien-soy.ts';
@@ -471,6 +472,11 @@ async function elAparatoPorDentro(
         ),
     comoSaleLaCocina(contexto, aparato.localId),
   ]);
+  // El efectivo de quien reparte (0255) no espera en la caja: viene de camino.
+  const deCamino = await losQueTraeElReparto(
+    contexto,
+    pendientes.map((p) => p.id),
+  );
   return {
     terminalId: aparato.terminalId,
     nombre: aparato.nombre,
@@ -494,14 +500,16 @@ async function elAparatoPorDentro(
     // La pone el latido, que es lo primero que hace el aparato al encenderse.
     clavePublica: null,
     cajaAbierta: aparato.nombreDelCajon === null ? null : caja[0]?.abierta === true,
-    cobrosPendientes: pendientes.map((p) => ({
-      id: p.id,
-      cuentaId: p.cuenta_id,
-      titulo: elTituloDeLaCuenta({ tipo: p.tipo, mesa: p.mesa, nombre: p.nombre }),
-      enEfectivo: p.en_efectivo,
-      por: p.por.trim().split(' ')[0] ?? p.por,
-      desde: p.desde,
-    })),
+    cobrosPendientes: pendientes
+      .filter((p) => !deCamino.has(p.id))
+      .map((p) => ({
+        id: p.id,
+        cuentaId: p.cuenta_id,
+        titulo: elTituloDeLaCuenta({ tipo: p.tipo, mesa: p.mesa, nombre: p.nombre }),
+        enEfectivo: p.en_efectivo,
+        por: p.por.trim().split(' ')[0] ?? p.por,
+        desde: p.desde,
+      })),
   };
 }
 

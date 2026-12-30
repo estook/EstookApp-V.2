@@ -118,7 +118,7 @@ function LaHoja({ pedido }: { readonly pedido: PedidoCanceladoPorDecir }) {
             <i aria-hidden className="size-[9px] rounded-full bg-mal" />A merma, «Pedido cancelado»
           </span>
           <b className="tabular-nums">
-            {aMerma.length === 0 ? 'Nada' : `${eurosConSimbolo(coste / 100)} de género`}
+            {aMerma.length === 0 ? 'Nada' : `${eurosConSimbolo(coste)} de género`}
           </b>
         </p>
         <p className="flex flex-wrap items-baseline justify-between gap-e2">

@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ClienteApi } from '@estook/cliente-api';
 import { minutosDelBloqueo, tokenDelAparato } from '@estook/dominio';
@@ -28,6 +36,10 @@ import { LaFranjaDeLosEnvios } from '../envios/LaFranjaDeLosEnvios.tsx';
 import { losEnvios, vaciarLosEnvios } from '../envios/losEnvios.ts';
 import { conLosEnviosDelante, esperarALoQueVaDeCamino } from '../envios/loQueVaDelante.ts';
 import { usarElMensajero } from '../ganchos/usarLosEnvios.ts';
+import { usarElRepartoDeAqui } from '../ganchos/usarElReparto.ts';
+import { ElReparto } from '../reparto/ElReparto.tsx';
+import { cambiarElReparto, olvidarElReparto } from '../reparto/elRepartoDeAqui.ts';
+import { SeguirConElReparto } from '../reparto/SeguirConElReparto.tsx';
 import { guardarSuYo, olvidarATodos } from '../sinInternet/quienEntroHoy.ts';
 import { usarSubirLoGuardado } from '../ganchos/usarSubirLoGuardado.ts';
 import { usarLaCajaDeCentro } from '../ganchos/usarLaCajaDeCentro.ts';
@@ -48,6 +60,7 @@ import {
  *     · cocina      → la pantalla de cocina, sin PIN (0116)
  *     · caja o comandero, sin nadie dentro → el PIN
  *     · con alguien dentro → lo de dentro, con su turno, hasta que se bloquea
+ *     · repartiendo (0255) → su reparto, sin PIN: su llave solo abre sus entregas
  *
  * **No entra con la sesión de Estook**, y no lleva a Estook: un aparato vinculado no es
  * una puerta a la gestión. **El turno se guarda en la pestaña** (la Ampliación, 0153, fallo 4): al
@@ -74,6 +87,7 @@ export function LaPuerta({ children }: { readonly children: ReactNode }) {
     olvidarATodos();
     vaciarLaCola();
     vaciarLosEnvios();
+    olvidarElReparto();
     olvidarLosTachados();
     guardarLaLlave(null);
     setLlave(null);
@@ -198,6 +212,15 @@ function ConLlave({
   });
 
   const aparato = latido.data;
+  // **El móvil del reparto** (0255), en lugar del comandero. Al volver, dentro solo si el bloqueo no habría
+  // saltado ya: en la calle nadie toca el comandero, y su turno no se queda abierto detrás.
+  const reparto = usarElRepartoDeAqui();
+  const repartiendo = reparto?.abierto === true && aparato?.funcion === 'comandero';
+  const repartia = useRef(repartiendo);
+  useLayoutEffect(() => {
+    if (repartia.current && !repartiendo) setDentro(leerQuienEstaDentro(llave));
+    repartia.current = repartiendo;
+  }, [repartiendo, llave]);
   if (aparato !== undefined) local.current = aparato.local.nombre;
   usarLaCajaDeCentro(aparato, llave);
   // **Lo mandado a la cocina sigue su camino** (0215), también bloqueado o recién recargado.
@@ -296,6 +319,15 @@ function ConLlave({
     return <LaPantallaDeCocina llave={llave} aparato={aparato} />;
   }
 
+  if (repartiendo) {
+    return (
+      <>
+        <GiraElAparato />
+        <ElReparto aqui={reparto} />
+      </>
+    );
+  }
+
   if (dentro === null) {
     // La puerta también: el móvil en vertical y la tablet en horizontal (Richi, 6-dic).
     return (
@@ -304,6 +336,14 @@ function ConLlave({
         {/* Lo que no llegó a la cocina se sabe también bloqueado (0215). */}
         <div className="fixed inset-x-e3 top-e3 z-20 mx-auto flex max-w-[34rem] flex-col gap-[8px] empty:hidden">
           <LaFranjaDeLosEnvios enLaPuerta />
+          {reparto !== null && aparato.funcion === 'comandero' && (
+            <SeguirConElReparto
+              nombre={reparto.nombre}
+              alSeguir={() => {
+                cambiarElReparto(() => ({ abierto: true }));
+              }}
+            />
+          )}
         </div>
         <ElPin
           llave={llave}

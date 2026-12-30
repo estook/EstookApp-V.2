@@ -4,6 +4,7 @@
  */
 @import '@estook/ui/estilos';
 @import './llevar/para-llevar.css';
+@import './reparto/reparto.css';
 @source "./";
 @source "../../../packages/appcc/src";
 

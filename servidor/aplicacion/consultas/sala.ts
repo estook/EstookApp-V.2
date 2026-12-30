@@ -41,6 +41,7 @@ import {
 } from '@estook/dominio';
 import { laBotoneraGuardada } from '../botonera.ts';
 import { enNombreDelSistema } from '../pago.ts';
+import { losQueTraeElReparto } from '../el-reparto.ts';
 import { laCategoriaDeLaLinea, losTiposDeHoy } from '../el-iva-del-cobro.ts';
 import { loQueEsPorSuNombre, loQueSonLosPlatos } from '../que-es-cada-plato.ts';
 import {
@@ -575,7 +576,15 @@ export async function lasCuentasAbiertasEnElPlano(contexto: Contexto, localId: s
   const cuentas = await lasCuentas(contexto, localId, ids);
   const platos = porCuenta(await losPlatos(contexto, ids));
   const pases = porCuenta(await losPases(contexto, ids));
-  const pendientes = await losPendientesPorCuenta(contexto, ids);
+  const todos = await losPendientesPorCuenta(contexto, ids);
+  // El de quien reparte (0255) no espera en la caja: viene de camino, y se recibe con lo demás que trae.
+  const deCamino = await losQueTraeElReparto(
+    contexto,
+    [...todos.values()].flatMap((suyos) => suyos.map((p) => p.id)),
+  );
+  const pendientes = new Map(
+    [...todos].map(([cuenta, suyos]) => [cuenta, suyos.filter((p) => !deCamino.has(p.id))]),
+  );
   const idos = await contexto.sql<{ persona_id: string }[]>`
     select estook.han_fichado_la_salida(${localId}::uuid)::text as persona_id
   `;

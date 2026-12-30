@@ -43,15 +43,31 @@ export function suMitad(p: Pick<PedidoParaLlevar, 'como' | 'glovo'>): Mitad {
   return p.como === 'domicilio' || p.glovo?.quienLoLleva === 'local' ? 'repartir' : 'recoger';
 }
 
-/** Dónde está cada pedido, para saber qué ha entrado y dónde. */
-export type Fase = 'programado' | 'curso' | Mitad;
+/**
+ * Por dónde va lo que lleva alguien del local (0255): esperando, por la calle, o de vuelta sin entregar.
+ */
+export function comoVaElReparto(
+  p: Pick<PedidoParaLlevar, 'reparto'>,
+): 'en_el_local' | 'en_la_calle' | 'ha_vuelto' {
+  const r = p.reparto ?? null;
+  if (r === null) return 'en_el_local';
+  return r.noEntregado === null ? 'en_la_calle' : 'ha_vuelto';
+}
+
+/**
+ * Dónde está cada pedido, para saber qué ha entrado y dónde. Lo que va por la **calle** no está en ninguna
+ * lista de cosas por hacer: si vuelve, entra otra vez y avisa.
+ */
+export type Fase = 'programado' | 'curso' | 'calle' | Mitad;
 
 export function lasFasesDe(lo: LoDeLlevar, ahoraMs: number): ReadonlyMap<string, Fase> {
   const { programados, enCurso, esperan } = lasColumnasDeLlevar(lo, ahoraMs);
   return new Map<string, Fase>([
     ...programados.map((p) => [p.cuentaId, 'programado'] as const),
     ...enCurso.map((p) => [p.cuentaId, 'curso'] as const),
-    ...esperan.map((p) => [p.cuentaId, suMitad(p)] as const),
+    ...esperan.map(
+      (p) => [p.cuentaId, comoVaElReparto(p) === 'en_la_calle' ? 'calle' : suMitad(p)] as const,
+    ),
   ]);
 }
 
@@ -120,6 +136,8 @@ export function laHoraDelResguardo(
   }
   // Lo de una plataforma espera a su repartidor: la hora ya no es cosa del local.
   if ((p.plataforma ?? null) !== null) return null;
+  // Ha vuelto sin entregar (0255): lo que importa es por qué, no a qué hora era.
+  if (comoVaElReparto(p) === 'ha_vuelto') return null;
   if (elTipo(p) === 'rapida') {
     const espera = Math.max(0, Math.floor((ahoraMs - Date.parse(p.abiertoEn)) / 60_000));
     return {
@@ -139,7 +157,9 @@ export function laHoraDelResguardo(
 
 /** Si va tarde y hay que hacer algo: pone en rojo el número de su pestaña. */
 export function vaTarde(p: PedidoParaLlevar, fase: Fase, ahoraMs: number): boolean {
-  return fase !== 'programado' && laHoraDelResguardo(p, fase, ahoraMs, 0)?.tono === 'tarde';
+  if (fase === 'programado') return false;
+  if (comoVaElReparto(p) === 'ha_vuelto') return true;
+  return laHoraDelResguardo(p, fase, ahoraMs, 0)?.tono === 'tarde';
 }
 
 export interface LoDeDentro {

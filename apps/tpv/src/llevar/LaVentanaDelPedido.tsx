@@ -1,9 +1,10 @@
-import { elCambioDelRepartidor } from '@estook/dominio';
+import { elCambioDelRepartidor, NOMBRE_DEL_MOTIVO_DE_NO_ENTREGAR } from '@estook/dominio';
 import {
   IconoBien,
   IconoCajon,
   IconoCerrar,
   IconoCobrar,
+  IconoCuenta,
   IconoEditar,
   IconoEntrar,
   IconoImprimir,
@@ -13,9 +14,9 @@ import {
 import { Hoja } from '@estook/ui';
 import type { PedidoParaLlevar } from '../datos/tipos.ts';
 import { euros, eurosConSimbolo, laHora } from '../logica/texto.ts';
-import { irALaMesa } from '../navegar.ts';
+import { irA, irALaMesa } from '../navegar.ts';
 import { ElBotonDeAcabados, ElNumero, type LoQueSeHaceConEl } from './ElResguardo.tsx';
-import { elTipo, hablaDeAlergia, NOMBRE_DEL_TIPO } from './lasFases.ts';
+import { comoVaElReparto, elTipo, hablaDeAlergia, NOMBRE_DEL_TIPO } from './lasFases.ts';
 import { elNombreDelPedido } from './logica.ts';
 import { ElCodigoDeGlovo, LaAlergiaDeGlovo, LogoDeGlovo, PagoEnLaRecogida } from './LoDeGlovo.tsx';
 import { LogoDeUber } from './LoDeUber.tsx';
@@ -25,6 +26,9 @@ import { LogoDeUber } from './LoDeUber.tsx';
  * maqueta aprobada): por dónde va, a dónde va —la calle en grande, el piso y la nota—, el teléfono, todo lo
  * que lleva con su precio y cómo paga. Desde aquí se cambian los datos, se vuelve a imprimir y se abre la
  * cuenta. Arriba y abajo, siempre a mano; lo de en medio se desplaza.
+ *
+ * **Lo que lleva alguien del local** (0255) dice quién y a qué hora salió, y se cierra o se cambia de manos
+ * desde aquí. Ya no se cambian sus datos: su ticket va en la bolsa.
  */
 export function LaVentanaDelPedido({
   p,
@@ -33,6 +37,7 @@ export function LaVentanaDelPedido({
   hacer,
   alCambiar,
   alReimprimir,
+  conTickets,
   alCerrar,
 }: {
   readonly p: PedidoParaLlevar;
@@ -43,6 +48,8 @@ export function LaVentanaDelPedido({
   /** Nulo: es de una plataforma, o la API aún no sabe. */
   readonly alCambiar: (() => void) | null;
   readonly alReimprimir: (() => void) | null;
+  /** Si puede ver los tickets: de lo ya entregado se mira el suyo. */
+  readonly conTickets: boolean;
   readonly alCerrar: () => void;
 }) {
   const tipo = elTipo(p);
@@ -50,16 +57,23 @@ export function LaVentanaDelPedido({
   const deFuera = tipo === 'uber_eats' || tipo === 'glovo';
   const aCasa = tipo === 'domicilio';
   const cambio = elCambioDelRepartidor(p.pagaCon, p.pendienteCentimos);
+  const r = p.reparto ?? null;
+  const deReparto = r === null ? null : hacer.reparto;
+  const como = comoVaElReparto(p);
+  const entregado = r?.entregadoEn ?? null;
   const pasos = [
     { que: 'Pedido', hora: p.mandadoEn ?? p.abiertoEn, si: true },
     { que: 'Listo', hora: p.listoEn, si: p.listo },
+    ...(aCasa && (r !== null || (hacer.reparto?.llevar ?? null) !== null)
+      ? [{ que: 'Salió', hora: r?.salioEn ?? null, si: r !== null }]
+      : []),
     {
       que: aCasa || p.glovo?.quienLoLleva === 'local' ? 'Entregado' : 'Recogido',
-      hora: null,
-      si: false,
+      hora: entregado,
+      si: entregado !== null,
     },
   ];
-  const forma = p.formaPrevista;
+  const forma = r?.forma ?? p.formaPrevista;
   const Dibujo = forma === 'tarjeta' ? IconoCobrar : forma === 'bizum' ? IconoMovil : IconoCajon;
   const paga =
     forma === 'tarjeta'
@@ -97,7 +111,11 @@ export function LaVentanaDelPedido({
                   ? 'Lo recoge en el local'
                   : deFuera
                     ? `${NOMBRE_DEL_TIPO[tipo]} · #${p.codigo ?? ''}`
-                    : 'A domicilio'}
+                    : r !== null && entregado !== null
+                      ? `Lo llevó ${r.nombre}`
+                      : r !== null && como === 'en_la_calle'
+                        ? `Lo lleva ${r.nombre}`
+                        : 'A domicilio'}
             </small>
           </h2>
           <button
@@ -123,17 +141,91 @@ export function LaVentanaDelPedido({
               Reimprimir
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              irALaMesa(p.cuentaId);
-            }}
-            className={`${BOTON_DEL_PIE} flex-1 bg-[var(--relieve-fuerte)]`}
-          >
-            <IconoEntrar size={18} aria-hidden />
-            Abrir la cuenta
-          </button>
-          {enCurso ? (
+          {deReparto !== null && como === 'en_la_calle' && entregado === null ? (
+            <button
+              type="button"
+              disabled={haciendo}
+              onClick={() => {
+                deReparto.alQueLoLleveOtro(p);
+              }}
+              className={`${BOTON_DEL_PIE} flex-1 bg-[var(--relieve-fuerte)]`}
+            >
+              Que lo lleve otro
+            </button>
+          ) : entregado !== null && conTickets ? (
+            <button
+              type="button"
+              onClick={() => {
+                irA('facturas');
+              }}
+              className={`${BOTON_DEL_PIE} flex-1 bg-[var(--relieve-fuerte)]`}
+            >
+              <IconoCuenta size={18} aria-hidden />
+              Ver el ticket
+            </button>
+          ) : hacer.reparto?.llevar?.yo === true && aCasa && p.listo && r === null ? (
+            // En el comandero, «Lo llevo yo» es el botón grande: dárselo a otro, este.
+            <button
+              type="button"
+              disabled={haciendo || hacer.reparto.llevar.alPulsar === null}
+              onClick={() => {
+                hacer.reparto?.alQueLoLleveOtro(p);
+              }}
+              className={`${BOTON_DEL_PIE} flex-1 bg-[var(--relieve-fuerte)]`}
+            >
+              Que lo lleve otro
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                irALaMesa(p.cuentaId);
+              }}
+              className={`${BOTON_DEL_PIE} flex-1 bg-[var(--relieve-fuerte)]`}
+            >
+              <IconoEntrar size={18} aria-hidden />
+              Abrir la cuenta
+            </button>
+          )}
+          {deReparto !== null ? (
+            entregado !== null ? (
+              r?.porTraer === true && (
+                <button
+                  type="button"
+                  disabled={haciendo}
+                  onClick={() => {
+                    deReparto.alNoEstabaEntregado(p);
+                  }}
+                  className="boton-del-resguardo de-cobrar en-la-ventana"
+                >
+                  No está entregado
+                </button>
+              )
+            ) : como === 'en_la_calle' ? (
+              <button
+                type="button"
+                disabled={haciendo}
+                onClick={() => {
+                  deReparto.alEntregado(p);
+                }}
+                className="boton-del-resguardo de-entregar en-la-ventana"
+              >
+                <IconoBien size={18} aria-hidden />
+                Marcar entregado
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={haciendo}
+                onClick={() => {
+                  deReparto.alReenviar(p);
+                }}
+                className="boton-del-resguardo de-cobrar en-la-ventana"
+              >
+                Volver a enviarlo
+              </button>
+            )
+          ) : enCurso ? (
             <button
               type="button"
               disabled={haciendo}
@@ -152,6 +244,12 @@ export function LaVentanaDelPedido({
       }
     >
       <div className="flex flex-col gap-[14px]">
+        {r?.noEntregado != null && (
+          <p className="rounded-[14px] bg-mal-suave px-[14px] py-3 font-bold text-mal">
+            No entregado: {NOMBRE_DEL_MOTIVO_DE_NO_ENTREGAR[r.noEntregado.motivo].toLowerCase()}. Lo
+            llevaba {r.nombre}.
+          </p>
+        )}
         <ol aria-label="Por dónde va" className="camino-del-pedido">
           {pasos.map((x) => (
             <li key={x.que} className={x.si ? 'si' : undefined}>
@@ -193,7 +291,7 @@ export function LaVentanaDelPedido({
               </div>
             )}
             {p.glovo != null && <LaAlergiaDeGlovo alergia={p.glovo.alergia} />}
-            {alCambiar !== null && (
+            {alCambiar !== null && r === null && (
               <button
                 type="button"
                 onClick={alCambiar}

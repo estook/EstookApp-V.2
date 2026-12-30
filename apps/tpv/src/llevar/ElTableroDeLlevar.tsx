@@ -11,6 +11,7 @@ import { usarLoDeLlevar } from '../ganchos/usarLoDeLlevar.ts';
 import { usarLasFases, type Pestana } from '../ganchos/usarLasFases.ts';
 import { usarLoNuevo } from '../ganchos/usarLoNuevo.ts';
 import { Cobrar } from '../caja/Cobrar.tsx';
+import { eurosConSimbolo } from '../logica/texto.ts';
 import { irA } from '../navegar.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type {
@@ -18,7 +19,11 @@ import type {
   PedidoDeUberEnNuevos,
   PedidoParaLlevar,
 } from '../datos/tipos.ts';
-import type { LoQueSeHaceConEl } from './ElResguardo.tsx';
+import { empezarOSeguir } from '../reparto/empezar.ts';
+import { LasHojasDelReparto, type HojaDeLaCaja } from '../reparto/LasHojasDelReparto.tsx';
+import { LoQueLlevoYo, type LoQueSeHaceConLaGente } from '../reparto/LaGente.tsx';
+import { loQueCobra } from '../reparto/loMio.ts';
+import type { LoDelReparto, LoQueSeHaceConEl } from './ElResguardo.tsx';
 import { LaCocinaNoHaAcabado } from './LaCocinaNoHaAcabado.tsx';
 import { LaHojaDelCliente } from './LaHojaDelCliente.tsx';
 import { LasFases, LasPestanas } from './LasFases.tsx';
@@ -63,7 +68,7 @@ const LO_QUE_DURA_LA_NOTICIA = 6_000;
 export function ElTableroDeLlevar() {
   const lo = usarLoDeLlevar();
   const ejecutar = usarAcciones();
-  const { yo, aparato } = usarSesion();
+  const { yo, aparato, cliente } = usarSesion();
   const tresColumnas = usarMedia('(min-width: 1024px)');
   const [pestana, setPestana] = useState<Pestana>('curso');
   /** El pedido abierto en su ventana, y el que se está cambiando. */
@@ -85,6 +90,8 @@ export function ElTableroDeLlevar() {
   // Glovo (0184): el pedido abierto en su hoja, y el que se va a cancelar.
   const [viendoGlovo, setViendoGlovo] = useState<PedidoDeGlovoEnNuevos | null>(null);
   const [cancelando, setCancelando] = useState<PedidoDeGlovoEnNuevos | null>(null);
+  /** Lo del reparto que está abierto (0255): quién lo lleva, su dinero, anular lo que vuelve. */
+  const [delReparto, setDelReparto] = useState<HojaDeLaCaja | null>(null);
   const datos = lo.data;
   const fases = usarLasFases(datos, lo.ahora, pestana, tresColumnas);
   // Con «Para llevar» delante, su número de arriba deja de avisar (0253).
@@ -115,11 +122,16 @@ export function ElTableroDeLlevar() {
     puedeEditar(yo.permisos, 'accion.factura_de_un_ticket') ||
     puedeEditar(yo.permisos, 'accion.factura_a_mano');
 
-  async function hacer(p: PedidoParaLlevar, nombre: string, dice: string) {
+  async function hacer(
+    p: PedidoParaLlevar,
+    nombre: string,
+    dice: string,
+    mas: Record<string, unknown> = {},
+  ) {
     setHaciendo(p.cuentaId);
     setFallo(null);
     setNoticia(null);
-    const hecho = await ejecutar(nombre, { cuenta_id: p.cuentaId });
+    const hecho = await ejecutar(nombre, { cuenta_id: p.cuentaId, ...mas });
     setHaciendo(null);
     if (hecho.ok) setNoticia(dice);
     else setFallo(hecho.error);
@@ -278,7 +290,99 @@ export function ElTableroDeLlevar() {
     );
   }
 
+  // ── El reparto del local (0255) ──
+  const enLaCaja = aparato.funcion === 'caja';
+  /** Una API de antes no sabe del reparto: todo sigue como estaba. */
+  const conReparto = datos?.gente !== undefined;
+
+  /** «Lo llevo yo»: el comandero pasa a ser el móvil del reparto, con ese pedido marcado. */
+  async function loLlevoYo(elegidos: readonly string[]) {
+    setAbierto(null);
+    setFallo(null);
+    setNoticia(null);
+    setHaciendo(elegidos[0] ?? null);
+    const error = await empezarOSeguir(cliente, yo, elegidos);
+    setHaciendo(null);
+    if (error !== null) setFallo(error);
+  }
+
+  async function darElCambio(g: { readonly salidaId: string; readonly nombre: string }) {
+    setFallo(null);
+    setNoticia(null);
+    const hecho = await ejecutar<{ importe: number; cajonAbierto: boolean }>('dar_el_cambio', {
+      salida_id: g.salidaId,
+    });
+    if (!hecho.ok) setFallo(hecho.error);
+    else if (hecho.datos.importe > 0) {
+      setNoticia(
+        `${hecho.datos.cajonAbierto ? 'Cajón abierto: ' : ''}${eurosConSimbolo(hecho.datos.importe)} para ${g.nombre}.`,
+      );
+    }
+  }
+
+  const elNumeroDe = (p: PedidoParaLlevar) =>
+    p.numero == null ? (p.nombre ?? 'El pedido') : `El ${String(p.numero)}`;
+  const loDelReparto: LoDelReparto | null = !conReparto
+    ? null
+    : {
+        llevar:
+          datos.apuntaElReparto === true
+            ? {
+                yo: !enLaCaja,
+                alPulsar: !cobra
+                  ? null
+                  : (p) => {
+                      setAbierto(null);
+                      if (enLaCaja) setDelReparto({ que: 'quien', p });
+                      else void loLlevoYo([p.cuentaId]);
+                    },
+              }
+            : null,
+        alAnular:
+          puedeEditar(yo.permisos, 'accion.devolver') &&
+          puedeEditar(yo.permisos, 'accion.quitar_de_cocina')
+            ? (p) => {
+                setAbierto(null);
+                setDelReparto({ que: 'anular', p });
+              }
+            : null,
+        alReenviar: (p) => {
+          setAbierto(null);
+          void hacer(p, 'volver_a_enviarlo', `${elNumeroDe(p)}, otra vez para repartir.`);
+        },
+        alEntregado: (p) => {
+          setAbierto(null);
+          if (loQueCobra(p) > 0 && p.formaPrevista === null) {
+            setDelReparto({ que: 'como_pago', p });
+            return;
+          }
+          void hacer(p, 'entregar_en_la_puerta', `${elNumeroDe(p)}, entregado.`, {
+            cobro_id: crypto.randomUUID(),
+            forma: p.formaPrevista ?? 'efectivo',
+          });
+        },
+        alQueLoLleveOtro: (p) => {
+          setAbierto(null);
+          setDelReparto({ que: 'quien', p });
+        },
+        alNoEstabaEntregado: (p) => {
+          setAbierto(null);
+          void hacer(p, 'deshacer_la_entrega', `${elNumeroDe(p)}, otra vez en reparto.`);
+        },
+      };
+  const conLaGente: LoQueSeHaceConLaGente | null =
+    enLaCaja && conReparto
+      ? {
+          alDarleElCambio: (g) => void darElCambio(g),
+          alVerlo: (g) => {
+            setDelReparto({ que: 'dinero', personaId: g.personaId });
+          },
+        }
+      : null;
+  const mio = enLaCaja ? undefined : datos?.gente?.find((g) => g.personaId === yo.personaId);
+
   const hacerConEl: LoQueSeHaceConEl = {
+    reparto: loDelReparto,
     alAbrir: (p) => {
       setAbierto(p.cuentaId);
     },
@@ -315,7 +419,9 @@ export function ElTableroDeLlevar() {
   const elAbierto =
     abierto === null
       ? undefined
-      : [...(datos?.enMarcha ?? []), ...(datos?.listos ?? [])].find((p) => p.cuentaId === abierto);
+      : [...(datos?.enMarcha ?? []), ...(datos?.listos ?? []), ...(datos?.porTraer ?? [])].find(
+          (p) => p.cuentaId === abierto,
+        );
 
   const cuerpo =
     datos === undefined ? (
@@ -341,6 +447,10 @@ export function ElTableroDeLlevar() {
         haciendo={haciendo}
         conTickets={conTickets}
         hacer={hacerConEl}
+        conLaGente={conLaGente}
+        banda={
+          mio === undefined ? null : <LoQueLlevoYo mio={mio} alSeguir={() => void loLlevoYo([])} />
+        }
         aceptar={{
           alVerElNuevo: setViendo,
           alAceptar: (pedido) => void aceptar(pedido),
@@ -469,6 +579,7 @@ export function ElTableroDeLlevar() {
           enCurso={fases.listas?.enCurso.includes(elAbierto) === true}
           haciendo={haciendo === elAbierto.cuentaId}
           hacer={hacerConEl}
+          conTickets={conTickets}
           alCambiar={
             datos?.cambiaLosDatos === true && (elAbierto.plataforma ?? null) === null
               ? () => {
@@ -487,6 +598,24 @@ export function ElTableroDeLlevar() {
           }
           alCerrar={() => {
             setAbierto(null);
+          }}
+        />
+      )}
+      {delReparto !== null && datos !== undefined && (
+        <LasHojasDelReparto
+          lo={datos}
+          hoja={delReparto}
+          alAbrir={setDelReparto}
+          alCerrar={() => {
+            setDelReparto(null);
+          }}
+          alDecir={(texto) => {
+            setFallo(null);
+            setNoticia(texto);
+          }}
+          alFallar={(error) => {
+            setNoticia(null);
+            setFallo(error);
           }}
         />
       )}

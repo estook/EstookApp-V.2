@@ -20,6 +20,8 @@ export interface MiReparto {
     readonly nombre: string;
     /** Para «Llamar al local». Nulo si el local no lo ha puesto. */
     readonly telefono: string | null;
+    /** Dónde está, para que el mapa no abra la calle de otra ciudad. */
+    readonly poblacion: string | null;
   };
   /** Si el local lo tiene encendido. Lo que ya está en la calle acaba igual. */
   readonly apuntaElReparto: boolean;
@@ -58,8 +60,8 @@ export const miReparto = consulta<Record<string, never>, MiReparto>({
       // Como sistema: solo el nombre y el teléfono de su local, que también salen en la carta.
       enNombreDelSistema(
         contexto,
-        () => contexto.sql<{ nombre: string; telefono: string | null }[]>`
-          select nombre, coalesce(to_jsonb(l) ->> 'telefono', to_jsonb(l) ->> 'google_telefono') as telefono
+        () => contexto.sql<{ nombre: string; telefono: string | null; poblacion: string | null }[]>`
+          select nombre, poblacion, coalesce(to_jsonb(l) ->> 'telefono', to_jsonb(l) ->> 'google_telefono') as telefono
             from estook.local l where id = ${localId}::uuid
         `,
       ),
@@ -74,7 +76,11 @@ export const miReparto = consulta<Record<string, never>, MiReparto>({
     const encendidas = lasFormasDelLocal(ajustes);
     return {
       nombre: personas[0]?.nombre ?? '',
-      local: { nombre: locales[0]?.nombre ?? '', telefono: locales[0]?.telefono ?? null },
+      local: {
+        nombre: locales[0]?.nombre ?? '',
+        telefono: locales[0]?.telefono ?? null,
+        poblacion: locales[0]?.poblacion ?? null,
+      },
       apuntaElReparto: tablero.apuntaElReparto,
       formas: (['efectivo', 'tarjeta', 'bizum'] as const).filter((f) => encendidas.includes(f)),
       lleva: gente[0] ?? null,

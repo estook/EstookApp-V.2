@@ -67,15 +67,20 @@ export function conLoLeido(
       continue;
     }
     // De «Acabados» no se vuelve, y pasar a programado es cosa de quien le cambia la hora.
-    const vuelveAtras = de !== undefined && fase === 'programado';
+    // Lo que sale a la calle (0255) no avisa: si vuelve sin entregar, entra otra vez, y entonces sí.
+    const vuelveAtras = de !== undefined && (fase === 'programado' || fase === 'calle');
     if (vuelveAtras) {
       apuntes.set(id, { ...de, fase });
+      continue;
+    }
+    if (fase === 'calle') {
+      apuntes.set(id, { fase, late: false, nuevo: false, visto: 0 });
       continue;
     }
     const entra = de === undefined || de.fase === 'programado';
     apuntes.set(id, { fase, late: true, nuevo: entra && fase === 'curso', visto: null });
     sinVer.add(fase);
-    if (entra) sinVer.add('arriba');
+    if (entra || de.fase === 'calle') sinVer.add('arriba');
   }
   // Donde ya no queda nada sin ver, el número vuelve a su color.
   for (const donde of sinVer) {

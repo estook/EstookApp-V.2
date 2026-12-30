@@ -4,7 +4,7 @@
 
 ## 1 · Fusionar
 
-- **Dónde:** en GitHub, el pull request **«Las librerías, al día»**.
+- **Dónde:** en GitHub, la **#378**, «Las librerías, al día».
 - **Qué debe salir antes:** las tres comprobaciones obligatorias en verde. Si alguna está en rojo, no fusiones y dime cuál.
 
 ## 2 · Traerlo a tu ordenador

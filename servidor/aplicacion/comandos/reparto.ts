@@ -18,6 +18,7 @@ import {
 } from '../caja.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { losMinutosDeLlevar } from '../consultas/para-llevar.ts';
+import { esLaLineaDelEnvio } from '../el-envio.ts';
 import { hayReparto, laGenteDelReparto, type LoQueLlevaUnaPersona } from '../el-reparto.ts';
 import { comoLista } from '../listas.ts';
 import { enNombreDelSistema } from '../pago.ts';
@@ -389,7 +390,7 @@ export const salirARepartir = comando<EntradaSalirARepartir, HaSalido>({
         throw porqueNo('Solo se lleva a casa lo que va a domicilio.');
       }
       const vivos = (await losPlatos(contexto, [cuentaId])).filter((l) => l.quitada_en === null);
-      if (vivos.some((l) => l.mandada_en === null)) {
+      if (vivos.some((l) => l.mandada_en === null && !esLaLineaDelEnvio(l))) {
         throw porqueNo('Hay algo sin mandar a la cocina en ese pedido: mándalo antes de salir.');
       }
       const ticket = await hacerElTicketDeLaBolsa(contexto, localId, cuentaId);

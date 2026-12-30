@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Lo que ahorra teclear (30-dic), en la [0257](decisiones/0257-lo-que-ahorra-teclear.md), apartado 4: dónde avisa el pedido mínimo, la cita del callejero, de cuánto en cuánto van los − y +, que quitar el envío no pida permiso, y que no vaya al pasar a una mesa o al juntar dos pedidos.
 - Quién lo lleva y su dinero (30-dic), en la [0255](decisiones/0255-quien-lo-lleva-y-su-dinero.md), apartado 5: que lo lleve quien ha fichado, un reparto por persona, qué pasa si no cuadra, la propina, quién anula lo no entregado, cerrar la caja con alguien en la calle y la letra del móvil.
 - El móvil que solo reparte (30-dic), en la [0256](decisiones/0256-el-movil-que-solo-reparte.md), apartado 4: los colores de cada aparato, que una persona pueda tener dos, y que no se añada desde Estook.
 - Para llevar, claro y en orden (30-dic), en la [0254](decisiones/0254-para-llevar-claro-y-en-orden.md), apartado 4: el «+» solo en el móvil con la caja sin abrir, los números de la barra de abajo en gris, dónde se dice lo que se acaba de hacer y los 10 minutos de fábrica.

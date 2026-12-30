@@ -1,4 +1,4 @@
-import { comoSeLeeElPeso, elNombreDelPase, lasAlergiasQueLleva } from '@estook/dominio';
+import { comoSeLeeElPeso, elNombreDelPase, esElEnvio, lasAlergiasQueLleva } from '@estook/dominio';
 import type { EstadoDelPlato, LaCartaDeLaSala, LaMesa, PlatoDeLaCuenta } from '../datos/tipos.ts';
 import type { Borrador, LineaNueva } from './comanda.ts';
 import { elPaseDeLaComida } from './losPases.ts';
@@ -11,7 +11,8 @@ import { lasUnidadesPagadas } from './loPagado.ts';
  *   2. **Los menús**: cuántos y a cuánto (lo que se cobra).
  *   3. **P1, P2… y el postre**, cada uno con cómo va: en espera, en marcha o ha salido todo.
  *   4. **Cafés y copas** (0185, 5.4): lo de la barra que se toma al acabar.
- *   5. **Lo nuevo**, sin mandar, abajo, que es lo que el camarero tiene entre manos.
+ *   5. **El envío** a domicilio (0257): lo suma Estook, no se manda, y se quita con un toque.
+ *   6. **Lo nuevo**, sin mandar, abajo, que es lo que el camarero tiene entre manos.
  *
  * Lo quitado sale tachado en su sitio, con su motivo: nadie tiene que preguntar dónde
  * fue a parar el pollo.
@@ -58,6 +59,8 @@ export interface LineaALaVista {
   readonly pagadas?: number;
   /** El menú del que es, por su línea: para saber qué lleva un menú al quitarlo (0199, 27). */
   readonly parteDe?: string | null;
+  /** El envío a domicilio (0257): se cobra, y ni se cocina ni se sirve. Quitarlo no pide permiso. */
+  readonly esEnvio?: true;
   /** Quitado: cuántas estaban hechas. Nulo, no se preguntó; sin él, la API es de antes (0199, 27). */
   readonly hechas?: number | null;
 }
@@ -108,7 +111,9 @@ export function deLaApi(
   alergias: readonly string[],
   menuDe: (lineaId: string) => string | null,
 ): LineaALaVista {
+  const envio = esElEnvio(p);
   return {
+    ...(envio ? { esEnvio: true } : {}),
     id: p.id,
     nombre: p.nombre,
     cantidad: p.cantidad,
@@ -126,7 +131,7 @@ export function deLaApi(
     vuelve: p.vuelve,
     pase: p.pase,
     nueva: false,
-    guardada: p.estado === 'sin_mandar',
+    guardada: envio || p.estado === 'sin_mandar',
     platoId: p.platoId,
     menuDelPlato: p.parteDe === null ? null : menuDe(p.parteDe),
     estado: p.estado,
@@ -265,8 +270,18 @@ export function losGruposDeLaCuenta(
     });
   }
 
+  const envio = platos.filter((p) => esElEnvio(p));
+  if (envio.length > 0) {
+    grupos.push({
+      clave: 'envio',
+      titulo: 'Envío',
+      como: null,
+      lineas: envio.map(deLaApiConAlergias),
+    });
+  }
+
   const nuevas = [
-    ...platos.filter((p) => p.estado === 'sin_mandar').map(deLaApiConAlergias),
+    ...platos.filter((p) => p.estado === 'sin_mandar' && !esElEnvio(p)).map(deLaApiConAlergias),
     ...borrador.map(delBorrador),
   ];
   if (nuevas.length > 0) {

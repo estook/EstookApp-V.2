@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   PERIODOS_DEL_SERVICIO,
   elPeriodoDeNegocio,
+  esElEnvio,
   fechaOperativa,
   horaEnElLocal,
   jornadaDe,
@@ -388,7 +389,8 @@ async function losPlatosDe(contexto: Contexto, localId: string, cuentas: readonl
     `,
   );
   for (const f of filas) {
-    if (esLaLineaDelTotal({ ...f, platoId: f.plato_id, menuId: f.menu_id })) continue;
+    const linea = { ...f, platoId: f.plato_id, menuId: f.menu_id };
+    if (esLaLineaDelTotal(linea) || esElEnvio(linea)) continue;
     porCuenta.set(f.cuenta_id, [
       ...(porCuenta.get(f.cuenta_id) ?? []),
       { nombre: f.nombre, cantidad: f.cantidad },

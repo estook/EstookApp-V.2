@@ -9,6 +9,7 @@ import {
   IconoDevolver,
   IconoHecho,
   IconoModoCocina,
+  IconoMoto,
   IconoMover,
   IconoReloj,
   IconoRefresco,
@@ -295,9 +296,10 @@ export function ElPlato({
   const [pase, setPase] = useState(linea.pase);
   const [motivo, setMotivo] = useState('');
   // Lo que ya salió no se cambia de nota (está en la mesa): se devuelve si hace falta.
-  const sinNota = linea.esMenu || linea.salio;
+  const soloSeQuita = linea.esMenu || linea.esEnvio === true;
+  const sinNota = soloSeQuita || linea.salio;
   const [modo, setModo] = useState<'cambiar' | 'otro' | 'quitar' | 'devolver'>(
-    linea.esMenu ? 'quitar' : linea.salio ? 'devolver' : 'cambiar',
+    soloSeQuita ? 'quitar' : linea.salio ? 'devolver' : 'cambiar',
   );
   const paraQuien = linea.destino === 'barra' ? 'Nota para la barra' : 'Nota para cocina';
   const [haciendo, setHaciendo] = useState(false);
@@ -487,52 +489,56 @@ export function ElPlato({
         : {})}
     >
       <div className="flex flex-col gap-[18px] pt-e4">
-        <div className="pestanas-del-plato" role="tablist" aria-label="Qué hacer con el plato">
-          {!sinNota && (
+        {linea.esEnvio === true ? (
+          <p className="text-texto-suave">Se quita de este pedido, y se cobra solo lo que lleva.</p>
+        ) : (
+          <div className="pestanas-del-plato" role="tablist" aria-label="Qué hacer con el plato">
+            {!sinNota && (
+              <Pestana
+                icono={IconoCuaderno}
+                puesta={modo === 'cambiar'}
+                onClick={() => {
+                  setModo('cambiar');
+                }}
+              >
+                Nota
+              </Pestana>
+            )}
+            {linea.salio && !soloSeQuita && (
+              <Pestana
+                icono={IconoDevolver}
+                puesta={modo === 'devolver'}
+                onClick={() => {
+                  setModo('devolver');
+                }}
+              >
+                Devolver
+              </Pestana>
+            )}
+            {/* **Cambiar por otro** (0132): sin PIN. Un menú entero no: se cambia su plato. */}
+            {!linea.esMenu && linea.platoId !== null && (
+              <Pestana
+                icono={IconoMover}
+                puesta={modo === 'otro'}
+                onClick={() => {
+                  setModo('otro');
+                }}
+              >
+                Cambiar
+              </Pestana>
+            )}
             <Pestana
-              icono={IconoCuaderno}
-              puesta={modo === 'cambiar'}
+              icono={IconoBorrar}
+              quita
+              puesta={modo === 'quitar'}
               onClick={() => {
-                setModo('cambiar');
+                setModo('quitar');
               }}
             >
-              Nota
+              Quitar
             </Pestana>
-          )}
-          {linea.salio && (
-            <Pestana
-              icono={IconoDevolver}
-              puesta={modo === 'devolver'}
-              onClick={() => {
-                setModo('devolver');
-              }}
-            >
-              Devolver
-            </Pestana>
-          )}
-          {/* **Cambiar por otro** (0132): sin PIN. Un menú entero no: se cambia su plato. */}
-          {!linea.esMenu && linea.platoId !== null && (
-            <Pestana
-              icono={IconoMover}
-              puesta={modo === 'otro'}
-              onClick={() => {
-                setModo('otro');
-              }}
-            >
-              Cambiar
-            </Pestana>
-          )}
-          <Pestana
-            icono={IconoBorrar}
-            quita
-            puesta={modo === 'quitar'}
-            onClick={() => {
-              setModo('quitar');
-            }}
-          >
-            Quitar
-          </Pestana>
-        </div>
+          </div>
+        )}
 
         {modo === 'cambiar' && (
           <>
@@ -655,19 +661,21 @@ export function ElPlato({
 function ComoVa({ linea }: { readonly linea: LineaALaVista }) {
   const [Dibujo, texto, clase]: readonly [Icono, string, string] = linea.esMenu
     ? [IconoComiendo, 'Menú', '']
-    : linea.salio
-      ? [
-          IconoHecho,
-          linea.salioEn === null ? 'Salió' : `Salió a las ${laHora(linea.salioEn)}`,
-          'salio',
-        ]
-      : linea.estado === 'en_marcha'
-        ? [IconoModoCocina, 'En cocina', 'va']
-        : linea.estado === 'en_la_barra'
-          ? [IconoRefresco, 'En la barra', 'va']
-          : linea.estado === 'en_espera'
-            ? [IconoReloj, 'Espera a «Marchar»', 'espera']
-            : [IconoReloj, 'Sin mandar', 'espera'];
+    : linea.esEnvio === true
+      ? [IconoMoto, 'Se cobra con el pedido', '']
+      : linea.salio
+        ? [
+            IconoHecho,
+            linea.salioEn === null ? 'Salió' : `Salió a las ${laHora(linea.salioEn)}`,
+            'salio',
+          ]
+        : linea.estado === 'en_marcha'
+          ? [IconoModoCocina, 'En cocina', 'va']
+          : linea.estado === 'en_la_barra'
+            ? [IconoRefresco, 'En la barra', 'va']
+            : linea.estado === 'en_espera'
+              ? [IconoReloj, 'Espera a «Marchar»', 'espera']
+              : [IconoReloj, 'Sin mandar', 'espera'];
   return (
     <span className={clase}>
       <Dibujo size={16} aria-hidden />

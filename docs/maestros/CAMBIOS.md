@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 30 de diciembre, con lo que ahorra teclear** ([0257](../decisiones/0257-lo-que-ahorra-teclear.md), con la maqueta **aprobada por Richi**), sin cambiar de versión: el **Anexo** dice cómo se suman el envío y el mínimo, y el IVA del envío; la **Arquitectura** añade CartoCiudad a lo de fuera; y el **Plan** (M29), que del reparto solo queda cobrar con el propio móvil.
+
 **El 30 de diciembre, con el móvil que solo reparte** ([0256](../decisiones/0256-el-movil-que-solo-reparte.md), con la maqueta **aprobada por Richi**), sin cambiar de versión: el **Anexo** (11.3), la **Arquitectura** y los **Roles** añaden el reparto a lo que puede ser un aparato; y el **Plan** (M29), lo hecho y lo que falta.
 
 **El 30 de diciembre, con quién lo lleva y su dinero** ([0255](../decisiones/0255-quien-lo-lleva-y-su-dinero.md), con la maqueta **aprobada por Richi**), sin cambiar de versión: el **Anexo** quita la duda de los 400 € a domicilio (4.6), dice que el ticket del reparto sale antes de cobrarse y que lo que trae quien reparte no se cuenta a ciegas (5.5); los **Roles**, quién lo hace; y el **Plan** (M29), lo hecho y lo que falta.

@@ -4217,3 +4217,7 @@ _30 de diciembre de 2026._ **A domicilio se paga en la puerta, y la caja sabe qu
 ### El reparto del local, entrega 3 · El móvil que solo reparte
 
 _30 de diciembre de 2026._ **Un aparato para quien nada más reparte** ([0256](decisiones/0256-el-movil-que-solo-reparte.md), migración 0213). Se añade como los demás, se dice de quién es, y ese móvil entra con su PIN en los pedidos listos y en nada más: ni sala, ni caja, ni tickets. Un camarero sigue repartiendo con su comandero. De paso, cambiar el nombre de un aparato ya no corta el reparto de quien está en la calle.
+
+### El reparto del local, entrega 4 · Lo que ahorra teclear
+
+_30 de diciembre de 2026._ **La calle, el envío y el pedido mínimo, solos** ([0257](decisiones/0257-lo-que-ahorra-teclear.md), sin migración). Al escribir «mayor 12» salen las calles del municipio, y un toque la pone; si el callejero no contesta, se escribe a mano. El envío de Tu carta online se suma a lo de a domicilio y se quita si al final lo recoge; el mínimo avisa y deja seguir. El envío no es un plato: ni cocina, ni almacén, ni coste. Su IVA, el de lo que se envía. Probando el callejero de verdad salió que con las respuestas de mentira todo iba bien, y en Palma y en La Coruña no encontraba nada (lección 431).

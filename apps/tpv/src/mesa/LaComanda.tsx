@@ -275,7 +275,7 @@ export function LasLineasDeLaComanda({
             <div>
               {g.lineas.map((l, i) => {
                 const anterior = g.lineas[i - 1];
-                const nueva = l.nueva || l.guardada;
+                const nueva = (l.nueva || l.guardada) && l.esEnvio !== true;
                 const separada = i > 0 && !nueva && !(anterior?.nueva ?? false);
                 const pegada =
                   nueva && anterior !== undefined && (anterior.nueva || anterior.guardada);

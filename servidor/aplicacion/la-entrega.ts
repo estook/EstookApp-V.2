@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TOPE_DE_LO_DE_LLEVAR } from '@estook/dominio';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { hayNumeroDeLlevar } from './el-numero-de-llevar.ts';
 
@@ -18,6 +19,11 @@ export const entradaDeLaEntrega = z
     paga_con: z.number().int().min(1).max(100000).optional(),
     /** Lo programado a domicilio: a qué hora se le ha dicho que llega. `para_las` es la de salir. */
     llega_a_las: z.string().datetime().optional(),
+    /**
+     * A domicilio, el envío que se le ha dicho al cliente (0257). Solo vale en lo que se apuntó sin internet
+     * y sube después: con internet, lo pone el local (`sumarElEnvio`).
+     */
+    envio_centimos: z.number().int().min(0).max(TOPE_DE_LO_DE_LLEVAR).optional(),
   })
   .strict();
 export type LaEntregaDelPedido = z.infer<typeof entradaDeLaEntrega>;

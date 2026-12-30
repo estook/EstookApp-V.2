@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { loCobradoDeLaCuenta, type LoCobradoDeLaCuenta } from '../caja.ts';
+import { esLaLineaDelEnvio } from '../el-envio.ts';
 import { loCobradoDe, loQueQuedaDe, type LoCobrado } from '../lo-cobrado.ts';
 import { losCanceladosSinVer } from '../el-almacen-de-las-plataformas.ts';
 import {
@@ -383,7 +384,9 @@ function enElPlano(
   const pagadoCentimos = loCobrado?.cobrado ?? 0;
   const pendienteCentimos =
     loCobrado === undefined ? elTotal(platos) : loQueQuedaDe(cuenta.tipo, platos, loCobrado);
-  const sinMandar = platos.some((l) => l.quitada_en === null && l.mandada_en === null);
+  // Sin el envío (0257): no se manda a ningún sitio, y un pedido que solo lo lleva aún está por pedir.
+  const sinElEnvio = platos.filter((l) => !esLaLineaDelEnvio(l));
+  const sinMandar = sinElEnvio.some((l) => l.quitada_en === null && l.mandada_en === null);
   const pagada = pagadoCentimos > 0 && pendienteCentimos <= 0 && !sinMandar;
   // **Si piden más, ya no esperan la cuenta** (0167): de lo pedida, cuenta lo de después de lo
   // último mandado. Una mesa que pagó una ronda y pide otra vuelve a empezar.
@@ -393,7 +396,7 @@ function enElPlano(
   const laPidieronEn = laMasAntigua(
     lasVecesQueLaPidieron.filter((h) => loUltimoMandado === null || h >= loUltimoMandado),
   );
-  const enElDominio = platos.map(comoPlatoDeLaMesa);
+  const enElDominio = sinElEnvio.map(comoPlatoDeLaMesa);
   const susPases = pases.map(comoPaseDeLaMesa);
   const loSiguiente = loSiguienteDeLaMesa(enElDominio, susPases);
   const vivos = platos.filter((l) => l.quitada_en === null);
@@ -771,6 +774,8 @@ export interface SalidaLaMesa {
 
 function elEstadoDelPlato(linea: FilaDeLinea, pases: readonly FilaDePase[]): EstadoDelPlato {
   if (linea.quitada_en !== null) return 'quitado';
+  // El envío nunca se manda, y tampoco espera a que lo manden (0257).
+  if (esLaLineaDelEnvio(linea)) return 'salio';
   if (linea.mandada_en === null) return 'sin_mandar';
   // Lo de la barra sale tachado si la barra tiene su pantalla (0117); si no, está en la barra.
   if (linea.salio_en !== null) return 'salio';
@@ -805,7 +810,7 @@ export const laMesa = consulta<{ cuenta_id: string }, SalidaLaMesa>({
         platos.flatMap((l) => (l.plato_id === null ? [] : [l.plato_id])),
       ),
     ]);
-    const enElDominio = platos.map(comoPlatoDeLaMesa);
+    const enElDominio = platos.filter((l) => !esLaLineaDelEnvio(l)).map(comoPlatoDeLaMesa);
     return {
       cuentaId: cuenta.id,
       titulo: elTituloDeLaCuenta(cuenta),

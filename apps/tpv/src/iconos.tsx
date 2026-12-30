@@ -20,6 +20,7 @@ import {
   IconoMoto,
   IconoMovil,
   IconoMover,
+  IconoParaLlevar,
   IconoPersona,
   IconoRejilla,
   IconoReloj,
@@ -73,8 +74,9 @@ export type Dibujo =
   | 'cambio'
   // Para llevar (M29 · 1 · 1, 0181): Ajustes › Integraciones.
   | 'integraciones'
-  // El reparto del local (0253): Ajustes › Reparto.
-  | 'reparto';
+  // El reparto del local (0253): Ajustes › Reparto. Y el pedido mínimo (0257).
+  | 'reparto'
+  | 'bolsa';
 
 const DE_LUCIDE: Readonly<Record<Dibujo, IconoDeLucide>> = {
   ajustes: IconoAjustes,
@@ -106,6 +108,7 @@ const DE_LUCIDE: Readonly<Record<Dibujo, IconoDeLucide>> = {
   cambio: IconoMover,
   integraciones: IconoEnchufe,
   reparto: IconoMoto,
+  bolsa: IconoParaLlevar,
 };
 
 export function Icono({ dibujo, lado = 24 }: { readonly dibujo: Dibujo; readonly lado?: number }) {

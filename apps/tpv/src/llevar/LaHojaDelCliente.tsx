@@ -12,9 +12,11 @@ import {
   IconoParaLlevar,
   type Icono,
 } from '@estook/iconos';
-import { usarElClienteDeLlevar } from '../ganchos/usarLoDeLlevar.ts';
+import type { ElEnvioDeLlevar } from '../datos/tipos.ts';
+import { usarElClienteDeLlevar, usarLasCalles } from '../ganchos/usarLoDeLlevar.ts';
 import { usarLaCaja } from '../ganchos/usarLaCaja.ts';
-import { euros, laHora, laHoraDeHoy, losCuartosDeAhora } from '../logica/texto.ts';
+import { euros, eurosConSimbolo, laHora, laHoraDeHoy, losCuartosDeAhora } from '../logica/texto.ts';
+import { LasCalles } from './LasCalles.tsx';
 import {
   loQueFalta,
   sobreLas,
@@ -30,10 +32,13 @@ import {
  * cambio. «Seguir con el pedido» deja la venta a su nombre.
  *
  * **A domicilio, la hora es la de llegar a su casa** (0253): lo antes posible suma lo que se tarda en llegar.
+ * La calle se busca sola al escribirla, y abajo se dice el envío y el pedido mínimo del local (0257). Las
+ * calles son una ayuda: se escribe lo que se quiera y se sigue igual.
  */
 export function LaHojaDelCliente({
   inicial,
   minutos,
+  envio,
   cambiar = false,
   haciendo = false,
   alSeguir,
@@ -41,6 +46,8 @@ export function LaHojaDelCliente({
 }: {
   readonly inicial: ElClienteDelPedido;
   readonly minutos: LosMinutosDeLlevar;
+  /** El envío y el pedido mínimo del local. */
+  readonly envio: ElEnvioDeLlevar;
   /** «Cambiar los datos» de un pedido ya mandado (0253): la misma hoja, y guarda en vez de seguir. */
   readonly cambiar?: boolean;
   readonly haciendo?: boolean;
@@ -62,6 +69,15 @@ export function LaHojaDelCliente({
   const conBizum = usarLaCaja().data?.ajustes.conBizum === true || inicial.forma === 'bizum';
   // «Usar» ya puesto: el aviso no vuelve a salir para el mismo teléfono.
   const [usado, setUsado] = useState<string | null>(null);
+  // Las calles salen al escribirla, y no con la que ya estaba ni con la que se acaba de elegir.
+  const [escribiendoLaCalle, setEscribiendoLaCalle] = useState(false);
+  const parecidas = usarLasCalles(c.direccion, c.como === 'domicilio' && escribiendoLaCalle);
+  const calles = parecidas.some((x) => x.texto === c.direccion.trim()) ? [] : parecidas;
+  const dejarLaCalle = () => {
+    setEscribiendoLaCalle(false);
+  };
+  // En un pedido que ya iba a domicilio, su envío es el que se le dijo: no se repite aquí.
+  const conElEnvio = c.como === 'domicilio' && !(cambiar && inicial.como === 'domicilio');
   const poner = (cambios: Partial<ElClienteDelPedido>) => {
     setC((antes) => ({ ...antes, ...cambios }));
   };
@@ -161,6 +177,7 @@ export function LaHojaDelCliente({
                 type="button"
                 onClick={() => {
                   setUsado(lasCifrasDelTelefono(c.telefono));
+                  dejarLaCalle();
                   poner({
                     nombre: conocido.nombre,
                     ...(conocido.direccion === null
@@ -187,14 +204,27 @@ export function LaHojaDelCliente({
                 ancho
                 pista="Calle, número"
                 alCambiar={(direccion) => {
+                  setEscribiendoLaCalle(true);
                   poner({ direccion });
                 }}
               />
+              {calles.length > 0 && (
+                <div className="col-span-2">
+                  <LasCalles
+                    calles={calles}
+                    alElegir={(calle) => {
+                      dejarLaCalle();
+                      poner({ direccion: calle.texto });
+                    }}
+                  />
+                </div>
+              )}
               <Campo
                 etiqueta="Piso y puerta"
                 valor={c.piso}
                 maximo={40}
                 pista="2.º B"
+                alEntrar={dejarLaCalle}
                 alCambiar={(piso) => {
                   poner({ piso });
                 }}
@@ -204,6 +234,7 @@ export function LaHojaDelCliente({
                 valor={c.nota}
                 maximo={120}
                 pista="Si quieres"
+                alEntrar={dejarLaCalle}
                 alCambiar={(nota) => {
                   poner({ nota });
                 }}
@@ -336,9 +367,51 @@ export function LaHojaDelCliente({
               </div>
             </>
           )}
+          {conElEnvio && <ElEnvioYElMinimo envio={envio} />}
         </div>
       </div>
     </Hoja>
+  );
+}
+
+/** Lo que se le dice al cliente antes de colgar (la maqueta del reparto): el envío y el pedido mínimo. */
+function ElEnvioYElMinimo({ envio }: { readonly envio: ElEnvioDeLlevar }) {
+  const filas = [
+    ...(envio.envioCentimos === null
+      ? []
+      : [
+          {
+            que: 'Envío a domicilio',
+            como: envio.envioCentimos === 0 ? 'No se cobra' : 'Se suma solo al pedido',
+            cuanto: envio.envioCentimos === 0 ? 'Gratis' : eurosConSimbolo(envio.envioCentimos),
+          },
+        ]),
+    ...(envio.pedidoMinimoCentimos === null || envio.pedidoMinimoCentimos === 0
+      ? []
+      : [
+          {
+            que: 'Pedido mínimo',
+            como: 'Si no llega, avisa y deja seguir',
+            cuanto: eurosConSimbolo(envio.pedidoMinimoCentimos),
+          },
+        ]),
+  ];
+  if (filas.length === 0) return null;
+  return (
+    <ul className="mt-1 rounded-[18px] border border-[var(--linea-vidrio)] bg-[var(--relieve)] px-[14px] py-[6px] letra-[15px] font-semibold">
+      {filas.map((f, i) => (
+        <li
+          key={f.que}
+          className={`flex items-baseline gap-[10px] py-2 ${i > 0 ? 'border-t border-[var(--linea-vidrio)]' : ''}`}
+        >
+          <span className="min-w-0 flex-1">
+            {f.que}
+            <small className="block letra-[13px] text-texto-tenue">{f.como}</small>
+          </span>
+          <b className="shrink-0 tabular-nums">{f.cuanto}</b>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -357,6 +430,7 @@ function Campo({
   tipo = 'text',
   pista,
   ancho = false,
+  alEntrar,
 }: {
   readonly etiqueta: string;
   readonly valor: string;
@@ -365,6 +439,7 @@ function Campo({
   readonly tipo?: 'text' | 'tel';
   readonly pista?: string;
   readonly ancho?: boolean;
+  readonly alEntrar?: () => void;
 }) {
   return (
     <label
@@ -378,6 +453,7 @@ function Campo({
         value={valor}
         maxLength={maximo}
         placeholder={pista}
+        onFocus={alEntrar}
         onChange={(e) => {
           alCambiar(e.target.value);
         }}

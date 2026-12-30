@@ -3,6 +3,7 @@ import type { LoDeLlevar, PedidoParaLlevar } from '../datos/tipos.ts';
 import {
   cuandoPasaACocina,
   cuandoYComoPaga,
+  elEnvioDeLaCuenta,
   elTiempoDelPedido,
   laEntrega,
   lasColumnasDeLlevar,
@@ -180,5 +181,29 @@ describe('lo que dice al reimprimir (0185, 7)', () => {
     expect(loQueSeHaReimpreso({ nombre: null }, { comanda: false, ticket: true })).toBe(
       'El pedido: el ticket, impreso otra vez.',
     );
+  });
+});
+
+describe('el envío (0257)', () => {
+  const nuria = { ...UN_CLIENTE_NUEVO, nombre: 'Nuria', direccion: 'Calle Mayor, 12' };
+  const minutos = { preparacion: 15, reparto: 10 };
+
+  it('a domicilio va lo que se le ha dicho al cliente; si lo recoge o no se cobra, nada', () => {
+    const aCasa = { ...nuria, como: 'domicilio' as const };
+    expect(laEntrega(aCasa, minutos, 200)).toMatchObject({ envio_centimos: 200 });
+    expect(laEntrega(nuria, minutos, 200)).not.toHaveProperty('envio_centimos');
+    // Una API de antes no lo dice, y no se le manda un campo que no conoce.
+    expect(laEntrega(aCasa, minutos, null)).not.toHaveProperty('envio_centimos');
+  });
+
+  it('en la cuenta es la misma línea que pone Estook, con el número de la cuenta', () => {
+    expect(elEnvioDeLaCuenta('c1', 200)).toMatchObject({
+      id: 'c1',
+      nombre: 'Envío a domicilio',
+      cantidad: 1,
+      precioCentimos: 200,
+    });
+    expect(elEnvioDeLaCuenta('c1', 0)).toBeNull();
+    expect(elEnvioDeLaCuenta('c1', null)).toBeNull();
   });
 });

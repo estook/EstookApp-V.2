@@ -2,6 +2,7 @@ import { crearApi } from './api/index.ts';
 import { crearDespachador, type Puertos } from './aplicacion/index.ts';
 import { almacenDeSupabase } from './infraestructura/almacen.ts';
 import { correoDeResend } from './infraestructura/correo.ts';
+import { callejeroDeCartoCiudad } from './infraestructura/cartociudad.ts';
 import { lugaresDeGoogle } from './infraestructura/google.ts';
 import { identidadDeGoogle } from './infraestructura/identidad-de-google.ts';
 import { anotar, recordar } from './infraestructura/idempotencia.ts';
@@ -46,6 +47,9 @@ const almacen = almacenDeSupabase();
 
 /** Google Places, si está su clave (`GOOGLE_MAPS_KEY`). Nulo si no: se dice, no se rompe. */
 const google = lugaresDeGoogle();
+
+/** El callejero oficial (0257), sin clave: propone la calle al apuntar un pedido a domicilio. */
+const callejero = callejeroDeCartoCiudad();
 
 /** El correo (`RESEND_API_KEY`) y entrar con Google (su cliente de OAuth). Nulos sin clave. */
 const correo = correoDeResend();
@@ -102,6 +106,7 @@ const puertos: Puertos = {
         sesion,
         almacen,
         google,
+        callejero,
         correo,
         identidadDeGoogle: identidad,
         pagos,

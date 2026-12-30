@@ -4,6 +4,7 @@ import {
   TOPE_DE_LO_DE_LLEVAR,
   claveDelTexto,
   loQueFaltaPorTraducir,
+  losAjustesDeSerie,
   type AjustesDeLaCartaOnline,
   type LaCartaOnlineEntera,
 } from '@estook/dominio';
@@ -166,7 +167,7 @@ export const laCartaOnlineDelLocal = consulta<Record<string, never>, LaCartaOnli
 
 // ═══ Guardar ══════════════════════════════════════════════════════════════════
 
-const centimosDeLlevar = z.number().int().min(0).max(TOPE_DE_LO_DE_LLEVAR).nullable();
+export const centimosDeLlevar = z.number().int().min(0).max(TOPE_DE_LO_DE_LLEVAR).nullable();
 
 export const entradaGuardarLaCartaOnline = z
   .object({
@@ -241,6 +242,36 @@ export const guardarLaCartaOnline = comando<EntradaGuardarLaCartaOnline, Ajustes
     return guardados;
   },
 });
+
+/**
+ * **El envío y el pedido mínimo, desde Ajustes › Reparto del TPV** (0257): los mismos, y solo esos dos. El
+ * permiso (`accion.ajustes_del_tpv`) lo ha mirado su comando. Lo demás de la carta online se queda como esté:
+ * a quien nunca la ha tocado se le guarda la de serie, para que su QR siga abriendo lo que abría.
+ */
+export async function ponerElEnvioYElMinimo(
+  contexto: Contexto,
+  localId: string,
+  envio: { readonly envioCentimos: number | null; readonly pedidoMinimoCentimos: number | null },
+): Promise<void> {
+  await laBaseEstaAlDia(contexto);
+  const serie = losAjustesDeSerie(await tieneCartaSubida(contexto, localId));
+  await enNombreDelSistema(
+    contexto,
+    () => contexto.sql`
+      insert into estook.carta_online
+        (local_id, organizacion_id, diseno, abre, envio_centimos, pedido_minimo_centimos,
+         actualizado_en, actualizado_por)
+      values
+        (${localId}::uuid, ${laOrganizacionDeLaSesion(contexto)}::uuid, ${serie.diseno}, ${serie.abre},
+         ${envio.envioCentimos}, ${envio.pedidoMinimoCentimos}, now(), ${contexto.personaId}::uuid)
+      on conflict (local_id) do update set
+        envio_centimos = excluded.envio_centimos,
+        pedido_minimo_centimos = excluded.pedido_minimo_centimos,
+        actualizado_en = now(), actualizado_por = excluded.actualizado_por
+    `,
+  );
+  await anotarEnElLocal(contexto, 'cambiar_la_carta_online', localId, envio);
+}
 
 // ═══ El inglés ════════════════════════════════════════════════════════════════
 

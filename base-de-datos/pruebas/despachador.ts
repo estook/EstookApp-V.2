@@ -9,6 +9,7 @@ import type { Contexto } from '../../servidor/aplicacion/contrato.ts';
 import { resolverLaSesion } from '../../servidor/infraestructura/quien-llama.ts';
 import { anotar, recordar } from '../../servidor/infraestructura/idempotencia.ts';
 import type { SesionViva, Sql } from '../../servidor/infraestructura/postgres.ts';
+import type { Callejero } from '../../servidor/infraestructura/cartociudad.ts';
 import type { LugaresDeGoogle } from '../../servidor/infraestructura/google.ts';
 import type { CorreoSaliente } from '../../servidor/infraestructura/correo.ts';
 import type { IdentidadDeGoogle } from '../../servidor/infraestructura/identidad-de-google.ts';
@@ -88,6 +89,8 @@ export function montarLaApi(
   bd: PGlite,
   opciones: {
     readonly google?: LugaresDeGoogle | null;
+    /** El callejero (0257): sin decir nada, no hay, y no se propone ninguna calle. */
+    readonly callejero?: Callejero | null;
     readonly correo?: CorreoSaliente | null;
     readonly identidadDeGoogle?: IdentidadDeGoogle | null;
     /** El almacén de ficheros: sin decir nada, no hay (como en la API sin credenciales). */
@@ -160,6 +163,7 @@ export function montarLaApi(
             sesion,
             almacen: opciones.almacen ?? null,
             google: opciones.google ?? null,
+            callejero: opciones.callejero ?? null,
             correo: opciones.correo ?? null,
             identidadDeGoogle: opciones.identidadDeGoogle ?? null,
             pagos: opciones.pagos ?? null,

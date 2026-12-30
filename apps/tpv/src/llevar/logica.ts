@@ -6,6 +6,7 @@ import {
   esperaSuHora,
   laHoraDeSalirParaLlegar,
   losMinutosQueQuedan,
+  NOMBRE_DEL_ENVIO,
   type ColorDeLlevar,
 } from '@estook/dominio';
 import type {
@@ -15,6 +16,7 @@ import type {
   PedidoParaLlevar,
 } from '../datos/tipos.ts';
 import { euros, laHora } from '../logica/texto.ts';
+import type { PlatoGuardado } from '../sinInternet/laCola.ts';
 
 /**
  * **El tablero de Para llevar** (M29 · 1 · 1, 0181; maqueta del 11-dic): qué va en cada columna y cómo se
@@ -155,6 +157,8 @@ export interface LosMinutosDeLlevar {
 export function laEntrega(
   c: ElClienteDelPedido,
   minutos?: LosMinutosDeLlevar,
+  /** El envío que se le ha dicho al cliente (0257): vale si el pedido sube después. */
+  envioCentimos?: number | null,
 ): Record<string, unknown> {
   const texto = (v: string) => (v.trim() === '' ? undefined : v.trim());
   const telefono = c.telefono.replace(/\D/g, '').length >= 6 ? c.telefono.trim() : undefined;
@@ -171,8 +175,29 @@ export function laEntrega(
       domicilio && c.paraLas !== null && (minutos?.reparto ?? null) !== null
         ? c.paraLas.toISOString()
         : undefined,
+    envio_centimos: domicilio && envioCentimos != null ? envioCentimos : undefined,
   };
   return Object.fromEntries(Object.entries(entrega).filter(([, v]) => v !== undefined));
+}
+
+/**
+ * **El envío, como lo pone Estook en la cuenta** (0257): con el número de la cuenta por número suyo, para que
+ * lo apuntado sin internet y lo que sube sean lo mismo. Nulo si no se cobra.
+ */
+export function elEnvioDeLaCuenta(
+  cuentaId: string,
+  envioCentimos: number | null,
+): (PlatoGuardado & { readonly platoId: null; readonly menuId: null }) | null {
+  if (envioCentimos === null || envioCentimos <= 0) return null;
+  return {
+    id: cuentaId,
+    parteDe: null,
+    nombre: NOMBRE_DEL_ENVIO,
+    cantidad: 1,
+    precioCentimos: envioCentimos,
+    platoId: null,
+    menuId: null,
+  };
 }
 
 /** A qué hora sale lo programado: a domicilio, lo que se tarda en llegar antes de la del cliente (0253). */

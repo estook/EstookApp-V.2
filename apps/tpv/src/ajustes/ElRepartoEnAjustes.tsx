@@ -1,26 +1,33 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { TOPES_DE_LOS_MINUTOS_DE_REPARTO } from '@estook/dominio';
+import {
+  PASO_DEL_ENVIO,
+  PASO_DEL_PEDIDO_MINIMO,
+  TOPES_DE_LOS_MINUTOS_DE_REPARTO,
+  TOPE_DE_LO_DE_LLEVAR,
+} from '@estook/dominio';
 import { IconoAnadir } from '@estook/iconos';
 import { puedeEditar } from '@estook/permisos';
 import { Aviso, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLosAparatos } from '../ganchos/usarLosAparatos.ts';
 import { usarElReparto } from '../ganchos/usarLoDeLlevar.ts';
-import type { ElReparto } from '../datos/tipos.ts';
+import type { ElEnvioDeLlevar, ElReparto } from '../datos/tipos.ts';
 import { IconoDelAparato, type Dibujo } from '../iconos.tsx';
 import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 import type { ColorDelAparato } from '../logica/comoSeVeElAparato.ts';
+import { eurosConSimbolo } from '../logica/texto.ts';
 import { AnadirUnAparato } from './AnadirUnAparato.tsx';
 import { Interruptor } from './LaCajaEnAjustes.tsx';
 import { Minutos } from './PinYBloqueo.tsx';
 
 /**
  * **Ajustes del TPV › Reparto** (0253; maqueta aprobada el 30-dic): lo que lleva la gente del local a casa
- * del cliente. Dos cosas: **si se apunta quién lleva cada pedido** (0255), que cambia «Cobrar» por «¿Quién lo
- * lleva?», y lo que se tarda en llegar: con ello se le dice al cliente a qué hora llega, y lo programado sale
- * a tiempo. Se guarda solo, y el tablero lo coge al momento. **Con el reparto encendido, desde aquí se añade
+ * del cliente. **Si se apunta quién lleva cada pedido** (0255), que cambia «Cobrar» por «¿Quién lo lleva?»; lo
+ * que se tarda en llegar: con ello se le dice al cliente a qué hora llega, y lo programado sale a tiempo; y **el
+ * envío y el pedido mínimo** (0257), los mismos de la carta online: aquí o allí, se cambian los dos. Se guarda
+ * solo, y el tablero lo coge al momento. **Con el reparto encendido, desde aquí se añade
  * el móvil de quien solo reparte** (0256), si quien está puede vincular aparatos.
  */
 export function ElRepartoEnAjustes() {
@@ -34,8 +41,20 @@ export function ElRepartoEnAjustes() {
   const [apunta, setApunta] = useState<boolean | null>(null);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [guardado, setGuardado] = useState(false);
+  const [envioPuesto, setEnvioPuesto] = useState<ElEnvioDeLlevar | null>(null);
+  /** Lo que falta por guardar del envío y el mínimo: se espera a que acabe de tocar. */
+  const porGuardar = useRef<{ readonly reloj: number; readonly guarda: () => void } | null>(null);
+  useEffect(
+    () => () => {
+      // Si se va antes de que pase ese momento, se guarda igual.
+      if (porGuardar.current === null) return;
+      window.clearTimeout(porGuardar.current.reloj);
+      porGuardar.current.guarda();
+    },
+    [],
+  );
 
-  async function guardar(minutos: number, apuntar?: boolean) {
+  async function guardar(minutos: number, apuntar?: boolean, envio?: ElEnvioDeLlevar) {
     setPuesto(minutos);
     if (apuntar !== undefined) setApunta(apuntar);
     setError(null);
@@ -43,6 +62,14 @@ export function ElRepartoEnAjustes() {
     const respuesta = await cliente.ejecutar<ElReparto>('guardar_el_reparto', {
       minutos_de_reparto: minutos,
       ...(apuntar === undefined ? {} : { apuntar_el_reparto: apuntar }),
+      ...(envio === undefined
+        ? {}
+        : {
+            envio: {
+              envio_centimos: envio.envioCentimos,
+              pedido_minimo_centimos: envio.pedidoMinimoCentimos,
+            },
+          }),
     });
     if (respuesta.ok) {
       cache.setQueryData(['sala', 'el_reparto'], respuesta.datos);
@@ -51,17 +78,31 @@ export function ElRepartoEnAjustes() {
     } else setError(respuesta.error);
     setPuesto(null);
     setApunta(null);
+    // Si ha seguido tocando mientras se guardaba, lo suyo manda hasta que se guarde.
+    if (porGuardar.current === null) setEnvioPuesto(null);
+  }
+
+  function cambiarElEnvio(minutos: number, envio: ElEnvioDeLlevar) {
+    setEnvioPuesto(envio);
+    setGuardado(false);
+    if (porGuardar.current !== null) window.clearTimeout(porGuardar.current.reloj);
+    const guarda = () => {
+      porGuardar.current = null;
+      void guardar(minutos, undefined, envio);
+    };
+    porGuardar.current = { guarda, reloj: window.setTimeout(guarda, 700) };
   }
 
   if (leido.data === undefined) return <CargandoOFallo que="el reparto" error={leido.error} />;
   const minutos = puesto ?? leido.data.minutosDeReparto;
   const seApunta = apunta ?? leido.data.apuntarElReparto ?? null;
+  const envio = envioPuesto ?? leido.data.envio ?? null;
   return (
     <div className="flex max-w-[46rem] flex-col gap-e5">
       <div className="flex flex-col gap-e1">
         <h1 className="text-cifra-media font-bold">Reparto</h1>
         <span className="text-secundario text-texto-tenue">
-          Los pedidos a domicilio que lleva la gente del local.
+          Lo que lleva tu gente a casa del cliente. Uber Eats y Glovo van aparte.
         </span>
       </div>
       {error !== null && <ErrorEnCristiano error={error} />}
@@ -84,7 +125,7 @@ export function ElRepartoEnAjustes() {
               </Renglon>
             </section>
           )}
-          <section className="rounded-mayor bg-superficie p-e5">
+          <section className="flex flex-col gap-e5 rounded-mayor bg-superficie p-e5">
             <Renglon dibujo="reloj" color="azul">
               <Minutos
                 titulo="Lo que se tarda en llegar"
@@ -97,6 +138,38 @@ export function ElRepartoEnAjustes() {
                 alCambiar={(m) => void guardar(m)}
               />
             </Renglon>
+            {envio !== null && (
+              <>
+                <Renglon dibujo="reparto" color="naranja">
+                  <Euros
+                    titulo="Envío a domicilio"
+                    frase="El mismo de tu carta online"
+                    valor={envio.envioCentimos}
+                    sinPoner="Sin envío"
+                    enCero="Gratis"
+                    paso={PASO_DEL_ENVIO}
+                    empieza={EMPIEZA_EL_ENVIO}
+                    alCambiar={(envioCentimos) => {
+                      cambiarElEnvio(minutos, { ...envio, envioCentimos });
+                    }}
+                  />
+                </Renglon>
+                <Renglon dibujo="bolsa" color="dorado">
+                  <Euros
+                    titulo="Pedido mínimo"
+                    frase="Si no llega, avisa y deja seguir"
+                    valor={envio.pedidoMinimoCentimos}
+                    sinPoner="Sin mínimo"
+                    enCero="Sin mínimo"
+                    paso={PASO_DEL_PEDIDO_MINIMO}
+                    empieza={EMPIEZA_EL_MINIMO}
+                    alCambiar={(pedidoMinimoCentimos) => {
+                      cambiarElEnvio(minutos, { ...envio, pedidoMinimoCentimos });
+                    }}
+                  />
+                </Renglon>
+              </>
+            )}
           </section>
           <p role="status" className="text-secundario text-texto-tenue">
             {guardado ? 'Guardado. Para llevar lo coge al momento.' : 'Se guarda solo.'}
@@ -128,7 +201,74 @@ export function ElRepartoEnAjustes() {
   );
 }
 
-/** Cada ajuste, con su dibujo en su color delante (la maqueta del reparto). */
+/** El primer «+», cuando no hay nada puesto: lo que se suele poner, para no llegar a base de toques. */
+const EMPIEZA_EL_ENVIO = 200;
+const EMPIEZA_EL_MINIMO = 1000;
+
+/** Un importe con − y +, como los minutos. Por debajo del primer paso, se queda sin poner. */
+function Euros({
+  titulo,
+  frase,
+  valor,
+  sinPoner,
+  enCero,
+  paso,
+  empieza,
+  alCambiar,
+}: {
+  readonly titulo: string;
+  readonly frase: string;
+  readonly valor: number | null;
+  readonly sinPoner: string;
+  readonly enCero: string;
+  readonly paso: number;
+  readonly empieza: number;
+  readonly alCambiar: (centimos: number | null) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-e4">
+      <span className="flex min-w-[min(12rem,100%)] flex-1 flex-col">
+        <span className="font-bold">{titulo}</span>
+        <span className="text-secundario text-texto-tenue">{frase}</span>
+      </span>
+      <span className="paso-a-paso flex items-center gap-e2">
+        <button
+          type="button"
+          aria-label={`${titulo}: menos`}
+          disabled={valor === null}
+          onClick={() => {
+            alCambiar(valor === null || valor <= paso ? null : valor - paso);
+          }}
+          className="size-12 rounded-grande bg-charcoal text-pantalla font-bold disabled:opacity-50"
+        >
+          −
+        </button>
+        <span
+          className={`w-24 whitespace-nowrap text-center font-bold tabular-nums ${valor === null || valor === 0 ? 'text-secundario text-texto-tenue' : 'text-pantalla'}`}
+          aria-live="polite"
+        >
+          {valor === null ? sinPoner : valor === 0 ? enCero : eurosConSimbolo(valor)}
+        </span>
+        <button
+          type="button"
+          aria-label={`${titulo}: más`}
+          disabled={(valor ?? 0) + paso > TOPE_DE_LO_DE_LLEVAR}
+          onClick={() => {
+            alCambiar(valor === null || valor === 0 ? empieza : valor + paso);
+          }}
+          className="size-12 rounded-grande bg-charcoal text-pantalla font-bold disabled:opacity-50"
+        >
+          +
+        </button>
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Cada ajuste, con su dibujo en su color delante (la maqueta del reparto). En el móvil, los − y + van debajo
+ * y a todo lo ancho: al lado del dibujo no caben, y se salían de la tarjeta.
+ */
 function Renglon({
   dibujo,
   color,
@@ -139,7 +279,7 @@ function Renglon({
   readonly children: ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-e3">
+    <div className="flex items-center gap-e3 max-sm:has-[.paso-a-paso]:items-start max-sm:[&_.paso-a-paso]:-ml-[50px]">
       <IconoDelAparato dibujo={dibujo} color={color} />
       <div className="min-w-0 flex-1">{children}</div>
     </div>

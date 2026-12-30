@@ -1,4 +1,8 @@
-import { elCambioDelRepartidor, NOMBRE_DEL_MOTIVO_DE_NO_ENTREGAR } from '@estook/dominio';
+import {
+  elCambioDelRepartidor,
+  NOMBRE_DEL_ENVIO,
+  NOMBRE_DEL_MOTIVO_DE_NO_ENTREGAR,
+} from '@estook/dominio';
 import {
   IconoBien,
   IconoCajon,
@@ -333,6 +337,13 @@ export function LaVentanaDelPedido({
                   )}
                 </li>
               ))}
+              {p.envioCentimos != null && (
+                <li className="flex items-baseline gap-[10px] border-b border-[var(--linea-vidrio)] py-2">
+                  <b className="min-w-3" />
+                  <span className="min-w-0 flex-1">{NOMBRE_DEL_ENVIO}</span>
+                  <span className="shrink-0 tabular-nums">{eurosConSimbolo(p.envioCentimos)}</span>
+                </li>
+              )}
               <li className="flex items-baseline justify-between gap-[10px] pt-2 letra-[18px] font-extrabold">
                 <span>Total</span>
                 <span className="tabular-nums">{eurosConSimbolo(p.totalCentimos)}</span>

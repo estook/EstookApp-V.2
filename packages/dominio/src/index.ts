@@ -2084,6 +2084,23 @@ export type {
 
 // ── Para llevar del local (M29 · 1 · 1, 0181) ───────────────────────────────────
 export {
+  NOMBRE_DEL_ENVIO,
+  PASO_DEL_ENVIO,
+  PASO_DEL_PEDIDO_MINIMO,
+  esElEnvio,
+  loQueFaltaParaElMinimo,
+} from './el-envio.ts';
+export {
+  CALLES_QUE_SE_PROPONEN,
+  LETRAS_PARA_BUSCAR_LA_CALLE,
+  comoSeEscribeLaCalle,
+  elNumeroEscrito,
+  cuantoSeParece,
+  cuantoSeParecenLosPueblos,
+  laCalleQueSePropone,
+} from './la-calle.ts';
+export type { CalleDelCallejero, CalleQueSePropone } from './la-calle.ts';
+export {
   BILLETES_PARA_PAGAR,
   MINUTOS_DEL_AMBAR_PARA_LLEVAR,
   MINUTOS_DE_PREPARACION,

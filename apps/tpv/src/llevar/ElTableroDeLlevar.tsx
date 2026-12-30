@@ -626,6 +626,10 @@ export function ElTableroDeLlevar() {
             preparacion: datos.minutosDePreparacion,
             reparto: datos.minutosDeReparto ?? null,
           }}
+          envio={{
+            envioCentimos: datos.envioCentimos ?? null,
+            pedidoMinimoCentimos: datos.pedidoMinimoCentimos ?? null,
+          }}
           cambiar
           haciendo={haciendo === cambiando.cuentaId}
           alSeguir={(cliente) => void cambiar(cambiando, cliente)}

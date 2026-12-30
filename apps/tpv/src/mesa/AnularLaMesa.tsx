@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { esElEnvio } from '@estook/dominio';
 import { IconoAgotado, IconoEquipo } from '@estook/iconos';
 import { ErrorEnCristiano, Hoja } from '@estook/ui';
 import type { LaCartaDeLaSala, LaMesa } from '../datos/tipos.ts';
@@ -72,7 +73,7 @@ export function AnularLaMesa({
   const dicho = elMotivoDicho(motivo, escrito);
   const nombre = `Anular ${titulo.startsWith('Mesa ') ? `la mesa ${titulo.slice(5)}` : titulo}`;
   const hayAlgoMandado = (mesa?.platos ?? []).some(
-    (p) => p.estado !== 'sin_mandar' && p.estado !== 'quitado',
+    (p) => p.estado !== 'sin_mandar' && p.estado !== 'quitado' && !esElEnvio(p),
   );
 
   return (

@@ -526,6 +526,26 @@ describe('el IVA de cada línea sin internet (0185, 1 · 2)', () => {
     ]);
   });
 
+  it('el envío a domicilio, con el IVA de lo que lleva la cuenta entera, también cobrado aparte (0257)', () => {
+    const conEnvio: LaMesa = {
+      ...LLEVAR,
+      totalCentimos: 1250 + 1250 + 200,
+      platos: [
+        plato('h', 'Hamburguesa', 1250, { paraHacienda: 'alimento' }),
+        plato('b', 'Botella', 1250, { paraHacienda: 'bebida_alcoholica' }),
+        plato(CUENTA, 'Envío a domicilio', 200, { destino: 'ninguno', pase: null }),
+      ],
+    };
+    const elEnvio = [
+      { nombre: 'Envío a domicilio', importeCentimos: 100, tipo: 0.1, letra: 'A' },
+      { nombre: 'Envío a domicilio', importeCentimos: 100, tipo: 0.21, letra: 'B' },
+    ];
+    expect(lasLineasDelCobro(conEnvio, { que: 'toda' }, 2700).slice(2)).toMatchObject(elEnvio);
+    expect(lasLineasDelCobro(conEnvio, { que: 'platos', lineas: [CUENTA] }, 200)).toMatchObject(
+      elEnvio,
+    );
+  });
+
   it('con una API de antes, sin los tipos, todo al del local, como siempre', () => {
     const sinTipos = { ...LLEVAR };
     delete sinTipos.iva;

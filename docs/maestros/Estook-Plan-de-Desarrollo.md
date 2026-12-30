@@ -666,7 +666,7 @@ _Lo que pidió Richi y cómo se construyó, en la [0180](../decisiones/0180-m29-
 
 **Falta.**
 
-- **El reparto del local**, con prioridad (Richi, 30-dic), aprobado con su maqueta ([0253](../decisiones/0253-el-reparto-del-local-la-propuesta.md), apartado 10). Hechas la 1 y la 2; faltan el móvil que solo reparte (3), lo que ahorra teclear (4) y cobrar con el propio móvil (5). No espera a nadie de fuera.
+- **El reparto del local**, con prioridad (Richi, 30-dic), aprobado con su maqueta ([0253](../decisiones/0253-el-reparto-del-local-la-propuesta.md), apartado 10). Hechas la 1 y la 2; faltan el móvil que solo reparte (3) y lo que ahorra teclear (4), que no esperan a nadie de fuera, y cobrar con el propio móvil (5), que espera a Tapaya y a Pay · 2 · 2. Lo que hay que saber de cada una, en la 0253, apartado 13.
 - **Las ofertas de Uber** (2x1, tanto por ciento, precio rebajado) creadas desde Estook ([0190](../decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md)), cuando Uber conteste. Las de Glovo, en su panel: su API no las deja.
 - **Dos cosas que hoy Uber no deja** (0183, apartado 3): «Esperando al repartidor» con «Pedido recogido», y quitar un retraso antes de su hora.
 - **Glovo**: probar los pedidos con su acceso, y **Glovo · 2 · La carta, el cobro y el ticket** (0184, apartado 3), con su pestaña en Carta online.

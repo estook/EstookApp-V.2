@@ -550,6 +550,30 @@ inseguros.
 6. El alta de autónomos y sociedades españoles, y las condiciones para integradores.
 7. Si el bar puede elegir el 1,39 % sin fijo.
 
+**Releída su documentación el 30-dic**, pensando en cobrar en la puerta del cliente
+([0253](decisiones/0253-el-reparto-del-local-la-propuesta.md), apartado 13). Lo que dice, y ya no
+hay que preguntar:
+
+- **Cobrar en el mismo teléfono, sí**, con su SDK dentro de nuestra app: abre su pantalla, cobra y
+  vuelve con el resultado. El punto 1 queda contestado.
+- **Sin conexión no cobra** (`NoInternetConnection`). No hay cobros guardados para después.
+- **Hay un importe mínimo por moneda** (`Accept.sdk.minimumAmounts()`): el número no lo publican.
+- **Pide el permiso de ubicación exacta** y que el teléfono tenga NFC y Android 11 o más.
+- **El contracargo**: el banco se queda el dinero mientras se decide y cobra una tasa, que **no se
+  devuelve ni ganando**. Con Apple Pay o Google Pay responde el banco, no el bar.
+- **El número de teléfonos por local tiene un límite**: «If the merchant has no free terminal left,
+  it says so». **No dicen cuántos ni cuánto cuesta otro.**
+
+**Lo que queda por preguntar, por orden de importancia:**
+
+8. **Cuántos teléfonos puede activar cada local**, si uno más cuesta dinero, y qué pasa al cambiar o
+   perder uno. Estook no cobra por aparato, y un bar con reparto puede tener cinco o seis.
+9. **Si hay cuota fija** por local, por aparato o por mes sin uso, además de la comisión.
+10. **El importe mínimo** que se puede cobrar en euros: un café son 1,30 €.
+11. **La tasa del contracargo en euros**, y si se puede devolver la comisión al devolver una venta.
+12. **Cuánto tarda en aprobarse un autónomo** español de verdad, y qué pasa si lo rechazan.
+13. **A quién llama el bar** si no puede cobrar un sábado por la noche, y si contestan en castellano.
+
 ## Fuentes
 
 Leídas el 6 de noviembre de 2026.

@@ -1,6 +1,6 @@
 # 0253 · El reparto del local: la propuesta
 
-**30 de diciembre de 2026.** Lo pidió Richi, y con prioridad: que el envío a domicilio se vea bien, que al tocar un pedido salga una ventana con todo, y un aparato para el repartidor. **Richi aprobó la maqueta el 30-dic** («por mí puedes comenzar»), y con ella los apartados 3 y 3 bis. **Construidas la 1** ([0254](0254-para-llevar-claro-y-en-orden.md)) **y la 2** ([0255](0255-quien-lo-lleva-y-su-dinero.md)), cada una en su pull request.
+**30 de diciembre de 2026.** Lo pidió Richi, y con prioridad: que el envío a domicilio se vea bien, que al tocar un pedido salga una ventana con todo, y un aparato para el repartidor. **Richi aprobó la maqueta el 30-dic** («por mí puedes comenzar»), y con ella los apartados 3 y 3 bis. **Construidas la 1** ([0254](0254-para-llevar-claro-y-en-orden.md)) **y la 2** ([0255](0255-quien-lo-lleva-y-su-dinero.md)), cada una en su pull request, y las dos en producción desde el 30-dic. **Lo que hay que saber para la 3, la 4 y la 5, en el apartado 13.**
 
 La maqueta: [`el-reparto-del-local.html`](../maquetas/el-reparto-del-local.html), nueve pantallas, en claro y oscuro. Se toca: lo que hace el móvil de quien reparte se ve a la vez en la caja, también sin cobertura. **Auditada el mismo día** de la llamada al cajón, contra el código que ya funciona (apartado 5).
 
@@ -350,3 +350,37 @@ Lo decidió Richi el 30-dic: ahora, solo el reparto. Queda apuntado en [el camin
 
 - **Pedir desde la carta online**, y desde la mesa con el móvil. La idea de partida: cada local elige una de tres. **Pagar antes de mandar** (cafeterías, barras), **pagar al final** (restaurantes) o **mesa abierta por un camarero** (bufés: se piden rondas sin pagar cada una). Cuando el camarero cierra la mesa, el código deja de valer.
 - **Recibir pedidos de una tienda online ya hecha** (WooCommerce): cuando un cliente la tenga.
+
+## 13 · Para arrancar la 3, la 4 y la 5
+
+Escrito el 30-dic, con la 1 y la 2 en producción, mirando el código. Richi: «haz la 3 y la 4, y deja la 5 preparada y apuntada cuando tengamos cotización de Tapaya». **La 3 y la 4, en dos pull requests seguidos**, la 4 desde la rama de la 3, como la 1 y la 2. No hay maqueta que hacer: están en [la aprobada](../maquetas/el-reparto-del-local.html), en «Vincular» y en «Ajustes».
+
+### La 3 · El móvil que solo reparte
+
+- **Qué es**: en «Añadir un aparato», un quinto tipo, **Reparto**, con «¿De quién es?». Enseña la pantalla que ya hay (`apps/tpv/src/reparto/ElReparto.tsx`) y nada más: ni sala, ni caja, ni tickets, ni clientes.
+- **Por dónde**: `packages/dominio/src/aparatos.ts` (las funciones, su nombre, las que se eligen y el bloqueo) · la restricción `terminal_funcion_conocida`, que se rehízo en la 0201 · `enLosAparatos` en `comandos/reparto.ts` y `consultas/reparto.ts`, **solo en lo que usa quien reparte** · la lista ordenada de `comandos/aparatos.ts` · `puerta/LaPuerta.tsx`, que hoy solo abre el reparto en un comandero · `puerta/ElegirQueSera.tsx` y `ajustes/LosAparatos.tsx`.
+- **Lo que no puede cambiar**: un camarero sigue repartiendo con su comandero. La llave del reparto, la cola sin cobertura y el dinero son los de la 2.
+- **El efecto rebote**: quién cuenta los aparatos (cerrar un local, desvincular, el plan de Gestión, que no los lleva, la caja de centro y Roles), y todo sitio que diga `funcion === 'comandero'`.
+- **Cuidado**: el móvil es de una persona y sale a la calle. Si se pierde, se desvincula desde la caja y no queda en él ni una calle ni un teléfono.
+
+### La 4 · Lo que ahorra teclear
+
+- **La calle que se busca sola**, con CartoCiudad, solo en el municipio del local. Si no contesta o no hay internet, se escribe a mano. **Antes de programar**: sus límites de uso y su licencia (apartado 8).
+- **El envío y el pedido mínimo, solos**: ya existen en la carta online (`envioCentimos` y `pedidoMinimoCentimos`, en `la-carta-online.ts`). **Son los mismos, no otros**: se leen de ahí y se enseñan en Ajustes › Reparto. El envío se suma solo al pasar a domicilio y se quita al pasar a «Lo recoge». El mínimo avisa y deja seguir.
+- **Antes de programar, el IVA del envío**, en la Dirección General de Tributos (candidatas, sin leer: V0264-24, V4630-16 y V3064-16). Si no queda claro, se le pregunta a Richi con sus dos opciones. **Sin eso no se cobra ningún envío**: va en el ticket.
+- **El efecto rebote**: el envío no es un plato. No baja del almacén, no va a la cocina ni a su comanda, y no sale en «lo que más se vende», en el food cost ni en las propuestas. Sí está en el ticket, en la gestoría y en las ventas. Y partir la cuenta, los descuentos y devolver.
+
+### La 5 · Cobrar con el propio móvil, preparada
+
+**No se empieza hasta tener tres cosas**: la tarifa de Tapaya cerrada, **Estook Pay · 2 · 2** hecha (la app de Android, que es la que lleva el cobro dentro) y un Android con NFC para probarlo. Lo que hay que saber de Tapaya, en [la investigación del cobro](../estook-tpv-android-y-el-cobro.md), apartado 11.4.
+
+Lo que ya está pensado y no hay que volver a pensar:
+
+1. **Las pantallas están aprobadas** en la maqueta: «¿Con qué cobra la tarjeta?» al vincular, y «Cobrar 23,50 €» en la puerta. Solo se ven en un local con Pay y en un móvil que ya cobra.
+2. **El ticket no cambia**: ya salió con la bolsa. El cobro se le une, como el de hoy con el datáfono (`entregar_en_la_puerta`, con la forma «tarjeta»).
+3. **Este cobro no va por la cola sin cobertura** (`reparto/elMensajero.ts`). Su documentación dice que sin conexión no se cobra. Sin cobertura se dice claro y se ofrece «Paga de otra forma».
+4. **Entregado, solo cuando Tapaya lo confirma**: lo pregunta el servidor, no el móvil. Con la misma clave si se repite, para no cobrar dos veces. Si se corta a la mitad, el pedido se queda en «Comprobando el pago», sin dejar cobrarlo de otra forma hasta saberlo. Ese aviso no está en la maqueta: se le enseña antes a Richi.
+5. **Sin «Deshacer»**: es dinero de verdad. Se devuelve desde la caja, con Pay · 2 · 3.
+6. **El recordatorio del datáfono** desaparece para ese móvil.
+7. **Pide el permiso de ubicación**: lo exige Tapaya para cobrar, no Estook. Hay que decírselo a quien reparte en ese momento, porque Estook promete que no sigue a nadie (apartado 7).
+8. **En iPhone, no.** Esos siguen con el datáfono.

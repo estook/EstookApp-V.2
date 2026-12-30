@@ -72,6 +72,20 @@ export const miReparto = consulta<Record<string, never>, MiReparto>({
     const porSuHora = (a: PedidoParaLlevar, b: PedidoParaLlevar) =>
       a.llegaALas.localeCompare(b.llegaALas);
     const mios = todos.filter((p) => p.reparto?.personaId === yo);
+    // **Quien ficha la salida deja de ver las calles** (0256): el móvil que solo reparte no se bloquea solo,
+    // y muchas veces es el suyo. Con un pedido o dinero encima, sigue hasta que lo entregue.
+    if (
+      contexto.sesion?.aparato?.funcion === 'reparto' &&
+      gente.length === 0 &&
+      mios.length === 0
+    ) {
+      const [fichado] = await contexto.sql<{ si: boolean }[]>`
+        select exists (select 1 from estook.fichaje
+                        where persona_id = ${yo}::uuid and local_id = ${localId}::uuid
+                          and salio_en is null) as si
+      `;
+      if (fichado?.si !== true) throw new FalloDeAplicacion('sin_sesion');
+    }
     const sinCoger = todos.filter((p) => p.reparto === null);
     const encendidas = lasFormasDelLocal(ajustes);
     return {
@@ -103,6 +117,8 @@ export interface QuienLoPuedeLlevar {
   readonly enLaCalle: number;
   /** Lo que ya lleva encima de la caja, para saber si le llega el cambio. */
   readonly lleva: number;
+  /** Tiene un móvil que solo reparte (0256): lo que se le da le sale en él. */
+  readonly conSuMovil: boolean;
 }
 
 export const quienLoLleva = consulta<
@@ -117,7 +133,7 @@ export const quienLoLleva = consulta<
 
   async ejecutar(contexto) {
     const localId = elLocalDelServicio(contexto);
-    const [personas, gente] = await Promise.all([
+    const [personas, gente, moviles] = await Promise.all([
       contexto.sql<{ id: string; nombre: string; ha_fichado: boolean }[]>`
         select p.id::text as id, p.nombre,
                exists (select 1 from estook.fichaje f
@@ -129,6 +145,14 @@ export const quienLoLleva = consulta<
          order by p.nombre
       `,
       laGenteDelReparto(contexto, localId),
+      // Como sistema: quien da un pedido no tiene por qué ver los aparatos. Solo de quién son estos.
+      enNombreDelSistema(
+        contexto,
+        () => contexto.sql<{ persona_id: string }[]>`
+          select persona_id::text as persona_id from estook.terminal
+           where local_id = ${localId}::uuid and funcion = 'reparto' and retirado_en is null
+        `,
+      ),
     ]);
     return {
       personas: personas.map((p) => {
@@ -139,6 +163,7 @@ export const quienLoLleva = consulta<
           haFichado: p.ha_fichado,
           enLaCalle: suya?.enLaCalle ?? 0,
           lleva: suya?.tieneQueEntregar ?? 0,
+          conSuMovil: moviles.some((m) => m.persona_id === p.id),
         };
       }),
     };

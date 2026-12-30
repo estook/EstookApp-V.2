@@ -38,7 +38,7 @@ import { conLosEnviosDelante, esperarALoQueVaDeCamino } from '../envios/loQueVaD
 import { usarElMensajero } from '../ganchos/usarLosEnvios.ts';
 import { usarElRepartoDeAqui } from '../ganchos/usarElReparto.ts';
 import { ElReparto } from '../reparto/ElReparto.tsx';
-import { cambiarElReparto, olvidarElReparto } from '../reparto/elRepartoDeAqui.ts';
+import { cambiarElReparto, empezarAqui, olvidarElReparto } from '../reparto/elRepartoDeAqui.ts';
 import { SeguirConElReparto } from '../reparto/SeguirConElReparto.tsx';
 import { guardarSuYo, olvidarATodos } from '../sinInternet/quienEntroHoy.ts';
 import { usarSubirLoGuardado } from '../ganchos/usarSubirLoGuardado.ts';
@@ -61,6 +61,7 @@ import {
  *     · caja o comandero, sin nadie dentro → el PIN
  *     · con alguien dentro → lo de dentro, con su turno, hasta que se bloquea
  *     · repartiendo (0255) → su reparto, sin PIN: su llave solo abre sus entregas
+ *     · reparto (0256) → el móvil que solo reparte: el PIN de su dueño, y su reparto. Nada más
  *
  * **No entra con la sesión de Estook**, y no lleva a Estook: un aparato vinculado no es
  * una puerta a la gestión. **El turno se guarda en la pestaña** (la Ampliación, 0153, fallo 4): al
@@ -317,6 +318,35 @@ function ConLlave({
   // valen por su llave.
   if (aparato.funcion === 'cocina' || aparato.funcion === 'barra') {
     return <LaPantallaDeCocina llave={llave} aparato={aparato} />;
+  }
+
+  // **El móvil que solo reparte** (0256): su PIN da la llave del reparto, y no hay nada más que abrir.
+  if (aparato.funcion === 'reparto') {
+    return (
+      <>
+        <GiraElAparato />
+        {reparto === null ? (
+          <ElPin
+            llave={llave}
+            aparato={aparato}
+            antesDeEntrar={antesDeEntrar}
+            alDesvincularse={() => {
+              alDesvincular(local.current);
+            }}
+            alEntrar={({ turno, persona }) => {
+              empezarAqui({
+                turno,
+                personaId: persona.id,
+                nombre: persona.nombre,
+                elegidos: [],
+              });
+            }}
+          />
+        ) : (
+          <ElReparto aqui={reparto} soloReparte />
+        )}
+      </>
+    );
   }
 
   if (repartiendo) {

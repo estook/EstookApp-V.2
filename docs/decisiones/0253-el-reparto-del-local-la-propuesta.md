@@ -1,6 +1,6 @@
 # 0253 · El reparto del local: la propuesta
 
-**30 de diciembre de 2026.** Lo pidió Richi, y con prioridad: que el envío a domicilio se vea bien, que al tocar un pedido salga una ventana con todo, y un aparato para el repartidor. **Richi aprobó la maqueta el 30-dic** («por mí puedes comenzar»), y con ella los apartados 3 y 3 bis. **Construidas la 1** ([0254](0254-para-llevar-claro-y-en-orden.md)) **y la 2** ([0255](0255-quien-lo-lleva-y-su-dinero.md)), cada una en su pull request, y las dos en producción desde el 30-dic. **Lo que hay que saber para la 3, la 4 y la 5, en el apartado 13.**
+**30 de diciembre de 2026.** Lo pidió Richi, y con prioridad: que el envío a domicilio se vea bien, que al tocar un pedido salga una ventana con todo, y un aparato para el repartidor. **Richi aprobó la maqueta el 30-dic** («por mí puedes comenzar»), y con ella los apartados 3 y 3 bis. **Construidas la 1** ([0254](0254-para-llevar-claro-y-en-orden.md)), **la 2** ([0255](0255-quien-lo-lleva-y-su-dinero.md)) **y la 3** ([0256](0256-el-movil-que-solo-reparte.md)), cada una en su pull request, y las dos primeras en producción desde el 30-dic. **Lo que hay que saber para la 4 y la 5, en el apartado 13.**
 
 La maqueta: [`el-reparto-del-local.html`](../maquetas/el-reparto-del-local.html), nueve pantallas, en claro y oscuro. Se toca: lo que hace el móvil de quien reparte se ve a la vez en la caja, también sin cobertura. **Auditada el mismo día** de la llamada al cajón, contra el código que ya funciona (apartado 5).
 
@@ -351,17 +351,13 @@ Lo decidió Richi el 30-dic: ahora, solo el reparto. Queda apuntado en [el camin
 - **Pedir desde la carta online**, y desde la mesa con el móvil. La idea de partida: cada local elige una de tres. **Pagar antes de mandar** (cafeterías, barras), **pagar al final** (restaurantes) o **mesa abierta por un camarero** (bufés: se piden rondas sin pagar cada una). Cuando el camarero cierra la mesa, el código deja de valer.
 - **Recibir pedidos de una tienda online ya hecha** (WooCommerce): cuando un cliente la tenga.
 
-## 13 · Para arrancar la 3, la 4 y la 5
+## 13 · Para arrancar la 4 y la 5
 
 Escrito el 30-dic, con la 1 y la 2 en producción, mirando el código. Richi: «haz la 3 y la 4, y deja la 5 preparada y apuntada cuando tengamos cotización de Tapaya». **La 3 y la 4, en dos pull requests seguidos**, la 4 desde la rama de la 3, como la 1 y la 2. No hay maqueta que hacer: están en [la aprobada](../maquetas/el-reparto-del-local.html), en «Vincular» y en «Ajustes».
 
 ### La 3 · El móvil que solo reparte
 
-- **Qué es**: en «Añadir un aparato», un quinto tipo, **Reparto**, con «¿De quién es?». Enseña la pantalla que ya hay (`apps/tpv/src/reparto/ElReparto.tsx`) y nada más: ni sala, ni caja, ni tickets, ni clientes.
-- **Por dónde**: `packages/dominio/src/aparatos.ts` (las funciones, su nombre, las que se eligen y el bloqueo) · la restricción `terminal_funcion_conocida`, que se rehízo en la 0201 · `enLosAparatos` en `comandos/reparto.ts` y `consultas/reparto.ts`, **solo en lo que usa quien reparte** · la lista ordenada de `comandos/aparatos.ts` · `puerta/LaPuerta.tsx`, que hoy solo abre el reparto en un comandero · `puerta/ElegirQueSera.tsx` y `ajustes/LosAparatos.tsx`.
-- **Lo que no puede cambiar**: un camarero sigue repartiendo con su comandero. La llave del reparto, la cola sin cobertura y el dinero son los de la 2.
-- **El efecto rebote**: quién cuenta los aparatos (cerrar un local, desvincular, el plan de Gestión, que no los lleva, la caja de centro y Roles), y todo sitio que diga `funcion === 'comandero'`.
-- **Cuidado**: el móvil es de una persona y sale a la calle. Si se pierde, se desvincula desde la caja y no queda en él ni una calle ni un teléfono.
+Hecha: la [0256](0256-el-movil-que-solo-reparte.md).
 
 ### La 4 · Lo que ahorra teclear
 

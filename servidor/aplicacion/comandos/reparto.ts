@@ -46,7 +46,8 @@ import { elTicketDeLaBolsa } from '../el-reparto.ts';
  * paga en la puerta: alguien coge el pedido, su ticket sale para la bolsa, cobra, y la caja lo recibe todo
  * junto al volver.
  *
- *   empezar_el_reparto       «Lo llevo yo»: el comandero pasa a ser el móvil del reparto, con su llave
+ *   empezar_el_reparto       «Lo llevo yo»: el comandero pasa a ser el móvil del reparto, con su llave. En
+ *                            el que solo reparte (0256), esa llave se la da su PIN (`entrar_con_pin`)
  *   salir_a_repartir         Quién se lleva qué pedidos, y con cuánto cambio sale. Hace el ticket de cada uno
  *   apuntar_el_cambio        «Coger más cambio» y «Corregir el cambio»
  *   dar_el_cambio            La caja abre el cajón y se lo da
@@ -61,6 +62,9 @@ import { elTicketDeLaBolsa } from '../el-reparto.ts';
  * **La cuenta de la caja no se toca** (`loQueDeberiaHaber`): el cambio es un movimiento de los de siempre, y
  * el efectivo de la puerta es el que un camarero deja pendiente a su nombre (0145). Por eso el cierre, el Z y
  * la gestoría cuadran sin cambiarlos.
+ *
+ * **Lo de la caja no se abre al móvil de reparto**: dar el cambio, corregirlo, recibir el dinero, deshacer
+ * una entrega, volver a enviar y anular son de quien está en el local.
  *
  * Todo se escribe **como el sistema**, y con lo que lleva cada uno mirado antes: la caja apunta lo de otra
  * persona, y quien reparte no tiene por qué poder abrir el cajón.
@@ -341,7 +345,7 @@ export const salirARepartir = comando<EntradaSalirARepartir, HaSalido>({
   entrada: entradaSalir,
   exige: 'accion.cobrar',
   enElTpv: 'solo',
-  enLosAparatos: ['caja', 'comandero'],
+  enLosAparatos: ['caja', 'comandero', 'reparto'],
   enElReparto: true,
 
   async ejecutar(contexto, entrada) {
@@ -459,7 +463,7 @@ export const apuntarElCambio = comando<
   entrada: entradaDelCambio,
   exige: 'accion.cobrar',
   enElTpv: 'solo',
-  enLosAparatos: ['caja', 'comandero'],
+  enLosAparatos: ['caja', 'comandero', 'reparto'],
   enElReparto: true,
 
   async ejecutar(contexto, entrada) {
@@ -584,7 +588,7 @@ export const entregarEnLaPuerta = comando<
   entrada: entradaEntregar,
   exige: 'accion.cobrar',
   enElTpv: 'solo',
-  enLosAparatos: ['caja', 'comandero'],
+  enLosAparatos: ['caja', 'comandero', 'reparto'],
   enElReparto: true,
   sinConexion: true,
   sinConexionHastaMs: SIN_COBERTURA_HASTA_MS,
@@ -712,7 +716,7 @@ export const noSeEntrego = comando<
   entrada: z.object({ cuenta_id: id, motivo: z.enum(MOTIVOS_DE_NO_ENTREGAR) }).strict(),
   exige: 'accion.cobrar',
   enElTpv: 'solo',
-  enLosAparatos: ['caja', 'comandero'],
+  enLosAparatos: ['caja', 'comandero', 'reparto'],
   enElReparto: true,
   sinConexion: true,
   sinConexionHastaMs: SIN_COBERTURA_HASTA_MS,

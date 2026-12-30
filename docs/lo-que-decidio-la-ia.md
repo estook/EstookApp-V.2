@@ -9,6 +9,7 @@
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
 - Quién lo lleva y su dinero (30-dic), en la [0255](decisiones/0255-quien-lo-lleva-y-su-dinero.md), apartado 5: que lo lleve quien ha fichado, un reparto por persona, qué pasa si no cuadra, la propina, quién anula lo no entregado, cerrar la caja con alguien en la calle y la letra del móvil.
+- El móvil que solo reparte (30-dic), en la [0256](decisiones/0256-el-movil-que-solo-reparte.md), apartado 4: los colores de cada aparato, que una persona pueda tener dos, y que no se añada desde Estook.
 - Para llevar, claro y en orden (30-dic), en la [0254](decisiones/0254-para-llevar-claro-y-en-orden.md), apartado 4: el «+» solo en el móvil con la caja sin abrir, los números de la barra de abajo en gris, dónde se dice lo que se acaba de hacer y los 10 minutos de fábrica.
 - La comisión y los pagos (29-dic), en la [0248](decisiones/0248-la-comision-y-los-pagos.md), apartado 4: desde qué día vale, qué pasa con un cliente que vuelve, cuándo se gana el pago inicial, un mes en negativo, que un pago apuntado no se corrija y qué cifras salen hasta la rentabilidad.
 - El contrato de cada comisión (29-dic), en la [0249](decisiones/0249-el-contrato-de-cada-comision.md), apartado 3: que sea de la comisión y no del vendedor, que se pregunte antes de guardarlo, que también valga para una de antes y cuánto se guarda.

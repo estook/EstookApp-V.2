@@ -24,6 +24,7 @@ export function HojaDelReparto({
   delante,
   pie,
   enMedio = false,
+  mediana = false,
   alCerrar,
   children,
 }: {
@@ -33,6 +34,8 @@ export function HojaDelReparto({
   readonly pie?: ReactNode;
   /** En la caja, en medio; en el móvil de quien reparte sube desde abajo, donde llega el pulgar. */
   readonly enMedio?: boolean;
+  /** 760 px en el ordenador, y no 520. */
+  readonly mediana?: boolean;
   readonly alCerrar: () => void;
   readonly children: ReactNode;
 }) {
@@ -41,7 +44,8 @@ export function HojaDelReparto({
       abierta
       ajustada
       enMedio={enMedio}
-      estrecha
+      estrecha={!mediana}
+      mediana={mediana}
       titulo={titulo}
       alCerrar={alCerrar}
       cabecera={

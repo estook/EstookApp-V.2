@@ -1051,7 +1051,7 @@ describe('quien no puede, se le dice bien', () => {
 
 describe('la puerta de Estook TPV (T1, 0107)', () => {
   const enUnAparato = (
-    funcion: 'caja' | 'comandero' | 'cocina' | 'barra' | 'fichar',
+    funcion: 'caja' | 'comandero' | 'cocina' | 'barra' | 'reparto' | 'fichar',
     esPersonal = false,
     soloReparto = false,
   ): Contexto['sesion'] => ({
@@ -1075,6 +1075,23 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
       .filter((o) => (o as { enElReparto?: true }).enElReparto === true)
       .map((o) => (o as { nombre: string }).nombre);
     expect(abren.sort()).toEqual([
+      'acabar_el_reparto',
+      'apuntar_el_cambio',
+      'entregar_en_la_puerta',
+      'mi_reparto',
+      'no_se_entrego',
+      'salir_a_repartir',
+    ]);
+  });
+
+  it('el móvil que solo reparte abre esas mismas seis, y lo de la caja no (0256)', () => {
+    const suya = enUnAparato('reparto', true, true);
+    const pasan = [...Object.values(catalogo.consultas), ...Object.values(catalogo.comandos)]
+      // Lo que se hace sin nadie dentro (el latido, el PIN) no lleva sesión.
+      .filter((o) => (o as { sinSesion?: true }).sinSesion !== true)
+      .filter((o) => porQueNoPasaElAparato(o as never, suya) === null)
+      .map((o) => (o as { nombre: string }).nombre);
+    expect(pasan.sort()).toEqual([
       'acabar_el_reparto',
       'apuntar_el_cambio',
       'entregar_en_la_puerta',

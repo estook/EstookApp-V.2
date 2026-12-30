@@ -10,7 +10,7 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **El reparto del local**, con prioridad (Richi, 30-dic): [la propuesta](docs/decisiones/0253-el-reparto-del-local-la-propuesta.md) y [su maqueta](docs/maquetas/el-reparto-del-local.html), en la rama `el-reparto-del-local`, **sin aprobar y sin una línea de código**. Falta que Richi diga que sí, y que decida el ticket (apartado 3) y si la caja ve lo que trae el repartidor (3 bis). Antes de programar el envío, leer su tipo de IVA (apartado 6).
+- **El reparto del local**, con prioridad (Richi, 30-dic): [la propuesta](docs/decisiones/0253-el-reparto-del-local-la-propuesta.md) y [su maqueta](docs/maquetas/el-reparto-del-local.html), en la rama `el-reparto-del-local`, **sin aprobar y sin una línea de código**. Falta que Richi diga que sí, y que decida el ticket (apartado 3) y si la caja ve lo que trae el repartidor (3 bis). Antes de programar el envío, leer su tipo de IVA (apartado 8).
 - **Servicio y Negocio** ([0240](docs/decisiones/0240-servicio-y-negocio-la-propuesta.md), aprobada por Richi con [su maqueta](docs/maquetas/servicio-y-negocio.html)), en cuatro entregas. **En producción, la 1, la 2 ([0242](docs/decisiones/0242-el-resumen-el-dinero-y-los-platos.md)) y la 3** ([0243](docs/decisiones/0243-la-gestoria.md)) (#360 a #362). Falta que Richi las pruebe.
 - **Las reseñas**, la entrega 4 ([0244](docs/decisiones/0244-las-resenas-lo-medido.md), fusionada en la #363, solo documentos): medida, y decidido solo el camino de Google. Falta que Google conteste.
 - **El admin y los vendedores** ([0245](docs/decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md), aprobada por Richi con [su maqueta](docs/maquetas/el-admin-y-los-vendedores.html)), en cuatro entregas. En producción, la 1, el aspecto y la Auditoría ([0246](docs/decisiones/0246-el-aspecto-del-admin-y-la-auditoria-en-frases.md), #365), y la 2, los códigos y el descuento para todos ([0247](docs/decisiones/0247-los-codigos-y-el-descuento-general.md), #367). Falta que Richi las pruebe.
@@ -87,7 +87,7 @@
 
 ## 3 · El siguiente paso
 
-**El reparto del local**, en cuanto Richi apruebe la maqueta: la entrega 1, que el envío se vea bien (0253, apartado 8).
+**El reparto del local**, en cuanto Richi apruebe la maqueta: la entrega 1, que el envío se vea bien (0253, apartado 10).
 
 **Los menús**, después (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta.
 

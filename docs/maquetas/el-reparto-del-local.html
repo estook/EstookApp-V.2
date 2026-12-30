@@ -1098,6 +1098,9 @@
         gap: 11px;
         scrollbar-width: none;
       }
+      .mcuerpo > * {
+        flex: none;
+      }
       .mpie {
         padding: 12px 16px 22px;
         display: flex;
@@ -1373,6 +1376,15 @@
       .lado .col {
         height: 640px;
         background: var(--bg0);
+      }
+      .gente {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 12px 12px 0;
+      }
+      .gente:empty {
+        display: none;
       }
       .prueba {
         display: flex;
@@ -1872,9 +1884,11 @@
         const nuevo = () => ({
           red: true,
           gente: {
-            Iker: { sel: new Set([14, 15]), orden: [], fondo: 0, recibido: true },
-            Lucía: { sel: new Set(), orden: [], fondo: 0, recibido: true },
+            Iker: { sel: new Set([14, 15]), orden: [], fondo: 5000, sinCambio: false },
+            Leire: { sel: new Set(), orden: [], fondo: 0, sinCambio: false },
+            Lucía: { sel: new Set(), orden: [], fondo: 0, sinCambio: false },
           },
+          apunta: true,
           reparte: false,
           tap: false,
           hoja: null,
@@ -2038,17 +2052,27 @@
         /** De quién es el móvil que se ve: el del repartidor o el comandero de la camarera. */
         const yo = () => (escena === 'comandero' ? 'Lucía' : 'Iker');
         const mio = () => S.gente[yo()];
-        /** El cambio solo sale de la caja si algún pedido se paga en efectivo. */
-        const enEfectivo = (pedidos) => pedidos.some((p) => !p.pagado && p.m.forma === 'efectivo');
-        const coge = (g, pedidos) => {
-          if (g.recibido && enEfectivo(pedidos)) Object.assign(g, { recibido: false, fondo: 5000 });
-        };
+        const enEfectivo = (pedidos, donde = 'm') =>
+          pedidos.some((p) => !p.pagado && p[donde].forma === 'efectivo');
+        /** El cambio lo da la caja, solo si hace falta, y vale para toda la noche. Se calcula, no se recuerda. */
+        const pideCambio = (quien) =>
+          !S.gente[quien].fondo &&
+          !S.gente[quien].sinCambio &&
+          enEfectivo(en('c', 'reparto', quien), 'c');
+        /** Lo que esa persona lleva de la caja: su cambio y lo que ha cobrado en efectivo. */
+        const lleva = (quien, donde = 'c') => S.gente[quien].fondo + cobradoPor(quien, donde);
+        const cobrarAqui = (p) =>
+          p.pagado
+            ? b('listo', 'entregarAqui', ico('check') + 'Pedido entregado', p.n)
+            : b('or', 'cobrarAqui', 'Cobrar', p.n);
         /** Se está pintando el comandero, no la caja: ahí el botón es «Lo llevo yo». */
         let enMano = false;
         const llevar = (p) =>
-          enMano
-            ? b('or', 'loLlevo', ico('moto') + 'Lo llevo yo', p.n)
-            : b('or', 'dar', ico('moto') + '¿Quién lo lleva?', p.n);
+          !S.apunta
+            ? cobrarAqui(p)
+            : enMano
+              ? b('or', 'loLlevo', ico('moto') + 'Lo llevo yo', p.n)
+              : b('or', 'dar', ico('moto') + '¿Quién lo lleva?', p.n);
 
         // ── Lo que se repite ───────────────────────────────────────────────────
         const como = (p) =>
@@ -2098,9 +2122,9 @@
             return `<article class="ped rojo" ${abre}>${cabecera(p, `<b>${eur(p.total)}</b>`)}${calle(p)}
               <div class="chips"><span class="chip mal">${ico('aviso')}No entregado: ${p.c.motivo.toLowerCase()}</span></div>
               <span class="hora">${p.c.rep} lo trae de vuelta</span>
-              <div class="pie">${b('gris', 'anular', 'Anular', p.n)}${b('or', 'reenviar', 'Volver a enviarlo', p.n)}</div></article>`;
+              <div class="pie">${b('gris', 'anular', 'Devolverlo', p.n)}${b('or', 'reenviar', 'Volver a enviarlo', p.n)}</div></article>`;
           }
-          return `<button class="fila" ${abre}><span class="num peq">${p.n}</span><span><b>${p.nom}</b><br>${p.c.rep} · ${p.pagado ? 'pagado' : FORMAS[p.c.forma].toLowerCase()}</span><span>${hora(p.c.fin)}</span></button>`;
+          return `<button class="fila" ${abre}><span class="num peq">${p.n}</span><span><b>${p.nom}</b><br>${p.c.rep ?? 'En la caja'} · ${p.pagado ? 'pagado' : FORMAS[p.c.forma].toLowerCase()}</span><span>${hora(p.c.fin)}</span></button>`;
         }
 
         const uber = `<article class="ped"><div class="pcab"><span class="num uber">Uber<i>Eats</i></span><span class="quien"><b>Iker M.</b><small>#4F2A7 · 16,40 €</small></span><span class="chip reloj">${ico('reloj')}9 min</span></div>
@@ -2155,16 +2179,28 @@
         };
 
         const repartidor = (nom) => {
-          const g = S.gente[nom];
           const fuera = en('c', 'reparto', nom).length;
-          const trae = g && !g.recibido && fuera === 0;
-          const dice = trae
-            ? `Trae ${eur(g.fondo + cobradoPor(nom, 'c'))}`
-            : fuera
-              ? `En la calle · ${fuera} pedido${fuera > 1 ? 's' : ''}`
-              : 'En el local';
-          return `<button class="rep ${trae ? 'trae' : ''}" data-a="dinero" data-n="${nom}">${avatar(nom)}<span>${nom}<small>${dice}</small></span></button>`;
+          const trae = fuera === 0 && cobradoPor(nom, 'c') > 0;
+          const pide = pideCambio(nom);
+          const dice = pide
+            ? 'Dale 50 € de cambio'
+            : trae
+              ? `Trae ${eur(lleva(nom))}`
+              : fuera
+                ? `En la calle · ${fuera} pedido${fuera > 1 ? 's' : ''}`
+                : 'En el local';
+          return `<button class="rep ${trae || pide ? 'trae' : ''}" data-a="${pide ? 'cambio' : 'dinero'}" data-n="${nom}">${avatar(nom)}<span>${nom}<small>${dice}</small></span></button>`;
         };
+        const laGente = () =>
+          S.apunta
+            ? [
+                'Iker',
+                'Leire',
+                ...(lleva('Lucía') || en('c', 'reparto', 'Lucía').length ? ['Lucía'] : []),
+              ]
+                .map(repartidor)
+                .join('')
+            : '';
         const barra = () => `<header class="barra vidrio">
             <span class="marca"><span class="simbolo">E</span><span>IKATZ<small>Caja</small></span></span>
             <div class="sitios"><span>${ico('rejilla')}Sala</span><span>${ico('rayo')}Rápida</span><span class="si">${ico('bolsa')}Para llevar<b>${en('c', 'curso').length + 1}</b></span><span>${ico('ticket')}Tickets</span><span>${ico('calendario')}Reservas</span></div>
@@ -2243,11 +2279,11 @@
                    `<button class="elige" data-a="asignar" data-n="${nom}">${avatar(nom)}<span>${nom}${en('c', 'reparto', nom).length ? ', en la calle' : ''}<small>${d}</small></span>${ico('flecha')}</button>`,
                )
                .join('')}</div>`,
-            b('gris', 'cerrar', 'No sale: cobrarlo aquí'),
+            p.pagado ? '' : b('gris', 'cobrarAqui', 'Cobrarlo antes de que salga', p.n),
           );
         };
         const noCuadra = (nom) => {
-          const debe = S.gente[nom].fondo + cobradoPor(nom, 'c');
+          const debe = lleva(nom);
           const trae = S.trae === null ? null : Math.round(Number(S.trae.replace(',', '.')) * 100);
           const va = trae === null || Number.isNaN(trae) ? null : trae - debe;
           return hoja(
@@ -2255,42 +2291,49 @@
             '¿Cuánto trae?',
             `${nom} tendría que entregar ${eur(debe)}`,
             `<label class="campo" for="cTrae">Contado<input id="cTrae" inputmode="decimal" value="${S.trae ?? ''}" placeholder="0,00" /></label>
-             <p class="nada" id="loQueFalta">${va === null ? 'Escribe lo que hay.' : va === 0 ? 'Cuadra.' : `${va < 0 ? 'Faltan' : 'Sobran'} ${eur(Math.abs(va))}. Queda apuntado y se sigue.`}</p>`,
+             <p class="nada">${va === null ? 'Escribe lo que hay.' : va === 0 ? 'Cuadra.' : `${va < 0 ? 'Faltan' : 'Sobran'} ${eur(Math.abs(va))}. Queda apuntado en su reparto, y el cajón cuadra igual.`}</p>`,
             b('gris', 'dinero', 'Volver', nom) +
               b('verde', 'recibir', ico('check') + 'Recibirlo', nom, va === null ? 'disabled' : ''),
             avatar(nom),
           );
         };
+        const elCambio = (nom) =>
+          hoja(
+            460,
+            `Cambio para ${nom}`,
+            'Lleva pedidos que se pagan en efectivo',
+            `<div class="caja grande"><h4>Dale</h4><b>50,00 €</b></div><p class="nada">Le vale para toda la noche. Se abre el cajón con tu PIN, como siempre.</p>`,
+            b('gris', 'sinCambio', 'No hace falta', nom) +
+              b('verde', 'darCambio', 'Abrir el cajón', nom),
+            avatar(nom),
+          );
+        const cuentaDe = (nom, donde) => {
+          const { fondo } = S.gente[nom];
+          return `<ul class="cuentas">${fondo ? `<li><span>Cambio que se llevó</span>${eur(fondo)}</li>` : ''}<li><span>Cobrado en efectivo</span>${eur(cobradoPor(nom, donde))}</li><li class="tot"><span>Tiene que entregar</span>${eur(lleva(nom, donde))}</li></ul>`;
+        };
         const dineroDe = (nom) => {
-          if (S.gente[nom] === undefined || S.gente[nom].recibido) {
+          const fuera = en('c', 'reparto', nom).length;
+          if (!lleva(nom)) {
             return hoja(
               460,
               nom,
-              '',
-              `<p class="nada">${S.gente[nom] ? 'No tiene dinero de la caja.' : 'Va sin móvil: cobra al volver, en la caja, como hasta ahora.'}</p>`,
-              b('gris', 'cerrar', 'Cerrar'),
+              fuera ? 'En la calle' : 'En el local',
+              '<p class="nada">No lleva dinero de la caja.</p>',
+              b('gris', 'cerrar', 'Cerrar') + b('or', 'cambio', 'Darle cambio', nom),
               avatar(nom),
             );
           }
-          const ef = cobradoPor(nom, 'c');
-          const fuera = en('c', 'reparto', nom).length;
           return hoja(
             500,
             `El dinero de ${nom}`,
             fuera
               ? `Aún tiene ${fuera} pedido${fuera > 1 ? 's' : ''} en la calle`
-              : 'Ha acabado su reparto',
-            `<ul class="cuentas"><li><span>Cambio con el que salió</span>${eur(S.gente[nom].fondo)}</li><li><span>Cobrado en efectivo</span>${eur(ef)}</li><li class="tot"><span>Tiene que entregar</span>${eur(S.gente[nom].fondo + ef)}</li></ul>
-             <p class="nada">Lo cobrado con tarjeta no se cuenta. La propina es suya y no sale aquí.</p>`,
+              : 'Está en el local',
+            `${cuentaDe(nom, 'c')}<p class="nada">Se cuenta una vez, cuando acabe. Lo cobrado con tarjeta va aparte, y la propina es suya.</p>`,
             fuera
               ? b('gris', 'cerrar', 'Cerrar')
               : b('gris', 'noCuadra', 'No cuadra', nom) +
-                  b(
-                    'verde',
-                    'recibir',
-                    ico('check') + `Está bien, ${eur(S.gente[nom].fondo + ef)}`,
-                    nom,
-                  ),
+                  b('verde', 'recibir', ico('check') + `Está bien, ${eur(lleva(nom))}`, nom),
             avatar(nom),
           );
         };
@@ -2300,6 +2343,10 @@
           `<div class="reloj-movil"><span>21:40</span><span>${S.red ? '5G' : 'Sin servicio'}</span></div><div class="mcab">${yo() === 'Lucía' ? `<button class="cerrar" data-a="alComandero" aria-label="Volver al comandero">${ico('atras')}</button>` : ''}<b>${t}<small>${d}</small></b>${avatar(yo())}</div>
            ${S.red ? '' : `<div class="sinred">${ico('sinred')}<span>Sin cobertura. Sigue repartiendo: se manda solo al volver.</span></div>`}`;
 
+        const bandaDelDinero = (quien) =>
+          lleva(quien, 'm')
+            ? `<button class="elige" data-a="miDinero" data-n="${quien}"><span class="bal b2">${ico('cajon')}</span><span>Llevas ${eur(lleva(quien, 'm'))} de la caja<small>Entrégalo cuando acabes</small></span>${ico('flecha')}</button>`
+            : '';
         const avisoDelMovil = () => {
           const lo = S.aviso ?? (S.avisoCaja ? { t: S.avisoCaja } : null);
           return lo
@@ -2333,15 +2380,10 @@
                 ${luego.length ? `<p class="sub">Después</p>${luego.map((o) => `<div class="elige"><span class="num peq">${o.n}</span><span>${o.calle}<small>${o.piso} · ${o.pagado ? 'pagado' : `${eur(o.total)}, ${FORMAS[o.m.forma].toLowerCase()}`}</small></span>${b('gris', 'antes', 'Ir antes', o.n)}</div>`).join('')}` : ''}</div>
               <div class="mpie">${conEste ? b('or ancho', 'acercar', ico('nfc') + `Cobrar ${eur(p.total)}`, p.n) : b('verde ancho', 'entregar', ico('check') + (p.pagado ? 'Entregado' : 'Cobrado y entregado'), p.n)}
                 <div class="enlaces">${p.pagado ? '<span></span>' : `<button data-a="otraForma" data-n="${p.n}">Paga de otra forma</button>`}<button data-a="noPude" data-n="${p.n}">No se ha podido entregar</button></div></div>`;
-          } else if (!g.recibido || traigo.length) {
-            const ef = cobradoPor(yo(), 'm');
+          } else if (!S.apunta) {
             h =
-              cabMovil('De vuelta', 'Has acabado este reparto') +
-              `<div class="mcuerpo"><div class="hecho"><span>${ico('check')}</span><b>${g.recibido ? 'No llevas dinero de la caja' : `Entrega en la caja<br>${eur(g.fondo + ef)}`}</b></div>
-                ${g.fondo ? `<div class="caja"><ul class="cuentas"><li><span>Cambio con el que saliste</span>${eur(g.fondo)}</li><li><span>Cobrado en efectivo</span>${eur(ef)}</li></ul></div>` : ''}
-                ${traigo.length ? `<p class="sub">${ico('volver')}Y devuelve al local</p>${traigo.map((p) => `<div class="elige"><span class="num peq">${p.n}</span><span>${p.nom}<small>${p.m.motivo}</small></span></div>`).join('')}` : ''}
-                <p class="nada">${g.recibido ? '' : 'Cuando la caja lo cuente, se borra de aquí. '}Las calles y los teléfonos ya no están en tu móvil.</p></div>
-              <div class="mpie">${yo() === 'Lucía' ? b('or ancho', 'alComandero', 'Volver al comandero') : ''}${g.recibido ? '' : b('gris ancho', 'irACaja', 'Ver cómo lo recibe la caja')}</div>`;
+              cabMovil('Reparto', 'Apagado') +
+              '<div class="mcuerpo"><p class="nada">El local no está apuntando quién lleva cada pedido. Se enciende en Ajustes › Reparto.</p></div><div class="mpie"></div>';
           } else {
             const listos = en('m', 'listo').filter((p) => p.como === 'domicilio');
             const sel = listos.filter((p) => g.sel.has(p.n));
@@ -2354,14 +2396,17 @@
             );
             const datafono = !S.tap && sel.some((p) => !p.pagado && p.m.forma === 'tarjeta');
             const cocina = en('m', 'curso').filter((p) => p.como === 'domicilio');
+            const devuelve = traigo.length
+              ? `<p class="sub">${ico('volver')}Devuelve al local</p>${traigo.map((p) => `<div class="elige"><span class="num peq">${p.n}</span><span>${p.nom}<small>${p.m.motivo}</small></span></div>`).join('')}`
+              : '';
             h =
               cabMovil(
                 'Reparto',
                 `${listos.length} listo${listos.length === 1 ? '' : 's'} para salir`,
               ) +
-              `<div class="mcuerpo">${listos.map((p) => `<article class="ped" role="button" tabindex="0" data-a="coger" data-n="${p.n}" aria-pressed="${g.sel.has(p.n)}"><div class="pcab"><span class="num">${p.n}</span><span class="quien"><b>${p.calle}</b><small>${p.piso} · ${p.nom}</small></span><span class="marca-si">${ico('check')}</span></div><div class="chips">${pago(p, 'm')}<span class="chip">${eur(p.total)}</span></div></article>`).join('') || '<p class="nada">No hay nada listo todavía. Cuando salga de cocina, suena y aparece aquí.</p>'}
+              `<div class="mcuerpo">${bandaDelDinero(yo())}${devuelve}${listos.map((p) => `<article class="ped" role="button" tabindex="0" data-a="coger" data-n="${p.n}" aria-pressed="${g.sel.has(p.n)}"><div class="pcab"><span class="num">${p.n}</span><span class="quien"><b>${p.calle}</b><small>${p.piso} · ${p.nom}</small></span><span class="marca-si">${ico('check')}</span></div><div class="chips">${pago(p, 'm')}<span class="chip">${eur(p.total)}</span></div></article>`).join('') || '<p class="nada">No hay nada listo todavía. Cuando salga de cocina, suena y aparece aquí.</p>'}
                 ${cocina.length ? `<p class="sub">${ico('fuego')}En cocina</p>${cocina.map((p) => `<div class="fila"><span class="num peq">${p.n}</span><span><b>${p.calle}</b></span><span>${hora(p.sale)}</span></div>`).join('')}` : ''}</div>
-              <div class="mpie">${nevera.length || datafono || enEfectivo(sel) ? `<ul class="lleva">${nevera.length ? `<li>${ico('nevera')}De la nevera: ${nevera.join(', ')}</li>` : ''}${enEfectivo(sel) && g.recibido ? `<li>${ico('cajon')}50 € de cambio${cambio ? `, para devolver ${eur(cambio)}` : ''}</li>` : ''}${datafono ? `<li>${ico('tarjeta')}El datáfono</li>` : ''}</ul>` : ''}
+              <div class="mpie">${nevera.length || datafono || (enEfectivo(sel) && (cambio || !g.fondo)) ? `<ul class="lleva">${nevera.length ? `<li>${ico('nevera')}De la nevera: ${nevera.join(', ')}</li>` : ''}${!enEfectivo(sel) ? '' : g.fondo ? (cambio ? `<li>${ico('cajon')}Cambio para devolver: ${eur(cambio)}</li>` : '') : `<li>${ico('cajon')}Pide 50 € de cambio en la caja</li>`}${datafono ? `<li>${ico('tarjeta')}El datáfono</li>` : ''}</ul>` : ''}
                 ${b('or ancho', 'salir', ico('moto') + (sel.length ? `Salir con ${sel.length} pedido${sel.length > 1 ? 's' : ''}` : 'Elige qué te llevas'), '', sel.length ? '' : 'disabled')}</div>`;
           }
           // El aviso va encima de los botones y empuja la lista: nunca tapa lo que se va a tocar.
@@ -2372,6 +2417,15 @@
         function hojaDelMovil() {
           const x = S.hojaMovil;
           if (!x) return '';
+          if (x.que === 'dinero') {
+            return hoja(
+              400,
+              'Tu dinero de la caja',
+              'Se entrega una vez, al acabar',
+              `${cuentaDe(x.n, 'm')}<p class="nada">Lo cobrado con tarjeta no va aquí. La propina es tuya.</p>`,
+              b('gris', 'irACaja', 'Ver cómo lo recibe la caja'),
+            );
+          }
           const p = P(x.n);
           if (x.que === 'forma') {
             return hoja(
@@ -2415,10 +2469,10 @@
             400,
             '¿Qué ha pasado?',
             `${p.n} · ${p.calle}`,
-            ['No contesta', 'La dirección está mal', 'No lo quiere']
+            ['No contesta', 'La dirección está mal', 'No lo quiere', 'No puede pagar']
               .map(
                 (m, i) =>
-                  `<button class="elige" data-a="motivo" data-n="${m}" aria-pressed="${x.motivo === m}"><span class="bal ${['b6', 'b3', 'b5'][i]}">${ico(['telefono', 'chincheta', 'x'][i])}</span><span>${m}</span></button>`,
+                  `<button class="elige" data-a="motivo" data-n="${m}" aria-pressed="${x.motivo === m}"><span class="bal ${['b6', 'b3', 'b5', 'b2'][i]}">${ico(['telefono', 'chincheta', 'x', 'cajon'][i])}</span><span>${m}</span></button>`,
               )
               .join('') + b('gris ancho', 'llamar', ico('telefono') + 'Llamar al local', 'local'),
             b('gris', 'luego', 'Lo intento luego', p.n, x.motivo ? '' : 'disabled') +
@@ -2428,7 +2482,7 @@
 
         // ── Las escenas de la caja ──────────────────────────────────────────────
         const tablero =
-          () => `${barra()}<section class="vista"><div class="tcab"><h2>Para llevar</h2>${['Iker', 'Leire', ...(S.gente.Lucía.recibido && !en('c', 'reparto', 'Lucía').length ? [] : ['Lucía'])].map(repartidor).join('')}${b('or', 'nuevoPedido', ico('mas') + 'Para llevar del local')}</div>
+          () => `${barra()}<section class="vista"><div class="tcab"><h2>Para llevar</h2>${laGente()}${b('or', 'nuevoPedido', ico('mas') + 'Para llevar del local')}</div>
           <div class="columnas"><section class="col vidrio c1">${columna('nuevos')}</section><section class="col vidrio c2">${columna('curso')}</section><section class="col vidrio c3">${columna('hechos')}</section></div></section>`;
         const hojaCliente = () =>
           `${tablero()}${hoja(
@@ -2541,34 +2595,24 @@
               .map(([i, t, c]) => `<span><span class="bal ${c}">${ico(i)}</span>${t}</span>`)
               .join('')}</nav>
           <div class="contenido vidrio"><h2>Reparto</h2><p>Lo que lleva tu gente a casa del cliente. Uber Eats y Glovo van aparte.</p>
-            <div class="tarjeta"><div class="aj"><span class="bal b1">${ico('moto')}</span><span>Apuntar quién lleva cada pedido<small>Apagado, Para llevar funciona como hasta ahora</small></span><button class="inter" role="switch" aria-checked="true" aria-label="Apuntar quién lleva cada pedido" data-a="inter"></button></div></div>
+            <div class="tarjeta"><div class="aj"><span class="bal b1">${ico('moto')}</span><span>Apuntar quién lleva cada pedido<small>Apagado, Para llevar funciona como siempre</small></span><button class="inter" role="switch" aria-checked="${S.apunta}" aria-label="Apuntar quién lleva cada pedido" data-a="apunta"></button></div></div>
+            <div class="tarjeta">${[['reloj', 'b3', 'Lo que se tarda en llegar', 'Se suma a la preparación para decir al cliente a qué hora llega', '10 min'], ['moto', 'b1', 'Envío a domicilio', 'El mismo de tu carta online', '2,00 €'], ['bolsa', 'b6', 'Pedido mínimo', 'Si no llega, avisa y deja seguir', '15,00 €'], ...(S.apunta ? [['cajon', 'b2', 'Cambio para quien reparte', 'Se da una vez y vuelve al acabar la noche', '50,00 €']] : [])].map(([i, c, t, d, v]) => `<div class="aj"><span class="bal ${c}">${ico(i)}</span><span>${t}<small>${d}</small></span><span class="paso"><button aria-label="Menos" data-a="nada">${ico('menos')}</button><span>${v}</span><button aria-label="Más" data-a="nada">${ico('mas')}</button></span></div>`).join('')}
+              <div class="aj"><span class="bal b4">${ico('impr')}</span><span>Papel para la bolsa<small>Sale solo al dar «Pedido listo», con el número y la calle</small></span><button class="inter" role="switch" aria-checked="true" aria-label="Papel para la bolsa" data-a="inter"></button></div></div>
+            ${
+              S.apunta
+                ? `<h3 class="titulo">Con qué cobran la tarjeta en la puerta</h3><p>Se elige una vez en cada móvil. Da igual si es un comandero o uno que solo reparte.</p>
             <div class="tarjeta">${[
-              [
-                'reloj',
-                'b3',
-                'Lo que se tarda en llegar',
-                'Se suma a la preparación para decir al cliente a qué hora llega',
-                '10 min',
-              ],
-              ['moto', 'b1', 'Envío a domicilio', 'El mismo de tu carta online', '2,00 €'],
-              ['bolsa', 'b6', 'Pedido mínimo', 'Si no llega, avisa y deja seguir', '15,00 €'],
-              [
-                'cajon',
-                'b2',
-                'Cambio con el que salen',
-                'Sale de la caja y vuelve al acabar',
-                '50,00 €',
-              ],
+              ['Iker', 'Móvil que solo reparte'],
+              ['Lucía', 'Su comandero'],
             ]
               .map(
-                ([i, c, t, d, v]) =>
-                  `<div class="aj"><span class="bal ${c}">${ico(i)}</span><span>${t}<small>${d}</small></span><span class="paso"><button aria-label="Menos" data-a="nada">${ico('menos')}</button><span>${v}</span><button aria-label="Más" data-a="nada">${ico('mas')}</button></span></div>`,
+                ([n, d]) =>
+                  `<div class="aj">${avatar(n)}<span>${n}<small>${d}</small></span><span class="chip ${S.tap ? 'bien' : ''}">${ico(S.tap ? 'movil' : 'tarjeta')}${S.tap ? 'Su propio móvil' : 'Datáfono del local'}</span></div>`,
               )
-              .join('')}
-              <div class="aj"><span class="bal b4">${ico('impr')}</span><span>Papel para la bolsa<small>Sale solo al dar «Pedido listo», con el número y la calle</small></span><button class="inter" role="switch" aria-checked="true" aria-label="Papel para la bolsa" data-a="inter"></button></div></div>
-            <h3 class="titulo">Móviles que solo reparten</h3><p>Un camarero no necesita otro: reparte con su comandero.</p>
-            <div class="tarjeta"><div class="aj">${avatar('Iker')}<span>Iker<small>Cobra con el datáfono del local</small></span><span class="chip bien">Conectado</span></div></div>
-            <div>${b('or', 'vincular', ico('mas') + 'Añadir un móvil')}</div></div></section>`;
+              .join('')}</div>
+            <div>${b('or', 'vincular', ico('mas') + 'Añadir un móvil que solo reparte')}</div>`
+                : ''
+            }</div></section>`;
 
         const comandero = () => {
           if (S.reparte) return movil();
@@ -2579,10 +2623,8 @@
           enMano = false;
           const van = en('m', 'reparto', 'Lucía').length;
           const banda = van
-            ? `Llevas ${van} pedido${van > 1 ? 's' : ''}`
-            : S.gente.Lucía.recibido
-              ? ''
-              : `Tienes ${eur(S.gente.Lucía.fondo + cobradoPor('Lucía', 'm'))} de la caja`;
+            ? `<button class="elige" aria-pressed="true" data-a="aRepartir"><span class="bal b1">${ico('moto')}</span><span>Llevas ${van} pedido${van > 1 ? 's' : ''}<small>Seguir con el reparto</small></span>${ico('flecha')}</button>`
+            : bandaDelDinero('Lucía');
           return `<div class="reloj-movil"><span>21:40</span><span>${S.red ? 'Wifi' : 'Sin servicio'}</span></div><div class="mcab"><b>Para llevar<small>Comandero de Lucía</small></b>${b('or', 'nada', ico('mas') + 'Pedido')}</div>
             <div class="pestanas" role="tablist">${[
               ['nuevos', 'Nuevos'],
@@ -2594,7 +2636,7 @@
                   `<button role="tab" aria-selected="${i === id}" data-a="pestana" data-n="${i}">${t} ${cols[i]().n || ''}</button>`,
               )
               .join('')}</div>
-            <div class="mcuerpo" data-lista="com-${id}">${banda ? `<button class="elige" aria-pressed="true" data-a="aRepartir"><span class="bal b1">${ico('moto')}</span><span>${banda}<small>${van ? 'Seguir con el reparto' : 'Entrégalo en la caja'}</small></span>${ico('flecha')}</button>` : ''}${c.h}</div>${avisoDelMovil()}${hojas}`;
+            <div class="mcuerpo" data-lista="com-${id}">${banda}${c.h}</div>${avisoDelMovil()}${hojas}${hojaDelMovil()}`;
         };
         const papel = () => {
           const p = P(14);
@@ -2641,14 +2683,18 @@
           [
             'dinero',
             'El dinero al volver',
-            'El repartidor entrega todo de una vez y la caja lo cuenta una vez. Se abre el cajón y ya está.',
+            'Coge el cambio una vez, hace todos los viajes que quiera y lo entrega todo al acabar. La caja lo cuenta una sola vez.',
           ],
           [
             'vincular',
             'Vincular el móvil',
             'Solo para quien nada más reparte. Se elige de quién es y cómo cobra con tarjeta.',
           ],
-          ['ajustes', 'Ajustes', 'Una sola pantalla para todo el reparto.'],
+          [
+            'ajustes',
+            'Ajustes',
+            'Una sola pantalla. Apaga el primer interruptor y mira «La caja»: Para llevar queda como hoy.',
+          ],
         ];
         let escena = 'caja';
         function hojaDeLaCaja() {
@@ -2658,9 +2704,11 @@
             ? verPedido(P(x.n))
             : x.que === 'dar'
               ? darA(P(x.n))
-              : x.que === 'noCuadra'
-                ? noCuadra(x.n)
-                : dineroDe(x.n);
+              : x.que === 'cambio'
+                ? elCambio(x.n)
+                : x.que === 'noCuadra'
+                  ? noCuadra(x.n)
+                  : dineroDe(x.n);
         }
         function pintar() {
           const alturas = Object.fromEntries(
@@ -2702,7 +2750,7 @@
           }
           if (conMovil) {
             $('movil').innerHTML = escena === 'movil' ? movil() : comandero();
-            $('lado').innerHTML = columna('hechos');
+            $('lado').innerHTML = `<div class="gente">${laGente()}</div>${columna('hechos')}`;
             $('prueba').innerHTML =
               `<button data-a="red">${S.red ? 'Quitarle la cobertura' : 'Devolverle la cobertura'}</button><button data-a="tap">${S.tap ? 'Cobrar con el datáfono' : 'Cobrar con el propio móvil'}</button><button data-a="otraVez">Empezar otra vez</button>`;
           }
@@ -2732,9 +2780,9 @@
           if (a === 'pedido') S.hoja = { que: 'ver', n: 14 };
           if (a === 'vincular') S.pasoVincular = 1;
           if (a === 'dinero') {
-            if (Object.values(S.gente).every((g) => g.recibido)) {
+            if (Object.keys(S.gente).every((q) => !cobradoPor(q, 'c'))) {
               // Para verlo sin hacer el recorrido: Iker acaba de volver con el 14 cobrado y el 15 con tarjeta.
-              Object.assign(S.gente.Iker, { recibido: false, fondo: 5000 });
+              S.gente.Iker.fondo = 5000;
               for (const n of [14, 15])
                 enLosDos(P(n), {
                   est: 'entregado',
@@ -2745,9 +2793,9 @@
             }
             S.hoja = {
               que: 'dinero',
-              n: S.gente[quien].recibido
-                ? Object.keys(S.gente).find((q) => !S.gente[q].recibido)
-                : quien,
+              n: cobradoPor(quien, 'c')
+                ? quien
+                : Object.keys(S.gente).find((q) => cobradoPor(q, 'c')),
             };
           }
           pintar();
@@ -2790,11 +2838,9 @@
               }
             }
             const g = S.gente[quien];
-            if (g) {
-              g.orden.push(...todos);
-              coge(g, todos.map(P));
-            }
-            S.hoja = null;
+            g.orden.push(...todos);
+            g.sinCambio = false;
+            S.hoja = pideCambio(quien) ? { que: 'cambio', n: quien } : null;
             avisa(
               'avisoCaja',
               `${quien} sale con ${todos.length === 1 ? `el ${todos[0]}` : `${todos.length} pedidos`}.${todos.some((n) => !P(n).pagado) ? ' El ticket se imprime ya.' : ''}`,
@@ -2817,7 +2863,7 @@
             S.hoja = null;
             avisa(
               'avisoCaja',
-              `El ${n} queda anulado: lo hecho va a merma y su ticket se rectifica solo.`,
+              `El ${n} se devuelve con el permiso de siempre: lo hecho va a merma y su ticket se rectifica.`,
             );
           },
           cambiar: () => (escena = 'calle'),
@@ -2833,15 +2879,10 @@
           },
           recibir: (n) => {
             const g = S.gente[n];
-            const t = eur(
-              S.trae
-                ? Math.round(Number(S.trae.replace(',', '.')) * 100)
-                : g.fondo + cobradoPor(n, 'c'),
-            );
+            const t = eur(S.trae ? Math.round(Number(S.trae.replace(',', '.')) * 100) : lleva(n));
             for (const p of S.pedidos)
               if (p.c.rep === n && p.c.est === 'entregado') p.liquidado = true;
-            Object.assign(g, { recibido: true, fondo: 0 });
-            if (n === 'Lucía') S.reparte = false;
+            Object.assign(g, { fondo: 0, sinCambio: false });
             S.trae = null;
             S.hoja = null;
             escena = 'caja';
@@ -2863,6 +2904,27 @@
             S.reparte = false;
             S.pestana = 'hechos';
           },
+          miDinero: (n) => (S.hojaMovil = { que: 'dinero', n }),
+          cambio: (n) => (S.hoja = { que: 'cambio', n }),
+          darCambio: (n) => {
+            Object.assign(S.gente[n], { fondo: 5000, sinCambio: false });
+            S.hoja = null;
+            avisa('avisoCaja', `50,00 € de cambio para ${n}, apuntados.`);
+          },
+          sinCambio: (n) => {
+            S.gente[n].sinCambio = true;
+            S.hoja = null;
+          },
+          cobrarAqui: (n) => {
+            P(n).pagado = true;
+            S.hoja = null;
+            avisa('avisoCaja', `Cobrado el ${n}, como siempre.`);
+          },
+          entregarAqui: (n) => {
+            enLosDos(P(n), { est: 'entregado', fin: AHORA });
+            S.hoja = null;
+          },
+          apunta: () => (S.apunta = !S.apunta),
           acercar: (n) => (S.hojaMovil = { que: 'acercar', n }),
           tap: () => {
             S.mismo = true;
@@ -2892,7 +2954,7 @@
             for (const p of van) desdeElMovil(p, { est: 'reparto', rep: yo(), salio: AHORA });
             g.orden = van.map((p) => p.n);
             g.sel.clear();
-            coge(g, van);
+            g.sinCambio = false;
             // Lo que ya estaba pagado ya tiene su ticket.
             const tickets = van.filter((p) => !p.pagado).length;
             if (tickets)
@@ -2922,7 +2984,7 @@
             S.hojaMovil = null;
             S.ultimo = { n, antes: { ...p.m } };
             desdeElMovil(p, { est: 'entregado', fin: AHORA });
-            if (mio().recibido && !en('m', 'reparto', yo()).length) {
+            if (!en('m', 'reparto', yo()).length) {
               S.reparte = false;
               S.pestana = 'hechos';
             }
@@ -2943,7 +3005,6 @@
           forma: (f) => {
             const p = P(S.hojaMovil.n);
             desdeElMovil(p, { forma: f });
-            if (f === 'efectivo') mio().recibido = false;
             S.hojaMovil = f === 'efectivo' ? { que: 'efectivo', n: p.n } : null;
           },
           con: (v) => {

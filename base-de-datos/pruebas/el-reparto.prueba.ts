@@ -459,7 +459,9 @@ describe('lo que ya ha salido', () => {
 
   it('no se cambia, no se parte y no se anula por fuera', async () => {
     const token = await bar.enLaCaja();
-    const no = async (nombre: string, entrada: unknown) => { expect(elFallo(await bar.api.ejecutar(token, nombre, entrada)), nombre).toBe('faltan_datos'); };
+    const no = async (nombre: string, entrada: unknown) => {
+      expect(elFallo(await bar.api.ejecutar(token, nombre, entrada)), nombre).toBe('faltan_datos');
+    };
     await no('mandar_a_cocina', {
       cuenta_id: cuenta,
       platos: [{ id: crypto.randomUUID(), plato_id: bar.plato['Caña'] }],

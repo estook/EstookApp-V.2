@@ -149,9 +149,12 @@ describe('sin nada todavía', () => {
 });
 
 describe('el IVA de las ventas', () => {
-  it('es el de lo emitido: tickets, factura, abono y anulado', async () => {
+  // Uno detrás de otro, sobre la misma mesa: en un solo paso se comía el tope de tiempo (lección 422).
+  let mesa: Awaited<ReturnType<typeof bar.cobrar>>;
+
+  it('es el de lo emitido: los tickets, cada uno con su tipo', async () => {
     // 33,00 € al 10 %: 30,00 de base.
-    const mesa = await bar.cobrar(
+    mesa = await bar.cobrar(
       await bar.pedir('mesa', [
         { plato: 'Hamburguesa', cantidad: 2 },
         { plato: 'Caña', cantidad: 5 },
@@ -170,8 +173,10 @@ describe('el IVA de las ventas', () => {
       [30, 3],
       [10, 2.1],
     ]);
+  });
 
-    // Una factura en lugar del ticket: vende lo mismo, una sola vez, y ya con su cliente.
+  it('una factura en lugar del ticket vende lo mismo, una sola vez', async () => {
+    // Y ya con su cliente.
     const canjeado = await unTicket();
     const conEl = await delIva('IVA repercutido');
     await bar.hacer('hacer_factura_de_tickets', {
@@ -180,8 +185,9 @@ describe('el IVA de las ventas', () => {
     });
     expect(await delIva('IVA repercutido')).toEqual(conEl);
     expect(conEl[0]).toEqual([40, 4]);
+  });
 
-    // Una caña devuelta resta; una botella anulada, también.
+  it('una caña devuelta resta, y lo anulado también', async () => {
     await bar.devolver(mesa.documentoId, 'Caña', 1, 'de_mas');
     const anulado = await unTicket();
     await bar.haciendaDiceQueSi(anulado.documentoId);

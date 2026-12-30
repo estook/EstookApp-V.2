@@ -56,7 +56,8 @@ La maqueta: [`el-reparto-del-local.html`](../maquetas/el-reparto-del-local.html)
 Richi, 30-dic: «no siempre saldran con lo mismo». No hay cantidad fija ni ajuste. **«¿Con cuánto cambio sales?»**, a quien sale:
 
 - **Solo si hace falta**: con algún pedido en efectivo, y si lo que ya lleva encima no le llega. En los viajes siguientes ya lleva lo cobrado, así que casi nunca vuelve a preguntar.
-- **Un toque**: «Justo, 8,50 €» (lo que hay que devolver, si el cliente dijo con cuánto paga), 10, 20, 50, «Otra cantidad» o «Sin cambio».
+- **Suma el de todos los que se lleva, y enseña la cuenta**: «14 · Paga 41,50 € con 50 €: 8,50 €», «17 · Paga 35,00 € con 40 €: 5,00 €», «Cambio para los 2: 13,50 €», y debajo quién no lo necesita, porque paga con tarjeta o Bizum. Richi, 30-dic, vio solo el total y dudó de que estuviera sumado: si él duda, dudará quien reparte.
+- **Un toque**: «Justo, 13,50 €», las tres cantidades redondas que vienen después, «Otra cantidad» o «Sin cambio». **Nunca se ofrece menos de lo que hace falta.** Si ya lleva dinero encima, se resta.
 - **La caja lo ve**: «Dale 20,00 € de cambio», y un toque abre el cajón. Si no había tanto, «Corregir el cambio».
 - **Si necesita más**, «Coger más cambio» en su móvil.
 - Si el pedido lo da la caja, la misma pregunta sale en la caja.
@@ -65,15 +66,18 @@ Richi, 30-dic: «no siempre saldran con lo mismo». No hay cantidad fija ni ajus
 
 Manda la hora: **arriba, lo que antes hay que entregar**. Cada tarjeta dice la suya, en ámbar si queda poco y en rojo si ya pasó.
 
-| Columna      | Grupos, de arriba abajo                                                                                                                                                                                                                                                                                                                                    |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Nuevos**   | Lo de las plataformas por aceptar, y lo programado. Como hoy                                                                                                                                                                                                                                                                                               |
-| **En curso** | Por hora de salida. Lo de a domicilio sale antes, porque hay que llegar                                                                                                                                                                                                                                                                                    |
-| **Acabados** | **No entregados**, en rojo, si hay. **Por recoger**: Rápida, lo que se recoge y las plataformas, porque hay alguien esperando en el mostrador. **Para repartir**: lo de a domicilio que nadie ha cogido. **En reparto**: una línea cada uno, que ya no hay nada que hacer. **Entregados**: plegados; al abrirlos, el último arriba. Un grupo vacío no sale |
+| Columna           | Grupos, de arriba abajo                                                                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Nuevos**        | Lo de las plataformas por aceptar, y lo programado. Como hoy                                                                                                                         |
+| **En curso**      | Por hora de salida. Lo de a domicilio sale antes, porque hay que llegar. **Con más de cinco: «Ahora», los tres primeros en grande, y «Después», el resto en una línea** con su botón |
+| **Por recoger**   | Rápida, lo que se recoge y las plataformas: hay alguien esperando en el mostrador                                                                                                    |
+| **Para repartir** | **No entregados**, en rojo, si hay. Lo que nadie ha cogido. **En reparto**: una línea cada uno, que ya no hay nada que hacer                                                         |
 
-Junto a «Acabados», **solo quien tiene pedidos en la calle o dinero de la caja**. Al tocarlo, sus pedidos con «Entregado» y lo que tiene que traer: así cierra la caja lo de quien va sin móvil, en una sola ventana.
+Las dos terminan en **Entregados**, plegado; al abrirlo, el último arriba.
 
-### Cada tipo, su color, y un filtro
+En «Para repartir», **solo quien tiene pedidos en la calle o dinero de la caja**. Al tocarlo, sus pedidos con «Entregado» y lo que tiene que traer: así cierra la caja lo de quien va sin móvil, en una sola ventana. **Si hay que darle cambio o trae dinero, sale también en «Por recoger»**: la caja no puede no verlo.
+
+### Cada tipo, su color, y recoger y repartir, separados
 
 Richi, 30-dic: Rápida y a domicilio «son casi iguales». Hoy todo lo del local va en el mismo naranja ([0180](0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md)); **eso cambia**:
 
@@ -88,45 +92,52 @@ Richi, 30-dic: Rápida y a domicilio «son casi iguales». Hoy todo lo del local
 
 El color va en el **talón** de cada pedido, con el número y el icono, y la palabra al lado donde cabe. **Nunca solo el color**: el icono está siempre, para quien no los distingue.
 
-**El filtro: dos interruptores, «Se recogen» y «A domicilio».** Se toca y se queda; se vuelve a tocar y se quita. Son dos y no cuatro porque son dos trabajos: atender el mostrador, y preparar lo que sale a la calle. Un filtro puede hacer que se olvide un pedido, así que:
+**«Acabados» se parte en dos: «Por recoger» y «Para repartir».** Lo propuso Richi el 30-dic: «así no tienes que deslizar hacia abajo para verlo todo que se puede perder». Son dos trabajos y casi siempre dos personas: atender el mostrador, y sacar lo que va a la calle. **Sustituye al filtro**, que escondía pedidos y había que acordarse de quitarlo.
 
-1. **Lo nuevo por aceptar se ve siempre**, con cualquier filtro.
-2. **Si algo escondido va tarde o no se ha entregado, sale en rojo cuántos son.**
-3. **Puesto, se nota**: se rellena con su color.
-4. **Se quita solo** al salir de Para llevar y al apuntar un pedido nuevo: si no, el que acabas de apuntar no aparecería.
-5. **Es de cada aparato**: el de la caja no cambia lo que ve el comandero.
-6. **Solo sale si ese día hay de los dos.** Un local que no lleva a domicilio no ve nada nuevo.
-7. Quien está en la calle o trae dinero se ve siempre.
+| Pantalla           | Cómo se ve                                                                      |
+| ------------------ | ------------------------------------------------------------------------------- |
+| **PC**             | Cuatro columnas: Nuevos, En curso, Por recoger y Para repartir. Nada se esconde |
+| **Tablet tumbada** | Tres, y la última con dos pestañas: azul la de recoger, naranja la de repartir  |
+| **Tablet de pie**  | Cuatro pestañas, con los pedidos en dos columnas                                |
+| **Móvil**          | Cuatro pestañas en una línea: Nuevos, En curso, Recoger y Repartir              |
+
+1. **La segunda solo sale si ese día hay de los dos.** Un local que no reparte no ve nada nuevo.
+2. **Una vez que sale, no se quita ni cambia de lado** hasta el día siguiente: «Por recoger» siempre a la izquierda. Si se moviera según lo que entra, en hora punta se tocaría la que no es.
+3. **Cada una lleva su número**, y un **punto rojo** si dentro hay algo por hacer que ya va tarde o que no se ha entregado. Quien pidió en Rápida y aún no ha venido no lo enciende: no se le ha pasado ninguna hora.
 
 ### La auditoría de diseño: móvil y PC
 
 Richi, 30-dic: «ocupa demasiado», «el contenido esta muy abajo», «los botones son muy genericos». **Tenía razón, y era de la maqueta**: gastaba más que la app, que ya lleva las pestañas y el «+» en una línea. Medido con la misma pantalla de 820 px:
 
-| Dónde                 | Dónde empezaba el primer pedido | Ahora      | Pedidos enteros a la vista    |
-| --------------------- | ------------------------------- | ---------- | ----------------------------- |
-| **Comandero**         | 271 px                          | **179 px** | De 2 a **5**                  |
-| **Caja, en el móvil** | 384 px                          | **200 px** | De 2 a **5**                  |
-| **Tablet de pie**     | 326 px                          | **228 px** | De 2 a **9**, en dos columnas |
-| **PC, «Acabados»**    | 296 px                          | **235 px** | De 2 a **6**                  |
+| Dónde                   | Dónde empezaba el primer pedido | Ahora      | Pedidos enteros a la vista                 |
+| ----------------------- | ------------------------------- | ---------- | ------------------------------------------ |
+| **Comandero**           | 271 px                          | **146 px** | De 2 a **5**                               |
+| **Caja, en el móvil**   | 384 px                          | **119 px** | De 2 a **6**                               |
+| **Tablet de pie**       | 326 px                          | **147 px** | De 2 a **7**, todos los de su pestaña      |
+| **PC, «Por recoger»**   | 296 px                          | **144 px** | De 2 a **7**                               |
+| **PC, «Para repartir»** | Debajo de «Por recoger»         | **144 px** | **5**, y antes había que bajar a buscarlos |
+| **PC, «En curso»**      | 204 px                          | **177 px** | De 2 a **7**                               |
 
 **Cómo queda:**
 
-1. **Una sola línea de mando.** En el móvil, las pestañas y los dos iconos del filtro. En el PC, el filtro, las plataformas y «Para llevar del local». Sin título: ya lo dice la barra.
+1. **Los mandos, fuera del medio.** En el móvil, una línea con las cuatro pestañas. En el PC, ninguna: «Para llevar del local» y el estado de Uber Eats y Glovo van en «Nuevos», que es por donde entra todo.
 2. **Cada pedido es un resguardo.** El talón de color, con el número grande; al lado, quién o dónde; la hora, siempre arriba a la derecha; y su botón, siempre abajo a la derecha. Así la mano aprende el sitio.
-3. **Un botón por pedido**, de 44 px, y cada uno con su aspecto: verde para «Listo» y «Entregado», naranja lleno solo para «Cobrar», naranja suave para «¿Quién lo lleva?».
+3. **Un botón por pedido**, de 44 px, y ninguno se confunde con otro. **«Listo» es de la cocina: su gorro, y sin verde. «Entregado» es del mostrador: la caja con el visto, y verde.** Naranja lleno solo para «Cobrar», y suave para «¿Quién lo lleva?». Richi, 30-dic: «son ticks y verdes ambos».
 4. **Lo que ya no hay que hacer se pliega**: «Entregados» es una línea, y lo que va por la calle, otra cada uno.
 5. **Nada flota encima de los pedidos**: el «+ Pedido» va en la barra de arriba. Un botón flotante tapaba el de cada pedido.
 6. **La tarjeta se adapta a su columna**: si es estrecha, se va lo que ya dice el talón. **Un plato nunca se corta, y una alergia nunca se esconde.**
 7. **La letra del botón naranja es la oscura de la app**: en blanco, el contraste era 2,5.
 
-**De dónde sale.** Nielsen Norman: lo fijo de arriba, lo más bajo posible, y los botones, de un centímetro ([cabeceras](https://www.nngroup.com/articles/sticky-headers/), [botones](https://www.nngroup.com/articles/touch-target-size/)); primero lo importante y el resto al pedirlo ([a dos niveles](https://www.nngroup.com/articles/progressive-disclosure/)). **Toast** guarda el filtro detrás de un icono y deja los platos y la dirección para cuando se abre ([Orders Hub](https://doc.toasttab.com/doc/platformguide/platformUsingOrdersHub.html)). De **Just Eat** no se pudo leer su artículo: por el resumen del buscador, subieron arriba lo que tocaba hacer, para no tener que bajar a buscarlo ([su rediseño](https://medium.com/justeatdesign/redesigning-just-eats-restaurant-app-a6cdc23f1679)).
+**De dónde sale.** Nielsen Norman: lo fijo de arriba, lo más bajo posible, y los botones, de un centímetro ([cabeceras](https://www.nngroup.com/articles/sticky-headers/), [botones](https://www.nngroup.com/articles/touch-target-size/)); primero lo importante y el resto al pedirlo ([a dos niveles](https://www.nngroup.com/articles/progressive-disclosure/)). **Toast** tiene el reparto en su propia pantalla, aparte de lo demás, con tres pasos: sin asignar, en camino y entregado ([su reparto](https://support.toasttab.com/en/article/Delivery-Mode-1493048871021), por el resumen del buscador), y deja los platos y la dirección para cuando se abre el pedido ([Orders Hub](https://doc.toasttab.com/doc/platformguide/platformUsingOrdersHub.html)). De **Just Eat** no se pudo leer su artículo: por el resumen del buscador, subieron arriba lo que tocaba hacer, para no tener que bajar a buscarlo ([su rediseño](https://medium.com/justeatdesign/redesigning-just-eats-restaurant-app-a6cdc23f1679)).
 
 **Cambia de lo aprobado**, y se construye solo si Richi lo aprueba:
 
 - **«Reimprimir» pasa de la tarjeta a la ventana del pedido** ([0185](0185-el-iva-de-cada-plato-las-bebidas-y-la-carta-online.md), 7). Se usa poco y ocupaba sitio en todas.
 - **«En curso» enseña dos platos, y «y 2 platos más»** si hay más ([0187](0187-cobrar-primero-entregar-sin-marcar-y-la-auditoria.md)). Todos, al tocar el pedido.
 - **Tocar el pedido abre su ventana**, en vez de desplegar la tarjeta (0187).
-- **En el móvil, la tienda de Uber Eats y de Glovo** pasa de su propia línea a la pestaña «Nuevos».
+- **La tienda de Uber Eats y de Glovo, y «Para llevar del local»**, pasan a «Nuevos». En el móvil, el «+» va en la barra de arriba.
+- **«Acabados» deja de ser una columna** y se parte en «Por recoger» y «Para repartir».
+- **El botón de la cocina** deja de ser verde, y con más de cinco pedidos los de después van en una línea, sin sus platos. **Una alergia se ve también en la línea.**
 
 ### Quién lo lleva: una persona, no un aparato
 
@@ -217,9 +228,10 @@ Lo preguntó Richi el 30-dic. **Lo principal no**: con un pedido, quien reparte 
 | Una tarjeta grande para lo que ya va por la calle                                | Una línea                                                            |
 | Marcar el pedido cuando solo hay uno                                             | Ya sale marcado                                                      |
 | Avisos al fichar la salida y de si el móvil recibió un cambio de calle           | Fuera: la caja ya ve lo que falta por traer, y para lo otro se llama |
-| **Lo de Rápida, debajo de tres pedidos a domicilio**                             | «Por recoger» va primero: hay alguien esperando delante              |
+| **Lo de Rápida, debajo de tres pedidos a domicilio**                             | Cada uno en su sitio: «Por recoger» y «Para repartir»                |
+| Un filtro que había que poner, quitar y recordar                                 | Fuera: ya van separados                                              |
 
-**Comprobado en la maqueta**: 24 combinaciones (repartidor o camarero, con y sin Tap to Pay, efectivo, tarjeta o Bizum, con y sin cobertura), más el cambio (justo, otra cantidad, ninguno, coger más, corregirlo y no preguntar dos veces) el orden, los colores y el filtro, y la caja entera en la tablet de pie y en el móvil: 240 pantallas medidas, de 360 a 1440 px, en claro y en oscuro, sin fallos. También **con el local lleno** (26 pedidos): cuántos caben, que ningún plato se corte y que nada tape un botón. Estropeando la maqueta a propósito, la prueba lo caza. **Medido también el contraste** de los nombres sobre su color: 4,6 o más en los dos temas. **Comprobado el dinero** con la cuenta de hoy (`loQueDeberiaHaber`): cuadra en ocho noches distintas, también cambiando de forma de pago, sin entregar, trayendo de menos, con dos personas a la vez y cerrando la caja con una en la calle.
+**Comprobado en la maqueta**: 24 combinaciones (repartidor o camarero, con y sin Tap to Pay, efectivo, tarjeta o Bizum, con y sin cobertura), más el cambio (justo, otra cantidad, ninguno, coger más, corregirlo, la cuenta de cuatro pedidos a la vez y no preguntar dos veces), el orden, los colores, las dos pestañas, un día sin reparto, y la caja entera en la tablet de pie y en el móvil: 247 pantallas medidas, de 360 a 1440 px, en claro y en oscuro, sin fallos. También **con el local lleno** (26 pedidos): cuántos caben, que ningún plato se corte y que nada tape un botón. Estropeando la maqueta a propósito, la prueba lo caza. **Medido también el contraste** de los nombres sobre su color: 4,6 o más en los dos temas. **Comprobado el dinero** con la cuenta de hoy (`loQueDeberiaHaber`): cuadra en ocho noches distintas, también cambiando de forma de pago, sin entregar, trayendo de menos, con dos personas a la vez y cerrando la caja con una en la calle.
 
 ## 6 · Cómo se construye para que dure
 
@@ -265,13 +277,13 @@ Lo preguntó Richi el 30-dic. **Lo principal no**: con un pedido, quien reparte 
 
 Cada una sirve sola, con su pull request y sus pasos para probar.
 
-| N.º   | Qué                               | Qué deja hecho                                                                                                                                                                                                                                                                           |
-| ----- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1** | **Para llevar, claro y en orden** | El número, la calle en grande, la ventana del pedido, cambiar los datos, la hora de llegada, el orden de «Acabados», el resguardo con su color y el filtro. Lleva una migración pequeña, para saber qué viene de Rápida. **No toca ni el cobro ni la caja**, y sirve a todos los locales |
-| **2** | **Quién lo lleva y su dinero**    | «¿Quién lo lleva?» en la caja y «Lo llevo yo» en el comandero, el ticket en la bolsa, el cambio, cobrar en la puerta, No entregado y recibir el dinero. **Van juntos**: sin el dinero, la caja no cuadraría                                                                              |
-| **3** | **El móvil que solo reparte**     | La misma pantalla de la 2, en un aparato que no enseña nada más                                                                                                                                                                                                                          |
-| **4** | **Lo que ahorra teclear**         | La calle que se busca sola, y el envío y el pedido mínimo, solos. Aparte porque dependen de fuera: el buscador de calles y el IVA del envío (apartado 8)                                                                                                                                 |
-| **5** | **Cobrar con el propio móvil**    | Tap to Pay, en Android, cuando esté Estook Pay · 2 · 2                                                                                                                                                                                                                                   |
+| N.º   | Qué                               | Qué deja hecho                                                                                                                                                                                                                                                                                    |
+| ----- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1** | **Para llevar, claro y en orden** | El número, la calle en grande, la ventana del pedido, cambiar los datos, la hora de llegada, el resguardo con su color, y «Por recoger» y «Para repartir» separados. Lleva una migración pequeña, para saber qué viene de Rápida. **No toca ni el cobro ni la caja**, y sirve a todos los locales |
+| **2** | **Quién lo lleva y su dinero**    | «¿Quién lo lleva?» en la caja y «Lo llevo yo» en el comandero, el ticket en la bolsa, el cambio, cobrar en la puerta, No entregado y recibir el dinero. **Van juntos**: sin el dinero, la caja no cuadraría                                                                                       |
+| **3** | **El móvil que solo reparte**     | La misma pantalla de la 2, en un aparato que no enseña nada más                                                                                                                                                                                                                                   |
+| **4** | **Lo que ahorra teclear**         | La calle que se busca sola, y el envío y el pedido mínimo, solos. Aparte porque dependen de fuera: el buscador de calles y el IVA del envío (apartado 8)                                                                                                                                          |
+| **5** | **Cobrar con el propio móvil**    | Tap to Pay, en Android, cuando esté Estook Pay · 2 · 2                                                                                                                                                                                                                                            |
 
 ## 11 · Lo que decidió la IA, y se puede cambiar
 
@@ -283,7 +295,7 @@ Cada una sirve sola, con su pull request y sus pasos para probar.
 6. **No hay lista de repartidores que mantener**: lo puede llevar cualquiera que haya fichado, porque en un bar va quien puede.
 7. **Lo que diga quien sale es lo que se apunta**, sin que la caja tenga que confirmarlo: lo debe él, y si no es verdad se ve al contar.
 8. **«Entregados», plegado**: lo que ya está hecho no compite con lo que falta.
-9. **El filtro, con dos grupos**: Rápida y lo que se recoge van juntos porque se dan en el mismo mostrador. El color ya los distingue.
+9. **«Por recoger» siempre a la izquierda**, aunque lo primero del día sea un reparto. Rápida y lo que se recoge van juntos porque se dan en el mismo mostrador: el color ya los distingue.
 10. **El interruptor, apagado de fábrica**: a nadie le cambia Para llevar sin pedirlo.
 
 ## 12 · Lo que se aparca

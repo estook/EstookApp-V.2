@@ -359,7 +359,7 @@
         flex: 1;
         min-height: 0;
         display: grid;
-        grid-template-columns: 0.85fr 1fr 1.08fr;
+        grid-template-columns: 0.72fr 1fr 1fr;
         gap: 12px;
       }
       .col {
@@ -1194,8 +1194,6 @@
       .cantidades .b {
         min-height: 56px;
       }
-      /* ── El filtro ── */
-      /* Con algo escondido, el filtro se ve puesto: con el color de lo que enseña. */
       .dosruta {
         display: grid;
         grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -1619,9 +1617,9 @@
       }
 
       /* ══ Para llevar ══ */
-      /* Una sola línea de mando: las pestañas (en estrecho), el filtro y el botón de apuntar. */
+      /* Una sola línea de mando: las pestañas y el botón de apuntar. En ancho no hace falta: está todo a la vista. */
       .tcab {
-        display: flex;
+        display: none;
         align-items: center;
         gap: 10px;
         min-height: 46px;
@@ -1642,6 +1640,22 @@
         font-style: normal;
         font-weight: 800;
       }
+      /* El punto rojo: ahí dentro hay algo que va tarde. */
+      :is(.pestanas, .dostabs) em {
+        position: absolute;
+        top: 7px;
+        right: -8px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--malfuerte);
+      }
+      :is(.pestanas, .dostabs) .recoger i {
+        color: var(--info);
+      }
+      :is(.pestanas, .dostabs) .repartir i {
+        color: var(--or2);
+      }
       .pestanas button[aria-selected='true'] {
         color: var(--ink);
         font-weight: 800;
@@ -1654,67 +1668,95 @@
         border-radius: 3px;
         background: var(--or);
       }
-      .pestanas button[aria-selected='true'] i {
-        color: var(--or2);
+      .pestanas .recoger[aria-selected='true']::after {
+        background: #3f97dc;
       }
-      .filtro {
-        display: flex;
-        gap: 6px;
-        margin-right: auto;
+      /* Las dos pestañas de lo acabado, donde no caben dos columnas: la tablet tumbada. */
+      .dostabs {
+        display: none;
+        flex: 1;
+        gap: 4px;
       }
-      .filtro button {
+      .dostabs button {
         position: relative;
-        flex: none;
+        flex: 1;
         display: inline-flex;
         align-items: center;
-        gap: 7px;
+        justify-content: center;
+        gap: 6px;
         min-height: 44px;
-        padding: 0 12px;
+        padding: 0 8px;
         border-radius: 13px;
-        font-size: 14.5px;
+        font-size: 14px;
         font-weight: 700;
         color: var(--ink2);
         white-space: nowrap;
       }
-      .filtro .ico {
-        width: 20px;
-        height: 20px;
+      .dostabs em {
+        top: 5px;
+        right: 6px;
       }
-      .filtro .recoger .ico {
-        color: var(--info);
+      .dostabs .ico {
+        width: 18px;
+        height: 18px;
       }
-      .filtro .repartir .ico {
-        color: var(--or2);
-      }
-      .filtro i {
+      .dostabs i {
         font-style: normal;
-        font-size: 13.5px;
         font-weight: 800;
-        color: var(--ink3);
       }
-      .filtro i.ojo {
-        padding: 1px 7px;
-        border-radius: 99px;
-        background: var(--malfuerte);
-        color: #fff;
-      }
-      .filtro button[aria-pressed='true'] {
+      .dostabs button[aria-selected='true'] {
         color: #fff;
         font-weight: 800;
       }
-      .filtro button[aria-pressed='true'] :is(.ico, i) {
+      .dostabs button[aria-selected='true'] :is(.ico, i) {
         color: inherit;
       }
-      .filtro .recoger[aria-pressed='true'] {
+      .dostabs .recoger[aria-selected='true'] {
         background: #1d62a6;
       }
-      .filtro .repartir[aria-pressed='true'] {
+      .dostabs .repartir[aria-selected='true'] {
         background: #c24e00;
       }
+      .titulo {
+        min-height: 38px;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .titulo b {
+        white-space: nowrap;
+      }
+      .c1 .titulo .ico {
+        color: var(--malfuerte);
+      }
+      .c2 .titulo .ico,
+      .c4 .titulo .ico,
+      #lado .titulo .ico {
+        color: var(--or2);
+      }
+      .c3 .titulo .ico {
+        color: var(--info);
+      }
+      .cuatro {
+        grid-template-columns: 0.72fr 1fr 1fr 1fr;
+      }
+      /* La columna de entrada: por donde llega todo. Arriba se apunta; abajo, las plataformas. */
+      .entrada {
+        padding: 0 10px 10px;
+      }
+      .entrada .b {
+        width: 100%;
+        padding: 0 10px !important;
+      }
+      .c1 .lista {
+        grid-auto-rows: max-content;
+      }
       .plata {
+        grid-column: 1 / -1;
         display: flex;
-        gap: 16px;
-        margin-right: 6px;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        padding: 10px 4px 0;
         font-size: 13.5px;
         font-weight: 600;
         color: var(--ink2);
@@ -1743,6 +1785,10 @@
         justify-content: flex-end;
         gap: 6px;
         margin-left: auto;
+      }
+      /* En ancho ya se ve en su columna; con pestañas, aquí. */
+      .gente.vuelta {
+        display: none;
       }
       .rep {
         display: inline-flex;
@@ -1886,7 +1932,7 @@
         align-items: baseline;
         gap: 8px;
       }
-      .ped:not(.domicilio) .quien {
+      .ped:not(.domicilio, .fina) .quien {
         flex: 0 1 auto;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -2007,6 +2053,94 @@
         font-weight: 800;
         color: var(--mal);
       }
+      /* La cocina lo da por hecho: su gorro, y sin verde. El verde es de lo entregado y lo cobrado. */
+      .b.cocina {
+        background: light-dark(#e2eaee, #34474f) !important;
+        color: var(--ink);
+        box-shadow: inset 0 0 0 1px light-dark(rgba(17, 40, 50, 0.12), rgba(255, 255, 255, 0.1));
+      }
+      .b.cocina .ico {
+        color: light-dark(#b85300, #ffb35c);
+      }
+      .ped.fina {
+        grid-template-columns: 56px minmax(0, 1fr);
+        border-radius: 13px;
+      }
+      .fina .num.talon {
+        flex-direction: row;
+        gap: 4px;
+        font-size: 17px;
+      }
+      .fina .num.talon .ico {
+        width: 14px;
+        height: 14px;
+      }
+      .fina .num.talon.uber {
+        flex-direction: column;
+        gap: 0;
+        font-size: 12px;
+      }
+      .fina .cu {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 4px 4px 12px;
+      }
+      .fina .quien {
+        flex: 1 1 0;
+        min-width: 0;
+        line-height: 1.2;
+      }
+      .fina .quien b {
+        display: block;
+        line-height: 1.15;
+        font-size: 14.5px;
+      }
+      .fina .quien small {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .fina .quien em {
+        font-style: normal;
+        font-size: 13px;
+        font-weight: 800;
+        color: var(--mal);
+      }
+      .domicilio .l1 .cuando:not(.mal) small {
+        display: none;
+      }
+      .fina .cuando {
+        margin: 0;
+        flex: none;
+        font-size: 14.5px;
+      }
+      .fina .b {
+        flex: none;
+        width: 46px;
+        min-height: 44px;
+        padding: 0 !important;
+        border-radius: 11px;
+      }
+      .vueltas {
+        margin-bottom: 14px;
+        padding: 6px 14px 10px;
+      }
+      .vueltas .num.peq {
+        flex: none;
+        align-self: center;
+      }
+      .vueltas li {
+        align-items: center;
+        font-weight: 700;
+      }
+      .vueltas small {
+        display: block;
+        padding-top: 4px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
       .b.moto {
         background: light-dark(#ffe6cf, #533719) !important;
         color: light-dark(#8f4000, #ffb676);
@@ -2082,43 +2216,21 @@
       }
       .movil .pestanas {
         display: flex;
-        gap: 10px;
+        flex: 1;
+        justify-content: space-between;
+        gap: 8px;
       }
       .movil .pestanas button {
-        font-size: 14px;
+        font-size: 14.5px;
       }
-      .movil .filtro {
-        margin: 0;
-        gap: 4px;
-      }
-      .movil .filtro button {
-        justify-content: center;
-        width: 42px;
-        padding: 0;
-      }
-      .movil .filtro button[aria-pressed='false'] {
-        background: var(--raise);
-      }
-      .movil .filtro button > span,
-      .movil .filtro i:not(.ojo) {
+      .movil .pestanas .largo {
         display: none;
       }
-      .movil .filtro .ico {
-        width: 23px;
-        height: 23px;
-      }
-      .movil .filtro i.ojo {
-        position: absolute;
-        top: -4px;
-        right: -3px;
-        min-width: 19px;
-        padding: 0 5px;
-        text-align: center;
-        font-size: 12px;
-        line-height: 17px;
+      .movil .pestanas .corto {
+        display: inline;
       }
       .movil .mcuerpo {
-        gap: 8px;
+        gap: 7px;
         padding: 0 12px 14px;
       }
       .mtop .mas {
@@ -2190,10 +2302,40 @@
         .marca > span:last-child {
           display: none;
         }
-        .columnas {
-          grid-template-columns: 0.82fr 1fr 1.1fr;
+      }
+      /* La tablet tumbada: tres columnas, y lo acabado con sus dos pestañas. */
+      @container marco (max-width: 1180px) {
+        .cuatro {
+          grid-template-columns: 0.72fr 1fr 1.08fr;
         }
-        .plata {
+        .cuatro .fin:not(.fin-ve) {
+          display: none;
+        }
+        .cuatro .fin .titulo {
+          display: none;
+        }
+        .cuatro .fin .dostabs {
+          display: flex;
+        }
+        .cuatro .colcab:has(.dostabs) {
+          flex-wrap: wrap;
+          padding: 5px 8px;
+        }
+        .cuatro .dostabs {
+          flex-basis: 100%;
+        }
+        .cuatro .colcab .gente {
+          margin: 2px 0 4px;
+        }
+        .cuatro .colcab .gente.vuelta {
+          display: flex;
+        }
+        .cuatro .colcab:not(:has(.gente > *)) .gente {
+          display: none;
+        }
+      }
+      @container marco (min-width: 641px) and (max-width: 900px) {
+        .app .ped .l1 .tipo {
           display: none;
         }
       }
@@ -2219,23 +2361,24 @@
         .app .pestanas button {
           font-size: 14.5px;
         }
-        .app .filtro {
-          gap: 0;
-          margin: 0 auto;
-        }
-        .app .filtro button {
-          gap: 5px;
-          padding: 0 6px;
-          font-size: 14px;
-        }
         .app .mas .largo {
           display: none;
         }
         .app .mas .corto {
           display: inline;
         }
-        .columnas {
+        .tcab {
+          display: flex;
+          justify-content: space-between;
+        }
+        .entrada {
+          display: none;
+        }
+        .columnas.columnas {
           grid-template-columns: minmax(0, 1fr);
+        }
+        .columnas .col.ve {
+          display: flex;
         }
         .columnas .col:not(.ve),
         .app .colcab > :not(.gente),
@@ -2339,38 +2482,18 @@
         .app .pestanas {
           gap: 10px;
         }
+        .app .pestanas {
+          flex: 1;
+          justify-content: space-between;
+        }
         .app .pestanas button {
-          font-size: 14px;
+          font-size: 14.5px;
         }
-        .app .filtro {
-          margin: 0 0 0 auto;
-          gap: 4px;
-        }
-        .app .filtro button[aria-pressed='false'] {
-          background: var(--raise);
-        }
-        .app .filtro button {
-          justify-content: center;
-          width: 42px;
-          padding: 0;
-        }
-        .app .filtro button > span,
-        .app .filtro i:not(.ojo) {
+        .app .pestanas .largo {
           display: none;
         }
-        .app .filtro .ico {
-          width: 23px;
-          height: 23px;
-        }
-        .app .filtro i.ojo {
-          position: absolute;
-          top: -4px;
-          right: -3px;
-          min-width: 19px;
-          padding: 0 5px;
-          text-align: center;
-          font-size: 12px;
-          line-height: 17px;
+        .app .pestanas .corto {
+          display: inline;
         }
         .app .vista {
           gap: 4px;
@@ -2431,9 +2554,6 @@
         .app .pestanas button {
           font-size: 13px;
         }
-        .app .filtro button {
-          width: 40px;
-        }
         .app .cuando:not(.mal) small {
           display: none;
         }
@@ -2445,15 +2565,12 @@
         .movil .pestanas button {
           font-size: 13px;
         }
-        .movil .filtro button {
-          width: 40px;
-        }
         .movil .cuando:not(.mal) small {
           display: none;
         }
       }
       /* Una columna estrecha (la tablet tumbada): lo que se lee manda, y lo que ya dice el talón se va. */
-      @container col (max-width: 345px) {
+      @container col (max-width: 362px) {
         .ped {
           grid-template-columns: 46px minmax(0, 1fr);
         }
@@ -2489,10 +2606,11 @@
           -webkit-line-clamp: 2;
           white-space: normal;
         }
-        .rep:not(.trae) {
+        .rep:not(.trae, :only-child) {
           padding: 0 6px !important;
         }
-        .rep:not(.trae) > span:last-child {
+        .rep:not(.trae, :only-child) > span:last-child,
+        .rep:not(.trae) small {
           display: none;
         }
       }
@@ -2628,6 +2746,20 @@
         <path d="M4 20h4L19 9l-4-4L4 16z" />
         <path d="m13.5 6.5 4 4" />
       </symbol>
+      <symbol id="i-gorro" viewBox="0 0 24 24">
+        <path
+          d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"
+        />
+        <path d="M6 17h12" />
+      </symbol>
+      <symbol id="i-paquete" viewBox="0 0 24 24">
+        <path d="m16 16 2 2 4-4" />
+        <path
+          d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"
+        />
+        <path d="m7.5 4.27 9 5.15" />
+        <path d="M3.29 7 12 12l8.71-5M12 22V12" />
+      </symbol>
       <symbol id="i-ir" viewBox="0 0 24 24"><path d="M3.5 11 20.5 3.5 13 20.5l-2-7.5z" /></symbol>
       <symbol id="i-nfc" viewBox="0 0 24 24">
         <path d="M6 8.5a8 8 0 0 1 0 7M10 6.500a12 12 0 0 1 0 11M14 4.500a16 16 0 0 1 0 15" />
@@ -2734,9 +2866,9 @@
           avisoCaja: null,
           trae: null,
           otra: '',
-          pestana: 'hechos',
-          filtro: 'todos',
-          verHechos: false,
+          pestana: 'recoger',
+          fin: 'recoger',
+          verHechos: '',
           lleno: false,
           tarjetaVincular: 'datafono',
           pasoVincular: 1,
@@ -2837,7 +2969,7 @@
               tel: '600 000 017',
               est: 'curso',
               forma: 'efectivo',
-              con: 5000,
+              con: 4000,
               pedido: 1284,
               sale: 1304,
               items: [[3, 'Pizza margarita', 1100]],
@@ -2934,7 +3066,7 @@
         const lleva = (quien, donde = 'c') => S.gente[quien].fondo + cobradoPor(quien, donde);
         const cobrarAqui = (p) =>
           p.pagado
-            ? b('listo', 'entregarAqui', ico('check') + 'Entregado', p.n)
+            ? b('listo', 'entregarAqui', ico('paquete') + 'Entregado', p.n)
             : b('or', 'cobrarAqui', 'Cobrar', p.n);
         /** Se está pintando el comandero, no la caja: ahí el botón es «Lo llevo yo». */
         let enMano = false;
@@ -2998,6 +3130,13 @@
         };
         const resguardo = (p, clase, arriba, medio, abajo) =>
           `<article class="ped ${p.como} ${clase}" data-a="ver" data-n="${p.n}" aria-label="${p.n}, ${NOMBRE[p.como]}, ${p.nom}">${talon(p)}<div class="cu"><div class="l1">${p.como === 'domicilio' ? `<b class="quien">${p.calle}</b>` : `<b class="quien">${p.nom}</b><small class="tipo">${NOMBRE[p.como]}</small>`}${arriba}</div>${p.como === 'domicilio' ? `<span class="l2">${medio ?? `${p.piso} · ${p.nom}`}</span>` : ''}${abajo}</div></article>`;
+        /** En una línea: el número, quién o dónde, cuánto queda, y el mismo botón de la cocina. */
+        const fina = (p) => {
+          const quedan = p.sale - AHORA;
+          const platos = p.items.reduce((s, x) => s + x[0], 0);
+          const alergia = p.items.find((x) => x[4]);
+          return `<article class="ped fina ${p.como}" data-a="ver" data-n="${p.n}" aria-label="${p.n}, ${NOMBRE[p.como]}, ${p.nom}">${talon(p)}<div class="cu"><span class="quien"><b>${p.como === 'domicilio' ? p.calle : p.nom}</b>${alergia ? `<em>${alergia[4]}</em>` : `<small>${platos === 1 ? '1 plato' : `${platos} platos`}</small>`}</span>${cuando(quedan < 0 ? 'tarde' : '', `${Math.abs(quedan)} min`, quedan < 0 ? 'mal' : quedan <= 5 ? 'ate' : '')}${b('cocina', 'listo', ico('gorro'), p.n, 'aria-label="Listo"')}</div></article>`;
+        };
         function tarjeta(p) {
           const e = p.c.est;
           const abre = `data-a="ver" data-n="${p.n}"`;
@@ -3012,7 +3151,7 @@
                 quedan < 0 ? 'mal' : quedan <= 5 ? 'ate' : '',
               ),
               null,
-              `<div class="l3">${loQueLleva(p)}${b('listo', 'listo', ico('check') + 'Listo', p.n)}</div>`,
+              `<div class="l3">${loQueLleva(p)}${b('cocina', 'listo', ico('gorro') + 'Listo', p.n)}</div>`,
             );
           }
           if (e === 'programado')
@@ -3046,90 +3185,125 @@
           return `<button class="fila" ${abre}><span class="num peq ${p.como}">${p.n}</span><span><b>${p.nom}</b><br>${p.c.rep ? `${p.c.rep} · ${FORMAS[p.c.forma].toLowerCase()}${porTraer(p) ? ', por traer' : ''}` : 'Cobrado en la caja'}</span><span>${hora(p.c.fin)}</span></button>`;
         }
 
-        const uber = `<article class="ped deuber"><span class="num talon uber">Uber<i>Eats</i></span><div class="cu"><div class="l1"><b class="quien">Iker M.</b>${cuando('', '9 min')}</div><div class="l3"><span class="vale platos"><b><i>1</i>Pizza margarita</b><small>#4F2A7</small></span>${b('listo', 'nada', ico('check') + 'Listo')}</div></div></article>`;
+        const uber = `<article class="ped deuber"><span class="num talon uber">Uber<i>Eats</i></span><div class="cu"><div class="l1"><b class="quien">Iker M.</b>${cuando('', '9 min')}</div><div class="l3"><span class="vale platos"><b><i>1</i>Pizza margarita</b><small>#4F2A7</small></span>${b('cocina', 'nada', ico('gorro') + 'Listo')}</div></div></article>`;
+        const uberFina = `<article class="ped fina deuber"><span class="num talon uber">Uber<i>Eats</i></span><div class="cu"><span class="quien"><b>Iker M.</b><small>1 plato</small></span>${cuando('', '9 min')}${b('cocina', 'nada', ico('gorro'), undefined, 'aria-label="Listo"')}</div></article>`;
 
         /**
-         * El filtro. Nunca esconde los nuevos por aceptar, avisa en rojo si lo que esconde va tarde o no se
-         * ha entregado, y al salir de la pantalla vuelve solo a «Todos».
+         * Lo acabado son dos trabajos: atender el mostrador y sacar lo que va a la calle. Cada uno, su sitio.
+         * El segundo aparece cuando ese día hay de los dos, y ya no se mueve: nada cambia de lugar en servicio.
          */
         const grupoDe = (p) => (p.como === 'domicilio' ? 'repartir' : 'recoger');
-        let conFiltro = true;
-        const pasa = (p) => !conFiltro || S.filtro === 'todos' || grupoDe(p) === S.filtro;
+        const FIN = {
+          recoger: ['bolsa', 'Por recoger', 'Recoger'],
+          repartir: ['moto', 'Para repartir', 'Repartir'],
+        };
+        const fines = () => {
+          const hay = ['recoger', 'repartir'].filter((g) =>
+            S.pedidos.some((p) => grupoDe(p) === g && !['programado', 'curso'].includes(p.c.est)),
+          );
+          return hay.length ? hay : ['recoger'];
+        };
         const vaTarde = (p) =>
           p.c.est === 'vuelve' ||
           (p.c.est === 'curso' && p.sale < AHORA) ||
-          (p.c.est === 'listo' && p.para < AHORA);
-        const filtro = () => {
-          const vivos = S.pedidos.filter((p) =>
-            ['curso', 'listo', 'reparto', 'vuelve'].includes(p.c.est),
-          );
-          const de = (g) => vivos.filter((p) => grupoDe(p) === g);
-          const trozo = (id, i, palabra) => {
-            const puesto = S.filtro === id;
-            const n = de(id).length + (id === 'recoger' ? 1 : 0);
-            const tarde = S.filtro !== 'todos' && !puesto ? de(id).filter(vaTarde).length : 0;
-            return `<button class="${id}" data-a="filtro" data-n="${id}" aria-pressed="${puesto}" aria-label="${puesto ? `Quitar el filtro: ${palabra.toLowerCase()}` : `Ver solo ${palabra.toLowerCase()}`}, ${n}${tarde ? `. ${tarde} con retraso` : ''}">${ico(i)}<span>${palabra}</span><i>${n}</i>${tarde ? `<i class="ojo">${tarde}</i>` : ''}</button>`;
+          (p.c.est === 'listo' && p.como !== 'rapida' && p.para < AHORA);
+        const tardes = (id) =>
+          S.pedidos.filter(
+            (p) =>
+              vaTarde(p) &&
+              (id === 'curso' ? p.c.est === 'curso' : p.c.est !== 'curso' && grupoDe(p) === id),
+          ).length;
+        const plataformas = () =>
+          `<div class="plata"><span><span class="punto"></span>Uber Eats, abierta</span><span><span class="punto"></span>Glovo, abierta</span></div>`;
+        const loAcabado = (g) => {
+          const de = (est) => en('c', est).filter((p) => grupoDe(p) === g);
+          const [v, l, r] = [de('vuelve'), de('listo'), de('reparto')];
+          const f = de('entregado').sort((a, z) => z.c.fin - a.c.fin);
+          const grupo = (i, t, x) =>
+            x.length
+              ? `<p class="sub">${ico(i)}${t}<span class="n">${x.length}</span></p>${x.map(tarjeta).join('')}`
+              : '';
+          const antes = g === 'recoger' ? 7 : 4;
+          const abierto = S.verHechos === g;
+          const entregados = `<button class="sub pliega" data-a="pliega" data-n="${g}" aria-expanded="${abierto}">${ico('paquete')}Entregados<span class="n">${antes + f.length}</span>${ico('flecha')}</button>${abierto ? `${f.map(tarjeta).join('')}<p class="nada">${f.length ? `Y ${antes} más de hoy.` : `${antes} de hoy.`}</p>` : ''}`;
+          const nada = `<p class="nada">${g === 'recoger' ? 'Nadie esperando en el mostrador.' : 'Nada para sacar.'}</p>`;
+          return {
+            ic: FIN[g][0],
+            t: FIN[g][1],
+            n: v.length + l.length,
+            h:
+              grupo('aviso', 'No entregados', v) +
+              (v.length ? grupo(FIN[g][0], FIN[g][1], l) : l.map(tarjeta).join('')) +
+              (v.length + l.length ? '' : nada) +
+              grupo('ir', 'En reparto', r) +
+              entregados,
           };
-          return `<div class="filtro" role="group" aria-label="Qué pedidos ver">${trozo('recoger', 'bolsa', 'Se recogen')}${trozo('repartir', 'moto', 'A domicilio')}</div>`;
         };
         const cols = {
           nuevos: () => {
-            const pr = en('c', 'programado').filter(pasa);
+            const pr = en('c', 'programado');
             return {
               ic: 'entra',
               t: 'Nuevos',
               n: 0,
-              d: '',
-              h: `<p class="nada">Los de Uber Eats y Glovo entran aquí.</p>${pr.length ? `<p class="sub">${ico('reloj')}Programados</p>` : ''}${pr.map(tarjeta).join('')}`,
+              h: `<p class="nada">Los de Uber Eats y Glovo entran aquí.</p>${pr.length ? `<p class="sub">${ico('reloj')}Programados</p>` : ''}${pr.map(tarjeta).join('')}${plataformas()}`,
             };
           },
+          /** Con más de cinco, los tres primeros en grande y el resto en una línea: se ve qué toca, y no se pierde nada. */
           curso: () => {
-            const c = en('c', 'curso').filter(pasa);
-            const u = !conFiltro || S.filtro !== 'repartir';
-            return {
-              ic: 'fuego',
-              t: 'En curso',
-              n: c.length + (u ? 1 : 0),
-              d: '',
-              h: c.map(tarjeta).join('') + (u ? uber : '') || '<p class="nada">Nada en marcha.</p>',
-            };
+            const todos = [
+              ...en('c', 'curso').map((p) => [p.sale, tarjeta(p), fina(p)]),
+              [AHORA + 9, uber, uberFina],
+            ].sort((a, z) => a[0] - z[0]);
+            const lleno = todos.length > 5;
+            const h = lleno
+              ? `<p class="sub">Ahora</p>${todos
+                  .slice(0, 3)
+                  .map((x) => x[1])
+                  .join(
+                    '',
+                  )}<p class="sub">Después<span class="n">${todos.length - 3}</span></p>${todos
+                  .slice(3)
+                  .map((x) => x[2])
+                  .join('')}`
+              : todos.map((x) => x[1]).join('');
+            return { ic: 'fuego', t: 'En curso', n: todos.length, h };
           },
-          hechos: () => {
-            const v = en('c', 'vuelve').filter(pasa);
-            const l = en('c', 'listo').filter(pasa);
-            const r = en('c', 'reparto').filter(pasa);
-            const mostrador = l.filter((p) => p.como !== 'domicilio');
-            const repartir = l.filter((p) => p.como === 'domicilio');
-            const f = en('c', 'entregado')
-              .filter(pasa)
-              .sort((a, z) => z.c.fin - a.c.fin);
-            const grupo = (i, t, x) =>
-              x.length
-                ? `<p class="sub">${ico(i)}${t}<span class="n">${x.length}</span></p>${x.map(tarjeta).join('')}`
-                : '';
-            const hoy =
-              (!conFiltro || S.filtro === 'todos' ? 11 : S.filtro === 'recoger' ? 7 : 4) + f.length;
-            const entregados = f.length
-              ? `<button class="sub pliega" data-a="pliega" aria-expanded="${S.verHechos}">${ico('check')}Entregados<span class="n">${hoy}</span>${ico('flecha')}</button>${S.verHechos ? f.map(tarjeta).join('') : ''}`
-              : '';
-            return {
-              ic: 'check',
-              t: 'Acabados',
-              n: v.length + l.length + r.length,
-              d: '',
-              h:
-                grupo('aviso', 'No entregados', v) +
-                  grupo('bolsa', 'Por recoger', mostrador) +
-                  grupo('moto', 'Para repartir', repartir) +
-                  grupo('ir', 'En reparto', r) +
-                  entregados || '<p class="nada">Nada acabado.</p>',
-            };
-          },
+          recoger: () => loAcabado('recoger'),
+          repartir: () => loAcabado('repartir'),
         };
-        const columna = (id) => {
+        const PESTANAS = {
+          nuevos: ['', 'Nuevos', 'Nuevos'],
+          curso: ['', 'En curso', 'En curso'],
+          ...FIN,
+        };
+        /** La pestaña que se ve: si su grupo no existe hoy, la que haya. */
+        const puesta = () =>
+          ['nuevos', 'curso', ...fines()].includes(S.pestana) ? S.pestana : fines()[0];
+        const elFin = () => (fines().includes(S.fin) ? S.fin : fines()[0]);
+        const pestana = (id, cual, corta) => {
+          const { n } = cols[id]();
+          const t = tardes(id);
+          return `<button role="tab" class="${id}" aria-selected="${id === cual}" data-a="pestana" data-n="${id}" aria-label="${PESTANAS[id][1]}${n ? `, ${n}` : ''}${t ? `. ${t} con retraso` : ''}">${corta ? '' : ico(PESTANAS[id][0])}<span class="largo">${PESTANAS[id][1]}</span><span class="corto">${PESTANAS[id][2]}</span>${n ? ` <i>${n}</i>` : ''}${t ? '<em></em>' : ''}</button>`;
+        };
+        const columna = (id, conPestanas = false) => {
           const c = cols[id]();
-          return `<div class="colcab">${ico(c.ic)}<b>${c.t}</b>${c.n ? `<span class="n">${c.n}</span>` : ''}${id === 'hechos' ? `<div class="gente">${laGente()}</div>` : ''}</div><div class="lista" data-lista="${id}">${c.h}</div>`;
+          return `<div class="colcab"><span class="titulo">${ico(c.ic)}<b>${c.t}</b>${c.n ? `<span class="n">${c.n}</span>` : ''}</span>${
+            conPestanas
+              ? `<div class="dostabs" role="tablist">${fines()
+                  .map((g) => pestana(g, id, false))
+                  .join('')}</div>`
+              : ''
+          }${id === 'repartir' ? `<div class="gente">${laGente()}</div>` : id === 'recoger' && conPestanas ? `<div class="gente vuelta">${laGente(true)}</div>` : ''}</div>${id === 'nuevos' ? `<div class="entrada">${apuntar('')}</div>` : ''}<div class="lista" data-lista="${id}">${c.h}</div>`;
         };
+        const apuntar = (mas) =>
+          b(
+            `or mas ${mas}`,
+            'nuevoPedido',
+            `${ico('mas')}<span class="largo">Para llevar del local</span><span class="corto">Pedido</span>`,
+            undefined,
+            'aria-label="Para llevar del local"',
+          );
 
         const repartidor = (nom) => {
           const fuera = en('c', 'reparto', nom).length;
@@ -3145,10 +3319,13 @@
           return `<button class="rep ${trae || porDar ? 'trae' : ''}" data-a="${porDar ? 'abrirCajon' : 'dinero'}" data-n="${nom}" aria-label="${nom}: ${dice}">${avatar(nom)}<span>${nom}<small>${dice}</small></span></button>`;
         };
         /** Solo quien tiene pedidos fuera o dinero de la caja: los demás no hacen falta aquí. */
-        const laGente = () =>
+        /** Con `soloDinero`, a quien hay que darle cambio o trae dinero: se ve también en «Por recoger». */
+        const laGente = (soloDinero = false) =>
           S.apunta
             ? Object.keys(S.gente)
-                .filter((q) => lleva(q) || en('c', 'reparto', q).length)
+                .filter((q) =>
+                  S.gente[q].porDar ? true : en('c', 'reparto', q).length ? !soloDinero : lleva(q),
+                )
                 .map(repartidor)
                 .join('')
             : '';
@@ -3256,6 +3433,15 @@
             avatar(nom),
           );
         };
+        /** De dónde sale el cambio, a la vista: lo que hay que devolver en cada puerta, y quién no lo necesita. */
+        const desglose = (pedidos, yaLleva) => {
+          const cash = pedidos.filter((p) => p.m.forma === 'efectivo');
+          if (!cash.length) return '';
+          const otros = pedidos.filter((p) => p.m.forma !== 'efectivo').map((p) => `el ${p.n}`);
+          const juntos =
+            otros.length > 1 ? `${otros.slice(0, -1).join(', ')} y ${otros.at(-1)}` : otros[0];
+          return `<div class="caja vueltas"><ul class="cuentas">${cash.map((p) => `<li><span class="num peq domicilio">${p.n}</span><span>${p.con ? `Paga ${eur(p.total)} con ${p.con / 100} €` : `${eur(p.total)}, no ha dicho con cuánto paga`}</span>${p.con ? eur(p.con - p.total) : ''}</li>`).join('')}${cash.length > 1 ? `<li class="tot"><span>Cambio para los ${cash.length}</span>${eur(paraDevolver(pedidos))}</li>` : ''}${yaLleva ? `<li><span>Ya ${escena === 'caja' ? 'lleva' : 'llevas'} de antes</span>− ${eur(yaLleva)}</li>` : ''}</ul>${otros.length ? `<small>${juntos[0].toUpperCase()}${juntos.slice(1)} no ${otros.length > 1 ? 'necesitan' : 'necesita'} cambio: tarjeta o Bizum.</small>` : ''}</div>`;
+        };
         const cuantoCambio = (x, ancho) => {
           const { falta = 0 } = x;
           const titulo =
@@ -3286,15 +3472,22 @@
                 ),
             );
           }
-          const cantidades =
-            falta && ![1000, 2000, 5000].includes(falta)
-              ? [falta, 1000, 2000, 5000]
-              : [1000, 2000, 3000, 5000];
+          // Nunca se ofrece menos de lo que hace falta: con 10 € no se devuelven 23,50 €.
+          const diez = Math.ceil((falta + 1) / 1000) * 1000;
+          const cincuenta = Math.floor(diez / 5000) * 5000 + 5000;
+          const redondas = !falta
+            ? [1000, 2000, 3000, 5000]
+            : falta < 1000
+              ? [1000, 2000, 5000]
+              : falta < 2000
+                ? [2000, 3000, 5000]
+                : [diez, cincuenta, Math.floor(cincuenta / 10000) * 10000 + 10000];
+          const cantidades = falta ? [falta, ...redondas] : redondas;
           return hoja(
             ancho,
             titulo,
             debajo,
-            `<div class="cantidades">${cantidades.map((v) => b(v === falta ? 'or' : 'gris', 'conCambio', v === falta ? `Justo, ${eur(v)}` : `${v / 100} €`, v)).join('')}${b('gris', 'otraCantidad', 'Otra cantidad')}${b('gris', 'conCambio', x.mas ? 'Nada' : 'Sin cambio', 0)}</div>`,
+            `${desglose(x.todos ?? [], x.yaLleva ?? 0)}<div class="cantidades">${cantidades.map((v) => b(falta && v === falta ? 'or' : 'gris', 'conCambio', falta && v === falta ? `Justo, ${eur(v)}` : `${v / 100} €`, v)).join('')}${b('gris', 'otraCantidad', 'Otra cantidad')}${b('gris', 'conCambio', x.mas ? 'Nada' : 'Sin cambio', 0)}</div>`,
             '',
           );
         };
@@ -3482,19 +3675,16 @@
 
         // ── Las escenas de la caja ──────────────────────────────────────────────
         const pestanas = () =>
-          `<div class="pestanas" role="tablist">${[
-            ['nuevos', 'Nuevos'],
-            ['curso', 'En curso'],
-            ['hechos', 'Acabados'],
-          ]
-            .map(
-              ([i, t]) =>
-                `<button role="tab" aria-selected="${i === S.pestana}" data-a="pestana" data-n="${i}">${t}${cols[i]().n ? ` <i>${cols[i]().n}</i>` : ''}</button>`,
-            )
-            .join('')}</div>`;
-        const tablero =
-          () => `${barra()}<section class="vista"><div class="tcab">${pestanas()}${filtro()}<span class="plata"><span><span class="punto"></span>Uber Eats</span><span><span class="punto"></span>Glovo</span></span>${b('or mas', 'nuevoPedido', `${ico('mas')}<span class="largo">Para llevar del local</span><span class="corto">Pedido</span>`, undefined, 'aria-label="Para llevar del local"')}</div>
-          <div class="columnas"><section class="col vidrio c1 ${S.pestana === 'nuevos' ? 've' : ''}">${columna('nuevos')}</section><section class="col vidrio c2 ${S.pestana === 'curso' ? 've' : ''}">${columna('curso')}</section><section class="col vidrio c3 ${S.pestana === 'hechos' ? 've' : ''}">${columna('hechos')}</section></div></section>`;
+          `<div class="pestanas" role="tablist">${['nuevos', 'curso', ...fines()].map((id) => pestana(id, puesta(), true)).join('')}</div>`;
+        const tablero = () => {
+          const dos = fines().length > 1;
+          const col = (id, clase) =>
+            `<section class="col vidrio ${clase} ${id === puesta() ? 've' : ''} ${id === elFin() ? 'fin-ve' : ''}">${columna(id, dos && FIN[id] !== undefined)}</section>`;
+          return `${barra()}<section class="vista"><div class="tcab">${pestanas()}${apuntar('arriba')}</div>
+          <div class="columnas ${dos ? 'cuatro' : ''}">${col('nuevos', 'c1')}${col('curso', 'c2')}${fines()
+            .map((g) => col(g, `fin ${g === 'recoger' ? 'c3' : 'c4'}`))
+            .join('')}</div></section>`;
+        };
         const hojaCliente = () =>
           `${tablero()}${hoja(
             820,
@@ -3655,7 +3845,7 @@
 
         const comandero = () => {
           if (S.reparte) return movil();
-          const id = S.pestana;
+          const id = puesta();
           enMano = true;
           const c = cols[id]();
           const hojas = hojaDeLaCaja();
@@ -3665,7 +3855,7 @@
             ? `<button class="elige" aria-pressed="true" data-a="aRepartir"><span class="bal b1">${ico('moto')}</span><span>Llevas ${van} pedido${van > 1 ? 's' : ''}<small>Seguir con el reparto</small></span>${ico('flecha')}</button>`
             : bandaDelDinero('Lucía');
           return `<div class="reloj-movil"><span>21:40</span><span>${S.red ? 'Wifi' : 'Sin servicio'}</span></div><div class="mtop"><span class="simbolo">E</span>${b('or mas', 'nada', ico('mas') + 'Pedido', undefined, 'aria-label="Para llevar del local"')}<span class="pild">${ico('campana')}</span><span class="pild">${ico('ticket')}</span>${avatar('Lucía')}</div>
-            <div class="mmando">${pestanas()}${filtro()}</div>
+            <div class="mmando">${pestanas()}</div>
             <div class="mcuerpo" data-lista="com-${id}">${banda}${c.h}</div><nav class="abajo" aria-label="Sitios"><span>${ico('rejilla')}Sala</span><span>${ico('rayo')}Rápida</span><span class="si">${ico('bolsa')}Llevar<i>${en('c', 'curso').length + 1}</i></span><span>${ico('calendario')}Reservas</span></nav>${avisoDelMovil()}${hojas}${hojaDelMovil()}`;
         };
         const papel = () => {
@@ -3752,12 +3942,12 @@
           [
             'caja',
             'La caja',
-            'Cada pedido, un resguardo: el color dice el tipo, arriba la hora y abajo su botón. Pulsa «Llenar el local» para verlo en hora punta.',
+            'Lo que se recoge y lo que se reparte, cada uno en su sitio. Debajo tienes «Llenar el local», para verlo en hora punta, y «Un día sin reparto».',
           ],
           [
             'movil',
             'El móvil del repartidor',
-            'Elige qué te llevas y sal. Si alguien paga en efectivo, te pregunta con cuánto cambio sales. Al lado (o debajo) ves la caja a la vez.',
+            'Elige qué te llevas y sal. Si alguien paga en efectivo, suma el cambio de todos y te enseña la cuenta. Al lado (o debajo) ves la caja a la vez.',
           ],
           [
             'comandero',
@@ -3845,16 +4035,13 @@
           }
           if (conMovil) {
             $('movil').innerHTML = escena === 'movil' ? movil() : comandero();
-            // Aquí al lado se ve siempre todo: el filtro es del comandero, no de la caja.
-            conFiltro = false;
-            $('lado').innerHTML = columna('hechos');
-            conFiltro = true;
+            $('lado').innerHTML = columna('repartir');
             $('prueba').innerHTML =
               `<button data-a="red">${S.red ? 'Quitarle la cobertura' : 'Devolverle la cobertura'}</button><button data-a="tap">${S.tap ? 'Cobrar con el datáfono' : 'Cobrar con el propio móvil'}</button><button data-a="lleno">${S.lleno ? 'Vaciar el local' : 'Llenar el local'}</button><button data-a="otraVez">Empezar otra vez</button>`;
           }
           $('pruebaCaja').innerHTML =
             escena === 'caja'
-              ? `<button data-a="lleno">${S.lleno ? 'Vaciar el local' : 'Llenar el local'}</button>`
+              ? `<button data-a="lleno">${S.lleno ? 'Vaciar el local' : 'Llenar el local'}</button><button data-a="sinReparto">${S.pedidos.some((p) => p.como === 'domicilio') ? 'Un día sin reparto' : 'Un día con reparto'}</button>`
               : '';
           if (escena === 'papel') $('mPapel').innerHTML = papel();
           for (const l of document.querySelectorAll('[data-lista]'))
@@ -3875,7 +4062,8 @@
         };
         function ir(a, quien = 'Iker') {
           escena = a;
-          S.filtro = 'todos';
+          if (a === 'comandero') S.pestana = 'repartir';
+          if (a === 'caja') S.pestana = 'recoger';
           S.hojaMovil = null;
           S.hoja = null;
           S.avisoCaja = null;
@@ -3934,7 +4122,14 @@
           asignar: (quien) => {
             const todos = [Number(S.hoja.n), ...S.junto].map(P).sort((a, z) => a.sale - z.sale);
             if (hayQuePreguntar(quien, todos))
-              S.hoja = { que: 'cambio', n: quien, todos, enCaja: true, falta: paraDevolver(todos) };
+              S.hoja = {
+                que: 'cambio',
+                n: quien,
+                todos,
+                enCaja: true,
+                yaLleva: lleva(quien),
+                falta: Math.max(0, paraDevolver(todos) - lleva(quien)),
+              };
             else HACE.dado(quien, todos, 0);
           },
           dado: (quien, todos, v) => {
@@ -4008,9 +4203,9 @@
           },
           lleno: () => {
             const estaba = S.lleno;
-            const { filtro, pestana } = S;
+            const { fin, pestana } = S;
             S = nuevo();
-            Object.assign(S, { filtro, pestana, lleno: !estaba });
+            Object.assign(S, { fin, pestana, lleno: !estaba });
             if (estaba) return;
             const calles = [
               'Calle Laurel, 14',
@@ -4078,7 +4273,6 @@
           },
           cambiar: () => (escena = 'calle'),
           nuevoPedido: () => {
-            S.filtro = 'todos';
             S.calleHecha = false;
             escena = 'calle';
           },
@@ -4117,7 +4311,7 @@
           aRepartir: () => (S.reparte = true),
           alComandero: () => {
             S.reparte = false;
-            S.pestana = 'hechos';
+            S.pestana = 'repartir';
           },
           miDinero: (n) => (S.hojaMovil = { que: 'dinero', n }),
           cobrarAqui: (n) => {
@@ -4137,9 +4331,19 @@
             S.tap = !S.tap;
             S.hojaMovil = null;
           },
-          pestana: (n) => (S.pestana = n),
-          filtro: (n) => (S.filtro = S.filtro === n ? 'todos' : n),
-          pliega: () => (S.verHechos = !S.verHechos),
+          pestana: (n) => {
+            S.pestana = n;
+            if (FIN[n]) S.fin = n;
+          },
+          sinReparto: () => {
+            const quita = S.pedidos.some((p) => p.como === 'domicilio');
+            S = nuevo();
+            if (quita) {
+              S.pedidos = S.pedidos.filter((p) => p.como !== 'domicilio');
+              S.pestana = 'recoger';
+            }
+          },
+          pliega: (n) => (S.verHechos = S.verHechos === n ? '' : n),
           vincular: () => {
             S.pasoVincular = 1;
             escena = 'vincular';
@@ -4159,7 +4363,12 @@
           salir: () => {
             const van = losQueSeLleva();
             if (hayQuePreguntar(yo(), van))
-              S.hojaMovil = { que: 'cambio', falta: paraDevolver(van) };
+              S.hojaMovil = {
+                que: 'cambio',
+                todos: van,
+                yaLleva: lleva(yo(), 'm'),
+                falta: Math.max(0, paraDevolver(van) - lleva(yo(), 'm')),
+              };
             else HACE.fuera(0);
           },
           fuera: (v) => {
@@ -4195,7 +4404,7 @@
             desdeElMovil(p, { est: 'entregado', fin: AHORA });
             if (!en('m', 'reparto', yo()).length) {
               S.reparte = false;
-              S.pestana = 'hechos';
+              S.pestana = 'repartir';
             }
             avisa('aviso', {
               t: conTarjeta ? `Cobrado y entregado, ${eur(p.total)}` : `${p.nom}, entregado`,

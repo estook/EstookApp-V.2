@@ -4,7 +4,7 @@
 
 ## 1 · Fusionar
 
-- **Dónde:** en GitHub, primero la **#373** y después la de «Quién lo lleva y su dinero».
+- **Dónde:** en GitHub, primero la **#373** y después la **#374**.
 - **Qué debe salir antes:** en cada una, las tres comprobaciones obligatorias en verde. Si alguna está en rojo, no fusiones y dime cuál.
 
 ## 2 · Traerlo a tu ordenador

@@ -212,6 +212,8 @@ const ICONOS = {
   'arrow-left-right': 'Mover',
   replace: 'CambiarDeMesa',
   merge: 'Juntar',
+  // Para llevar (0253): el teléfono del cliente.
+  phone: 'Telefono',
   'credit-card': 'Cobrar',
   zap: 'Prisa',
   'list-ordered': 'Pases',

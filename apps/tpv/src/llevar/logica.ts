@@ -4,6 +4,7 @@ import {
   elColorDeLlevar,
   elEstadoDeLaTienda,
   esperaSuHora,
+  laHoraDeSalirParaLlegar,
   losMinutosQueQuedan,
   type ColorDeLlevar,
 } from '@estook/dominio';
@@ -107,7 +108,7 @@ export interface ElClienteDelPedido {
   readonly direccion: string;
   readonly piso: string;
   readonly nota: string;
-  /** Nula: lo antes posible. */
+  /** La hora del cliente: a la que lo recoge o a la que le llega. Nula: lo antes posible. */
   readonly paraLas: Date | null;
   /** Bizum, solo si el local lo usa (Ajustes › Formas de pago). */
   readonly forma: 'efectivo' | 'tarjeta' | 'bizum';
@@ -140,8 +141,21 @@ export function loQueFalta(c: ElClienteDelPedido): string | null {
   return null;
 }
 
-/** La entrega tal como la pide `abrir_mesa` (0181): lo que no se escribe no se manda. */
-export function laEntrega(c: ElClienteDelPedido): Record<string, unknown> {
+/** Los minutos del local con los que se dicen las horas (Ajustes › Integraciones y Reparto). */
+export interface LosMinutosDeLlevar {
+  readonly preparacion: number;
+  /** Lo que se tarda en llegar (0253). Nulo: la API o la base aún no lo saben, y todo va como antes. */
+  readonly reparto: number | null;
+}
+
+/**
+ * La entrega tal como la pide `abrir_mesa` (0181): lo que no se escribe no se manda. Programada a domicilio,
+ * con la hora a la que llega (0253); la de salir va en `para_las` (`laHoraDeSalir`).
+ */
+export function laEntrega(
+  c: ElClienteDelPedido,
+  minutos?: LosMinutosDeLlevar,
+): Record<string, unknown> {
   const texto = (v: string) => (v.trim() === '' ? undefined : v.trim());
   const telefono = c.telefono.replace(/\D/g, '').length >= 6 ? c.telefono.trim() : undefined;
   const domicilio = c.como === 'domicilio';
@@ -153,19 +167,43 @@ export function laEntrega(c: ElClienteDelPedido): Record<string, unknown> {
     nota: domicilio ? texto(c.nota) : undefined,
     forma_prevista: c.forma,
     paga_con: c.forma === 'efectivo' && c.pagaCon !== null ? c.pagaCon : undefined,
+    llega_a_las:
+      domicilio && c.paraLas !== null && (minutos?.reparto ?? null) !== null
+        ? c.paraLas.toISOString()
+        : undefined,
   };
   return Object.fromEntries(Object.entries(entrega).filter(([, v]) => v !== undefined));
+}
+
+/** A qué hora sale lo programado: a domicilio, lo que se tarda en llegar antes de la del cliente (0253). */
+export function laHoraDeSalir(
+  c: ElClienteDelPedido,
+  minutos: LosMinutosDeLlevar,
+  ahoraMs: number,
+): Date | null {
+  if (c.paraLas === null || c.como !== 'domicilio' || minutos.reparto === null) return c.paraLas;
+  return new Date(laHoraDeSalirParaLlegar(c.paraLas.getTime(), minutos.reparto, ahoraMs));
+}
+
+/** «Sobre las 21:49», lo antes posible: lo que tarda la cocina y, a domicilio, lo que se tarda en llegar. */
+export function sobreLas(
+  como: ElClienteDelPedido['como'],
+  minutos: LosMinutosDeLlevar,
+  ahoraMs: number,
+): string {
+  const tarda = minutos.preparacion + (como === 'domicilio' ? (minutos.reparto ?? 0) : 0);
+  return laHora(new Date(ahoraMs + tarda * 60_000).toISOString());
 }
 
 /** «Sobre las 21:49 · Efectivo» o «Para las 22:30 · Tarjeta», debajo del nombre en la venta. */
 export function cuandoYComoPaga(
   c: ElClienteDelPedido,
   ahoraMs: number,
-  minutosDePreparacion: number,
+  minutos: LosMinutosDeLlevar,
 ): string {
   const cuando =
     c.paraLas === null
-      ? `Sobre las ${laHora(new Date(ahoraMs + minutosDePreparacion * 60_000).toISOString())}`
+      ? `Sobre las ${sobreLas(c.como, minutos, ahoraMs)}`
       : `Para las ${laHora(c.paraLas.toISOString())}`;
   const pago =
     c.forma === 'tarjeta'
@@ -176,6 +214,43 @@ export function cuandoYComoPaga(
           ? 'Efectivo'
           : `Efectivo, con ${euros(c.pagaCon).replace(/,00$/, '')} €`;
   return `${cuando} · ${pago}`;
+}
+
+/** Un pedido ya apuntado, como la hoja del cliente: para «Cambiar los datos» (0253). */
+export function elClienteDe(p: PedidoParaLlevar): ElClienteDelPedido {
+  return {
+    como: p.como,
+    telefono: p.telefono ?? '',
+    nombre: p.nombre ?? '',
+    direccion: p.direccion ?? '',
+    piso: p.piso ?? '',
+    nota: p.nota ?? '',
+    paraLas: p.paraLas === null ? null : new Date(p.llegaALas ?? p.paraLas),
+    forma: p.formaPrevista ?? 'efectivo',
+    pagaCon: p.pagaCon,
+  };
+}
+
+/**
+ * Lo que se manda al cambiar los datos. **La hora, solo si cambia** (o si pasa a domicilio, o deja de ir):
+ * al corregir la calle de un pedido que ya va tarde, su hora no se toca.
+ */
+export function losDatosCambiados(
+  antes: ElClienteDelPedido,
+  ahora: ElClienteDelPedido,
+  minutos: LosMinutosDeLlevar,
+  ahoraMs: number,
+): Record<string, unknown> {
+  const { llega_a_las: llega, ...entrega } = laEntrega(ahora, minutos);
+  const otraHora =
+    antes.paraLas?.getTime() !== ahora.paraLas?.getTime() ||
+    (ahora.paraLas !== null && antes.como !== ahora.como);
+  if (!otraHora) return { nombre: ahora.nombre.trim(), entrega };
+  return {
+    nombre: ahora.nombre.trim(),
+    entrega: llega === undefined ? entrega : { ...entrega, llega_a_las: llega },
+    para_las: laHoraDeSalir(ahora, minutos, ahoraMs)?.toISOString() ?? null,
+  };
 }
 
 /**
@@ -231,6 +306,11 @@ export function elEstadoDeGlovo(glovo: LasIntegraciones['glovo']): {
   return tienda.activaEn === null
     ? { texto: 'Esperando a Glovo', clase: 'text-atencion' }
     : { texto: 'Conectado', clase: 'text-bien' };
+}
+
+/** Si todavía falta para esa hora: la tienda de Glovo, cerrada un rato. */
+export function esperaLaHora(hasta: string | null | undefined, ahoraMs: number): boolean {
+  return hasta != null && Date.parse(hasta) > ahoraMs;
 }
 
 /** Un plato en palabras, como lo dice el servidor: «2 × Hamburguesa». */

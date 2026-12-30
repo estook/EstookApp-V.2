@@ -26,13 +26,14 @@ import {
  * **Para llevar del local** (M29 · 1 · 1, decisión 0181; maqueta del 11-dic), desde la pantalla y con una
  * cuenta nueva de la casa, con la empresa de pruebas de Hacienda:
  *
- *   · **el tablero**: tres columnas; Uber Eats y Glovo por conectar, y Just Eat fuera
+ *   · **el tablero** (0253): tres fases; Uber Eats y Glovo por conectar, y Just Eat fuera
  *   · **la hoja del cliente**: sin nombre no se sigue; a domicilio, con su teléfono, su calle y con
  *     cuánto paga. Arriba de la venta, quién es y cómo paga; abajo, **un solo botón, «Mandar a cocina»**
- *   · en el tablero, **en curso** con su hora; **«Pedido listo»** lo pasa a Acabados; **«Cobrar»** en
- *     efectivo, y sale en «Entregados»
+ *   · en el tablero, **en curso**, con su número, su calle y su hora. Tocarlo abre **su ventana**: a dónde
+ *     va, qué lleva y cómo paga; ahí se **cambian los datos** y se vuelve a imprimir. **«Listo»** lo pasa a
+ *     «Para repartir»; **«Cobrar»** en efectivo, y sale en «Entregados»
  *   · **el cliente recordado**: el mismo teléfono dice «Ane ya ha pedido 1 vez», y «Usar» pone su nombre
- *   · **Ajustes › Integraciones**: el tiempo de preparación, que se guarda solo
+ *   · **Ajustes › Integraciones y Reparto**: el tiempo de preparación y el de llegar, que se guardan solos
  *   · **la venta rápida, sin el botón «Para llevar» de antes** (su «En el local | Para llevar» solo cambia
  *     el IVA, 0185, y lo mira `la-venta-rapida.spec.ts`): lo que se mandó sin cobrar, en «1 sin cobrar»
  *
@@ -166,6 +167,32 @@ function elTituloDelMovil(page: Page) {
   });
 }
 
+/** Los botones de la barra de arriba que se pisan o se salen de ella: tiene que salir una lista vacía. */
+function loQueSePisaArriba(page: Page) {
+  return page
+    .locator('header')
+    .first()
+    .evaluate((h) => {
+      const barra = h.getBoundingClientRect();
+      const botones = Array.from(h.querySelectorAll<HTMLElement>('button'))
+        .filter((b) => b.offsetParent !== null)
+        .map((b) => ({
+          que: b.getAttribute('aria-label') ?? b.textContent,
+          caja: b.getBoundingClientRect(),
+          dentro: b.scrollWidth > b.clientWidth + 1,
+        }))
+        .sort((a, b) => a.caja.left - b.caja.left);
+      return botones
+        .filter(
+          (b, i) =>
+            b.dentro ||
+            b.caja.right > barra.right ||
+            b.caja.right > (botones[i + 1]?.caja.left ?? barra.right) + 0.5,
+        )
+        .map((b) => b.que);
+    });
+}
+
 /** Los textos que se cortan con «…» dentro de `donde`: tiene que salir una lista vacía. */
 function loQueSeCorta(donde: Locator) {
   return donde.evaluate((d) =>
@@ -213,7 +240,7 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
     if (!enElMovil) return;
     await page
       .getByRole('tablist', { name: 'Para llevar' })
-      .getByRole('tab', { name: new RegExp(`^${nombre}`) })
+      .getByRole('tab', { name: new RegExp(`^(${nombre})`) })
       .click();
   };
 
@@ -294,30 +321,53 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
   await foto('04-la-venta-de-ane');
   await laVenta.getByRole('button', { name: 'Mandar a cocina' }).click();
 
-  // ── En el tablero, en curso; «Pedido listo» lo pasa a Acabados ──
+  // ── En el tablero, en curso: su número, a dónde va y lo que le queda ──
   await expect(page).toHaveURL(/#\/llevar$/, { timeout: 15_000 });
-  const ane = page.getByRole('article', { name: 'Ane' });
+  const ane = page.getByRole('article', { name: /^\d+, A domicilio, Ane$/ });
   await expect(ane).toBeVisible({ timeout: 15_000 });
-  await expect(ane).toContainText(/Sale a las \d{2}:\d{2}/);
-  await expect(ane).toContainText('2.º B');
-  // **La impresora** (0185, 7), a la izquierda de «Pedido listo» y a su altura, sin salirse. Sin
-  // impresora en el local, lo dice; que salgan la comanda y el ticket lo mira
-  // `reimprimir-y-los-cafes.prueba.ts`.
-  const laImpresora = ane.getByRole('button', { name: 'Reimprimir', exact: true });
-  const suCaja = await laImpresora.boundingBox();
-  const laDeListo = await ane
-    .getByRole('button', { name: 'Pedido listo', exact: true })
-    .boundingBox();
-  expect(suCaja?.y).toBe(laDeListo?.y);
-  expect(suCaja?.height).toBe(laDeListo?.height);
-  expect((suCaja?.x ?? 0) + (suCaja?.width ?? 0)).toBeLessThan(laDeListo?.x ?? 0);
+  await expect(ane).toContainText('Calle Mayor 3');
+  await expect(ane).toContainText('2.º B · Ane');
+  await expect(ane).toContainText(/\d+ min/, { timeout: 15_000 });
+  // Lo acaba de apuntar este aparato: a sí mismo no se avisa.
+  await expect(ane).not.toContainText('Nuevo');
   expect(await loQueSeSale(ane)).toEqual([]);
   await foto('05-en-curso');
-  await laImpresora.click();
+
+  // ── Tocarlo abre su ventana: todo lo suyo, y cambiar los datos ──
+  await ane.getByRole('button', { name: 'Calle Mayor 3' }).click();
+  const ventana = page.getByRole('dialog', { name: 'Ane', exact: true });
+  await expect(ventana.getByRole('region', { name: 'Dónde va' })).toContainText('Calle Mayor 3');
+  await expect(ventana.getByRole('link', { name: '600 123 456' })).toHaveAttribute(
+    'href',
+    'tel:600123456',
+  );
+  const loQueLleva = ventana.getByRole('region', { name: 'Lo que lleva' });
+  await expect(loQueLleva).toContainText('Margarita');
+  await expect(loQueLleva).toContainText('Caña');
+  await expect(loQueLleva).toContainText(/Total\s*12,00\s€/);
+  await expect(loQueLleva).toContainText('Paga en efectivo, con 50 €');
+  await expect(loQueLleva).toContainText(/Cambio: 38,00\s€/);
+  await expect(ventana.getByRole('button', { name: 'Abrir la cuenta' })).toBeVisible();
+  expect(await loQueSeSale(ventana)).toEqual([]);
+  await foto('05a-la-ventana');
+  await ventana.getByRole('button', { name: 'Cambiar los datos' }).click();
+  const cambiar = page.getByRole('dialog', { name: 'Cambiar los datos' });
+  await expect(cambiar.getByRole('textbox', { name: 'Nombre' })).toHaveValue('Ane');
+  await cambiar.getByRole('textbox', { name: 'Calle y número' }).fill('Calle Mayor 30');
+  await cambiar.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByText('Ane: datos cambiados.')).toBeVisible({ timeout: 15_000 });
+  await expect(ane).toContainText('Calle Mayor 30', { timeout: 15_000 });
+
+  // **Reimprimir** (0185, 7), en la ventana. Sin impresora en el local, lo dice; que salgan la comanda y
+  // el ticket lo mira `reimprimir-y-los-cafes.prueba.ts`.
+  await ane.getByRole('button', { name: 'Calle Mayor 30' }).click();
+  await ventana.getByRole('button', { name: 'Reimprimir', exact: true }).click();
   await expect(page.getByText(/De este pedido no hay nada que imprimir/)).toBeVisible({
     timeout: 15_000,
   });
-  await ane.getByRole('button', { name: 'Pedido listo', exact: true }).click();
+
+  // ── «Listo» lo pasa a «Para repartir» ──
+  await ane.getByRole('button', { name: 'Listo', exact: true }).click();
   // **La cocina no lo ha tachado: se pregunta** (0187), con la lista, y no se pierde de un toque.
   const sinTachar = page.getByRole('dialog', { name: 'La cocina no lo ha marcado como listo' });
   await expect(sinTachar).toBeVisible({ timeout: 15_000 });
@@ -326,18 +376,15 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
   await foto('05b-la-cocina-no-ha-acabado');
   await sinTachar.getByRole('button', { name: 'Sí, pedido listo' }).click();
   await expect(sinTachar).toBeHidden();
-  await verLaColumna('Acabados');
+  await verLaColumna('Para repartir');
   await expect(ane.getByRole('button', { name: 'Cobrar', exact: true })).toBeVisible({
     timeout: 15_000,
   });
-  await expect(ane).toContainText('Listo para salir');
-  await expect(ane.getByRole('button', { name: 'Reimprimir', exact: true })).toBeVisible();
-  // **Tocar la tarjeta enseña la comanda ahí mismo** (0187): lo que va en la bolsa, bebidas incluidas.
-  await ane.getByText('Listo para salir').first().click();
-  await expect(ane).toContainText('Caña');
-  await expect(ane.getByRole('button', { name: 'Abrir la cuenta' })).toBeVisible();
+  await expect(ane).toContainText(/12,00\s€/);
+  await expect(ane).toContainText('Con 50 €');
+  expect(await loQueSeSale(ane)).toEqual([]);
   await expect(page).toHaveURL(/#\/llevar$/);
-  await foto('06-listo-para-salir');
+  await foto('06-para-repartir');
 
   // ── Cobrar en efectivo: el primer día, la caja se abre antes ──
   await ane.getByRole('button', { name: 'Cobrar', exact: true }).click();
@@ -363,10 +410,10 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
 
   // ── Ya salió ──
   await expect(page).toHaveURL(/#\/llevar$/, { timeout: 15_000 });
-  await verLaColumna('Acabados');
-  await expect(page.getByRole('article', { name: 'Ane' })).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.getByText('Entregados', { exact: true })).toBeVisible();
-  await expect(page.getByText('Ane', { exact: true }).first()).toBeVisible();
+  await verLaColumna('Acabados|Para repartir');
+  await expect(ane).toHaveCount(0, { timeout: 15_000 });
+  await page.getByRole('button', { name: 'Entregados 1' }).click();
+  await expect(page.getByRole('list', { name: 'Entregados' })).toContainText('Ane');
   await foto('07-ya-salieron');
 
   // ── El cliente recordado: el mismo teléfono ──
@@ -400,6 +447,16 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
     { timeout: 15_000 },
   );
   await foto('09-integraciones');
+
+  // ── Ajustes › Reparto: lo que se tarda en llegar, que se guarda solo (0253) ──
+  await abrirSinQueSeCaiga(page, `${TPV}#/ajustes/reparto`);
+  await expect(page.getByRole('heading', { name: 'Reparto' })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Lo que se tarda en llegar: más minutos' }).click();
+  await expect(page.getByText('15 min', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('Guardado. Para llevar lo coge al momento.', {
+    timeout: 15_000,
+  });
+  await foto('10-reparto');
 });
 
 /** Un pedido de Uber Eats que «entra»: el aviso, firmado como Uber, por la puerta de verdad. */
@@ -429,8 +486,8 @@ async function entraUnPedidoDeUber(request: APIRequestContext, localId: string):
 /**
  * **Uber Eats** (M29 · 1 · 2, decisión 0183; maqueta del 11-dic), con el Uber de mentira de la API de
  * pruebas: se conecta desde Ajustes › Integraciones en tres pasos; un pedido entra en Nuevos con su
- * cuenta atrás, **«Aceptar»** lo manda a cocina, «Pedido listo» lo deja esperando al repartidor y
- * **«Pedido recogido»** lo saca; otro se **rechaza** con su motivo, y la tienda se **pausa** y se vuelve
+ * cuenta atrás, **«Aceptar»** lo manda a cocina, «Listo» lo deja esperando al repartidor y
+ * **«Recogido»** lo saca; otro se **rechaza** con su motivo, y la tienda se **pausa** y se vuelve
  * a abrir.
  */
 test('uber eats: conectar, aceptar, listo, pedido recogido, rechazar y pausar', async ({
@@ -445,7 +502,7 @@ test('uber eats: conectar, aceptar, listo, pedido recogido, rechazar y pausar', 
     if (!enElMovil) return;
     await page
       .getByRole('tablist', { name: 'Para llevar' })
-      .getByRole('tab', { name: new RegExp(`^${nombre}`) })
+      .getByRole('tab', { name: new RegExp(`^(${nombre})`) })
       .click();
   };
 
@@ -477,11 +534,11 @@ test('uber eats: conectar, aceptar, listo, pedido recogido, rechazar y pausar', 
   await expect(page).toHaveURL(/#\/llevar$/, { timeout: 15_000 });
 
   // ── Entra un pedido: suena, con su cuenta atrás ──
-  // La tienda, arriba; en el móvil, debajo de las pestañas.
+  // La tienda, arriba; en el móvil, en «Nuevos», debajo de las pestañas.
+  await verLaColumna('Nuevos');
   await expect(page.getByRole('button', { name: 'Uber Eats: Abierta' })).toBeVisible({
     timeout: 15_000,
   });
-  await verLaColumna('Nuevos');
   await expect(page.getByText(/^Nada por aceptar/)).toBeVisible({ timeout: 15_000 });
   const codigo = await entraUnPedidoDeUber(request, localId);
   // Aquí no hay toque al segundo (la API de pruebas lo da de mentira): se recarga.
@@ -493,13 +550,10 @@ test('uber eats: conectar, aceptar, listo, pedido recogido, rechazar y pausar', 
   await expect(laura).toContainText(/Acepta en \d:\d{2} o\s?Uber llama al local/);
   await foto('u3-un-pedido-nuevo');
   if (enElMovil) {
-    // El título del móvil, nunca cortado: ni «Para» ni «Para lle» (12-dic).
-    await expect(page.locator('[data-titulo-del-movil]')).toHaveText('Para llevar');
-    // Con 375 px o más, entero; en un iPhone de 320, puede no caber ni una letra: entonces no se pone.
-    const ancho = page.viewportSize()?.width ?? 375;
-    await expect
-      .poll(() => elTituloDelMovil(page))
-      .toMatch(ancho >= 375 ? /^entero$/ : /^(entero|fuera)$/);
+    // Arriba, «+ Pedido» en el sitio del título (0253). Con «Abrir caja» al lado, cabe todo: ni se pisa
+    // con el símbolo ni se sale quién está.
+    await expect.poll(() => elTituloDelMovil(page)).toBe('fuera');
+    expect(await loQueSePisaArriba(page)).toEqual([]);
   }
 
   // ── Aceptar: a cocina, en curso con su código ──
@@ -508,24 +562,22 @@ test('uber eats: conectar, aceptar, listo, pedido recogido, rechazar y pausar', 
     timeout: 15_000,
   });
   await verLaColumna('En curso');
-  const enCurso = page.getByRole('article', { name: 'Laura G.', exact: true });
-  await expect(enCurso).toContainText(`#${codigo} · 24,50 €`, { timeout: 15_000 });
-  // La nota del cliente, una vez entre comillas (no «««…»»»), y la alergia para la cocina.
-  await expect(enCurso).toContainText('«Muy hechas»');
+  const enCurso = page.getByRole('article', { name: /, Uber Eats, Laura G\.$/ });
+  await expect(enCurso).toContainText(codigo, { timeout: 15_000 });
+  // La nota del cliente y la alergia para la cocina, sin comillas repetidas (no «««…»»»).
+  await expect(enCurso).toContainText('Muy hechas');
   await expect(enCurso).not.toContainText('««');
   await expect(enCurso).toContainText('ALERGIA: Frutos secos');
   await foto('u4-en-curso');
   await darloPorListo(page, enCurso);
 
-  // ── Listo: esperando al repartidor; «Pedido recogido» lo saca ──
-  await verLaColumna('Acabados');
+  // ── Listo: esperando al repartidor; «Recogido» lo saca ──
+  await verLaColumna('Por recoger');
   await expect(enCurso).toContainText('Esperando al repartidor', { timeout: 15_000 });
   await foto('u5-espera-al-repartidor');
-  await enCurso.getByRole('button', { name: 'Pedido recogido' }).click();
-  await expect(page.getByRole('article', { name: 'Laura G.', exact: true })).toHaveCount(0, {
-    timeout: 15_000,
-  });
-  await expect(page.getByText('Entregados', { exact: true })).toBeVisible();
+  await enCurso.getByRole('button', { name: 'Recogido', exact: true }).click();
+  await expect(enCurso).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Entregados 1' })).toBeVisible();
 
   // ── Otro, que se rechaza con su motivo ──
   await verLaColumna('Nuevos');
@@ -606,8 +658,7 @@ async function entraUnPedidoDeGlovo(
  * **Glovo** (M29 · Glovo · 1, decisión 0184; maqueta del 12-dic), con el Glovo de mentira de la API de
  * pruebas: se conecta en dos pasos con **el código del local** y queda «Esperando a Glovo» hasta el
  * primer pedido; un pedido entra en Nuevos con **su código de recogida y la alergia**, «Aceptar» lo
- * manda a cocina, **«+5»** pide más tiempo, «Pedido listo» lo deja esperando al repartidor y **«Pedido
- * recogido»** lo saca; otro se **cancela** con su motivo y el aviso de los 5 € + IVA, y la tienda se
+ * manda a cocina, **«+5»** pide más tiempo, «Listo» lo deja esperando al repartidor y **«Recogido»** lo saca; otro se **cancela** con su motivo y el aviso de los 5 € + IVA, y la tienda se
  * **cierra** un rato y se vuelve a abrir. Nada se corta.
  */
 test('glovo: conectar, aceptar, +5, listo, pedido recogido, cancelar y cerrar', async ({
@@ -622,7 +673,7 @@ test('glovo: conectar, aceptar, +5, listo, pedido recogido, cancelar y cerrar', 
     if (!enElMovil) return;
     await page
       .getByRole('tablist', { name: 'Para llevar' })
-      .getByRole('tab', { name: new RegExp(`^${nombre}`) })
+      .getByRole('tab', { name: new RegExp(`^(${nombre})`) })
       .click();
   };
 
@@ -648,10 +699,10 @@ test('glovo: conectar, aceptar, +5, listo, pedido recogido, cancelar y cerrar', 
   // ── Entra un pedido: con su código de recogida y la alergia ──
   const pedido = await entraUnPedidoDeGlovo(request, codigo);
   await abrirSinQueSeCaiga(page, `${TPV}#/llevar`);
+  await verLaColumna('Nuevos');
   await expect(page.getByRole('button', { name: 'Glovo: Abierta' })).toBeVisible({
     timeout: 15_000,
   });
-  await verLaColumna('Nuevos');
   const am = page.getByRole('article', { name: 'Glovo: A M, #BA7DWBUL' });
   await expect(am).toBeVisible({ timeout: 20_000 });
   await expect(am).toContainText('433');
@@ -667,26 +718,25 @@ test('glovo: conectar, aceptar, +5, listo, pedido recogido, cancelar y cerrar', 
     timeout: 15_000,
   });
   await verLaColumna('En curso');
-  const enCurso = page.getByRole('article', { name: 'A M', exact: true });
-  await expect(enCurso).toContainText('#BA7DWBUL · 30,80 €', { timeout: 15_000 });
+  const enCurso = page.getByRole('article', { name: /Glovo, A M$/ });
+  // En el talón, el código que dice el repartidor.
+  await expect(enCurso).toContainText('433', { timeout: 15_000 });
   await expect(enCurso).toContainText('ALERGIA: Soy alérgica a los frutos secos');
-  await expect(enCurso).toContainText(/Recogida \d{2}:\d{2}/);
+  await expect(enCurso).toContainText(/\d+ min/);
   await enCurso.getByRole('button', { name: 'Pedir 5 minutos más a Glovo' }).click();
   await expect(page.getByText('#BA7DWBUL: cinco minutos más.')).toBeVisible({ timeout: 15_000 });
   expect(await loQueSeSale(enCurso)).toEqual([]);
   await foto('g3-en-curso');
   await darloPorListo(page, enCurso);
 
-  // ── Listo: esperando al repartidor; «Pedido recogido» lo saca ──
-  await verLaColumna('Acabados');
+  // ── Listo: esperando al repartidor; «Recogido» lo saca ──
+  await verLaColumna('Por recoger');
   await expect(enCurso).toContainText('Esperando al repartidor', { timeout: 15_000 });
   expect(await loQueSeSale(enCurso)).toEqual([]);
   await foto('g4-por-recoger');
-  await enCurso.getByRole('button', { name: 'Pedido recogido' }).click();
-  await expect(page.getByRole('article', { name: 'A M', exact: true })).toHaveCount(0, {
-    timeout: 15_000,
-  });
-  await expect(page.getByText('Entregados', { exact: true })).toBeVisible();
+  await enCurso.getByRole('button', { name: 'Recogido', exact: true }).click();
+  await expect(enCurso).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Entregados 1' })).toBeVisible();
   expect(pedido).not.toBe('');
 
   // ── Otro, que se cancela con su motivo y el aviso de los 5 € ──
@@ -725,11 +775,11 @@ test('glovo: conectar, aceptar, +5, listo, pedido recogido, cancelar y cerrar', 
 });
 
 /**
- * «Pedido listo» con la cocina sin tachar (0187): pregunta, con la lista, y se confirma. Lo de Uber y
+ * «Listo» con la cocina sin tachar (0187): pregunta, con la lista, y se confirma. Lo de Uber y
  * Glovo entra en la cocina al aceptarlo, así que aquí siempre pregunta.
  */
 async function darloPorListo(page: Page, tarjeta: Locator) {
-  await tarjeta.getByRole('button', { name: 'Pedido listo', exact: true }).click();
+  await tarjeta.getByRole('button', { name: 'Listo', exact: true }).click();
   const pregunta = page.getByRole('dialog', { name: 'La cocina no lo ha marcado como listo' });
   await expect(pregunta).toBeVisible({ timeout: 15_000 });
   await pregunta.getByRole('button', { name: 'Sí, pedido listo' }).click();

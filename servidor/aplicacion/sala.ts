@@ -54,6 +54,10 @@ export interface FilaDeCuenta {
   readonly alergias: readonly string[];
   /** Lo de llevar programado (0121): para cuándo lo quiere el cliente. */
   readonly para_las: string | null;
+  /** El número del día de un pedido para llevar (0253). Nulo en lo demás, y con la base de antes. */
+  readonly numero_de_llevar?: number | null;
+  /** Si salió de la venta rápida (0253). Nulo: de antes de la 0211. */
+  readonly de_la_rapida?: boolean | null;
   /** El nombre del cliente de su reserva (5 · 3), si se sentó con una: para «Guardar en su ficha». */
   readonly cliente: string | null;
   /**
@@ -140,7 +144,9 @@ export async function lasCuentas(
            -- De la fila entera: con la API desplegada antes de migrar, nula (lección 225).
            to_char((to_jsonb(c) ->> 'cocina_la_deja_en')::timestamptz at time zone 'UTC',
                    'YYYY-MM-DD"T"HH24:MI:SS"Z"') as cocina_la_deja_en,
-           to_jsonb(c) -> 'cambios' as cambios
+           to_jsonb(c) -> 'cambios' as cambios,
+           (to_jsonb(c) ->> 'numero_de_llevar')::integer as numero_de_llevar,
+           (to_jsonb(c) ->> 'de_la_rapida')::boolean as de_la_rapida
       from estook.cuenta c
       left join estook.mesa m on m.id = c.mesa_id
       left join estook.persona p on p.id = c.camarero_id
@@ -298,6 +304,19 @@ export function elTituloDeLaCuenta(cuenta: Pick<FilaDeCuenta, 'tipo' | 'mesa' | 
   if (cuenta.tipo === 'barra') return cuenta.nombre === null ? 'Barra' : `Barra · ${cuenta.nombre}`;
   const tipo = cuenta.tipo === 'reparto' ? 'Reparto' : 'Para llevar';
   return cuenta.nombre === null ? tipo : `${tipo} · ${cuenta.nombre}`;
+}
+
+/**
+ * **El título para quien lo prepara**, en la pantalla y en el papel: con el número del día, «Para llevar 14
+ * · Laura», para que la comanda y la bolsa no se confundan (0253).
+ */
+export function elTituloEnLaCocina(
+  cuenta: Pick<FilaDeCuenta, 'tipo' | 'mesa' | 'nombre' | 'numero_de_llevar'>,
+): string {
+  const titulo = elTituloDeLaCuenta(cuenta);
+  const numero = cuenta.numero_de_llevar ?? null;
+  if (cuenta.tipo !== 'para_llevar' || numero === null) return titulo;
+  return titulo.replace('Para llevar', `Para llevar ${String(numero)}`);
 }
 
 /**

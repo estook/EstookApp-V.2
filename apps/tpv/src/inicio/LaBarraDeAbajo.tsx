@@ -11,7 +11,7 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 import { irA } from '../navegar.ts';
 import { ElegirElTema } from '../ajustes/ElegirElTema.tsx';
 import { ElegirLaLetra } from '../ajustes/ElegirLaLetra.tsx';
-import { usarLosSitios } from '../ganchos/usarLosSitios.ts';
+import { elAvisoDelNumero, usarLosSitios } from '../ganchos/usarLosSitios.ts';
 import { Avatar } from './Avatar.tsx';
 
 /**
@@ -55,7 +55,7 @@ export function LaBarraDeAbajo() {
               {s.cuantos !== null && (
                 <span
                   aria-hidden
-                  className={`${s.urgente === true ? 'cuenta-que-late ' : ''}absolute right-[calc(50%-1.5rem)] top-[3px] grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-naranja px-[5px] letra-[11px] font-extrabold text-sobre-naranja`}
+                  className={`${elAvisoDelNumero(s)}absolute right-[calc(50%-1.5rem)] top-[3px] grid h-[18px] min-w-[18px] place-items-center rounded-[9px] bg-[var(--numero-de-abajo)] px-[5px] letra-[11px] font-extrabold text-texto`}
                 >
                   {s.cuantos}
                 </span>

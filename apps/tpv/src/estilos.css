@@ -3,6 +3,7 @@
  * los componentes salen de `@estook/ui`. «Sin CSS suelto por ahí» (A3).
  */
 @import '@estook/ui/estilos';
+@import './llevar/para-llevar.css';
 @source "./";
 @source "../../../packages/appcc/src";
 

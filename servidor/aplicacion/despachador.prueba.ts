@@ -1282,6 +1282,10 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'lo_de_llevar',
         'el_cliente_de_llevar',
         'listo_para_llevar',
+        // «Cambiar los datos» de un pedido y Ajustes › Reparto (0253).
+        'cambiar_la_entrega',
+        'el_reparto',
+        'guardar_el_reparto',
         // La impresora de cada pedido (0185, 7): la comanda y el ticket, en copia.
         'reimprimir_el_pedido',
         'imprimir_el_ticket_de_la_mesa',

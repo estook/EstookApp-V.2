@@ -156,11 +156,14 @@ describe('la hoja del cliente', () => {
   });
 
   it('cuándo y cómo paga, en una línea', () => {
-    expect(cuandoYComoPaga({ ...laura, pagaCon: 5000 }, AHORA, 15)).toMatch(
-      /^Sobre las \d{2}:\d{2} · Efectivo, con 50 €$/,
-    );
     expect(
-      cuandoYComoPaga({ ...laura, forma: 'tarjeta', paraLas: new Date(AHORA) }, AHORA, 15),
+      cuandoYComoPaga({ ...laura, pagaCon: 5000 }, AHORA, { preparacion: 15, reparto: null }),
+    ).toMatch(/^Sobre las \d{2}:\d{2} · Efectivo, con 50 €$/);
+    expect(
+      cuandoYComoPaga({ ...laura, forma: 'tarjeta', paraLas: new Date(AHORA) }, AHORA, {
+        preparacion: 15,
+        reparto: null,
+      }),
     ).toMatch(/^Para las \d{2}:\d{2} · Tarjeta$/);
   });
 });

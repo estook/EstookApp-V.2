@@ -67,6 +67,9 @@ interface Pedido {
   mandadoEn: string | null;
   paraLas: string | null;
   saleALas: string;
+  llegaALas: string;
+  numero: number | null;
+  deLaRapida: boolean;
   listo: boolean;
   platos: { nombre: string; cantidad: number }[];
   unidades: number;
@@ -76,6 +79,7 @@ interface Pedido {
 interface Tablero {
   minutosDePreparacion: number;
   minutosDelAmbar: number;
+  minutosDeReparto: number | null;
   enMarcha: Pedido[];
   listos: Pedido[];
   salieron: { cuentaId: string; nombre: string | null; como: string; totalCentimos: number }[];
@@ -392,6 +396,167 @@ describe('para llevar del local', () => {
       );
     }
     expect(elPedido(await elTablero(), jon)?.listo).toBe(true);
+  });
+});
+
+/**
+ * **Para llevar, claro y en orden** (Richi, 30-dic: «confunden un poco los pedidos rápidos para entregar y
+ * los para enviar»; decisión 0253, migración 0211): cada pedido con su número del día y de dónde viene, la
+ * hora a la que llega a su casa, y «Cambiar los datos» de uno ya mandado.
+ */
+describe('para llevar, claro y en orden (0253)', () => {
+  const numeroDe = async (cuenta: string) => elPedido(await elTablero(), cuenta)?.numero ?? null;
+  const cambiar = async (cuenta: string, entrada: Record<string, unknown>) =>
+    api.ejecutar(await enLaCaja(), 'cambiar_la_entrega', { cuenta_id: cuenta, ...entrada });
+
+  it('cada pedido, con el número siguiente del día; lo de Rápida se distingue de lo que se recoge', async () => {
+    const recoge = await abrirYMandar({ nombre: 'Aitor', entrega: { como: 'recoge' } }, [
+      { nombre: 'Margarita' },
+    ]);
+    const rapida = await abrirYMandar({}, [{ nombre: 'Margarita' }]);
+    const primero = await numeroDe(recoge);
+    expect(primero).toBeGreaterThan(0);
+    expect(await numeroDe(rapida)).toBe((primero ?? 0) + 1);
+    const t = await elTablero();
+    expect(elPedido(t, recoge)).toMatchObject({ deLaRapida: false, como: 'recoge' });
+    expect(elPedido(t, rapida)).toMatchObject({ deLaRapida: true, como: 'recoge' });
+
+    // Una mesa y la barra no gastan número.
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'abrir_mesa', {
+        cuenta_id: crypto.randomUUID(),
+        tipo: 'barra',
+      }),
+    );
+    const otro = await abrirYMandar({ nombre: 'Miren', entrega: { como: 'recoge' } }, [
+      { nombre: 'Margarita' },
+    ]);
+    expect(await numeroDe(otro)).toBe((primero ?? 0) + 2);
+
+    // El mismo en la pantalla de cocina.
+    const { enMarcha } = losDatos<{ enMarcha: { cuentaId: string; titulo: string }[] }>(
+      await api.ejecutar(null, 'la_pantalla_de_cocina', { llave: llaveDeLaCocina }),
+    );
+    expect(enMarcha.find((x) => x.cuentaId === otro)?.titulo).toBe(
+      `Para llevar ${String((primero ?? 0) + 2)} · Miren`,
+    );
+  });
+
+  it('al día siguiente se empieza por el 1', async () => {
+    await comoDuena(
+      `update estook.cuenta set dia_de_llevar = dia_de_llevar - 1 where numero_de_llevar is not null`,
+    );
+    const primero = await abrirYMandar({ nombre: 'Unai', entrega: { como: 'recoge' } }, [
+      { nombre: 'Margarita' },
+    ]);
+    expect(await numeroDe(primero)).toBe(1);
+  });
+
+  it('a domicilio llega después de salir: lo que se tarda, de Ajustes › Reparto', async () => {
+    const entrega = { como: 'domicilio', telefono: '600333444', direccion: 'Calle Nueva 3' };
+    const ana = await abrirYMandar({ nombre: 'Ana', entrega }, [{ nombre: 'Margarita' }]);
+    const tarda = async () => {
+      const p = elPedido(await elTablero(), ana);
+      return (Date.parse(p?.llegaALas ?? '') - Date.parse(p?.saleALas ?? '')) / 60_000;
+    };
+    expect((await elTablero()).minutosDeReparto).toBe(10);
+    expect(await tarda()).toBe(10);
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'guardar_el_reparto', { minutos_de_reparto: 25 }),
+    );
+    expect(losDatos(await api.consultar(await enLaCaja(), 'el_reparto', {}))).toEqual({
+      minutosDeReparto: 25,
+    });
+    expect(await tarda()).toBe(25);
+    expect(
+      elFallo(
+        await api.ejecutar(await enLaCaja(), 'guardar_el_reparto', { minutos_de_reparto: 91 }),
+      ),
+    ).toBe('faltan_datos');
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'guardar_el_reparto', { minutos_de_reparto: 10 }),
+    );
+  });
+
+  it('programado a domicilio, llega a la hora que se le dijo al cliente', async () => {
+    const llega = new Date(Date.now() + 120 * 60_000);
+    llega.setUTCSeconds(0, 0);
+    const sale = new Date(llega.getTime() - 10 * 60_000);
+    const iker = await abrirYMandar(
+      {
+        nombre: 'Iker',
+        para_las: sale.toISOString(),
+        entrega: {
+          como: 'domicilio',
+          telefono: '600333555',
+          direccion: 'Calle Nueva 5',
+          llega_a_las: llega.toISOString(),
+        },
+      },
+      [{ nombre: 'Barbacoa' }],
+    );
+    const p = elPedido(await elTablero(), iker);
+    expect(Date.parse(p?.saleALas ?? '')).toBe(sale.getTime());
+    expect(Date.parse(p?.llegaALas ?? '')).toBe(llega.getTime());
+    // Al final lo recoge: ya no llega a ninguna casa.
+    losDatos(await cambiar(iker, { nombre: 'Iker', entrega: { como: 'recoge' } }));
+    const despues = elPedido(await elTablero(), iker);
+    expect(despues).toMatchObject({ como: 'recoge', direccion: null });
+    expect(despues?.llegaALas).toBe(despues?.saleALas);
+  });
+
+  it('«Cambiar los datos» de uno ya mandado: la calle, cómo paga y de Rápida a su casa', async () => {
+    const cuenta = await abrirYMandar({}, [{ nombre: 'Margarita' }]);
+    const numero = await numeroDe(cuenta);
+    const entrega = {
+      como: 'domicilio',
+      telefono: '600777888',
+      direccion: 'Avenida del Mar 8',
+      piso: '1.º A',
+      forma_prevista: 'efectivo',
+      paga_con: 2000,
+    };
+    losDatos(await cambiar(cuenta, { nombre: 'Leire', entrega }));
+    expect(elPedido(await elTablero(), cuenta)).toMatchObject({
+      nombre: 'Leire',
+      numero,
+      deLaRapida: false,
+      como: 'domicilio',
+      telefono: '600777888',
+      direccion: 'Avenida del Mar 8',
+      piso: '1.º A',
+      pagaCon: 2000,
+      totalCentimos: 950,
+    });
+    // Lo listo sigue listo, y lo que no vale al apuntarlo tampoco vale al cambiarlo.
+    losDatos(await api.ejecutar(await enLaCaja(), 'listo_para_llevar', { cuenta_id: cuenta }));
+    losDatos(
+      await cambiar(cuenta, { nombre: 'Leire', entrega: { ...entrega, direccion: 'Avenida 9' } }),
+    );
+    expect(elPedido(await elTablero(), cuenta)).toMatchObject({
+      listo: true,
+      direccion: 'Avenida 9',
+    });
+    expect(
+      elFallo(await cambiar(cuenta, { nombre: 'Leire', entrega: { como: 'domicilio' } })),
+    ).toBe('faltan_datos');
+
+    // En la auditoría, sin su teléfono ni su calle.
+    const apuntado = JSON.stringify(
+      await comoDuena(`select * from estook.auditoria where entidad_id = $1`, [cuenta]),
+    );
+    expect(apuntado).toContain('cambiar_la_entrega');
+    expect(apuntado).not.toContain('600777888');
+    expect(apuntado).not.toContain('Avenida');
+
+    // Una mesa no se recoge.
+    const barra = crypto.randomUUID();
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'abrir_mesa', { cuenta_id: barra, tipo: 'barra' }),
+    );
+    expect(elFallo(await cambiar(barra, { nombre: 'Jon', entrega: { como: 'recoge' } }))).toBe(
+      'faltan_datos',
+    );
   });
 });
 

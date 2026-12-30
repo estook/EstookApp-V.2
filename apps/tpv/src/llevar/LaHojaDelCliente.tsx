@@ -15,7 +15,12 @@ import {
 import { usarElClienteDeLlevar } from '../ganchos/usarLoDeLlevar.ts';
 import { usarLaCaja } from '../ganchos/usarLaCaja.ts';
 import { euros, laHora, laHoraDeHoy, losCuartosDeAhora } from '../logica/texto.ts';
-import { loQueFalta, type ElClienteDelPedido } from './logica.ts';
+import {
+  loQueFalta,
+  sobreLas,
+  type ElClienteDelPedido,
+  type LosMinutosDeLlevar,
+} from './logica.ts';
 
 /**
  * **La hoja del cliente** (M29 · 1 · 1, 0181; maqueta del 11-dic): primero el cliente, luego lo que pide.
@@ -23,22 +28,35 @@ import { loQueFalta, type ElClienteDelPedido } from './logica.ts';
  * su dirección), la calle si va a domicilio, ¿para cuándo? —lo antes posible, con el tiempo de preparación
  * de Ajustes, o a una hora— y ¿cómo paga?, con cuánto si es en efectivo, para que el repartidor lleve el
  * cambio. «Seguir con el pedido» deja la venta a su nombre.
+ *
+ * **A domicilio, la hora es la de llegar a su casa** (0253): lo antes posible suma lo que se tarda en llegar.
  */
 export function LaHojaDelCliente({
   inicial,
-  minutosDePreparacion,
+  minutos,
+  cambiar = false,
+  haciendo = false,
   alSeguir,
   alCerrar,
 }: {
   readonly inicial: ElClienteDelPedido;
-  readonly minutosDePreparacion: number;
+  readonly minutos: LosMinutosDeLlevar;
+  /** «Cambiar los datos» de un pedido ya mandado (0253): la misma hoja, y guarda en vez de seguir. */
+  readonly cambiar?: boolean;
+  readonly haciendo?: boolean;
   readonly alSeguir: (cliente: ElClienteDelPedido) => void;
   readonly alCerrar: () => void;
 }) {
   const [c, setC] = useState(inicial);
-  const [otraHora, setOtraHora] = useState(false);
   const [intentado, setIntentado] = useState(false);
   const ahora = usarElReloj(60_000);
+  const cuartos = losCuartosDeAhora(new Date(ahora), 5);
+  // La hora de uno ya programado, si no es de las de la fila, sale en «Otra hora».
+  const [otraHora, setOtraHora] = useState(
+    () =>
+      inicial.paraLas !== null &&
+      !cuartos.some((cuarto) => cuarto.getTime() === inicial.paraLas?.getTime()),
+  );
   const conocido = usarElClienteDeLlevar(c.telefono).data ?? null;
   // Bizum, si el local lo usa (0180, 4.2): el mismo ajuste que la venta rápida.
   const conBizum = usarLaCaja().data?.ajustes.conBizum === true || inicial.forma === 'bizum';
@@ -48,15 +66,13 @@ export function LaHojaDelCliente({
     setC((antes) => ({ ...antes, ...cambios }));
   };
   const falta = loQueFalta(c);
-  const cuartos = losCuartosDeAhora(new Date(ahora), 5);
-  const sobreLas = laHora(new Date(ahora + minutosDePreparacion * 60_000).toISOString());
 
   return (
     <Hoja
       abierta
       enMedio
       amplia
-      titulo="Para llevar del local"
+      titulo={cambiar ? 'Cambiar los datos' : 'Para llevar del local'}
       alCerrar={alCerrar}
       pie={
         <div className="flex flex-col gap-e2">
@@ -67,20 +83,23 @@ export function LaHojaDelCliente({
           )}
           <button
             type="button"
+            disabled={haciendo}
             onClick={() => {
               setIntentado(true);
               if (falta === null) alSeguir(c);
             }}
-            className="min-h-[3.25rem] w-full rounded-[14px] letra-[16px] font-extrabold boton-naranja"
+            className="min-h-[3.25rem] w-full rounded-[14px] letra-[16px] font-extrabold boton-naranja disabled:opacity-60"
           >
-            Seguir con el pedido
+            {cambiar ? 'Guardar' : 'Seguir con el pedido'}
           </button>
         </div>
       }
     >
-      <p className="mb-e3 letra-[13.5px] font-semibold text-texto-tenue">
-        Primero, el cliente; luego, lo que pide.
-      </p>
+      {!cambiar && (
+        <p className="mb-e3 letra-[13.5px] font-semibold text-texto-tenue">
+          Primero, el cliente; luego, lo que pide.
+        </p>
+      )}
       <div className="grid items-start gap-[18px] md:grid-cols-2">
         <div className="flex flex-col gap-[10px]">
           <Pregunta>¿Cómo se lo lleva?</Pregunta>
@@ -205,7 +224,7 @@ export function LaHojaDelCliente({
                 poner({ paraLas: null });
               }}
               texto="Lo antes posible"
-              debajo={`Sobre las ${sobreLas}`}
+              debajo={`Sobre las ${sobreLas(c.como, minutos, ahora)}`}
             />
             <Eleccion
               icono={IconoCalendario}
@@ -247,6 +266,7 @@ export function LaHojaDelCliente({
                   ¿A qué hora?
                   <input
                     type="time"
+                    defaultValue={laHora(c.paraLas.toISOString())}
                     onChange={(e) => {
                       const cuando = laHoraDeHoy(e.target.value, new Date(Date.now()));
                       if (cuando !== null) poner({ paraLas: cuando });

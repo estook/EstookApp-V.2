@@ -18,7 +18,7 @@ import {
   type Sitio,
 } from './impresion.ts';
 import { enUnPuntoDeGuardado } from './punto-de-guardado.ts';
-import { elTituloDeLaCuenta, lasCuentas, losPlatos, type FilaDeLinea } from './sala.ts';
+import { elTituloEnLaCocina, lasCuentas, losPlatos, type FilaDeLinea } from './sala.ts';
 
 /**
  * **Los cambios llegan a la cocina** (0218, la A y la B de la 0217).
@@ -170,7 +170,7 @@ export async function losCambiosAlPapel(
         const papel = elCambioEnPapel({
           sitio,
           hora: horaEnElLocal(aparte.ahora, local.zonaHoraria),
-          mesa: elTituloDeLaCuenta(cuenta),
+          mesa: elTituloEnLaCocina(cuenta),
           cambio,
           vez,
           quien,

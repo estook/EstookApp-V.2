@@ -12,6 +12,7 @@ import { puedeEditar } from '@estook/permisos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { escucharLaDireccion, irA, irAlPlano, laDireccion } from '../navegar.ts';
 import { usarLasReservas } from './usarLasReservas.ts';
+import { usarLoNuevo } from './usarLoNuevo.ts';
 import type { ElPlano, LoDeLlevar } from '../datos/tipos.ts';
 
 /** Un sitio de Estook TPV: arriba en el PC y la tablet, abajo en el móvil. */
@@ -28,8 +29,10 @@ export interface UnSitio {
   readonly puesto: boolean;
   /** Lo que espera ahí: lo de llevar abierto, las reservas de hoy por llegar. */
   readonly cuantos: number | null;
-  /** Hay algo nuevo por aceptar (Uber Eats, 0183): el número, en rojo y latiendo. */
+  /** Hay algo nuevo por aceptar (Uber Eats, 0183; Glovo, 0184): el número, en rojo y latiendo. */
   readonly urgente?: boolean;
+  /** Ha entrado algo que no se ha visto aquí (0253): el número, en naranja. */
+  readonly entra?: boolean;
   readonly ir: () => void;
 }
 
@@ -53,9 +56,12 @@ export function usarLosSitios(titulo: string | undefined): readonly UnSitio[] {
   const plano = useQuery<ElPlano>({ queryKey: ['sala', 'el_plano'], enabled: false });
   // **Lo de llevar abierto** (0181): lo que se hace y lo que espera a que lo recojan. Lo de la barra
   // va en la venta rápida, en «Sin cobrar».
-  // Con Uber Eats (0183), lo aceptado (cuentas de reparto) y lo nuevo por aceptar, que late.
+  // Con Uber Eats y Glovo, lo aceptado (cuentas de reparto) y lo nuevo por aceptar, que late. Lo de
+  // Glovo no se contaba (0253): sonaba, pero el número se quedaba quieto.
   const llevar = useQuery<LoDeLlevar>({ queryKey: ['sala', 'lo_de_llevar'], enabled: false });
-  const porAceptar = llevar.data?.uber?.nuevos.length ?? 0;
+  const porAceptar =
+    (llevar.data?.uber?.nuevos.length ?? 0) + (llevar.data?.glovo?.nuevos.length ?? 0);
+  const entra = usarLoNuevo()?.sinVer.has('arriba') === true;
   const deLlevar =
     (plano.data?.sinMesa.filter((c) => c.tipo === 'para_llevar' || c.tipo === 'reparto').length ??
       0) + porAceptar;
@@ -111,6 +117,7 @@ export function usarLosSitios(titulo: string | undefined): readonly UnSitio[] {
           puesto: direccion === 'llevar' || direccion === 'llevar/nuevo',
           cuantos: deLlevar > 0 ? deLlevar : null,
           urgente: porAceptar > 0,
+          entra,
           ir: () => {
             irA('llevar');
           },
@@ -148,4 +155,10 @@ export function usarLosSitios(titulo: string | undefined): readonly UnSitio[] {
       : null,
   ];
   return sitios.filter((s) => s !== null);
+}
+
+/** El número de un sitio: quieto, en naranja si ha entrado algo, o en rojo y latiendo si hay que aceptar. */
+export function elAvisoDelNumero(s: UnSitio): string {
+  if (s.urgente === true) return 'cuenta-que-late ';
+  return s.entra === true ? 'cuenta-que-entra ' : '';
 }

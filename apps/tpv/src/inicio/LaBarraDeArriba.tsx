@@ -7,7 +7,7 @@ import { ElSimboloDeLaMarca } from '../iconos.tsx';
 import { BotonDeLaCaja } from '../caja/BotonDeLaCaja.tsx';
 import { BotonDelCajon } from '../caja/BotonDelCajon.tsx';
 import { BotonDeLaCampana } from '../avisos/LosAvisos.tsx';
-import { usarLosSitios, type UnSitio } from '../ganchos/usarLosSitios.ts';
+import { elAvisoDelNumero, usarLosSitios, type UnSitio } from '../ganchos/usarLosSitios.ts';
 import { abrirTu, LaHojaDeTu } from './LaBarraDeAbajo.tsx';
 import { Avatar } from './Avatar.tsx';
 import { usarLaBarraQueCabe } from '../ganchos/usarLaBarraQueCabe.ts';
@@ -38,11 +38,14 @@ import { LasFranjasDelAparato } from './LasFranjasDelAparato.tsx';
 export function LaBarraDeArriba({
   titulo,
   conBarraDeAbajo: _conBarraDeAbajo = false,
+  sinTituloEnElMovil = false,
   children,
 }: {
   readonly titulo?: string;
   /** Desde el rediseño (0162) el móvil lleva los sitios abajo en todas: se acepta y no cambia nada. */
   readonly conBarraDeAbajo?: boolean;
+  /** En Para llevar, el sitio del título es de «+ Pedido» (0253): dónde se está lo dice la barra de abajo. */
+  readonly sinTituloEnElMovil?: boolean;
   readonly children?: ReactNode;
 }) {
   const { yo, aparato, bloquear } = usarSesion();
@@ -57,13 +60,13 @@ export function LaBarraDeArriba({
     <>
       <header
         ref={cabecera}
-        className="group/barra vidrio relative z-20 mx-e2 mt-e2 flex min-h-16 shrink-0 flex-wrap items-center gap-x-e3 gap-y-e2 rounded-[20px] py-e2 pl-e4 pr-e3 max-md:flex-nowrap md:mx-e3 md:mt-e3 lg:flex-nowrap"
+        className="group/barra vidrio relative z-20 mx-e2 mt-e2 flex min-h-16 shrink-0 flex-wrap items-center gap-x-e3 gap-y-e2 rounded-[20px] py-e2 pl-e4 pr-e3 max-md:flex-nowrap max-md:gap-x-e2 md:mx-e3 md:mt-e3 lg:flex-nowrap"
       >
         <button
           type="button"
           aria-label="La sala"
           onClick={irAlPlano}
-          className="flex min-w-0 items-center gap-e3 rounded-grande pr-e1 text-left max-md:flex-1 md:shrink-0"
+          className="flex min-w-0 items-center gap-e3 rounded-grande pr-e1 text-left max-md:min-w-[2.375rem] max-md:flex-1 max-md:group-data-[sin-simbolo]/barra:hidden md:shrink-0"
         >
           <span className="shrink-0 text-texto">
             <ElSimboloDeLaMarca alto={34} />
@@ -77,6 +80,7 @@ export function LaBarraDeArriba({
             {/* En el móvil, el sitio en el que se está, corto: «Tickets», «Rápida». */}
             <span
               data-titulo-del-movil
+              hidden={sinTituloEnElMovil}
               className="overflow-hidden whitespace-nowrap letra-[22px] font-extrabold leading-tight tracking-[-0.015em] group-data-[titulo-en-dos]/barra:whitespace-normal group-data-[titulo-pequeno]/barra:letra-[18px] group-data-[titulo-en-dos]/barra:leading-[1.05] group-data-[titulo-menor]/barra:letra-[15px] group-data-[titulo-fuera]/barra:hidden md:hidden"
             >
               {enElMovil}
@@ -216,7 +220,7 @@ function DondeIr({ sitio: s }: { readonly sitio: UnSitio }) {
       <span>{s.texto}</span>
       {s.cuantos !== null && (
         <span
-          className={`${s.urgente === true ? 'cuenta-que-late ' : ''}grid h-5 min-w-5 place-items-center rounded-[10px] bg-[var(--relieve-fuerte)] px-[6px] text-etiqueta font-extrabold text-texto-suave max-lg:hidden`}
+          className={`${elAvisoDelNumero(s)}relative grid h-5 min-w-5 place-items-center rounded-[10px] bg-[var(--relieve-fuerte)] px-[6px] text-etiqueta font-extrabold text-texto-suave max-lg:hidden`}
         >
           {s.cuantos}
         </span>

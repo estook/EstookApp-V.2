@@ -476,6 +476,19 @@
 }
 
 /*
+ * **El de cobrar, apagado** (0260): su naranja, rebajado con el color de la ventana. Va pegado al pie y por
+ * debajo pasan los billetes, así que no puede ser transparente; y oscurecerlo salía marrón en el claro.
+ */
+@utility boton-naranja-apagado {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, #ff9030 38%, var(--ventana)),
+    color-mix(in srgb, #ff7a00 38%, var(--ventana))
+  );
+  color: var(--color-texto-suave);
+}
+
+/*
  * **Vender** (0162, entrega 3; la maqueta del 4-dic): la ventana de cobrar, de cristal firme para que se
  * lea encima de cualquier pantalla; el rayo de la venta rápida; y los botones de pago con su color,
  * el efectivo en verde y Bizum en azul (la tarjeta es el naranja de siempre).

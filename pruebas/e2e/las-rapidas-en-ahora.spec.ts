@@ -40,6 +40,8 @@ test('las rápidas en «Ahora»: su número, una vez cada una, entregar, cobrar 
   page,
   request,
 }, info) => {
+  // Recorre ella sola todos los anchos, de 360 a 1920: en un móvil de verdad, la caja pide girarlo.
+  test.skip(info.project.name !== 'escritorio', 'Ya mide todos los anchos');
   test.setTimeout(180_000);
   // Con CAPTURAS_DE_AHORA=1 deja una foto de cada pantalla.
   const foto = async (paso: string) => {

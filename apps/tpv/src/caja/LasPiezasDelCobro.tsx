@@ -369,7 +369,7 @@ export function esDelPin(error: ErrorDeLaApi): boolean {
 
 /**
  * El botón de cobrar: **siempre a la vista**, pegado al pie de la ventana aunque lo de arriba (los
- * billetes, la propina) se desplace. Apagado, se oscurece en vez de transparentarse, para que no se
+ * billetes, la propina) se desplace. Apagado, su naranja rebajado y sin transparentarse, para que no se
  * vea lo que pasa por debajo.
  */
 export function BotonDeCobrar({
@@ -388,7 +388,7 @@ export function BotonDeCobrar({
       type="button"
       disabled={ocupado || apagado}
       onClick={alTocar}
-      className="sticky bottom-0 z-[1] min-h-[66px] w-full rounded-[18px] boton-naranja-grande px-3 letra-[19px] font-extrabold shadow-[0_-10px_24px_-6px_rgba(0,0,0,0.25)] disabled:brightness-[0.62] disabled:saturate-50"
+      className="sticky bottom-0 z-[1] min-h-[66px] w-full rounded-[18px] boton-naranja-grande px-3 letra-[19px] font-extrabold shadow-[0_-10px_24px_-6px_rgba(0,0,0,0.25)] disabled:boton-naranja-apagado"
     >
       {ocupado ? 'Cobrando…' : texto}
     </button>

@@ -210,6 +210,7 @@ interface LoQueSeEntrega {
 
 /** Lo que un camarero le lleva a la caja: lo que acaba de dejar, o lo que ya esperaba allí. */
 type LoQueSeLleva = LoQueSeEntrega &
+  Partial<Pick<CobroPendienteEnLaMesa, 'por' | 'esMio'>> &
   Pick<CobroPendienteEnLaMesa, 'id' | 'que' | 'lineas' | 'parte' | 'de' | 'importe' | 'enEfectivo'>;
 
 /** Un cobro que abre el cajón, esperando el PIN de quien cobra. */
@@ -1319,8 +1320,13 @@ export function Cobrar({
       (alDejarloEnLaCaja ?? alVolver)();
     };
     // **La caja ya lo ha cobrado** mientras el móvil lo enseñaba: lo que queda es llevar el cambio.
-    const cobradaYa = dejado !== null && queda <= 0;
+    const cobradaYa = dejado !== null && (queda <= 0 || !mesa.abierta);
     const { entregado } = loQueSeLleva;
+    // El que dejó otro camarero lo lleva él, no quien lo mira.
+    const quienLoLleva =
+      dejado === null && loQueSeLleva.esMio !== true && loQueSeLleva.por !== undefined
+        ? `${loQueSeLleva.por} lleva`
+        : 'Lleva';
     const cambio =
       entregado === undefined
         ? null
@@ -1331,9 +1337,7 @@ export function Cobrar({
           titulo={
             cobradaYa
               ? `${mesa.titulo} · cobrada`
-              : entregado === undefined
-                ? `Lleva ${enCorto(loQueSeLleva.enEfectivo)} a la caja`
-                : `Lleva ${enCorto(entregado)} a la caja`
+              : `${quienLoLleva} ${enCorto(entregado ?? loQueSeLleva.enEfectivo)} a la caja`
           }
         >
           {cambio !== null && cambio > 0 && <ElCambioEnGrande cambio={cambio} />}

@@ -1,3 +1,4 @@
+import { elTituloDeLaRapida } from '@estook/dominio';
 import type { LoCobradoDeLaMesa } from '../caja/tipos.ts';
 import type { CuentaEnElPlano, ElPlano, LaMesa } from '../datos/tipos.ts';
 import { loQueEspera, type CosaPorSubir, type LineaGuardada } from './laCola.ts';
@@ -46,7 +47,7 @@ function elTitulo(abierta: AbrirGuardado, nombreDeLaMesa: string | null): string
   const nombre = abierta.nombre ?? null;
   if (abierta.tipo === 'para_llevar')
     return nombre === null ? 'Para llevar' : `Para llevar · ${nombre}`;
-  return nombre === null ? 'Barra' : `Barra · ${nombre}`;
+  return elTituloDeLaRapida(null, nombre);
 }
 
 function laCuenta(

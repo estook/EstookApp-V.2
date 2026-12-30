@@ -8,6 +8,7 @@ import {
   CLAVE_DE_EJEMPLO,
 } from '../../base-de-datos/semillas/claves-de-ejemplo.ts';
 import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
+import { comoPaga, conCuantoPaga, tecleaSuPin } from './cobrar-en-el-tpv.ts';
 import { laMesaHaComido } from './la-mesa-ha-comido.ts';
 
 /**
@@ -172,10 +173,8 @@ test('la caja, segunda parte: la propina, retirar, escribir el total y entregarl
     .click();
   const cobrar = page.getByRole('region', { name: 'Cobrar' });
   await expect(cobrar).toContainText('40,00', { timeout: 15_000 });
-  await page
-    .getByRole('group', { name: 'Lo que te da' })
-    .getByRole('button', { name: '50 €', exact: true })
-    .click();
+  await comoPaga(page, 'Efectivo');
+  await conCuantoPaga(page, '50 €');
   await cobrar.getByRole('button', { name: 'Han dejado propina' }).click();
   const laPropina = cobrar.getByRole('region', { name: 'La propina' });
   await laPropina.getByRole('button', { name: /^Todo el cambio/ }).click();
@@ -183,6 +182,7 @@ test('la caja, segunda parte: la propina, retirar, escribir el total y entregarl
   await expect(laPropina).toContainText('10,00');
   await foto('01-la-propina');
   await page.getByRole('button', { name: /^Cobrar 40,00/ }).click();
+  await tecleaSuPin(page, pin);
   await expect(page.getByText('10,00 € de propina, en el cajón.')).toBeVisible({
     timeout: 15_000,
   });

@@ -160,6 +160,19 @@ const plato = (parte: Partial<LaMesa['platos'][number]>): LaMesa['platos'][numbe
 });
 
 describe('cómo se lee la cuenta', () => {
+  it('una venta rápida no habla de pases: «Cocina · en marcha» (0260)', () => {
+    const deCocina = {
+      platos: [plato({ nombre: 'Pizza', pase: 1, estado: 'en_marcha' })],
+      pases: [{ numero: 1, marchadoEn: '2026-10-20T12:00:00Z', haSalido: false }],
+    };
+    const titulos = (cambios: Partial<LaMesa>) =>
+      losGruposDeLaCuenta(unaMesa({ ...deCocina, ...cambios }), []).map((g) => g.titulo);
+    expect(titulos({ tipo: 'barra', porPases: false })).toEqual(['Cocina · en marcha']);
+    // Si alguien la pone por pases, como en una mesa.
+    expect(titulos({ tipo: 'barra', porPases: true })).toEqual(['P1 · en marcha']);
+    expect(titulos({ tipo: 'mesa', porPases: false })).toEqual(['P1 · en marcha']);
+  });
+
   it('bebidas, menús, P1 y P2 con cómo van, y lo nuevo abajo', () => {
     const mesa = unaMesa({
       platos: [

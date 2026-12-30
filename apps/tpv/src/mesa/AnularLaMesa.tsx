@@ -71,7 +71,8 @@ export function AnularLaMesa({
     .flatMap((p) => comoSeVen.get(p.platoId ?? '')?.miniatura ?? [])
     .slice(0, FOTOS_EN_LA_CABECERA);
   const dicho = elMotivoDicho(motivo, escrito);
-  const nombre = `Anular ${titulo.startsWith('Mesa ') ? `la mesa ${titulo.slice(5)}` : titulo}`;
+  const esMesa = titulo.startsWith('Mesa ');
+  const nombre = `Anular ${esMesa ? `la mesa ${titulo.slice(5)}` : titulo}`;
   const hayAlgoMandado = (mesa?.platos ?? []).some(
     (p) => p.estado !== 'sin_mandar' && p.estado !== 'quitado' && !esElEnvio(p),
   );
@@ -111,7 +112,7 @@ export function AnularLaMesa({
       }
       pie={
         <ElBotonQueQuita
-          texto="Anular la mesa"
+          texto={esMesa ? 'Anular la mesa' : 'Anular el pedido'}
           aMerma={cuantasHechas(hechas)}
           // Sin saber qué hay en la mesa no se anula: no se sabría qué estaba hecho.
           apagado={dicho === null || mesa === undefined}

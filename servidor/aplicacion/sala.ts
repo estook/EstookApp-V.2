@@ -251,13 +251,22 @@ export async function losPases(
 
 /** La jornada de hoy del local: el día del menú que se sirve ahora (M16a). */
 export async function laJornadaDeHoy(contexto: Contexto, localId: string): Promise<string> {
+  return (await elCalendarioDelLocal(contexto, localId))(contexto.ahora);
+}
+
+/** De qué jornada del restaurante es cada hora: con su zona horaria y su hora de corte. */
+export async function elCalendarioDelLocal(
+  contexto: Contexto,
+  localId: string,
+): Promise<(cuando: Date) => string> {
   const filas = await contexto.sql<{ zona_horaria: string; hora_de_corte: string }[]>`
     select zona_horaria, to_char(hora_de_corte, 'HH24:MI') as hora_de_corte
       from estook.local where id = ${localId}::uuid
   `;
   const local = filas[0];
   if (local === undefined) throw new FalloDeAplicacion('local_ajeno');
-  return jornadaDe(contexto.ahora, local.zona_horaria, horaDeCorte(local.hora_de_corte));
+  const corte = horaDeCorte(local.hora_de_corte);
+  return (cuando) => jornadaDe(cuando, local.zona_horaria, corte);
 }
 
 /**

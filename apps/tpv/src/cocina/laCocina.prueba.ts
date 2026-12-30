@@ -284,9 +284,9 @@ describe('lo que cambia después de mandar (0218)', () => {
       antes: ['4', '5'],
       ahora: 'Terraza 12',
     });
-    expect(de('Mesa 7', 'Barra · Ana')).toEqual({
+    expect(de('Mesa 7', 'Rápida 4 · Ana')).toEqual({
       delante: '',
-      antes: ['Barra · Ana'],
+      antes: ['Rápida 4 · Ana'],
       ahora: 'Mesa 7',
     });
     expect(de('Mesa 7')).toEqual({ delante: '', antes: [], ahora: 'Mesa 7' });

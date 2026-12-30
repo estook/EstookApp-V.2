@@ -10,6 +10,7 @@ import {
   IconoEquipo,
   IconoCuaderno,
   IconoCuenta,
+  IconoAdelante,
   IconoAnadir,
   IconoBien,
   IconoCerrar,
@@ -58,7 +59,9 @@ import { SE_FUERON_SIN_PAGAR } from '../logica/loHecho.ts';
 import { LA_COCINA_NO_HA_ACABADO, LaListaDeLaCocina } from '../llevar/LaCocinaNoHaAcabado.tsx';
 import { loQueLaCocinaNoHaTachado } from '../llevar/logica.ts';
 import { Cobrar } from '../caja/Cobrar.tsx';
+import { BotonSecundario, enCorto } from '../caja/LasPiezasDelCobro.tsx';
 import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
+import { ElPedidoRapido } from './ElPedidoRapido.tsx';
 
 /**
  * **La mesa, al tocarla** (0106, «MesaAcciones»; rehecha en la pausa del 5-nov, 0131).
@@ -152,7 +155,9 @@ export function OpcionesDeLaMesa({
   sinMandarAqui = 0,
   enLinea = false,
   alRepetir,
-  conMoverYNota = false,
+  conMoverYNota: moverYNotaDentro = false,
+  elQueSeCobra = null,
+  paraAnular = false,
 }: {
   readonly cuenta: CuentaEnElPlano;
   readonly plano: ElPlano;
@@ -177,12 +182,19 @@ export function OpcionesDeLaMesa({
    * la cabecera de la mesa solo lleva volver, el título, buscar y «···», como en la maqueta.
    */
   readonly conMoverYNota?: boolean;
+  /** Con `empiezaEn: 'cobrar'`, el efectivo que trae un camarero y se va a cobrar (0260). */
+  readonly elQueSeCobra?: string | null;
+  /** Se abre para anularla (un pedido que se quedó sin cerrar otro día, 0260). */
+  readonly paraAnular?: boolean;
 }) {
+  // Una venta rápida no es una mesa (0260): sus tres iconos van dentro de «Más opciones».
+  const esBarra = cuenta.tipo === 'barra';
+  const conMoverYNota = moverYNotaDentro || esBarra;
   const { porPases, notaParaCocina } = cuenta;
   const { yo, aparato } = usarSesion();
   /** El efectivo de esta mesa que espera en la caja (0145), y el que se va a cobrar. */
   const pendientes = cuenta.pendientes ?? [];
-  const [aCobrar, setACobrar] = useState<string | null>(null);
+  const [aCobrar, setACobrar] = useState<string | null>(elQueSeCobra);
   const conCajon = aparato.cajon !== null;
   const cobra = puedeEditar(yo.permisos, 'accion.cobrar');
   const ejecutar = usarAcciones();
@@ -199,7 +211,7 @@ export function OpcionesDeLaMesa({
   const [haciendo, setHaciendo] = useState(false);
   const [texto, setTexto] = useState('');
   /** Anulando la mesa, en su ventana (0199, 27), con el motivo ya puesto si se fueron sin pagar. */
-  const [anulando, setAnulando] = useState<string | null>(null);
+  const [anulando, setAnulando] = useState<string | null>(paraAnular ? '' : null);
   const alergias = cuenta.alergias ?? [];
   const [marcadas, setMarcadas] = useState<readonly string[]>(alergias);
   // Guardarlas en la ficha de su cliente: solo con su sí (son datos de salud; Richi, 26-nov).
@@ -429,9 +441,9 @@ export function OpcionesDeLaMesa({
   );
 
   const marcanServido = plano.marcanServido === true;
-  // **El efectivo que espera en la caja** (0145): en la caja, «Cobrar el efectivo», con el PIN de
-  // quien cobra, sea quien sea; en el comandero, que está pendiente. «Lo dejó Ricardo» y no
-  // «· Ricardo», que parecía que solo podía cobrarlo él (Richi, 6-dic).
+  // **El efectivo que espera en la caja** (0145, 0260): en la caja, quién lo trae y «Cobrar 20,20 € en
+  // efectivo», con el PIN de quien cobra, sea quien sea; en el comandero, quién lo lleva, y tocarlo
+  // enseña el cambio que toca y deja pagarlo al final con tarjeta.
   const loPendiente = pendientes.map((p) =>
     conCajon && cobra ? (
       <button
@@ -441,24 +453,38 @@ export function OpcionesDeLaMesa({
           setACobrar(p.id);
           setPaso('cobrar');
         }}
-        className="flex min-h-toque-cocina items-center justify-between gap-e3 rounded-grande bg-bien px-e4 font-bold text-fondo"
+        className="flex min-h-toque-cocina flex-wrap items-center justify-center gap-x-e3 rounded-grande boton-efectivo px-e4 py-e2 text-center font-extrabold"
       >
-        <span>Cobrar el efectivo · lo dejó {p.por}</span>
-        <span className="tabular-nums">{eurosConSimbolo(p.enEfectivo)}</span>
+        <span className="whitespace-nowrap">
+          Cobrar <span className="tabular-nums">{eurosConSimbolo(p.enEfectivo)}</span> en efectivo
+        </span>
+        <small className="font-semibold opacity-90">
+          {p.por} trae {enCorto(p.entregado ?? p.enEfectivo)}
+        </small>
       </button>
     ) : (
-      <p
+      <button
         key={p.id}
-        className="flex items-center justify-between gap-e3 rounded-grande bg-atencion-suave px-e4 py-e3 font-bold text-atencion"
+        type="button"
+        disabled={!cobra}
+        onClick={() => {
+          setPaso('cobrar');
+        }}
+        className="flex min-h-toque-cocina items-center justify-between gap-e3 rounded-grande bg-bien-suave px-e4 py-e2 text-left font-bold text-bien"
       >
-        <span>Para cobrar en la caja · lo dejó {p.por}</span>
-        <span className="tabular-nums">{eurosConSimbolo(p.enEfectivo)}</span>
-      </p>
+        <span>
+          {p.esMio === true ? 'Lleva' : `${p.por} lleva`} {enCorto(p.entregado ?? p.enEfectivo)} a
+          la caja
+        </span>
+        {cobra && <IconoAdelante size={18} aria-hidden className="shrink-0" />}
+      </button>
     ),
   );
   const conAlgo = cuenta.comoVa !== 'sin_pedir' && cuenta.totalCentimos > 0;
   // Lo que queda por cobrar (0167): en sala, lo mandado; con una API de antes, el total.
   const loQueQueda = cuenta.pendienteCentimos ?? cuenta.totalCentimos;
+  // Con todo ya de camino a la caja, un solo botón de cobrar: el de ese efectivo (0260).
+  const yaVaALaCaja = pendientes.reduce((s, p) => s + p.importe, 0) >= loQueQueda;
   const pagada = cuenta.pagada === true && cuenta.loSiguiente.que !== 'mandar';
   const porServir =
     marcanServido &&
@@ -515,7 +541,7 @@ export function OpcionesDeLaMesa({
     ) : null,
     // Pagada del todo y sin nada por mandar (0167), «Liberar»: no hace ningún ticket. La venta
     // rápida, «Entregado» (0187): se la lleva el cliente.
-    pagada && esLaRapida ? (
+    pagada && esLaRapida && !esBarra ? (
       <BotonDeLaMesa
         key="entregar"
         icono={IconoBien}
@@ -526,7 +552,7 @@ export function OpcionesDeLaMesa({
           void entregarLa(false);
         }}
       />
-    ) : pagada ? (
+    ) : pagada && !esBarra ? (
       <BotonDeLaMesa
         key="liberar"
         icono={IconoLibre}
@@ -536,7 +562,7 @@ export function OpcionesDeLaMesa({
           setPaso('liberar');
         }}
       />
-    ) : conAlgo && loQueQueda > 0 && cobra ? (
+    ) : conAlgo && loQueQueda > 0 && cobra && !yaVaALaCaja && !esBarra ? (
       // Cobrar (R3 · 1, 0144): en la caja; en un comandero, dice que se cobra en la caja.
       <BotonDeLaMesa
         key="cobrar"
@@ -549,6 +575,62 @@ export function OpcionesDeLaMesa({
       />
     ) : null,
   ].filter((b) => b !== null);
+  // **De una venta rápida, un botón principal** (0260; la maqueta): «Entregado» si está pagada; si no,
+  // «Cobrar». Lo demás, debajo y más pequeño.
+  const elPrincipal = !esBarra
+    ? null
+    : pagada
+      ? {
+          texto: 'Entregado',
+          icono: IconoBien,
+          clase: 'boton-efectivo',
+          alTocar: () => void entregarLa(false),
+        }
+      : conAlgo && loQueQueda > 0 && cobra && !yaVaALaCaja
+        ? {
+            texto: `Cobrar ${eurosConSimbolo(loQueQueda)}`,
+            icono: IconoCobrar,
+            clase: 'boton-naranja-grande',
+            alTocar: () => {
+              setPaso('cobrar');
+            },
+          }
+        : !conAlgo && alAbrir !== undefined
+          ? {
+              texto: 'Pedir',
+              icono: IconoAnadir,
+              clase: 'boton-naranja-grande',
+              alTocar: alAbrir,
+            }
+          : null;
+  // Lo que se usa menos, en una fila pequeña y gris: no compite con lo que toca hacer.
+  const debajoDelPrincipal = !esBarra
+    ? []
+    : [
+        ...(porServir
+          ? [
+              {
+                texto: 'Servido',
+                icono: IconoServido,
+                alTocar: () => {
+                  setPaso('servido');
+                },
+              },
+            ]
+          : []),
+        ...(pagada
+          ? [{ texto: 'Ticket', icono: IconoImprimir, alTocar: () => void sacarElTicket() }]
+          : conAlgo && loQueQueda > 0
+            ? [{ texto: 'Cuenta', icono: IconoCuenta, alTocar: () => void pedirLaCuenta() }]
+            : []),
+        {
+          texto: 'Más opciones',
+          icono: undefined,
+          alTocar: () => {
+            setPaso('mas');
+          },
+        },
+      ];
   const pie = (
     <div className="flex flex-col gap-e2">
       {/* **El total, siempre a la vista** (Richi, 23-dic): iba al final de los platos, y en la pantalla
@@ -570,11 +652,38 @@ export function OpcionesDeLaMesa({
         </div>
       )}
       {loPendiente}
+      {elPrincipal !== null && (
+        <button
+          type="button"
+          disabled={haciendo}
+          onClick={elPrincipal.alTocar}
+          className={`flex min-h-[58px] items-center justify-center gap-2 rounded-[16px] px-e4 letra-[17px] font-extrabold disabled:opacity-60 ${elPrincipal.clase}`}
+        >
+          <elPrincipal.icono size={20} aria-hidden />
+          {elPrincipal.texto}
+        </button>
+      )}
       {/* **Cada botón cuando sirve** (Richi, 7-dic: «que estén apagados queda raro… un diseño más
           inteligente»): sin nada pedido, solo «Pedir»; «Servido», con algo que llevar a la mesa;
           «Cuenta» y «Cobrar», con algo que cobrar (la cuenta, con impresora o sin ella, 0169). Cada
           uno con su color, suave, que se lee igual en el tema claro y en el oscuro. */}
-      {botones.length > 0 && (
+      {esBarra && (
+        <div
+          className={`grid gap-2 ${debajoDelPrincipal.length > 2 ? 'grid-cols-3' : 'grid-cols-2'}`}
+        >
+          {debajoDelPrincipal.map((b) => (
+            <BotonSecundario
+              key={b.texto}
+              ocupado={haciendo}
+              alTocar={b.alTocar}
+              {...(b.icono === undefined ? {} : { icono: b.icono })}
+            >
+              {b.texto}
+            </BotonSecundario>
+          ))}
+        </div>
+      )}
+      {!esBarra && botones.length > 0 && (
         <div
           className={[
             'grid gap-e2',
@@ -617,6 +726,11 @@ export function OpcionesDeLaMesa({
         pendientes={pendientes}
         elQueSeAbre={aCobrar}
         alVolver={volver}
+        // Dejado para la caja, lo siguiente es llevarlo (0260): fuera la hoja, y su «Ahora» se lo recuerda.
+        alDejarloEnLaCaja={() => {
+          alCerrar();
+          irAlPlano();
+        }}
         alAcabar={() => {
           alCerrar();
           irAlPlano();
@@ -665,9 +779,10 @@ export function OpcionesDeLaMesa({
       enLinea={enLinea}
       alCerrar={alCerrar}
       titulo={cuenta.titulo}
-      {...(paso === 'mesa' ? { acciones: iconos, pie } : {})}
+      {...(paso !== 'mesa' ? {} : esBarra ? { pie } : { acciones: iconos, pie })}
     >
-      {paso === 'mesa' && (
+      {paso === 'mesa' && esBarra && <ElPedidoRapido cuenta={cuenta} mesa={mesa.data} />}
+      {paso === 'mesa' && !esBarra && (
         // Si no cabe en una fila (la letra grande), baja entera la parte que no cabe, nunca a
         // media frase (la entrega 4, 0162).
         <p className="mb-e2 mt-e2 text-secundario text-texto-suave">
@@ -812,12 +927,17 @@ export function OpcionesDeLaMesa({
       {/* **«···»**: lo que se usa menos; lo que borra, al final y en rojo. */}
       {paso === 'mas' && (
         <Menu alVolver={volver} volverEsCerrar={empiezaEn !== 'mesa'}>
+          {esBarra && alAbrir !== undefined && (
+            <OpcionDelMenu icono={IconoAnadir} texto="Pedir algo más" onClick={alAbrir} />
+          )}
           {conMoverYNota && (
             <>
               <OpcionDelMenu
                 icono={IconoMover}
-                texto="Mover la mesa"
-                detalle="Cambiar, juntar o pasar"
+                texto={esBarra ? 'Llevarla a una mesa' : 'Mover la mesa'}
+                detalle={
+                  esBarra ? 'O juntarla, o pasarla a otro camarero' : 'Cambiar, juntar o pasar'
+                }
                 onClick={() => {
                   setPaso('mover');
                 }}
@@ -876,14 +996,16 @@ export function OpcionesDeLaMesa({
               });
             }}
           />
-          <OpcionDelMenu
-            icono={IconoEquipo}
-            texto={`Comensales · ${cuenta.personas === null ? 'sin decir' : String(cuenta.personas)}`}
-            onClick={() => {
-              setTexto(cuenta.personas === null ? '' : String(cuenta.personas));
-              setPaso('personas');
-            }}
-          />
+          {!esBarra && (
+            <OpcionDelMenu
+              icono={IconoEquipo}
+              texto={`Comensales · ${cuenta.personas === null ? 'sin decir' : String(cuenta.personas)}`}
+              onClick={() => {
+                setTexto(cuenta.personas === null ? '' : String(cuenta.personas));
+                setPaso('personas');
+              }}
+            />
+          )}
           {/* Lo de llevar sale siempre todo junto (28-oct): ni pases ni «Sacadlo todo». */}
           {cuenta.tipo !== 'para_llevar' && (
             <OpcionDelMenu
@@ -910,7 +1032,7 @@ export function OpcionesDeLaMesa({
           <hr className="my-e1 border-borde" />
           <OpcionDelMenu
             icono={IconoBien}
-            texto="Liberar la mesa"
+            texto={esBarra ? 'Cerrar el pedido' : 'Liberar la mesa'}
             onClick={() => {
               setPaso('liberar');
             }}
@@ -918,7 +1040,7 @@ export function OpcionesDeLaMesa({
           {esJefe && (
             <OpcionDelMenu
               icono={IconoCerrar}
-              texto="Anular la mesa"
+              texto={esBarra ? 'Anular el pedido' : 'Anular la mesa'}
               peligro
               onClick={() => {
                 setFallo(null);

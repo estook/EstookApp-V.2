@@ -344,8 +344,8 @@ export interface ElAparatoPorDentro {
 export interface DeUnVistazo {
   /**
    * «10 mesas abiertas · 5 cosas por hacer». Las cosas, con la misma función que «Ahora»
-   * (`cuantoPideLaSala`, 0169): una por mesa que pide algo (con retraso, marchar, sin mandar, sin
-   * pedir, cobro o «A revisar») y, en la caja, cada efectivo que dejó un camarero.
+   * (`cuantoPideLaSala`, 0169): una por cuenta que pide algo (con retraso, marchar, sin mandar, sin
+   * pedir, cobro, «A revisar» o, en la caja, el efectivo que trae un camarero).
    */
   readonly sala: {
     readonly mesas: number;
@@ -553,7 +553,7 @@ async function deUnVistazo(
   contexto: Contexto,
   aparato: AparatoDelTpv,
   /** Los cobros en efectivo que esperan en la caja: los de la pantalla del PIN. */
-  pendientes: readonly { readonly cuentaId: string }[],
+  pendientes: readonly { readonly cuentaId: string; readonly enEfectivo: number }[],
 ): Promise<DeUnVistazo | null> {
   if (aparato.funcion !== 'caja' && aparato.funcion !== 'comandero') return null;
   const enLaCaja = aparato.funcion === 'caja';
@@ -570,10 +570,16 @@ async function deUnVistazo(
           enPlano.map(({ cuenta: c }) => ({
             comoVa: c.comoVa,
             retraso: c.retraso,
+            retrasoPor: c.retrasoPor,
             minutos: c.minutos,
             tipo: c.tipo,
             pagada: c.pagada,
+            deOtroDia: c.deOtroDia !== null,
             efectivo: pendientes.filter((p) => p.cuentaId === c.cuentaId).length,
+            vaALaCaja:
+              pendientes
+                .filter((p) => p.cuentaId === c.cuentaId)
+                .reduce((s, p) => s + p.enEfectivo, 0) >= Math.max(1, c.pendienteCentimos),
           })),
           enLaCaja,
           minutos.revisar,

@@ -681,11 +681,24 @@ describe('lo que pide atención en la sala (0169)', () => {
       { ...mesa, comoVa: 'toca_marchar' as const },
       { ...mesa, comoVa: 'para_cobrar' as const, efectivo: 1 },
       { ...mesa, efectivo: 2 },
-      // La de abierta demasiado cuenta una vez, con su efectivo dentro.
       { ...mesa, minutos: 400, efectivo: 1 },
     ];
+    // **Cada cuenta, una vez** (0260): la que pide cobro y tiene su efectivo en la caja no son dos.
     expect(cuantoPideLaSala(sala, false)).toBe(3);
-    expect(cuantoPideLaSala(sala, true)).toBe(6);
+    expect(cuantoPideLaSala(sala, true)).toBe(4);
+  });
+
+  it('el efectivo que trae un camarero, lo primero en la caja (0260)', () => {
+    const conEfectivo = { ...mesa, conEfectivo: true };
+    expect(loQuePideLaMesa({ ...conEfectivo, comoVa: 'para_cobrar' })).toBe('efectivo');
+    expect(loQuePideLaMesa({ ...conEfectivo, retraso: true, minutos: 400 })).toBe('efectivo');
+    expect(loQuePideLaMesa({ ...conEfectivo, tipo: 'para_llevar' })).toBe('efectivo');
+  });
+
+  it('la rápida que se quedó sin cerrar otro día no es de ahora: no pide nada ni cuenta (0260)', () => {
+    const vieja = { ...mesa, tipo: 'barra', minutos: 4000, retraso: true, deOtroDia: true };
+    expect(loQuePideLaMesa(vieja)).toBeNull();
+    expect(cuantoPideLaSala([vieja], true)).toBe(0);
   });
 
   it('la venta rápida del local, pagada y acabada, pide «Entregar»; lo de llevar va en su tablero (0186)', () => {

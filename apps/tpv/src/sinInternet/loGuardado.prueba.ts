@@ -99,7 +99,7 @@ describe('lo guardado sin internet, en la sala', () => {
     const llevar = guardada('abrir_mesa', { cuenta_id: 'cl', tipo: 'para_llevar' });
     const plano = elPlanoConLoGuardado(PLANO, [barra, llevar], AHORA);
     expect(plano.sinMesa.map((c) => [c.titulo, c.porPases])).toEqual([
-      ['Barra · Iker', true],
+      ['Rápida · Iker', true],
       ['Para llevar', false],
     ]);
   });

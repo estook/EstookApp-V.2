@@ -370,7 +370,9 @@ export function CobrarElPendiente({
           )}
         </ElVisto>
         <BotonDeCobrar
-          texto="Listo"
+          texto={
+            hecho.liberada && titulo.startsWith('Mesa') ? 'Listo · la mesa queda libre' : 'Listo'
+          }
           ocupado={false}
           apagado={false}
           alTocar={() => {

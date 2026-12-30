@@ -21,7 +21,7 @@ describe('de qué mesa es lo que no ha subido (0217)', () => {
   it('dos, las dos; más, las dos primeras y otras', () => {
     const lista = [cosa('Mesa 6 · abierta', 'a'), cosa('Terraza 2 · marchar', 'b')];
     expect(deQueMesas(lista)).toBe('Mesa 6 y Terraza 2');
-    expect(deQueMesas([...lista, cosa('Barra · Ana · abrir', 'c')])).toBe(
+    expect(deQueMesas([...lista, cosa('Rápida · Ana · abrir', 'c')])).toBe(
       'Mesa 6, Terraza 2 y otras',
     );
   });

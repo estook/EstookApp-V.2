@@ -78,7 +78,7 @@ describe('la venta rápida que no contesta (0199)', () => {
 describe('lo ticado, para cobrarlo mientras se abre su cuenta (0205)', () => {
   it('lo que hay que cobrar es lo ticado, con sus mismos números, y nada está pagado', () => {
     const plato = { parteDe: null, cantidad: 1, platoId: 'p', menuId: null };
-    const cuenta = loTicadoComoCuenta('barra', 'c1', 'Barra', [
+    const cuenta = loTicadoComoCuenta('barra', 'c1', 'Rápida', [
       { ...plato, id: 'l1', nombre: 'Caña', cantidad: 2, precioCentimos: 250 },
       { ...plato, id: 'l2', nombre: 'Margarita', precioCentimos: 950 },
     ]);

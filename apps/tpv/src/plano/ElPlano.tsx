@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { elNombreDelPase } from '@estook/dominio';
+import { puedeEditar } from '@estook/permisos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { CosaEnElPlano } from './dibujo.tsx';
 import { ALTO_DEL_LIENZO, ANCHO_DEL_LIENZO, elEncaje, type Encaje } from './elLienzo.ts';
@@ -26,14 +27,15 @@ import {
 import { usarMandarPorDetras } from '../ganchos/usarLosEnvios.ts';
 import type { CuentaEnElPlano, MesaDelPlano } from '../datos/tipos.ts';
 import { irA, irALaMesa } from '../navegar.ts';
-import { LaColumnaAhora, cuantoPideAhora } from './LaColumnaAhora.tsx';
+import { LaColumnaAhora, cuantoPideAhora, losDeOtroDia } from './LaColumnaAhora.tsx';
+import { SinCerrarDeOtroDia } from './SinCerrarDeOtroDia.tsx';
 import { LOS_COLORES_DE_LA_SALA } from './losColores.ts';
 import { lasHorasParaRevisar, MINUTOS_PARA_REVISAR } from '../logica/comoVaLaMesa.ts';
 import { DORADO } from '../mesa/Pagado.tsx';
 import { usarLasReservas } from '../ganchos/usarLasReservas.ts';
 import { laReservaDeLaMesa } from '../reservas/logica.ts';
 import { AbrirMesa } from './AbrirMesa.tsx';
-import { LaVentanaDeLaMesa } from '../mesa/OpcionesDeLaMesa.tsx';
+import { LaVentanaDeLaMesa, type PasoDeLaMesa } from '../mesa/OpcionesDeLaMesa.tsx';
 import { MesaEnElPlano } from './MesaEnElPlano.tsx';
 import { IconoAvisos, IconoBien, IconoLocal, IconoRejilla } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
@@ -64,6 +66,15 @@ import { Avatar } from '../inicio/Avatar.tsx';
  */
 const SIN_SALA = 'sin_sala';
 
+/** Por dónde se abre una cuenta desde el plano o desde «Ahora». */
+interface ComoSeAbre {
+  readonly paso: PasoDeLaMesa;
+  readonly pendienteId: string | null;
+  readonly anular: boolean;
+}
+
+const ENTERA: ComoSeAbre = { paso: 'mesa', pendienteId: null, anular: false };
+
 /** «1», «2», «10»: en el orden en que se cuentan, no en el de las letras. */
 function porSuNombre(a: { readonly nombre: string }, b: { readonly nombre: string }): number {
   return a.nombre.localeCompare(b.nombre, 'es', { numeric: true });
@@ -79,7 +90,7 @@ export function ElPlano() {
   const dejarLibre = usarDejarLibre();
   const porDetras = usarMandarPorDetras();
   const { vaPorDetras } = porDetras;
-  const { aparato } = usarSesion();
+  const { aparato, yo } = usarSesion();
   // En el PC, la mesa tocada se abre en la columna de la derecha (0148); «Ahora» va ahí desde la
   // tablet apaisada (0162), y en la de pie, en su botón.
   const ancho = usarMedia('(min-width: 1280px)');
@@ -117,7 +128,18 @@ export function ElPlano() {
       .find((x) => x.id !== m.id && x.cuenta?.cuentaId === sentada.cuentaId);
     return conLa?.nombre ?? null;
   };
-  const [opciones, setOpciones] = useState<string | null>(null);
+  const [opciones, setLasOpciones] = useState<string | null>(null);
+  /** Por dónde se abre la cuenta tocada: entera, o derecho a cobrarla o a anularla (0260). */
+  const [comoSeAbre, setComoSeAbre] = useState<ComoSeAbre>(ENTERA);
+  const abrirLa = (cuentaId: string, como: ComoSeAbre = ENTERA) => {
+    setComoSeAbre(como);
+    setLasOpciones(cuentaId);
+  };
+  const setOpciones = (cuentaId: string | null) => {
+    setComoSeAbre(ENTERA);
+    setLasOpciones(cuentaId);
+  };
+  const [verLosDeOtroDia, setVerLosDeOtroDia] = useState(false);
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
 
   if (plano.isLoading) {
@@ -177,11 +199,14 @@ export function ElPlano() {
    * `entregar_el_pedido` (0187), que no pide servir las bebidas una a una. Aquí sale cuando la cocina
    * ya lo tachó todo; si no, el servidor lo dice.
    */
-  async function entregar(cuentaId: string) {
+  async function entregar(cuentaId: string, aunqueLaCocinaNoAcabe = false) {
     setFallo(null);
     const hecho = await ejecutar(
       'entregar_el_pedido',
-      { cuenta_id: cuentaId },
+      {
+        cuenta_id: cuentaId,
+        ...(aunqueLaCocinaNoAcabe ? { aunque_la_cocina_no_haya_acabado: true } : {}),
+      },
       undefined,
       undefined,
       'nada',
@@ -208,6 +233,15 @@ export function ElPlano() {
       plano={datos}
       abiertas={filtradas}
       conCabecera={conCabecera}
+      conFiltro={esTablet}
+      alCobrar={(cuentaId, pendienteId) => {
+        setConAhora(false);
+        abrirLa(cuentaId, { ...ENTERA, paso: 'cobrar', pendienteId });
+      }}
+      alVerLosDeOtroDia={() => {
+        setConAhora(false);
+        setVerLosDeOtroDia(true);
+      }}
       alMarchar={(cuentaId, pase) => {
         void marchar(cuentaId, pase);
       }}
@@ -290,8 +324,34 @@ export function ElPlano() {
     </>
   );
 
+  const viejos = losDeOtroDia(datos);
   const losModales = (
     <>
+      {verLosDeOtroDia && viejos.length > 0 && (
+        <SinCerrarDeOtroDia
+          cuentas={viejos}
+          cobra={puedeEditar(yo.permisos, 'accion.cobrar')}
+          anula={puedeEditar(yo.permisos, 'accion.quitar_de_cocina')}
+          alCobrar={(cuentaId) => {
+            setVerLosDeOtroDia(false);
+            abrirLa(cuentaId, { ...ENTERA, paso: 'cobrar' });
+          }}
+          alAnular={(cuentaId) => {
+            setVerLosDeOtroDia(false);
+            abrirLa(cuentaId, { ...ENTERA, anular: true });
+          }}
+          alEntregar={(cuentaId) => {
+            void entregar(cuentaId, true);
+          }}
+          alVer={(cuentaId) => {
+            setVerLosDeOtroDia(false);
+            abrirLa(cuentaId);
+          }}
+          alCerrar={() => {
+            setVerLosDeOtroDia(false);
+          }}
+        />
+      )}
       {abriendo !== null && (
         <AbrirMesa
           key={abriendo.id}
@@ -320,9 +380,12 @@ export function ElPlano() {
       )}
       {opciones !== null && !ancho && (
         <LaVentanaDeLaMesa
-          key={opciones}
+          key={`${opciones}-${comoSeAbre.paso}`}
           cuenta={laCuenta(opciones)}
           plano={datos}
+          empiezaEn={comoSeAbre.paso}
+          elQueSeCobra={comoSeAbre.pendienteId}
+          paraAnular={comoSeAbre.anular}
           alCerrar={() => {
             setOpciones(null);
           }}
@@ -528,9 +591,12 @@ export function ElPlano() {
           >
             {opciones !== null && ancho ? (
               <LaVentanaDeLaMesa
-                key={opciones}
+                key={`${opciones}-${comoSeAbre.paso}`}
                 cuenta={laCuenta(opciones)}
                 plano={datos}
+                empiezaEn={comoSeAbre.paso}
+                elQueSeCobra={comoSeAbre.pendienteId}
+                paraAnular={comoSeAbre.anular}
                 enLinea
                 alCerrar={() => {
                   setOpciones(null);

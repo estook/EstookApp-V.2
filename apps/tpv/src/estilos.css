@@ -535,6 +535,15 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
+/* La ficha de una venta rápida (0260): violeta, para distinguirla de una mesa de un vistazo. */
+@utility ficha-rapida {
+  background-image: linear-gradient(140deg, #9470ee, #5f3dcb);
+}
+
+@utility ficha-de-otro-dia {
+  background-image: linear-gradient(140deg, #7b8a90, #4c5a60);
+}
+
 @utility boton-bizum {
   background-image: linear-gradient(180deg, #1aa3b8, #0f7a94);
   color: #ffffff;

@@ -7,6 +7,7 @@ import {
   ADMIN_DE_EJEMPLO,
   CLAVE_DE_EJEMPLO,
 } from '../../base-de-datos/semillas/claves-de-ejemplo.ts';
+import { comoPaga, pagaEnEfectivo } from './cobrar-en-el-tpv.ts';
 import { LA_PUERTA, verLasMesas } from './la-puerta-del-tpv.ts';
 
 /**
@@ -258,12 +259,10 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   await page.getByRole('button', { name: /^Abrir caja con 50,00/ }).click();
   await page.getByRole('button', { name: 'Seguir', exact: true }).click({ timeout: 15_000 });
   const cobrar = page.getByRole('region', { name: 'Cobrar' });
-  await expect(cobrar.getByText('A cobrar')).toBeVisible({ timeout: 15_000 });
+  await expect(cobrar.getByText('Pásala por el datáfono')).toBeVisible({ timeout: 15_000 });
   await expect(cobrar).toContainText('14,50');
-  await expect(
-    page.getByRole('group', { name: 'Cómo paga' }).getByRole('button', { name: 'Tarjeta' }),
-  ).toHaveAttribute('aria-pressed', 'true');
-  await expect(cobrar.getByText('Cóbralo en el datáfono')).toBeVisible();
+  // Ya se ha dicho que con tarjeta: no se pregunta otra vez (0260; Richi, 30-dic).
+  await expect(cobrar.getByText('¿Cómo paga?')).toHaveCount(0);
   await foto('02-el-cobro-ya-en-tarjeta');
   await page.getByRole('button', { name: 'Cobrado con tarjeta' }).click();
   await expect(page.getByText(/T-VR-\d{4}-000001/)).toBeVisible({ timeout: 15_000 });
@@ -286,7 +285,7 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   await page.getByRole('button', { name: /^Margarita, 9,50 €/ }).click();
   await abrirElPedido();
   await page.getByRole('button', { name: 'Cobrar en efectivo' }).click();
-  await expect(cobrar.getByText('A cobrar')).toBeVisible({ timeout: 15_000 });
+  await expect(cobrar.getByText('¿Con cuánto paga?')).toBeVisible({ timeout: 15_000 });
   // **Volver sin cobrar** (0187): primero se cobra y después va a la cocina; si no se cobra, la venta se
   // deshace y lo pedido vuelve al ticket, sin que la cocina lo vea.
   await page
@@ -302,7 +301,15 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   await expect(laVenta.getByRole('button', { name: 'Uno más de Margarita' })).toBeVisible();
   await foto('03-volver-sin-cobrar');
   await page.getByRole('button', { name: 'Cobrar en efectivo' }).click();
-  await expect(cobrar.getByText('A cobrar')).toBeVisible({ timeout: 15_000 });
+  await expect(cobrar.getByText('¿Con cuánto paga?')).toBeVisible({ timeout: 15_000 });
+  // **La venta lleva su número del día, no «Barra»** (0260). La primera fue para llevar y tiene el suyo: los
+  // dos salen del mismo contador, y ninguno se repite.
+  await expect(page.getByRole('dialog', { name: /^Cobrar · Rápida [2-9]$/ })).toBeVisible({
+    timeout: 15_000,
+  });
+  await foto('03a-en-efectivo');
+  // Lo que se usa menos (el descuento, dividir, la cuenta), en «Más opciones».
+  await cobrar.getByRole('button', { name: 'Más opciones' }).click();
   await foto('03a-aplicar-descuento');
   await cobrar.getByRole('button', { name: 'Aplicar descuento' }).click();
   const laZona = cobrar.getByRole('group', { name: 'Aplicar descuento' });
@@ -322,7 +329,8 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
   await laZona.getByRole('button', { name: 'Aplicar', exact: true }).click();
   await expect(cobrar.getByText(/^Descuento · −2,00\s€$/)).toBeVisible();
   await foto('03c-con-2-euros');
-  await page.getByRole('button', { name: /^Cobrar 7,50\s€/ }).click();
+  await comoPaga(page, 'Efectivo');
+  await pagaEnEfectivo(page, { con: '10 €', boton: /^Cobrar y dar 2,50\s€/, pin, foto });
   await expect(page.getByText(/T-VR-\d{4}-000002/)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/Con 2,00\s€ de descuento/)).toBeVisible();
   await foto('03d-cobrado-con-descuento');
@@ -382,7 +390,7 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
     await page.getByRole('button', { name: 'Cobrar en tarjeta' }).click();
   };
   await unaCanaQueNoContesta();
-  await expect(cobrar.getByText('A cobrar')).toBeVisible({ timeout: 15_000 });
+  await expect(cobrar.getByText('Pásala por el datáfono')).toBeVisible({ timeout: 15_000 });
   await foto('03e-recargada-y-cobrando');
   // Una sola venta, con su caña: ni otra vacía ni el plato dos veces. La ventana sale antes de que esté
   // pedida (0205): se le da un momento.
@@ -462,7 +470,7 @@ test('la venta rápida: entrar desde la puerta, cobrar de un toque, pasar a una 
     { times: 1 },
   );
   await page.getByRole('button', { name: 'Cobrar en tarjeta' }).click();
-  await expect(cobrar.getByText('A cobrar')).toBeVisible({ timeout: 1_500 });
+  await expect(cobrar.getByText('Pásala por el datáfono')).toBeVisible({ timeout: 1_500 });
   await expect(cobrar).toContainText('2,50');
   // Se cierra antes de que esté abierta: se deshace en cuanto lo está, y el ticket vuelve.
   await laVentanaDeCobrar.getByRole('button', { name: 'Volver', exact: true }).click();

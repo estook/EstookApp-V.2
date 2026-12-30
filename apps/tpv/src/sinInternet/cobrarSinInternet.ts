@@ -203,6 +203,8 @@ export function comoPendiente(d: DejadoEnLaCaja): CobroPendienteEnLaMesa {
     por: d.lo.quien.nombre,
     desde: d.lo.dejadoEn,
     ...(d.lo.descuento === undefined ? {} : { descuento: d.lo.descuento }),
+    ...(d.lo.entregado === undefined ? {} : { entregado: d.lo.entregado }),
+    ...(d.lo.propina === undefined ? {} : { propina: d.lo.propina }),
     sinInternet: {
       lineas: d.lo.lineas,
       liberada: d.lo.liberada,

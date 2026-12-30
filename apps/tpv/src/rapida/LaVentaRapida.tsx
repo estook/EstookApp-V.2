@@ -25,6 +25,7 @@ import {
   usarElPlano,
   usarLaCarta,
   usarLaMesa,
+  usarLoQueEspera,
 } from '../ganchos/usarLaSala.ts';
 import { usarLaCaja } from '../ganchos/usarLaCaja.ts';
 import { LaBarraDeArriba } from '../inicio/LaBarraDeArriba.tsx';
@@ -1469,6 +1470,7 @@ function ElCobro({
   readonly alVolver: () => void;
   readonly alDejarloEnLaCaja: () => void;
 }) {
+  const pendientes = usarLoQueEspera(cuentaId);
   const mesa = usarLaMesa(cuentaId, usarAlSegundo(), abriendose === undefined);
   // Lo ticado vale hasta que llega la cuenta: abierta y aún sin leer, se sigue viendo lo mismo.
   const [loDeAntes] = useState(deMomento);
@@ -1479,6 +1481,7 @@ function ElCobro({
         ? {}
         : { laQueSeAbre: async () => (await abriendose)?.cuentaId ?? null })}
       sinMandarAqui={0}
+      pendientes={pendientes}
       formaDeEntrada={forma}
       textoDeAcabar="Listo · otra venta"
       textoSiSigue="Listo · otra venta"
@@ -1500,7 +1503,7 @@ const COMO_SE_VE_EL_METODO: Readonly<
     texto: 'Tarjeta',
     debajo: 'Datáfono',
     icono: IconoCobrar,
-    clase: 'boton-naranja-grande',
+    clase: 'boton-tarjeta',
   },
   bizum: { texto: 'Bizum', debajo: null, icono: IconoMovil, clase: 'boton-bizum' },
 };

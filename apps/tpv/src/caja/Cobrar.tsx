@@ -1,9 +1,10 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
   DESCUENTOS_DE_UN_TOQUE,
   NOMBRE_DE_LA_FORMA_DE_PAGO,
   POR_QUE_NO_VA_EL_DESCUENTO,
+  abreElCajon,
   comoSeDiceElDescuento,
   cuantoSeDescuenta,
   elCambio,
@@ -49,6 +50,7 @@ import {
 import {
   cobrarPorLaCaja,
   dejarPorLaCaja,
+  elPinPorLaCaja,
   hayCaja,
   llegamosALaCaja,
   reimprimirPorLaCaja,
@@ -80,6 +82,24 @@ import { idNuevo, usarLaCaja, usarRecargarLaCaja } from '../ganchos/usarLaCaja.t
 import type { Cobrado, CobroDejadoEnLaCaja } from './tipos.ts';
 import { LaVentanaDeCobrar } from './LaVentanaDeCobrar.tsx';
 import { apuntarQuienAbrioElCajon, mirarElCajonYa } from '../ganchos/usarElCajon.ts';
+import { CobrarElPendiente } from './CobrarElPendiente.tsx';
+import {
+  BotonDeCobrar,
+  BotonSecundario,
+  CasillaDeEuros,
+  ConCuantoPaga,
+  DebajoDelBoton,
+  ElCambioEnGrande,
+  ElPinDeQuienCobra,
+  ElTotalDelCobro,
+  ElVisto,
+  EnElDatafono,
+  SIN_DECIR,
+  enCorto,
+  esDelPin,
+  lasCuentasDelEfectivo,
+  type LoQueDaElCliente,
+} from './LasPiezasDelCobro.tsx';
 
 /** Una caja abierta del local, como la dice una API de antes de la 0199. */
 interface UnaCajaAbierta {
@@ -151,10 +171,61 @@ type LoQueSeCobra =
     }
   | { readonly que: 'importe' };
 
+/** Lo que cubre un cobro, como lo dice lo que espera en la caja. */
+function loQueCubreLo(lo: LoQueSeCobra) {
+  return {
+    que: lo.que,
+    lineas: lo.que === 'platos' ? lo.lineas : [],
+    parte: lo.que === 'parte' ? lo.parte : null,
+    de: lo.que === 'parte' ? lo.de : null,
+  };
+}
+
 /** Lo que se cobra sin internet: la cuenta, una parte o platos enteros (la caja no sabe más). */
 function vaSinInternet(lo: LoQueSeCobra): lo is Exclude<LoQueSeCobra, { readonly que: 'importe' }> {
   return lo.que !== 'importe' && !(lo.que === 'platos' && lo.cantidades !== undefined);
 }
+
+/**
+ * **Lo que se cobra en efectivo ahora** (0260): la cuenta, una parte, unos platos o lo que falta de un
+ * pago mixto. Todos pasan por lo mismo: con cuánto paga, el cambio y, en la caja, el PIN.
+ */
+interface LoEnEfectivo {
+  readonly lo: LoQueSeCobra;
+  /** Lo que salda el cobro entero, con lo que se paga de otra forma. */
+  readonly importe: number;
+  /** Lo que se paga en efectivo de eso. */
+  readonly enEfectivo: number;
+  /** Lo demás que se paga a la vez: la tarjeta de un mixto, los cheques. */
+  readonly otros: readonly UnPago[];
+  /** «Parte 2», «Lo marcado»; sin nada, la cuenta. */
+  readonly que?: string;
+}
+
+/** Con cuánto paga y lo que deja, como viaja a la caja (0260). Vacío si no se dijo. */
+interface LoQueSeEntrega {
+  readonly entregado?: number;
+  readonly propina?: number;
+}
+
+/** Lo que un camarero le lleva a la caja: lo que acaba de dejar, o lo que ya esperaba allí. */
+type LoQueSeLleva = LoQueSeEntrega &
+  Pick<CobroPendienteEnLaMesa, 'id' | 'que' | 'lineas' | 'parte' | 'de' | 'importe' | 'enEfectivo'>;
+
+/** Un cobro que abre el cajón, esperando el PIN de quien cobra. */
+interface LoQueEsperaElPin {
+  readonly lo: LoQueSeCobra;
+  readonly importe: number;
+  readonly pagos: readonly UnPago[];
+  readonly propina: number;
+}
+
+/**
+ * **El PIN sirve para la cuenta que se está cobrando** (0260): al dividirla, quien cobra lo teclea en la
+ * primera parte en efectivo y no en cada una. Se olvida al cerrar la ventana o a los dos minutos de no
+ * cobrar nada, por si la deja abierta.
+ */
+const EL_PIN_SE_OLVIDA_MS = 2 * 60_000;
 
 const NO_VA_SIN_INTERNET = dichoSinInternet(
   'Sin internet no se cobra un importe ni unas unidades sueltas.',
@@ -168,22 +239,11 @@ const DEJADO_CON_DESCUENTO_EN_UNA_CAJA_DE_ANTES = dichoSinInternet(
 );
 
 /**
- * **Los billetes que cubren un importe** (Anexo 10.5): el justo y los siguientes redondos, para
- * cobrar en efectivo sin teclear. 48,50 € → 50, 60 y 100.
- */
-export function losBilletesQueLoCubren(importe: number): number[] {
-  const redondos = [500, 1000, 2000, 5000, 10000, 20000, 50000];
-  const candidatos = new Set<number>();
-  for (const paso of [500, 1000, 2000]) {
-    const arriba = Math.ceil(importe / paso) * paso;
-    if (arriba > importe) candidatos.add(arriba);
-  }
-  for (const r of redondos) if (r > importe) candidatos.add(r);
-  return [...candidatos].sort((a, b) => a - b).slice(0, 3);
-}
-
-/**
- * **Cobrar** (Anexo 10.5; maqueta del 9-nov, tramo 2): el total en grande; **efectivo** con billetes
+ * **Cobrar: una sola ventana** (0260; la maqueta del 30-dic), venga de donde venga, que **empieza por lo
+ * que ya se sabe**: si un camarero trae el efectivo, lo que trae y el cambio; si ya se dijo cómo paga (la
+ * venta rápida), esa forma; y si no, «¿Cómo paga?».
+ *
+ * (Anexo 10.5; maqueta del 9-nov, tramo 2) El total en grande; **efectivo** con billetes
  * de un toque y el cambio a la vista; **tarjeta** en el datáfono de siempre; **Bizum y cheque** si el
  * local los enciende; y **dividir**: a partes iguales, por platos, o efectivo y tarjeta. Cada cobro, su
  * ticket, que sale solo; con efectivo o cheque, el cajón se abre. **Sin caja abierta no se cobra**: se
@@ -197,11 +257,11 @@ export function losBilletesQueLoCubren(importe: number): number[] {
 export function Cobrar({
   mesa: laMesaLeida,
   sinMandarAqui,
-  pendientes = [],
-  alCobrarElPendiente,
+  pendientes: losPendientes = [],
+  elQueSeAbre,
   alVolver,
   alAcabar,
-  formaDeEntrada = 'efectivo',
+  formaDeEntrada = null,
   textoDeAcabar = 'Listo · la mesa queda libre',
   textoSiSigue = 'Listo',
   alDejarloEnLaCaja,
@@ -213,13 +273,16 @@ export function Cobrar({
   readonly sinMandarAqui: number;
   /** El efectivo de esta mesa que espera en la caja (0145). */
   readonly pendientes?: readonly CobroPendienteEnLaMesa[];
-  /** En la caja: cobrar ese efectivo, con el PIN de quien cobra. */
-  readonly alCobrarElPendiente?: (pendiente: CobroPendienteEnLaMesa) => void;
+  /** Con qué efectivo pendiente se empieza (el «Cobrar» de «Ahora»). Sin él, el de la cuenta entera. */
+  readonly elQueSeAbre?: string | null;
   readonly alVolver: () => void;
   /** La mesa ha quedado libre. */
   readonly alAcabar: () => void;
-  /** **Con qué se empieza** (la venta rápida, 0148): el método tocado, para cobrar de un toque. */
-  readonly formaDeEntrada?: Forma;
+  /**
+   * **Con qué se empieza** (la venta rápida, 0148): el método tocado, y se va derecho a él. Nulo: no se
+   * sabe, y se pregunta «¿Cómo paga?».
+   */
+  readonly formaDeEntrada?: Forma | null;
   /** El botón del final cuando todo está cobrado: en la venta rápida no hay mesa que quede libre. */
   readonly textoDeAcabar?: string;
   /**
@@ -261,13 +324,22 @@ export function Cobrar({
   const [hechoSinInternet, setHechoSinInternet] = useState<CobradoSinInternet | null>(null);
   const [noSeCobra, setNoSeCobra] = useState<DondeSeCobraSinInternet | null>(null);
   const [reimpreso, setReimpreso] = useState<string | null>(null);
-  const [forma, setForma] = useState<Forma>(formaDeEntrada);
+  const [forma, setForma] = useState<Forma | null>(formaDeEntrada);
+  /** Lo que trae un camarero y se está cobrando: se queda aunque la sala se refresque al cobrarlo. */
+  const [elQueTrae, setElQueTrae] = useState<CobroPendienteEnLaMesa | null>(null);
+  /** El que se acaba de cobrar: fuera, aunque la sala aún no se haya vuelto a leer. */
+  const [cobradoYa, setCobradoYa] = useState<string | null>(null);
+  const pendientes = losPendientes.filter((p) => p.id !== cobradoYa);
+  /** «Más opciones» desde lo que trae un camarero: la ventana entera, con lo suyo sin cobrar aún. */
+  const [deOtraForma, setDeOtraForma] = useState(false);
+  /** Lo que se está cobrando en efectivo, si no es la cuenta entera. */
+  const [elEfectivo, setElEfectivo] = useState<LoEnEfectivo | null>(null);
+  const [esperaElPin, setEsperaElPin] = useState<LoQueEsperaElPin | null>(null);
+  const [suPin, setSuPin] = useState<{ readonly pin: string; readonly hasta: number } | null>(null);
   const [divide, setDivide] = useState<ComoSeDivide>('iguales');
   const [partes, setPartes] = useState(2);
-  const [entregado, setEntregado] = useState<number | 'justo' | 'otro'>('justo');
-  const [otro, setOtro] = useState('');
-  /** «Han dejado propina» (0140): cuánto del cambio se queda de propina, en céntimos. */
-  const [propina, setPropina] = useState(0);
+  /** Con cuánto paga, y la propina del cambio (0140, 0260). */
+  const [loQueDa, setLoQueDa] = useState<LoQueDaElCliente>(SIN_DECIR);
   const [enEfectivo, setEnEfectivo] = useState('20,00');
   const [enCheques, setEnCheques] = useState('');
   const [restoCon, setRestoCon] = useState<'efectivo' | 'tarjeta' | null>(null);
@@ -294,8 +366,25 @@ export function Cobrar({
   const [parteCobrada, setParteCobrada] = useState<Cobrado | null>(null);
   // Los tickets de cada parte, para decirlos todos al acabar (Richi, 6-dic).
   const [losTickets, setLosTickets] = useState<readonly string[]>([]);
-  const [dejado, setDejado] = useState<CobroDejadoEnLaCaja | null>(null);
+  /** El efectivo dejado para la caja, con lo que se le lleva y el cambio que toca (0260). */
+  const [dejado, setDejado] = useState<LoQueSeLleva | null>(null);
+  /** En el móvil, lo que esperaba en la caja y al final paga con tarjeta. */
+  const [alFinalConTarjeta, setAlFinalConTarjeta] = useState(false);
   const [abriendoLaCaja, setAbriendoLaCaja] = useState(false);
+
+  // El PIN se olvida solo si la ventana se queda abierta.
+  useEffect(() => {
+    if (suPin === null) return undefined;
+    const reloj = setTimeout(
+      () => {
+        setSuPin(null);
+      },
+      Math.max(0, suPin.hasta - Date.now()),
+    );
+    return () => {
+      clearTimeout(reloj);
+    };
+  }, [suPin]);
 
   if (mesa === undefined || caja.isLoading || caja.data === undefined) {
     return caja.error === null ? <Cargando que="la cuenta" /> : <ErrorDeLaCaja />;
@@ -381,13 +470,28 @@ export function Cobrar({
   const falta = (p: PlatoDeLaCuenta) => loQueFaltaDelPlato(p, loPagado.unidades);
   const aPartes = cobrado.partes;
   const yaPorPlatos = cobrado.lineas.length > 0;
-  const de = aPartes?.de ?? partes;
+  /**
+   * **Lo que ya paga alguien en efectivo y va de camino a la caja** (0260): una parte, unos platos o un
+   * importe. La cuenta sigue dividiéndose igual, y a los demás se les cobra sin esperar.
+   */
+  const deCamino = pendientes.filter((p) => p.que !== 'toda');
+  const suParte = (parte: number) => deCamino.find((p) => p.parte === parte) ?? null;
+  const deQuienEsElPlato = (id: string) => deCamino.find((p) => p.lineas.includes(id)) ?? null;
+  const de = aPartes?.de ?? deCamino.find((p) => p.de !== null)?.de ?? partes;
+  const partesPuestas = aPartes !== null || deCamino.some((p) => p.de !== null);
   const sinRed = estamosSinInternet();
 
   // **Cómo va la ronda** (0167): empezada a partes, sigue a partes; por platos, por platos (o un
   // importe); con un importe a cuenta, con importes. Una API de antes no dice la ronda.
-  const comoVaLaRonda =
+  const loCobradoDiceComo =
     cobrado.ronda?.como ?? (aPartes !== null ? 'partes' : yaPorPlatos ? 'platos' : 'sin_empezar');
+  const loQueEsperaDiceComo = deCamino[0]?.que ?? null;
+  const comoVaLaRonda =
+    loCobradoDiceComo !== 'sin_empezar' || loQueEsperaDiceComo === null
+      ? loCobradoDiceComo
+      : loQueEsperaDiceComo === 'parte'
+        ? 'partes'
+        : loQueEsperaDiceComo;
   const forzado: ComoSeDivide | null =
     comoVaLaRonda === 'partes'
       ? 'iguales'
@@ -396,7 +500,7 @@ export function Cobrar({
         : comoVaLaRonda === 'importe'
           ? 'importe'
           : null;
-  const formaVista: Forma = forzado !== null ? 'dividir' : forma;
+  const formaVista: Forma | null = forzado !== null ? 'dividir' : forma;
   const divideVisto: ComoSeDivide =
     forzado === 'platos' && divide === 'importe' && nueva ? 'importe' : (forzado ?? divide);
   // **El descuento** (0173; Richi, 9-dic): con los descuentos encendidos y cobrando lo que queda de
@@ -424,7 +528,8 @@ export function Cobrar({
       .filter((p) => marcadas.has(p.id) && !esUnMenu(p) && lasQuePaga(p) < falta(p))
       .map((p) => [p.id, lasQuePaga(p)]),
   );
-  const aCuentaEnCentimos = Math.min(queda, deEurosACentimos(aCuenta) ?? 0);
+  const sinLoDeCamino = Math.max(0, queda - deCamino.reduce((s, p) => s + p.importe, 0));
+  const aCuentaEnCentimos = Math.min(sinLoDeCamino, deEurosACentimos(aCuenta) ?? 0);
 
   // **«Liberar mesa después del cobro»** (0167): en una mesa y con una API que la entiende,
   // **desmarcada de fábrica** (Richi, 7-dic: «mejor confundirse y no liberarla», 0170). Con algo sin
@@ -437,9 +542,13 @@ export function Cobrar({
     esMesa && quedaAlgoPorServir(loQueQuedaPorServirEnLaMesa(mesa, sinMandarAqui));
   const hayAlgoPendiente = hayAlgoSinMandar || quedaPorServir;
   const liberarAhora = !hayAlgoPendiente && (liberar ?? c.ajustes.liberarAlCobrar ?? false);
-  // **Cobrar y mantener la mesa** (0171; Richi, 8-dic): con comida por servir, el botón lo dice; liberarla
-  // es una decisión aparte («Liberar», que pregunta).
-  const yMantener = conLaCasilla && quedaPorServir ? ' y mantener la mesa' : '';
+  // **Cobrar y mantener la mesa** (0171; Richi, 8-dic): con comida por servir se dice al cobrar, debajo del
+  // botón (que ahora dice el cambio, 0260); liberarla es una decisión aparte («Liberar», que pregunta).
+  const sigueAbierta = conLaCasilla && quedaPorServir && (
+    <p className="text-center letra-[13px] font-semibold text-texto-tenue">
+      Aún hay platos por servir: la mesa sigue abierta.
+    </p>
+  );
 
   /** Dónde se cobra sin internet, con lo que sabe este aparato ahora. */
   function dondeSinInternet(): DondeSeCobraSinInternet {
@@ -462,16 +571,31 @@ export function Cobrar({
     pagos: readonly UnPago[],
     turnoId: string | undefined,
     dePropina: number,
-  ) {
-    if (mesa === undefined) return;
+    pin: string | undefined,
+  ): Promise<ErrorDeLaApi | null> {
+    if (mesa === undefined) return null;
     if (!vaSinInternet(lo)) {
+      setEsperaElPin(null);
       setFallo(NO_VA_SIN_INTERNET);
-      return;
+      return null;
     }
     const donde = dondeSinInternet();
     if (donde !== 'en_la_caja' && donde !== 'por_la_caja') {
+      setEsperaElPin(null);
       setNoSeCobra(donde);
-      return;
+      return null;
+    }
+    let quien = { id: yo.personaId, nombre: yo.nombre };
+    if (pin !== undefined) {
+      // Sin internet, el PIN lo comprueba la caja (0124) y el cobro sube a su nombre (0157).
+      const dice = await elPinPorLaCaja(pin);
+      if (!dice.ok || dice.permisos['accion.cobrar'] !== 'ver_y_editar') {
+        return dichoSinInternet(
+          dice.ok ? 'Ese PIN no puede cobrar.' : 'La caja no reconoce ese PIN.',
+          'Prueba otra vez con el PIN de quien cobra.',
+        );
+      }
+      quien = { id: dice.persona.id, nombre: dice.persona.nombre };
     }
     setOcupado(true);
     setFallo(null);
@@ -491,7 +615,7 @@ export function Cobrar({
       entregado: null,
       ahora: new Date(Date.now()),
       aparato: aparato.nombre,
-      quien: { id: yo.personaId, nombre: yo.nombre },
+      quien,
       enEuros: eurosConSimbolo,
       ...(conLaCasilla ? { liberar: liberarAhora } : {}),
       // El descuento (0173), repartido en las líneas como en Estook.
@@ -500,9 +624,10 @@ export function Cobrar({
     anadirALaCola({
       id: cobroId,
       nombre: 'cobrar',
-      entrada: armado.entrada,
+      entrada:
+        quien.id === yo.personaId ? armado.entrada : { ...armado.entrada, hecho_por: quien.id },
       hechoEn: Date.now(),
-      quien: { id: yo.personaId, nombre: yo.nombre },
+      quien,
       con: seSubeCon,
       que: armado.que,
       cuentaId: mesa.cuentaId,
@@ -512,9 +637,10 @@ export function Cobrar({
     setOcupado(false);
     if (!dice.ok) {
       quitarDeLaCola(cobroId);
+      setEsperaElPin(null);
       setFallo(porQueNoSeCobroSinInternet(dice, donde === 'en_la_caja'));
       if (dice.porque !== 'no_llega') setCobroId(idNuevo());
-      return;
+      return null;
     }
     // En la mesa, la caja dice en qué caja va: la que tiene abierta.
     if (enLaMesa && turnoId === undefined && dice.turnoId !== null) {
@@ -535,10 +661,18 @@ export function Cobrar({
       papel: dice.papel,
       ticket: dice.ticket,
     });
-    setPropina(0);
+    empezarDeNuevo();
     setDescuento(null);
     setCobroId(idNuevo());
     setMarcadas(new Set());
+    return null;
+  }
+
+  /** Cobrado: el siguiente empieza sin lo de este (con cuánto pagaba, la propina, el PIN pedido). */
+  function empezarDeNuevo() {
+    setLoQueDa(SIN_DECIR);
+    setElEfectivo(null);
+    setEsperaElPin(null);
   }
 
   /** El descuento de un cobro de una vez (0173), calculado: lo quitado, cómo se dice y el puesto. */
@@ -565,6 +699,7 @@ export function Cobrar({
       readonly forma: 'tarjeta' | 'bizum' | 'cheque';
       readonly importe: number;
     }[],
+    conCuanto: LoQueSeEntrega,
   ) {
     if (mesa === undefined) return;
     if (!vaSinInternet(lo)) {
@@ -592,6 +727,7 @@ export function Cobrar({
       camarero: mesa.camarero,
       lineas,
       ...(consumido === null ? {} : { consumido }),
+      ...conCuanto,
       totalCentimos: importe,
       enEfectivo,
       yaPagado,
@@ -625,6 +761,7 @@ export function Cobrar({
         ...(yaPagado.length > 0 ? { ya_pagado: yaPagado } : {}),
         ...(conLaCasilla ? { liberar: liberarAhora } : {}),
         ...(conDescuentoAqui === null ? {} : { descuento: conDescuentoAqui.dicho }),
+        ...conCuanto,
       },
       hechoEn: Date.now(),
       quien: { id: yo.personaId, nombre: yo.nombre },
@@ -654,7 +791,8 @@ export function Cobrar({
       if (dice.porque !== 'no_llega') setCobroId(idNuevo());
       return;
     }
-    setDejado({ pendienteId: cobroId, enEfectivo, yaEstaba: false });
+    setDejado({ ...loQueCubreLo(lo), id: cobroId, importe, enEfectivo, ...conCuanto });
+    empezarDeNuevo();
     setDescuento(null);
     setCobroId(idNuevo());
     setMarcadas(new Set());
@@ -664,29 +802,49 @@ export function Cobrar({
     lo: LoQueSeCobra,
     importe: number,
     pagos: readonly UnPago[],
-    turnoId?: string,
     dePropina = 0,
-  ) {
+    pin?: string,
+    turnoId?: string,
+  ): Promise<ErrorDeLaApi | null> {
     let cuentaId = mesa?.cuentaId;
     if (laQueSeAbre !== undefined) {
       setOcupado(true);
       const suya = await laQueSeAbre();
       setOcupado(false);
-      if (suya === null) return;
+      if (suya === null) return null;
       cuentaId = suya;
     }
+    // Con una API de antes no se manda con cuánto paga: no lo entiende (0260).
+    const daEnLaMesa = pagos.find((p) => p.forma === 'efectivo')?.entregado ?? null;
+    const conCuanto: LoQueSeEntrega =
+      c.unSoloCobro !== true || daEnLaMesa === null
+        ? {}
+        : { entregado: daEnLaMesa, ...(dePropina > 0 ? { propina: dePropina } : {}) };
     const elEfectivoALaCaja = enLaMesa && pagos.some((p) => p.forma === 'efectivo');
     const loDeLaMesa = pagos
       .filter((p) => p.forma !== 'efectivo')
       .map((p) => ({ forma: p.forma as 'tarjeta' | 'bizum' | 'cheque', importe: p.importe }));
     // **Sin internet** (0157): con justificante, a través de la caja.
     if (estamosSinInternet()) {
-      if (elEfectivoALaCaja) await dejarSinInternet(lo, importe, loDeLaMesa);
-      else await cobrarSinInternet(lo, importe, pagos, turnoId, dePropina);
-      return;
+      if (!elEfectivoALaCaja) {
+        return cobrarSinInternet(lo, importe, pagos, turnoId, dePropina, pin);
+      }
+      await dejarSinInternet(lo, importe, loDeLaMesa, conCuanto);
+      return null;
     }
     setOcupado(true);
     setFallo(null);
+    // **La cuenta entera esperaba en la caja y al final se cobra de otra forma** (0260): se quita sola, sin
+    // tener que ir a buscarla. En la caja, cobrarla entera ya la resuelve el servidor.
+    if (enLaMesa || lo.que !== 'toda') {
+      const no = await quitarLaDeLaCuentaEntera();
+      if (no !== null) {
+        setOcupado(false);
+        setEsperaElPin(null);
+        setFallo(no);
+        return null;
+      }
+    }
     const queCubre = {
       cuenta_id: cuentaId,
       que: lo.que,
@@ -708,22 +866,30 @@ export function Cobrar({
         ya_pagado: pagos
           .filter((p) => p.forma !== 'efectivo')
           .map((p) => ({ forma: p.forma, importe: p.importe })),
+        ...conCuanto,
       });
       setOcupado(false);
       if (dejar.ok) {
-        setDejado(dejar.datos);
+        setDejado({
+          ...loQueCubreLo(lo),
+          id: dejar.datos.pendienteId,
+          importe,
+          enEfectivo: dejar.datos.enEfectivo,
+          ...conCuanto,
+        });
+        empezarDeNuevo();
         setDescuento(null);
         setCobroId(idNuevo());
         setMarcadas(new Set());
         await recargar();
       } else if (dejar.error.codigo === 'sin_conexion') {
         // Se cortó justo ahora: el mismo, sin internet, con la misma clave.
-        await dejarSinInternet(lo, importe, loDeLaMesa);
+        await dejarSinInternet(lo, importe, loDeLaMesa, conCuanto);
       } else {
         setCobroId(idNuevo());
         setFallo(dejar.error);
       }
-      return;
+      return null;
     }
     const elMismo = { claveDeIdempotencia: crypto.randomUUID() as string };
     const pedirlo = () =>
@@ -735,6 +901,7 @@ export function Cobrar({
           pagos,
           ...(enLaMesa && turnoId !== undefined ? { turno_id: turnoId } : {}),
           ...(dePropina > 0 ? { propina: dePropina } : {}),
+          ...(pin === undefined ? {} : { pin }),
         },
         elMismo,
       );
@@ -749,10 +916,11 @@ export function Cobrar({
     if (respuesta.ok) {
       // El aviso del cajón abierto dice quién lo abrió (0179).
       if (respuesta.datos.cajonAbierto) {
-        apuntarQuienAbrioElCajon(respuesta.datos.cobradoPor ?? yo.nombre);
+        apuntarQuienAbrioElCajon(respuesta.datos.cobradoPorNombre ?? yo.nombre);
         mirarElCajonYa();
       }
-      setPropina(0);
+      setSuPin(pin === undefined ? null : { pin, hasta: Date.now() + EL_PIN_SE_OLVIDA_MS });
+      empezarDeNuevo();
       setDescuento(null);
       const sigueDividiendo =
         lo.que !== 'toda' &&
@@ -770,24 +938,107 @@ export function Cobrar({
       setCuantas(new Map());
       setACuenta('');
       await recargar();
-      return;
+      return null;
     }
     // **«¿En qué caja va?» ya no se pregunta** (0199): la elige Estook. Una API de antes aún contesta
     // con las cajas abiertas: se cobra en la primera, con el mismo id, sin parar a nadie.
     const cajas = respuesta.error.detalle?.['cajas'];
     const primera = Array.isArray(cajas) ? (cajas as UnaCajaAbierta[])[0] : undefined;
     if (enLaMesa && turnoId === undefined && primera !== undefined) {
-      await cobrar(lo, importe, pagos, primera.turnoId, dePropina);
-      return;
+      return cobrar(lo, importe, pagos, dePropina, pin, primera.turnoId);
     }
     // **Se cortó justo ahora** (0157): el mismo cobro, sin internet y con la misma clave. Si llegó a
     // Estook, al subir no cobra dos veces y el código del justificante se une a su ticket.
     if (respuesta.error.codigo === 'sin_conexion') {
-      await cobrarSinInternet(lo, importe, pagos, turnoId, dePropina);
-      return;
+      return cobrarSinInternet(lo, importe, pagos, turnoId, dePropina, pin);
     }
     setCobroId(idNuevo());
+    if (pin !== undefined && esDelPin(respuesta.error)) {
+      setSuPin(null);
+      return respuesta.error;
+    }
+    setEsperaElPin(null);
     setFallo(respuesta.error);
+    return null;
+  }
+
+  /**
+   * **Cobrar, con el PIN si se abre el cajón** (0260; Richi, 30-dic: «se abre la caja y la mesa la puede
+   * cobrar otro»). Con efectivo o cheques en la caja se teclea siempre; al dividir la misma cuenta, una vez.
+   * Con tarjeta o Bizum no se abre nada, y no se pide.
+   */
+  function pagar(
+    lo: LoQueSeCobra,
+    importe: number,
+    pagos: readonly UnPago[],
+    dePropina = 0,
+  ): Promise<ErrorDeLaApi | null> {
+    const seAbre = !enLaMesa && pagos.some((p) => abreElCajon(p.forma));
+    // Sin internet y sin poder cobrar aquí, primero se dice dónde: no se pide un PIN para nada.
+    const donde = estamosSinInternet() ? dondeSinInternet() : 'en_la_caja';
+    if (!seAbre || (donde !== 'en_la_caja' && donde !== 'por_la_caja')) {
+      return cobrar(lo, importe, pagos, dePropina);
+    }
+    if (suPin !== null) {
+      return cobrar(lo, importe, pagos, dePropina, suPin.pin).then((error) => {
+        if (error !== null) setEsperaElPin({ lo, importe, pagos, propina: dePropina });
+        return null;
+      });
+    }
+    setFallo(null);
+    setEsperaElPin({ lo, importe, pagos, propina: dePropina });
+    return Promise.resolve(null);
+  }
+
+  /**
+   * Quita de la caja la cuenta entera que esperaba, si se paga de otra forma. Contesta el fallo, si lo hay.
+   * Lo de una sola persona (su parte, sus platos) no se quita nunca solo: es su dinero, y va de camino.
+   */
+  async function quitarLaDeLaCuentaEntera(): Promise<ErrorDeLaApi | null> {
+    const pisados = pendientes.filter((p) => p.que === 'toda');
+    const conTarjetaYa = pisados.find((p) => p.yaPagado.length > 0);
+    if (conTarjetaYa !== undefined) {
+      return {
+        codigo: 'faltan_datos',
+        quePasa: `De esta cuenta ya se cobraron ${eurosConSimbolo(
+          conTarjetaYa.yaPagado.reduce((s, p) => s + p.importe, 0),
+        )} en la mesa, y faltan ${eurosConSimbolo(conTarjetaYa.enEfectivo)}.`,
+        queSePuedeHacer: 'Cobra primero lo que falta: va en el mismo ticket.',
+        boton: null,
+      };
+    }
+    for (const p of pisados) {
+      const r = await cliente.ejecutar('quitar_el_cobro_pendiente', { pendiente_id: p.id });
+      if (!r.ok && r.error.codigo !== 'ya_hecho') return r.error;
+    }
+    return null;
+  }
+
+  /** Lo que esperaba en la caja, pagado al final con tarjeta: el mismo cobro lo resuelve (0260). */
+  async function cobrarConTarjetaLoQueEspera(p: LoQueSeLleva) {
+    setOcupado(true);
+    setFallo(null);
+    const r = await cliente.ejecutar<Cobrado>('cobrar', {
+      cobro_id: cobroId,
+      cuenta_id: mesa?.cuentaId,
+      que: p.que,
+      ...(p.que === 'platos' ? { lineas: p.lineas } : {}),
+      ...(p.parte === null ? {} : { parte: p.parte, de: p.de }),
+      importe: p.importe,
+      pendiente_id: p.id,
+      en_vez_de_efectivo: 'tarjeta',
+    });
+    setOcupado(false);
+    if (!r.ok) {
+      setCobroId(idNuevo());
+      setFallo(r.error);
+      return;
+    }
+    setAlFinalConTarjeta(false);
+    setDejado(null);
+    setHecho(r.datos);
+    setCobroId(idNuevo());
+    await recargar();
   }
 
   async function quitarElPendiente(pendiente: CobroPendienteEnLaMesa) {
@@ -897,7 +1148,6 @@ export function Cobrar({
             onClick={() => {
               setHechoSinInternet(null);
               setReimpreso(null);
-              setEntregado('justo');
               if (yaEsta(h)) alAcabar();
               else if (h.queda <= 0) alVolver();
             }}
@@ -916,58 +1166,18 @@ export function Cobrar({
     );
   }
 
-  // ── Dejado para la caja ──────────────────────────────────────────────────────────
-  if (dejado !== null) {
-    return (
-      <Marco titulo={mesa.titulo} alVolver={alVolver}>
-        <div className="flex max-w-[36rem] flex-col items-start gap-e4">
-          <span
-            aria-hidden
-            className="flex size-16 items-center justify-center rounded-redondo boton-efectivo text-cifra-media"
-          >
-            ✓
-          </span>
-          <h2 className="text-pantalla font-bold">
-            {eurosConSimbolo(dejado.enEfectivo)} en efectivo, para la caja
-          </h2>
-          <p className="text-texto-suave">
-            Lleva el dinero a la caja: allí sale «Cobro pendiente · {mesa.titulo}». Se cobra con el
-            PIN de quien cobra, sale el ticket y el cajón se abre para el cambio.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setDejado(null);
-              (alDejarloEnLaCaja ?? alVolver)();
-            }}
-            className="min-h-toque-cocina w-full rounded-[16px] boton-naranja-grande letra-[17px] font-bold"
-          >
-            Listo
-          </button>
-        </div>
-      </Marco>
-    );
-  }
-
   // ── Cobrado ──────────────────────────────────────────────────────────────────────
   if (hecho !== null) {
     return (
       <Marco titulo={mesa.titulo} alVolver={yaEsta(hecho) ? alAcabar : alVolver}>
-        <div className="flex flex-col items-start gap-e4">
-          <span
-            aria-hidden
-            className="flex size-16 items-center justify-center rounded-redondo boton-efectivo text-cifra-media"
-          >
-            ✓
-          </span>
-          {hecho.cambio > 0 && (
-            <div className="flex w-full items-center justify-between rounded-[16px] bg-bien-suave p-e4 text-bien">
-              <span className="text-seccion font-bold">Cambio</span>
-              <span className="text-cifra font-bold tabular-nums">
-                {eurosConSimbolo(hecho.cambio)}
-              </span>
-            </div>
-          )}
+        <ElVisto
+          titulo={
+            hecho.queda > 0
+              ? 'Cobrado'
+              : `${mesa.titulo} · ${mesa.tipo === 'para_llevar' ? 'cobrado' : 'cobrada'}`
+          }
+        >
+          {hecho.cambio > 0 && <ElCambioEnGrande cambio={hecho.cambio} />}
           {(hecho.descuento ?? 0) > 0 && (
             <p className="inline-flex items-center gap-2 font-bold text-bien">
               <IconoEtiqueta size={16} aria-hidden />
@@ -975,7 +1185,7 @@ export function Cobrar({
             </p>
           )}
           {(hecho.propina ?? 0) > 0 && (
-            <p className="rounded-[16px] bg-atencion-suave p-e3 font-bold text-atencion">
+            <p className="w-full rounded-[16px] bg-atencion-suave p-e3 font-bold text-atencion">
               {eurosConSimbolo(hecho.propina ?? 0)} de propina,{' '}
               {hecho.propinaAlBote === false ? 'en el cajón' : 'al bote'}.
             </p>
@@ -983,59 +1193,190 @@ export function Cobrar({
           {hecho.liberada && losTickets.length > 1 ? (
             // **La mesa, cobrada a partes: todos sus tickets** (Richi, 6-dic). Cada parte es su
             // ticket, con «Mesa 3 · parte 1 de 3».
-            <p className="text-texto-suave">
-              {hecho.cajonAbierto ? 'El cajón se ha abierto. ' : ''}La mesa queda cobrada en{' '}
-              {losTickets.length} partes. Los tickets{' '}
+            <p className="font-semibold text-texto-suave">
+              {hecho.cajonAbierto ? 'El cajón está abierto. ' : ''}Cobrada en {losTickets.length}{' '}
+              partes: los tickets{' '}
               {losTickets.map((numero, i) => (
                 <Fragment key={numero}>
                   {i === 0 ? '' : i === losTickets.length - 1 ? ' y ' : ', '}
                   <b className="whitespace-nowrap tabular-nums text-texto">{numero}</b>
                 </Fragment>
               ))}{' '}
-              ya salen por la impresora.
+              salen solos.
             </p>
           ) : (
-            <p className="text-texto-suave">
-              {hecho.cajonAbierto ? 'El cajón se ha abierto. ' : ''}El ticket{' '}
-              <b className="whitespace-nowrap tabular-nums text-texto">{hecho.numero}</b> ya sale
-              por la impresora.
+            <p className="font-semibold text-texto-suave">
+              {hecho.cajonAbierto ? 'El cajón está abierto y el ticket' : 'El ticket'}{' '}
+              <b className="whitespace-nowrap tabular-nums text-texto">{hecho.numero}</b> sale solo.
             </p>
           )}
-          {yaEsta(hecho) ? (
-            !hecho.liberada && <SigueHastaEntregarlo donde={dondeSigue} />
-          ) : (
-            <LoQueQueda queda={hecho.queda} />
-          )}
-          <div className="grid w-full grid-cols-1 gap-e3 sm:grid-cols-[1fr_2fr]">
-            <button
-              type="button"
-              onClick={() => {
-                irA('facturas');
-              }}
-              className="min-h-toque-cocina rounded-[16px] relieve-fuerte font-bold"
-            >
-              Factura
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setHecho(null);
-                setEntregado('justo');
-                if (yaEsta(hecho)) alAcabar();
-                else if (hecho.queda <= 0) alVolver();
-              }}
-              className="min-h-toque-cocina rounded-[16px] boton-naranja-grande letra-[17px] font-bold"
-            >
-              {hecho.liberada
-                ? textoDeAcabar
-                : yaEsta(hecho)
-                  ? textoSiSigue
-                  : hecho.queda <= 0
-                    ? 'Volver a la mesa'
-                    : 'Seguir cobrando'}
-            </button>
-          </div>
+        </ElVisto>
+        {yaEsta(hecho) ? (
+          !hecho.liberada && <SigueHastaEntregarlo donde={dondeSigue} />
+        ) : (
+          <LoQueQueda queda={hecho.queda} />
+        )}
+        <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-[1fr_2fr]">
+          <button
+            type="button"
+            onClick={() => {
+              irA('facturas');
+            }}
+            className="min-h-[60px] rounded-[18px] relieve-fuerte font-bold max-sm:order-2"
+          >
+            Factura
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setHecho(null);
+              if (yaEsta(hecho)) alAcabar();
+              else if (hecho.queda <= 0) alVolver();
+            }}
+            className="min-h-[60px] rounded-[18px] boton-naranja-grande letra-[17px] font-extrabold"
+          >
+            {hecho.liberada
+              ? textoDeAcabar
+              : yaEsta(hecho)
+                ? textoSiSigue
+                : hecho.queda <= 0
+                  ? 'Volver a la mesa'
+                  : 'Seguir cobrando'}
+          </button>
         </div>
+      </Marco>
+    );
+  }
+
+  // ── Lo que trae un camarero, en la caja (0145, 0260) ─────────────────────────────
+  // Se va derecho a cobrarlo: no se vuelve a preguntar cómo paga. Si la cuenta ha cambiado desde que lo
+  // dejó (pidieron otra caña), su importe ya no vale y se cobra la de ahora.
+  const elQueQueda = pendientes.find((p) => p.importe === queda) ?? null;
+  const elQueToca = pendientes.find((p) => p.id === elQueSeAbre) ?? elQueQueda;
+  const sinEmpezar =
+    forma === null && elEfectivo === null && esperaElPin === null && !ocupado && !deOtraForma;
+  if (!enLaMesa && elQueTrae === null && elQueToca !== null && sinEmpezar) setElQueTrae(elQueToca);
+  const cobrandoElDe = elQueTrae ?? (!enLaMesa && sinEmpezar ? elQueToca : null);
+  if (cobrandoElDe !== null) {
+    return (
+      <CobrarElPendiente
+        pendiente={cobrandoElDe}
+        cuentaId={mesa.cuentaId}
+        titulo={mesa.titulo}
+        conPin
+        alVolver={alVolver}
+        alAcabar={(loHecho) => {
+          setCobradoYa(cobrandoElDe.id);
+          setElQueTrae(null);
+          // Una parte de varias: se sigue con las demás. La cuenta entera, se acabó.
+          if (loHecho.queda <= 0) alAcabar();
+        }}
+        alMasOpciones={() => {
+          setElQueTrae(null);
+          setDeOtraForma(true);
+        }}
+      />
+    );
+  }
+
+  // ── Lo que se lleva a la caja, en el móvil ───────────────────────────────────────
+  const loQueSeLleva: LoQueSeLleva | null =
+    dejado ?? (enLaMesa && !deOtraForma ? elQueQueda : null);
+  if (loQueSeLleva !== null && alFinalConTarjeta) {
+    return (
+      <Marco
+        titulo={mesa.titulo}
+        alVolver={() => {
+          setAlFinalConTarjeta(false);
+        }}
+      >
+        <ElTotalDelCobro importe={loQueSeLleva.enEfectivo} forma="tarjeta" />
+        {fallo !== null && <ErrorEnCristiano error={fallo} />}
+        <EnElDatafono>Pásala por el datáfono</EnElDatafono>
+        <BotonDeCobrar
+          ocupado={ocupado}
+          apagado={false}
+          texto="Cobrado con tarjeta"
+          alTocar={() => void cobrarConTarjetaLoQueEspera(loQueSeLleva)}
+        />
+        <DebajoDelBoton>
+          <BotonSecundario
+            icono={IconoDinero}
+            ocupado={ocupado}
+            alTocar={() => {
+              setAlFinalConTarjeta(false);
+            }}
+          >
+            Paga en efectivo
+          </BotonSecundario>
+        </DebajoDelBoton>
+      </Marco>
+    );
+  }
+  if (loQueSeLleva !== null) {
+    const acabar = () => {
+      setDejado(null);
+      (alDejarloEnLaCaja ?? alVolver)();
+    };
+    // **La caja ya lo ha cobrado** mientras el móvil lo enseñaba: lo que queda es llevar el cambio.
+    const cobradaYa = dejado !== null && queda <= 0;
+    const { entregado } = loQueSeLleva;
+    const cambio =
+      entregado === undefined
+        ? null
+        : entregado - loQueSeLleva.enEfectivo - (loQueSeLleva.propina ?? 0);
+    return (
+      <Marco titulo={mesa.titulo} alVolver={acabar}>
+        <ElVisto
+          titulo={
+            cobradaYa
+              ? `${mesa.titulo} · cobrada`
+              : entregado === undefined
+                ? `Lleva ${enCorto(loQueSeLleva.enEfectivo)} a la caja`
+                : `Lleva ${enCorto(entregado)} a la caja`
+          }
+        >
+          {cambio !== null && cambio > 0 && <ElCambioEnGrande cambio={cambio} />}
+          {(loQueSeLleva.propina ?? 0) > 0 && (
+            <p className="w-full rounded-[16px] bg-atencion-suave p-e3 font-bold text-atencion">
+              {eurosConSimbolo(loQueSeLleva.propina ?? 0)} de propina.
+            </p>
+          )}
+          <p className="font-semibold text-texto-suave">
+            {cobradaYa
+              ? 'Llévalo a la mesa con el ticket.'
+              : cambio === null
+                ? `En la caja ya sale «${mesa.titulo}».`
+                : `En la caja ya sale «${mesa.titulo}», ${cambio > 0 ? 'con su cambio' : 'sin cambio que dar'}.`}
+          </p>
+        </ElVisto>
+        {fallo !== null && <ErrorEnCristiano error={fallo} />}
+        <BotonDeCobrar texto="Listo" ocupado={false} apagado={false} alTocar={acabar} />
+        {!cobradaYa && c.unSoloCobro === true && !estamosSinInternet() && (
+          <DebajoDelBoton>
+            <BotonSecundario
+              icono={IconoCobrar}
+              ocupado={ocupado}
+              alTocar={() => {
+                setFallo(null);
+                setAlFinalConTarjeta(true);
+              }}
+            >
+              Al final paga con tarjeta
+            </BotonSecundario>
+            {dejado === null && (
+              <BotonSecundario
+                ocupado={ocupado}
+                alTocar={() => {
+                  setFallo(null);
+                  setDeOtraForma(true);
+                }}
+              >
+                Más opciones
+              </BotonSecundario>
+            )}
+          </DebajoDelBoton>
+        )}
       </Marco>
     );
   }
@@ -1047,61 +1388,237 @@ export function Cobrar({
     ? [...formas.filter((f) => f === 'tarjeta'), ...formas.filter((f) => f !== 'tarjeta')]
     : formas;
   const porPlatos = formaVista === 'dividir' && divideVisto === 'platos';
-  const entregadoAhora =
-    entregado === 'justo'
-      ? aPagar
-      : entregado === 'otro'
-        ? (deEurosACentimos(otro) ?? 0)
-        : entregado;
-  const cambio = entregadoAhora - aPagar;
   const cheques = Math.min(aPagar, deEurosACentimos(enCheques) ?? 0);
   const efectivoMixto = Math.max(0, Math.min(queda, deEurosACentimos(enEfectivo) ?? 0));
 
+  // ── El PIN de quien cobra ────────────────────────────────────────────────────────
+  if (esperaElPin !== null) {
+    const { lo, importe, pagos, propina } = esperaElPin;
+    const enElCajon = pagos.filter((p) => abreElCajon(p.forma));
+    const cierra = () => {
+      setEsperaElPin(null);
+    };
+    return (
+      <Marco titulo={mesa.titulo} alVolver={cierra}>
+        <ElPinDeQuienCobra
+          que={enElCajon
+            .map(
+              (p) => `${eurosConSimbolo(p.importe)} en ${LO_QUE_VA_AL_CAJON[p.forma] ?? p.forma}`,
+            )
+            .join(' y ')}
+          cambio={elCambio(pagos) - propina}
+          ocupado={ocupado}
+          alTeclear={(pin) => cobrar(lo, importe, pagos, propina, pin)}
+          alVolver={cierra}
+        />
+      </Marco>
+    );
+  }
+
+  // ── En efectivo: con cuánto paga y el cambio ─────────────────────────────────────
+  const delEfectivo: LoEnEfectivo | null =
+    elEfectivo ??
+    (formaVista === 'efectivo'
+      ? { lo: { que: 'toda' }, importe: queda, enEfectivo: aPagar, otros: [] }
+      : null);
+  /** Cambia de forma sin perder la ventana: «Paga con tarjeta», «Más opciones». */
+  const cambiarA = (nueva: Forma | null) => {
+    setForma(nueva);
+    setElEfectivo(null);
+    setLoQueDa(SIN_DECIR);
+    setFallo(null);
+  };
+  /** Cobra una parte, unos platos o un importe: en efectivo, con cuánto paga y el cambio; si no, ya. */
+  const pagarCon = (f: FormaDePago, lo: LoQueSeCobra, importe: number, que: string) => {
+    if (f !== 'efectivo') {
+      void pagar(lo, importe, [{ forma: f, importe }]);
+      return;
+    }
+    setLoQueDa(SIN_DECIR);
+    setFallo(null);
+    setElEfectivo({ lo, importe, enEfectivo: importe, otros: [], que });
+  };
+  const masOpciones = forzado === null && (
+    <BotonSecundario
+      ocupado={ocupado}
+      alTocar={() => {
+        cambiarA(null);
+      }}
+    >
+      Más opciones
+    </BotonSecundario>
+  );
+  if (delEfectivo !== null) {
+    const { lo, importe, enEfectivo: suEfectivo, otros, que } = delEfectivo;
+    const cuentas = lasCuentasDelEfectivo(loQueDa, suEfectivo);
+    // En el móvil no obliga a decirlo: se lleva a la caja y allí se pregunta.
+    const daAhora = cuentas.entregado ?? (enLaMesa ? null : suEfectivo);
+    return (
+      <Marco titulo={mesa.titulo} alVolver={elEfectivo === null ? alVolver : () => cambiarA(forma)}>
+        <section className="flex flex-col gap-4" aria-label="Cobrar">
+          <ElTotalDelCobro importe={suEfectivo} forma="efectivo">
+            <LoDebajoDelTotal>
+              {que ??
+                (otros.length > 0
+                  ? `Y ${otros
+                      .map(
+                        (p) =>
+                          `${eurosConSimbolo(p.importe)} con ${NOMBRE_DE_LA_FORMA_DE_PAGO[p.forma].toLowerCase()}`,
+                      )
+                      .join(' y ')}, en el mismo ticket`
+                  : quita > 0 && descuentoPuesto !== null
+                    ? `Con un descuento de ${comoSeDiceElDescuento(descuentoPuesto)}`
+                    : null)}
+            </LoDebajoDelTotal>
+          </ElTotalDelCobro>
+          {fallo !== null && <ErrorEnCristiano error={fallo} />}
+          <ConCuantoPaga
+            aCobrar={suEfectivo}
+            lo={loQueDa}
+            alCajon={c.ajustes.propinasEnElCajon === true}
+            alCambiar={setLoQueDa}
+          />
+          <BotonDeCobrar
+            ocupado={ocupado}
+            apagado={
+              suEfectivo <= 0 || cuentas.sobra < 0 || (!enLaMesa && cuentas.entregado === null)
+            }
+            texto={
+              enLaMesa
+                ? 'Llevar a la caja'
+                : cuentas.cambio > 0
+                  ? `Cobrar y dar ${eurosConSimbolo(cuentas.cambio)}`
+                  : `Cobrar ${eurosConSimbolo(suEfectivo)}`
+            }
+            alTocar={() =>
+              void pagar(
+                lo,
+                importe,
+                [...otros, { forma: 'efectivo', importe: suEfectivo, entregado: daAhora }],
+                cuentas.propina,
+              )
+            }
+          />
+          <DebajoDelBoton>
+            {elEfectivo === null ? (
+              <>
+                <BotonSecundario
+                  icono={IconoCobrar}
+                  ocupado={ocupado}
+                  alTocar={() => {
+                    cambiarA('tarjeta');
+                  }}
+                >
+                  Paga con tarjeta
+                </BotonSecundario>
+                {masOpciones}
+              </>
+            ) : (
+              <BotonSecundario
+                ocupado={ocupado}
+                alTocar={() => {
+                  cambiarA(forma);
+                }}
+              >
+                Volver a la cuenta
+              </BotonSecundario>
+            )}
+          </DebajoDelBoton>
+          {lo.que === 'toda' && sigueAbierta}
+        </section>
+      </Marco>
+    );
+  }
+
+  // ── Con tarjeta o Bizum ──────────────────────────────────────────────────────────
+  if (formaVista === 'tarjeta' || formaVista === 'bizum') {
+    return (
+      <Marco titulo={mesa.titulo} alVolver={alVolver}>
+        <section className="flex flex-col gap-4" aria-label="Cobrar">
+          <ElTotalDelCobro importe={aPagar} forma={formaVista}>
+            <LoDebajoDelTotal>
+              {quita > 0 && descuentoPuesto !== null
+                ? `Con un descuento de ${comoSeDiceElDescuento(descuentoPuesto)}`
+                : null}
+            </LoDebajoDelTotal>
+          </ElTotalDelCobro>
+          {fallo !== null && <ErrorEnCristiano error={fallo} />}
+          <EnElDatafono>
+            {formaVista === 'tarjeta'
+              ? 'Pásala por el datáfono'
+              : 'Que te enseñe el Bizum enviado al móvil del local'}
+          </EnElDatafono>
+          <BotonDeCobrar
+            ocupado={ocupado}
+            apagado={aPagar <= 0}
+            texto={formaVista === 'tarjeta' ? 'Cobrado con tarjeta' : 'Recibido por Bizum'}
+            alTocar={() =>
+              void pagar({ que: 'toda' }, queda, [{ forma: formaVista, importe: aPagar }])
+            }
+          />
+          <DebajoDelBoton>
+            <BotonSecundario
+              icono={IconoDinero}
+              ocupado={ocupado}
+              alTocar={() => {
+                cambiarA('efectivo');
+              }}
+            >
+              Paga en efectivo
+            </BotonSecundario>
+            {masOpciones}
+          </DebajoDelBoton>
+          {sigueAbierta}
+        </section>
+      </Marco>
+    );
+  }
+
+  // ── ¿Cómo paga? ──────────────────────────────────────────────────────────────────
   return (
     <Marco titulo={mesa.titulo} alVolver={alVolver}>
       {pendientes.map((p) => (
         <div
           key={p.id}
-          className="flex flex-wrap items-center justify-between gap-e3 rounded-[16px] bg-atencion-suave p-e4"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] bg-bien-suave py-[10px] pl-4 pr-[10px]"
         >
-          <span className="font-bold text-atencion">
-            {enLaMesa ? 'Pendiente en la caja' : 'Efectivo pendiente'} ·{' '}
-            <span className="tabular-nums">{eurosConSimbolo(p.enEfectivo)}</span> · lo dejó {p.por}
+          <span className="font-extrabold leading-[1.25] text-bien">
+            {p.por} trae {enCorto(p.entregado ?? p.enEfectivo)}
+            <small className="block letra-[13px] font-semibold text-texto-suave">
+              {p.parte === null ? 'Efectivo' : `Parte ${String(p.parte)}`} ·{' '}
+              <span className="tabular-nums">{eurosConSimbolo(p.enEfectivo)}</span>
+            </small>
           </span>
           {enLaMesa ? (
             <button
               type="button"
               onClick={() => void quitarElPendiente(p)}
-              className="min-h-toque rounded-redondo relieve-fuerte px-e4 font-bold"
+              className="min-h-[48px] rounded-[14px] relieve-fuerte px-4 font-bold"
             >
               Quitar
             </button>
           ) : (
-            alCobrarElPendiente !== undefined && (
-              <button
-                type="button"
-                onClick={() => {
-                  alCobrarElPendiente(p);
-                }}
-                className="min-h-toque rounded-redondo bg-bien px-e5 font-bold text-fondo"
-              >
-                Cobrarlo con tu PIN
-              </button>
-            )
+            <button
+              type="button"
+              onClick={() => {
+                setElQueTrae(p);
+              }}
+              className="min-h-[48px] rounded-[14px] boton-efectivo px-4 font-bold"
+            >
+              Cobrarlo
+            </button>
           )}
         </div>
       ))}
       <section className="flex flex-col gap-4" aria-label="Cobrar">
         <div>
-          <span className="letra-[13px] font-bold text-texto-tenue">A cobrar</span>
-          <p className="letra-[46px] font-extrabold leading-none tracking-[-0.03em] tabular-nums md:letra-[52px]">
-            {eurosConSimbolo(aPagar)}
-          </p>
-          <p className="mt-[6px] letra-[13px] font-semibold text-texto-tenue md:letra-[14px]">
-            {cobrado.importe > 0
-              ? `IVA incluido · consumido ${eurosConSimbolo(total)}, pagado ${eurosConSimbolo(cobrado.importe)}`
-              : 'IVA incluido'}
-          </p>
+          <ElTotalDelCobro importe={aPagar} forma={formaVista === 'cheque' ? 'cheque' : null}>
+            <LoDebajoDelTotal>
+              {cobrado.importe > 0
+                ? `IVA incluido · consumido ${eurosConSimbolo(total)}, pagado ${eurosConSimbolo(cobrado.importe)}`
+                : 'IVA incluido'}
+            </LoDebajoDelTotal>
+          </ElTotalDelCobro>
           {conDescuentos && queda > 1 && (
             <ElDescuento
               queda={queda}
@@ -1109,8 +1626,7 @@ export function Cobrar({
               quita={quita}
               alPoner={(d) => {
                 setDescuento(d);
-                setEntregado('justo');
-                setPropina(0);
+                setLoQueDa(SIN_DECIR);
                 setFallo(null);
               }}
             />
@@ -1127,149 +1643,185 @@ export function Cobrar({
           </p>
         )}
 
-        {/* La cuenta: plegada; por platos, abierta, y se tocan los que paga. */}
-        <div className="relieve flex flex-col rounded-[16px]" aria-label="La cuenta" role="group">
-          {!porPlatos && (
-            <button
-              type="button"
-              aria-expanded={verLaCuenta}
-              onClick={() => {
-                setVerLaCuenta((v) => !v);
-              }}
-              className="flex min-h-[48px] items-center justify-between gap-3 px-4 text-left letra-[14px] font-bold"
+        {fallo !== null && <ErrorEnCristiano error={fallo} />}
+
+        {formaVista === null && (
+          <div>
+            <p className="mb-2 letra-[15px] font-extrabold">¿Cómo paga?</p>
+            <div
+              className="grid grid-cols-2 gap-[9px] [&>*:last-child:nth-child(odd)]:col-span-2"
+              role="group"
+              aria-label="Cómo paga"
             >
-              <span>
-                La cuenta · {deArriba.length} {deArriba.length === 1 ? 'plato' : 'platos'}
-              </span>
-              <span className="flex items-center gap-2 text-texto-suave">
-                <span className="tabular-nums">{eurosConSimbolo(total)}</span>
-                {verLaCuenta ? <IconoPlegar size={18} /> : <IconoDesplegar size={18} />}
-              </span>
-            </button>
-          )}
-          {(porPlatos || verLaCuenta) && (
-            <div className={`flex flex-col gap-1 px-2 pb-2 ${porPlatos ? 'pt-3' : ''}`}>
-              {porPlatos && (
-                <span className="px-2 pb-1 letra-[13px] font-bold text-texto-tenue">
-                  Toca lo que paga
-                </span>
-              )}
-              {deArriba.map((p) => {
-                // **Lo pagado, atenuado y en dorado** (0167): entero, «Pagado»; unas unidades,
-                // «1 de 4 pagadas», y lo que falta se sigue pudiendo pagar.
-                const yaPagadas = loPagado.unidades.get(p.id) ?? 0;
-                const pagada = pagadas.has(p.id) || (nueva && falta(p) === 0);
-                const aMedias = !pagada && yaPagadas > 0;
-                const tocable = porPlatos && !pagada;
-                const marcada = marcadas.has(p.id);
-                const conUnidades = marcada && !esUnMenu(p) && falta(p) > 1 && nueva && !sinRed;
-                const linea = (
-                  <>
-                    <span className="w-8 shrink-0 font-bold text-texto-tenue">{p.cantidad}×</span>
-                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="min-w-0">{p.nombre}</span>
-                      {pagada && <Pagado />}
-                      {aMedias && <Pagado pagadas={yaPagadas} de={p.cantidad} />}
-                    </span>
-                    <span className="font-bold tabular-nums">
-                      {/* Marcado con unas unidades, lo que paga: «1 de 4» son 2,50. */}
-                      {euros(
-                        marcada && !esUnMenu(p) ? p.precioCentimos * lasQuePaga(p) : importeDe(p),
-                      )}
-                    </span>
-                  </>
+              {formasEnOrden.map((f) => {
+                const como = COMO_SE_VE_LA_FORMA[f];
+                const Dibujo = como.icono;
+                return (
+                  <button
+                    key={f}
+                    type="button"
+                    disabled={ocupado}
+                    onClick={() => {
+                      cambiarA(f);
+                    }}
+                    className={`flex min-h-[88px] flex-col items-center justify-center gap-[6px] rounded-[18px] letra-[16px] font-extrabold leading-tight disabled:opacity-50 ${como.clase}`}
+                  >
+                    <Dibujo size={26} aria-hidden />
+                    {como.nombre}
+                  </button>
                 );
-                if (!tocable) {
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* La cuenta: plegada; por platos, abierta, y se tocan los que paga. */}
+        {(formaVista === null || porPlatos) && (
+          <div className="relieve flex flex-col rounded-[16px]" aria-label="La cuenta" role="group">
+            {!porPlatos && (
+              <button
+                type="button"
+                aria-expanded={verLaCuenta}
+                onClick={() => {
+                  setVerLaCuenta((v) => !v);
+                }}
+                className="flex min-h-[48px] items-center justify-between gap-3 px-4 text-left letra-[14px] font-bold"
+              >
+                <span>
+                  La cuenta · {deArriba.length} {deArriba.length === 1 ? 'plato' : 'platos'}
+                </span>
+                <span className="flex items-center gap-2 text-texto-suave">
+                  <span className="tabular-nums">{eurosConSimbolo(total)}</span>
+                  {verLaCuenta ? <IconoPlegar size={18} /> : <IconoDesplegar size={18} />}
+                </span>
+              </button>
+            )}
+            {(porPlatos || verLaCuenta) && (
+              <div className={`flex flex-col gap-1 px-2 pb-2 ${porPlatos ? 'pt-3' : ''}`}>
+                {porPlatos && (
+                  <span className="px-2 pb-1 letra-[13px] font-bold text-texto-tenue">
+                    Toca lo que paga
+                  </span>
+                )}
+                {deArriba.map((p) => {
+                  // **Lo pagado, atenuado y en dorado** (0167): entero, «Pagado»; unas unidades,
+                  // «1 de 4 pagadas», y lo que falta se sigue pudiendo pagar.
+                  const yaPagadas = loPagado.unidades.get(p.id) ?? 0;
+                  const pagada = pagadas.has(p.id) || (nueva && falta(p) === 0);
+                  const aMedias = !pagada && yaPagadas > 0;
+                  const suyo = pagada ? null : deQuienEsElPlato(p.id);
+                  const tocable = porPlatos && !pagada && suyo === null;
+                  const marcada = marcadas.has(p.id);
+                  const conUnidades = marcada && !esUnMenu(p) && falta(p) > 1 && nueva && !sinRed;
+                  const linea = (
+                    <>
+                      <span className="w-8 shrink-0 font-bold text-texto-tenue">{p.cantidad}×</span>
+                      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="min-w-0">{p.nombre}</span>
+                        {pagada && <Pagado />}
+                        {suyo !== null && <DeCaminoALaCaja />}
+                        {aMedias && <Pagado pagadas={yaPagadas} de={p.cantidad} />}
+                      </span>
+                      <span className="font-bold tabular-nums">
+                        {/* Marcado con unas unidades, lo que paga: «1 de 4» son 2,50. */}
+                        {euros(
+                          marcada && !esUnMenu(p) ? p.precioCentimos * lasQuePaga(p) : importeDe(p),
+                        )}
+                      </span>
+                    </>
+                  );
+                  if (!tocable) {
+                    return (
+                      <div
+                        key={p.id}
+                        className={`flex min-h-[40px] items-center gap-e2 px-e2 ${pagada ? 'opacity-55' : ''}`}
+                      >
+                        {linea}
+                      </div>
+                    );
+                  }
                   return (
                     <div
                       key={p.id}
-                      className={`flex min-h-[40px] items-center gap-e2 px-e2 ${pagada ? 'opacity-55' : ''}`}
+                      className={`flex flex-col rounded-[12px] ${marcada ? 'elegido-naranja' : ''}`}
                     >
-                      {linea}
+                      <button
+                        type="button"
+                        aria-pressed={marcada}
+                        onClick={() => {
+                          setMarcadas((antes) => {
+                            const nuevo = new Set(antes);
+                            if (nuevo.has(p.id)) nuevo.delete(p.id);
+                            else nuevo.add(p.id);
+                            return nuevo;
+                          });
+                        }}
+                        className="flex min-h-toque items-center gap-e2 px-e2 text-left"
+                      >
+                        {linea}
+                      </button>
+                      {conUnidades && (
+                        // **Unas unidades** (0167): «de 4 Cañas, paga 1». Sin tocarlo, las que faltan.
+                        <div className="flex items-center justify-between gap-e2 px-e2 pb-2">
+                          <span className="letra-[13px] font-bold">
+                            Paga {lasQuePaga(p)} de {falta(p)}
+                            {yaPagadas > 0 ? ' que faltan' : ''}
+                          </span>
+                          <span className="flex items-center gap-2">
+                            <BotonDeUnidades
+                              etiqueta={`Una ${p.nombre} menos`}
+                              disabled={lasQuePaga(p) <= 1}
+                              alTocar={() => {
+                                setCuantas((antes) =>
+                                  new Map(antes).set(p.id, Math.max(1, lasQuePaga(p) - 1)),
+                                );
+                              }}
+                            >
+                              −
+                            </BotonDeUnidades>
+                            <BotonDeUnidades
+                              etiqueta={`Una ${p.nombre} más`}
+                              disabled={lasQuePaga(p) >= falta(p)}
+                              alTocar={() => {
+                                setCuantas((antes) =>
+                                  new Map(antes).set(p.id, Math.min(falta(p), lasQuePaga(p) + 1)),
+                                );
+                              }}
+                            >
+                              +
+                            </BotonDeUnidades>
+                          </span>
+                        </div>
+                      )}
                     </div>
                   );
-                }
-                return (
-                  <div
-                    key={p.id}
-                    className={`flex flex-col rounded-[12px] ${marcada ? 'elegido-naranja' : ''}`}
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={marcada}
-                      onClick={() => {
-                        setMarcadas((antes) => {
-                          const nuevo = new Set(antes);
-                          if (nuevo.has(p.id)) nuevo.delete(p.id);
-                          else nuevo.add(p.id);
-                          return nuevo;
-                        });
-                      }}
-                      className="flex min-h-toque items-center gap-e2 px-e2 text-left"
-                    >
-                      {linea}
-                    </button>
-                    {conUnidades && (
-                      // **Unas unidades** (0167): «de 4 Cañas, paga 1». Sin tocarlo, las que faltan.
-                      <div className="flex items-center justify-between gap-e2 px-e2 pb-2">
-                        <span className="letra-[13px] font-bold">
-                          Paga {lasQuePaga(p)} de {falta(p)}
-                          {yaPagadas > 0 ? ' que faltan' : ''}
-                        </span>
-                        <span className="flex items-center gap-2">
-                          <BotonDeUnidades
-                            etiqueta={`Una ${p.nombre} menos`}
-                            disabled={lasQuePaga(p) <= 1}
-                            alTocar={() => {
-                              setCuantas((antes) =>
-                                new Map(antes).set(p.id, Math.max(1, lasQuePaga(p) - 1)),
-                              );
-                            }}
-                          >
-                            −
-                          </BotonDeUnidades>
-                          <BotonDeUnidades
-                            etiqueta={`Una ${p.nombre} más`}
-                            disabled={lasQuePaga(p) >= falta(p)}
-                            alTocar={() => {
-                              setCuantas((antes) =>
-                                new Map(antes).set(p.id, Math.min(falta(p), lasQuePaga(p) + 1)),
-                              );
-                            }}
-                          >
-                            +
-                          </BotonDeUnidades>
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-              <div className="mt-1 flex items-baseline justify-between border-t border-[var(--linea-vidrio)] px-e2 pt-2">
-                <span className="font-bold">
-                  Total <small className="font-semibold text-texto-tenue">· IVA incluido</small>
-                </span>
-                <span className="letra-[20px] font-extrabold tabular-nums">
-                  {eurosConSimbolo(total)}
-                </span>
+                })}
+                <div className="mt-1 flex items-baseline justify-between border-t border-[var(--linea-vidrio)] px-e2 pt-2">
+                  <span className="font-bold">
+                    Total <small className="font-semibold text-texto-tenue">· IVA incluido</small>
+                  </span>
+                  <span className="letra-[20px] font-extrabold tabular-nums">
+                    {eurosConSimbolo(total)}
+                  </span>
+                </div>
+                {cobrado.importe > 0 && (
+                  <>
+                    <div className="flex items-baseline justify-between px-e2 text-texto-suave">
+                      <span>Pagado</span>
+                      <span className="tabular-nums">−{eurosConSimbolo(cobrado.importe)}</span>
+                    </div>
+                    <div className="flex items-baseline justify-between px-e2">
+                      <span className="font-bold">Pendiente</span>
+                      <span className="font-extrabold tabular-nums">{eurosConSimbolo(queda)}</span>
+                    </div>
+                  </>
+                )}
               </div>
-              {cobrado.importe > 0 && (
-                <>
-                  <div className="flex items-baseline justify-between px-e2 text-texto-suave">
-                    <span>Pagado</span>
-                    <span className="tabular-nums">−{eurosConSimbolo(cobrado.importe)}</span>
-                  </div>
-                  <div className="flex items-baseline justify-between px-e2">
-                    <span className="font-bold">Pendiente</span>
-                    <span className="font-extrabold tabular-nums">{eurosConSimbolo(queda)}</span>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
-        {alPedirLaCuenta !== undefined && queda > 0 && (
+        {formaVista === null && alPedirLaCuenta !== undefined && queda > 0 && (
           <div className="flex flex-col gap-1">
             <button
               type="button"
@@ -1296,50 +1848,7 @@ export function Cobrar({
           </div>
         )}
 
-        <div
-          className="grid grid-cols-2 gap-[10px] [&>*:last-child:nth-child(odd)]:col-span-2"
-          role="group"
-          aria-label="Cómo paga"
-        >
-          {formasEnOrden.map((f) => {
-            const como = comoSeVeLaForma(f, enLaMesa);
-            const Dibujo = como.icono;
-            const puesta = formaVista === f;
-            return (
-              <button
-                key={f}
-                type="button"
-                aria-label={como.nombre}
-                aria-pressed={puesta}
-                disabled={forzado !== null && f !== 'dividir'}
-                onClick={() => {
-                  setForma(f);
-                  setFallo(null);
-                }}
-                className={[
-                  'flex h-[72px] items-center gap-[10px] rounded-[20px] px-3 text-left disabled:opacity-40 md:h-[84px] md:gap-[14px] md:px-4',
-                  puesta ? 'elegido-naranja' : 'relieve-fuerte',
-                ].join(' ')}
-              >
-                <span
-                  aria-hidden
-                  className="grid size-10 shrink-0 place-items-center rounded-[13px] md:size-12 md:rounded-[15px]"
-                  style={{ backgroundColor: como.fondo, color: como.letra }}
-                >
-                  <Dibujo size={22} />
-                </span>
-                <span className="min-w-0">
-                  <b className="block letra-[16px] font-extrabold text-texto">{como.nombre}</b>
-                  <small className="block letra-[12px] font-semibold leading-[1.25] text-texto-tenue md:letra-[12.5px]">
-                    {como.detalle}
-                  </small>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {conLaCasilla && (
+        {conLaCasilla && (formaVista === null || formaVista === 'dividir') && (
           // **«Liberar mesa después del cobro»** (0167): desmarcada de fábrica (0170; se cambia en
           // Ajustes · Caja). Sin marcar, la mesa pagada sigue abierta con su cuenta. Con algo sin
           // mandar o por servir nunca se libera, esté como esté.
@@ -1372,130 +1881,6 @@ export function Cobrar({
           </label>
         )}
 
-        {fallo !== null && <ErrorEnCristiano error={fallo} />}
-
-        {formaVista === 'efectivo' && enLaMesa && (
-          <>
-            <div className="flex flex-col items-center gap-e1 rounded-[16px] relieve p-e5 text-center">
-              <span className="text-texto-suave">El efectivo se cobra en la caja</span>
-              <span className="text-cifra font-bold tabular-nums">{eurosConSimbolo(aPagar)}</span>
-              <span className="text-secundario text-texto-tenue">
-                Allí sale a tu nombre, se cobra con un PIN y el cajón se abre para el cambio.
-              </span>
-            </div>
-            <BotonDeCobrar
-              ocupado={ocupado}
-              apagado={aPagar <= 0}
-              texto={`Dejar ${eurosConSimbolo(aPagar)} para la caja`}
-              alTocar={() =>
-                void cobrar({ que: 'toda' }, queda, [
-                  { forma: 'efectivo', importe: aPagar, entregado: aPagar },
-                ])
-              }
-            />
-          </>
-        )}
-
-        {formaVista === 'efectivo' && !enLaMesa && (
-          <>
-            <span className="text-secundario font-bold text-texto-suave">Te da</span>
-            <div
-              className="grid grid-cols-3 gap-e2 sm:grid-cols-5"
-              role="group"
-              aria-label="Lo que te da"
-            >
-              {(['justo', ...losBilletesQueLoCubren(aPagar), 'otro'] as const).map((b) => (
-                <button
-                  key={String(b)}
-                  type="button"
-                  aria-pressed={entregado === b}
-                  onClick={() => {
-                    setEntregado(b);
-                    setPropina(0);
-                  }}
-                  className={`min-h-toque-cocina rounded-[14px] font-bold tabular-nums ${
-                    entregado === b ? 'elegido-naranja' : 'relieve-fuerte'
-                  }`}
-                >
-                  {b === 'justo'
-                    ? 'Justo'
-                    : b === 'otro'
-                      ? 'Otro'
-                      : `${euros(b).replace(',00', '')} €`}
-                </button>
-              ))}
-            </div>
-            {entregado === 'otro' && (
-              <CasillaDeEuros etiqueta="Te da" valor={otro} alCambiar={setOtro} />
-            )}
-            {cambio > 0 ? (
-              <ElCambio
-                cambio={cambio}
-                propina={propina}
-                alCajon={c.ajustes.propinasEnElCajon === true}
-                alCambiar={setPropina}
-              />
-            ) : cambio === 0 ? (
-              <p className="rounded-[16px] relieve p-e4 text-texto-suave">Justo, sin cambio</p>
-            ) : (
-              <p className="rounded-[16px] bg-atencion-suave p-e4 font-bold text-atencion">
-                Faltan {eurosConSimbolo(-cambio)}
-              </p>
-            )}
-            <BotonDeCobrar
-              ocupado={ocupado}
-              apagado={cambio < 0 || aPagar <= 0}
-              texto={`Cobrar ${eurosConSimbolo(aPagar)}${yMantener}`}
-              alTocar={() =>
-                void cobrar(
-                  { que: 'toda' },
-                  queda,
-                  [{ forma: 'efectivo', importe: aPagar, entregado: entregadoAhora }],
-                  undefined,
-                  cambio > 0 ? Math.min(propina, cambio) : 0,
-                )
-              }
-            />
-          </>
-        )}
-
-        {formaVista === 'tarjeta' && (
-          <>
-            <div className="flex flex-col items-center gap-e1 rounded-[16px] relieve p-e5 text-center">
-              <span className="text-texto-suave">Cóbralo en el datáfono</span>
-              <span className="text-cifra font-bold tabular-nums">{eurosConSimbolo(aPagar)}</span>
-              <span className="text-secundario text-texto-tenue">Cuando salga «aprobada»:</span>
-            </div>
-            <BotonDeCobrar
-              ocupado={ocupado}
-              apagado={aPagar <= 0}
-              texto="Cobrado con tarjeta"
-              alTocar={() =>
-                void cobrar({ que: 'toda' }, queda, [{ forma: 'tarjeta', importe: aPagar }])
-              }
-            />
-          </>
-        )}
-
-        {formaVista === 'bizum' && (
-          <>
-            <div className="flex flex-col items-center gap-e1 rounded-[16px] relieve p-e5 text-center">
-              <span className="text-texto-suave">
-                Que te enseñe el Bizum enviado al móvil del local
-              </span>
-              <span className="text-cifra font-bold tabular-nums">{eurosConSimbolo(aPagar)}</span>
-            </div>
-            <BotonDeCobrar
-              ocupado={ocupado}
-              apagado={aPagar <= 0}
-              texto="Recibido por Bizum"
-              alTocar={() =>
-                void cobrar({ que: 'toda' }, queda, [{ forma: 'bizum', importe: aPagar }])
-              }
-            />
-          </>
-        )}
-
         {formaVista === 'cheque' && (
           <>
             <CasillaDeEuros etiqueta="En cheques" valor={enCheques} alCambiar={setEnCheques} />
@@ -1526,27 +1911,37 @@ export function Cobrar({
             <BotonDeCobrar
               ocupado={ocupado}
               apagado={cheques <= 0 || (cheques < aPagar && restoCon === null)}
-              texto={`Cobrar ${eurosConSimbolo(aPagar)}${yMantener}`}
-              alTocar={() =>
-                void cobrar({ que: 'toda' }, queda, [
-                  { forma: 'cheque', importe: cheques },
-                  ...(cheques < aPagar && restoCon !== null
-                    ? [
-                        restoCon === 'efectivo'
-                          ? {
-                              forma: 'efectivo' as const,
-                              importe: aPagar - cheques,
-                              entregado: aPagar - cheques,
-                            }
-                          : { forma: 'tarjeta' as const, importe: aPagar - cheques },
-                      ]
-                    : []),
-                ])
+              texto={
+                cheques < aPagar && restoCon === 'efectivo'
+                  ? `Faltan ${eurosConSimbolo(aPagar - cheques)} en efectivo`
+                  : `Cobrar ${eurosConSimbolo(aPagar)}`
               }
+              alTocar={() => {
+                const conCheques = { forma: 'cheque' as const, importe: cheques };
+                if (cheques < aPagar && restoCon === 'efectivo') {
+                  // El resto en efectivo, como cualquier efectivo: con cuánto paga y su cambio.
+                  setLoQueDa(SIN_DECIR);
+                  setFallo(null);
+                  setElEfectivo({
+                    lo: { que: 'toda' },
+                    importe: queda,
+                    enEfectivo: aPagar - cheques,
+                    otros: [conCheques],
+                  });
+                  return;
+                }
+                void pagar({ que: 'toda' }, queda, [
+                  conCheques,
+                  ...(cheques < aPagar
+                    ? [{ forma: 'tarjeta' as const, importe: aPagar - cheques }]
+                    : []),
+                ]);
+              }}
             />
             <p className="text-secundario text-texto-tenue">
               Los cheques no dan cambio. Van al cajón y al cerrar se cuentan aparte.
             </p>
+            <DebajoDelBoton>{masOpciones}</DebajoDelBoton>
           </>
         )}
 
@@ -1603,7 +1998,7 @@ export function Cobrar({
                     <button
                       type="button"
                       aria-label="Una parte menos"
-                      disabled={aPartes !== null || de <= 2}
+                      disabled={partesPuestas || de <= 2}
                       onClick={() => {
                         setPartes((p) => Math.max(2, p - 1));
                       }}
@@ -1615,7 +2010,7 @@ export function Cobrar({
                     <button
                       type="button"
                       aria-label="Una parte más"
-                      disabled={aPartes !== null || de >= 20}
+                      disabled={partesPuestas || de >= 20}
                       onClick={() => {
                         setPartes((p) => Math.min(20, p + 1));
                       }}
@@ -1629,6 +2024,7 @@ export function Cobrar({
                   {lasPartesIguales(baseDeLasPartes, de).map((_, i) => {
                     const parte = i + 1;
                     const pagada = aPartes?.pagadas.includes(parte) === true;
+                    const suya = pagada ? null : suParte(parte);
                     const ultima = (aPartes?.pagadas.length ?? 0) === de - 1 && !pagada;
                     // Las partes, de lo de esta ronda (0167): lo pagado antes no se reparte.
                     const importe = ultima
@@ -1649,24 +2045,27 @@ export function Cobrar({
                             <span className="rounded-redondo bg-bien-suave px-e3 py-e1 font-bold text-bien">
                               ✓ Cobrada · {eurosConSimbolo(importe)}
                             </span>
+                          ) : suya !== null ? (
+                            <DeCaminoALaCaja>{eurosConSimbolo(suya.enEfectivo)}</DeCaminoALaCaja>
                           ) : (
                             <b className="letra-[17px] tabular-nums">{eurosConSimbolo(importe)}</b>
                           )}
                         </span>
-                        {!pagada && (
+                        {!pagada && suya === null && (
                           <span className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.25rem),1fr))] gap-e2">
                             {c.formas.map((f) => (
                               <button
                                 key={f}
                                 type="button"
                                 disabled={ocupado}
-                                onClick={() =>
-                                  void cobrar({ que: 'parte', parte, de }, importe, [
-                                    f === 'efectivo'
-                                      ? { forma: f, importe, entregado: importe }
-                                      : { forma: f, importe },
-                                  ])
-                                }
+                                onClick={() => {
+                                  pagarCon(
+                                    f,
+                                    { que: 'parte', parte, de },
+                                    importe,
+                                    `Parte ${String(parte)} de ${String(de)}`,
+                                  );
+                                }}
                                 className="min-h-12 rounded-[13px] relieve-fuerte px-e2 letra-[14px] font-bold leading-tight disabled:opacity-40"
                               >
                                 {enLaMesa && f === 'efectivo'
@@ -1702,8 +2101,9 @@ export function Cobrar({
                       key={f}
                       type="button"
                       disabled={ocupado || marcado === 0}
-                      onClick={() =>
-                        void cobrar(
+                      onClick={() => {
+                        pagarCon(
+                          f,
                           {
                             que: 'platos',
                             lineas: deArriba.filter((p) => marcadas.has(p.id)).map((p) => p.id),
@@ -1712,13 +2112,9 @@ export function Cobrar({
                               : {}),
                           },
                           marcado,
-                          [
-                            f === 'efectivo'
-                              ? { forma: f, importe: marcado, entregado: marcado }
-                              : { forma: f, importe: marcado },
-                          ],
-                        )
-                      }
+                          'Los platos marcados',
+                        );
+                      }}
                       // El nombre arriba y el importe debajo: «Efectivo · caja 34,90 €» en una
                       // línea no cabía en el móvil.
                       className="flex min-h-toque-cocina flex-col items-center justify-center gap-[2px] rounded-[14px] relieve-fuerte px-e2 py-e1 font-bold leading-tight disabled:opacity-40"
@@ -1749,7 +2145,7 @@ export function Cobrar({
                 <CasillaDeEuros etiqueta="Paga" valor={aCuenta} alCambiar={setACuenta} />
                 <div className="grid grid-cols-2 gap-e2">
                   {[500, 1000, 2000]
-                    .filter((v) => v < queda)
+                    .filter((v) => v < sinLoDeCamino)
                     .map((v) => (
                       <button
                         key={v}
@@ -1767,17 +2163,17 @@ export function Cobrar({
                     ))}
                   <button
                     type="button"
-                    aria-pressed={aCuentaEnCentimos === queda && queda > 0}
+                    aria-pressed={aCuentaEnCentimos === sinLoDeCamino && sinLoDeCamino > 0}
                     onClick={() => {
-                      setACuenta(enLaCasilla(queda));
+                      setACuenta(enLaCasilla(sinLoDeCamino));
                     }}
                     className={`min-h-toque-cocina rounded-[14px] font-bold ${
-                      aCuentaEnCentimos === queda && queda > 0
+                      aCuentaEnCentimos === sinLoDeCamino && sinLoDeCamino > 0
                         ? 'elegido-naranja'
                         : 'relieve-fuerte'
                     }`}
                   >
-                    Todo · {eurosConSimbolo(queda)}
+                    Todo · {eurosConSimbolo(sinLoDeCamino)}
                   </button>
                 </div>
                 {sinRed ? (
@@ -1789,17 +2185,9 @@ export function Cobrar({
                         key={f}
                         type="button"
                         disabled={ocupado || aCuentaEnCentimos <= 0}
-                        onClick={() =>
-                          void cobrar({ que: 'importe' }, aCuentaEnCentimos, [
-                            f === 'efectivo'
-                              ? {
-                                  forma: f,
-                                  importe: aCuentaEnCentimos,
-                                  entregado: aCuentaEnCentimos,
-                                }
-                              : { forma: f, importe: aCuentaEnCentimos },
-                          ])
-                        }
+                        onClick={() => {
+                          pagarCon(f, { que: 'importe' }, aCuentaEnCentimos, 'A cuenta');
+                        }}
                         className="flex min-h-toque-cocina flex-col items-center justify-center gap-[2px] rounded-[14px] relieve-fuerte px-e2 py-e1 font-bold leading-tight disabled:opacity-40"
                       >
                         <span className="letra-[14px]">
@@ -1859,24 +2247,51 @@ export function Cobrar({
                 <BotonDeCobrar
                   ocupado={ocupado}
                   apagado={efectivoMixto <= 0 || efectivoMixto >= queda}
-                  texto={
-                    enLaMesa
-                      ? `Tarjeta cobrada · ${eurosConSimbolo(efectivoMixto)} para la caja`
-                      : `Cobrar ${eurosConSimbolo(queda)} · un ticket`
-                  }
-                  alTocar={() =>
-                    void cobrar({ que: 'toda' }, queda, [
-                      { forma: 'efectivo', importe: efectivoMixto, entregado: efectivoMixto },
-                      { forma: 'tarjeta', importe: queda - efectivoMixto },
-                    ])
-                  }
+                  texto={`Tarjeta cobrada · faltan ${eurosConSimbolo(efectivoMixto)} en efectivo`}
+                  alTocar={() => {
+                    setLoQueDa(SIN_DECIR);
+                    setFallo(null);
+                    setElEfectivo({
+                      lo: { que: 'toda' },
+                      importe: queda,
+                      enEfectivo: efectivoMixto,
+                      otros: [{ forma: 'tarjeta', importe: queda - efectivoMixto }],
+                    });
+                  }}
                 />
               </>
             )}
+            {forzado === null && <DebajoDelBoton>{masOpciones}</DebajoDelBoton>}
           </>
         )}
       </section>
     </Marco>
+  );
+}
+
+/** **Ya ha pagado en efectivo** y su dinero va a la caja: a esa persona no se le cobra otra vez (0260). */
+function DeCaminoALaCaja({ children }: { readonly children?: ReactNode }) {
+  return (
+    <span className="rounded-redondo bg-atencion-suave px-e3 py-e1 letra-[13px] font-bold whitespace-nowrap text-atencion">
+      Va a la caja
+      {children !== undefined && <span className="tabular-nums"> · {children}</span>}
+    </span>
+  );
+}
+
+/** Lo que va al cajón, como se dice con su importe: «20,20 € en efectivo». */
+const LO_QUE_VA_AL_CAJON: Readonly<Partial<Record<FormaDePago, string>>> = {
+  efectivo: 'efectivo',
+  cheque: 'cheques',
+};
+
+/** La línea pequeña de debajo de la cifra; sin nada que decir, no sale. */
+function LoDebajoDelTotal({ children }: { readonly children: string | null }) {
+  if (children === null) return null;
+  return (
+    <p className="mt-[8px] letra-[13px] font-semibold text-texto-tenue md:letra-[14px]">
+      {children}
+    </p>
   );
 }
 
@@ -2232,288 +2647,17 @@ function Marco({
   );
 }
 
-/** Cómo se ve cada forma de cobrar en su tarjeta: su nombre, qué pasa al tocarla y su color. */
-function comoSeVeLaForma(
-  f: Forma,
-  enLaMesa: boolean,
-): {
-  readonly nombre: string;
-  readonly detalle: string;
-  readonly icono: Icono;
-  readonly fondo: string;
-  readonly letra: string;
-} {
-  switch (f) {
-    case 'efectivo':
-      return {
-        nombre: 'Efectivo',
-        detalle: enLaMesa ? 'Se deja para la caja' : 'Se abre el cajón',
-        icono: IconoDinero,
-        fondo: 'var(--bien-tinte)',
-        letra: 'var(--color-bien)',
-      };
-    case 'tarjeta':
-      return {
-        nombre: 'Tarjeta',
-        detalle: 'En el datáfono',
-        icono: IconoCobrar,
-        fondo: 'var(--naranja-tinte)',
-        letra: 'var(--naranja-letra)',
-      };
-    case 'bizum':
-      return {
-        nombre: 'Bizum',
-        detalle: 'Al móvil del local',
-        icono: IconoMovil,
-        fondo: 'var(--info-tinte)',
-        letra: 'var(--color-info)',
-      };
-    case 'cheque':
-      return {
-        nombre: NOMBRE_DE_LA_FORMA_DE_PAGO.cheque,
-        detalle: 'Sin cambio',
-        icono: IconoDocumento,
-        fondo: 'var(--relieve-fuerte)',
-        letra: 'var(--color-texto-suave)',
-      };
-    default:
-      return {
-        nombre: 'Dividir',
-        detalle: 'A partes o por platos',
-        icono: IconoJuntar,
-        fondo: 'var(--relieve-fuerte)',
-        letra: 'var(--color-texto-suave)',
-      };
-  }
-}
-
-/**
- * El botón de cobrar: **siempre a la vista**, pegado al pie de la ventana aunque lo de arriba (los
- * billetes, la propina) se desplace. Apagado, se oscurece en vez de transparentarse, para que no se
- * vea lo que pasa por debajo.
- */
-function BotonDeCobrar({
-  texto,
-  ocupado,
-  apagado,
-  alTocar,
-}: {
-  readonly texto: string;
-  readonly ocupado: boolean;
-  readonly apagado: boolean;
-  readonly alTocar: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      disabled={ocupado || apagado}
-      onClick={alTocar}
-      className="sticky bottom-0 z-[1] min-h-[60px] rounded-[16px] boton-naranja-grande letra-[17px] font-bold shadow-[0_-10px_24px_-6px_rgba(0,0,0,0.45)] disabled:brightness-[0.6] disabled:saturate-[0.4]"
-    >
-      {ocupado ? 'Cobrando…' : texto}
-    </button>
-  );
-}
-
-export function CasillaDeEuros({
-  etiqueta,
-  valor,
-  alCambiar,
-}: {
-  readonly etiqueta: string;
-  readonly valor: string;
-  readonly alCambiar: (v: string) => void;
-}) {
-  return (
-    <label className="flex items-center justify-between gap-e3 rounded-[16px] relieve-fuerte px-e4 py-e2 focus-within:ring-2 focus-within:ring-naranja">
-      <span className="text-texto-suave">{etiqueta}</span>
-      <input
-        inputMode="decimal"
-        value={valor}
-        placeholder="0,00"
-        onFocus={(e) => {
-          e.currentTarget.select();
-        }}
-        onChange={(e) => {
-          alCambiar(e.currentTarget.value);
-        }}
-        className="w-[9ch] bg-transparent text-right text-cifra-larga font-bold tabular-nums outline-none"
-      />
-    </label>
-  );
-}
-
-/**
- * **El cambio, y «Han dejado propina»** (0140; maqueta del 27-nov): el cambio, grande, y debajo un botón
- * que no estorba. Al tocarlo se elige **todo el cambio** o **una cantidad** (1, 2 o 5 €, o escrita). La
- * propina va **fuera del ticket**: de fábrica al bote, y la caja no la cuenta; con «Las propinas se quedan
- * en el cajón», al cajón y la caja sí la cuenta.
- */
-export function ElCambio({
-  cambio,
-  propina,
-  alCajon,
-  alCambiar,
-}: {
-  readonly cambio: number;
-  /** Lo que se queda de propina, en céntimos; cero sin ella. */
-  readonly propina: number;
-  /** Si las propinas se quedan en el cajón (el ajuste de la caja). */
-  readonly alCajon: boolean;
-  readonly alCambiar: (propina: number) => void;
-}) {
-  // Abierto si ya hay propina: al girar la tablet la pantalla se vuelve a pintar y no se pierde.
-  const [abierto, setAbierto] = useState(propina > 0);
-  const [escrita, setEscrita] = useState('');
-  const [escribiendo, setEscribiendo] = useState(false);
-  const deVerdad = Math.min(propina, cambio);
-  const aDar = cambio - deVerdad;
-  const rapidas = [100, 200, 500].filter((r) => r < cambio);
-  const todo = deVerdad === cambio && deVerdad > 0;
-  const donde = alCajon ? 'en el cajón' : 'al bote';
-
-  function sinPropina() {
-    setAbierto(false);
-    setEscribiendo(false);
-    setEscrita('');
-    alCambiar(0);
-  }
-
-  return (
-    <div className="flex flex-col gap-e3">
-      <div className="flex flex-wrap items-center justify-between gap-e3 rounded-[16px] bg-bien-suave p-e4 text-bien">
-        <span className="flex flex-col">
-          <span className="text-seccion font-bold">Cambio</span>
-          <span className="text-secundario text-texto-suave">
-            {deVerdad > 0 ? 'Lo que se le da, ya sin la propina' : 'Lo que se le da al cliente'}
-          </span>
-        </span>
-        <span className="text-cifra font-bold tabular-nums">{eurosConSimbolo(aDar)}</span>
-      </div>
-
-      {!abierto ? (
-        <button
-          type="button"
-          onClick={() => {
-            setAbierto(true);
-          }}
-          className="flex min-h-toque items-center gap-e2 self-start rounded-[14px] border border-dashed border-[var(--linea-vidrio-fuerte)] px-e4 font-bold"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="22"
-            height="22"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            className="text-atencion"
-          >
-            <path d="M19.5 12.6 12 20l-7.5-7.4A4.8 4.8 0 0 1 12 6.3a4.8 4.8 0 0 1 7.5 6.3Z" />
-          </svg>
-          Han dejado propina
-        </button>
-      ) : (
-        <section
-          aria-label="La propina"
-          className="flex flex-col gap-e3 rounded-[16px] relieve p-e4"
-        >
-          <div className="flex items-center justify-between gap-e3">
-            <h3 className="text-seccion font-bold">¿Cuánto han dejado?</h3>
-            <button
-              type="button"
-              onClick={sinPropina}
-              className="min-h-toque px-e2 font-semibold text-texto-suave underline"
-            >
-              Sin propina
-            </button>
-          </div>
-          <div className="flex flex-col gap-e2">
-            <button
-              type="button"
-              aria-pressed={todo}
-              onClick={() => {
-                setEscribiendo(false);
-                alCambiar(cambio);
-              }}
-              className={`flex min-h-toque-cocina items-center justify-between gap-e3 rounded-[16px] border-2 px-e4 py-e2 text-left ${
-                todo ? 'border-atencion bg-atencion-suave' : 'border-transparent relieve'
-              }`}
-            >
-              <span className="text-secundario font-semibold text-texto-suave">Todo el cambio</span>
-              <span
-                className={`text-cifra-larga font-bold tabular-nums ${todo ? 'text-atencion' : ''}`}
-              >
-                {eurosConSimbolo(cambio)}
-              </span>
-            </button>
-            <div
-              className={`flex min-h-toque-cocina flex-wrap items-center justify-between gap-e3 rounded-[16px] border-2 px-e4 py-e2 ${
-                deVerdad > 0 && !todo
-                  ? 'border-atencion bg-atencion-suave'
-                  : 'border-transparent relieve'
-              }`}
-            >
-              <span className="text-secundario font-semibold text-texto-suave">Otra cantidad</span>
-              <div className="flex flex-wrap gap-e2" role="group" aria-label="Otra cantidad">
-                {rapidas.map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    aria-pressed={!escribiendo && deVerdad === r}
-                    onClick={() => {
-                      setEscribiendo(false);
-                      alCambiar(r);
-                    }}
-                    className={`min-h-toque min-w-[3.5rem] rounded-[12px] px-e3 font-bold tabular-nums ${
-                      !escribiendo && deVerdad === r ? 'bg-atencion text-fondo' : 'relieve-fuerte'
-                    }`}
-                  >
-                    {euros(r).replace(',00', '')} €
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  aria-pressed={escribiendo}
-                  onClick={() => {
-                    setEscribiendo(true);
-                    alCambiar(Math.max(0, Math.min(cambio, deEurosACentimos(escrita) ?? 0)));
-                  }}
-                  className={`min-h-toque rounded-[12px] px-e3 font-bold ${
-                    escribiendo ? 'bg-atencion text-fondo' : 'relieve-fuerte'
-                  }`}
-                >
-                  Escribir
-                </button>
-              </div>
-            </div>
-          </div>
-          {escribiendo && (
-            <CasillaDeEuros
-              etiqueta="Han dejado"
-              valor={escrita}
-              alCambiar={(v) => {
-                setEscrita(v);
-                alCambiar(Math.max(0, Math.min(cambio, deEurosACentimos(v) ?? 0)));
-              }}
-            />
-          )}
-          {deVerdad > 0 && (
-            <div className="flex flex-col gap-e1 rounded-[16px] relieve p-e3 tabular-nums">
-              <span className="flex justify-between gap-e3">
-                <span className="text-texto-suave">Cambio a dar</span>
-                <b>{eurosConSimbolo(aDar)}</b>
-              </span>
-              <span className="flex justify-between gap-e3">
-                <span className="text-texto-suave">Propina, {donde}</span>
-                <b className="text-atencion">{eurosConSimbolo(deVerdad)}</b>
-              </span>
-            </div>
-          )}
-        </section>
-      )}
-    </div>
-  );
-}
+/** Cómo se ve cada forma de cobrar: su nombre, su dibujo y su color (la maqueta del 30-dic). */
+const COMO_SE_VE_LA_FORMA: Readonly<
+  Record<Forma, { readonly nombre: string; readonly icono: Icono; readonly clase: string }>
+> = {
+  efectivo: { nombre: 'Efectivo', icono: IconoDinero, clase: 'boton-efectivo' },
+  tarjeta: { nombre: 'Tarjeta', icono: IconoCobrar, clase: 'boton-tarjeta' },
+  bizum: { nombre: 'Bizum', icono: IconoMovil, clase: 'boton-bizum' },
+  cheque: {
+    nombre: NOMBRE_DE_LA_FORMA_DE_PAGO.cheque,
+    icono: IconoDocumento,
+    clase: 'relieve-fuerte',
+  },
+  dividir: { nombre: 'Dividir', icono: IconoJuntar, clase: 'relieve-fuerte' },
+};

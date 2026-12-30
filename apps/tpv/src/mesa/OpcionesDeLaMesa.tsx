@@ -58,8 +58,6 @@ import { SE_FUERON_SIN_PAGAR } from '../logica/loHecho.ts';
 import { LA_COCINA_NO_HA_ACABADO, LaListaDeLaCocina } from '../llevar/LaCocinaNoHaAcabado.tsx';
 import { loQueLaCocinaNoHaTachado } from '../llevar/logica.ts';
 import { Cobrar } from '../caja/Cobrar.tsx';
-import { CobrarElPendiente } from '../caja/CobrarElPendiente.tsx';
-import type { CobroPendienteEnLaMesa } from '../datos/tipos.ts';
 import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 
 /**
@@ -98,7 +96,6 @@ export type PasoDeLaMesa =
   | 'liberar'
   | 'servido'
   | 'cobrar'
-  | 'cobrar_pendiente'
   | 'entregar';
 
 /** De qué menú sale cada paso, para «Volver». */
@@ -185,13 +182,13 @@ export function OpcionesDeLaMesa({
   const { yo, aparato } = usarSesion();
   /** El efectivo de esta mesa que espera en la caja (0145), y el que se va a cobrar. */
   const pendientes = cuenta.pendientes ?? [];
-  const [aCobrar, setACobrar] = useState<CobroPendienteEnLaMesa | null>(null);
+  const [aCobrar, setACobrar] = useState<string | null>(null);
   const conCajon = aparato.cajon !== null;
   const cobra = puedeEditar(yo.permisos, 'accion.cobrar');
   const ejecutar = usarAcciones();
   const dejarLibre = usarDejarLibre();
   const [paso, setPaso] = useState<PasoDeLaMesa>(empiezaEn);
-  const cobrando = paso === 'cobrar' || paso === 'cobrar_pendiente';
+  const cobrando = paso === 'cobrar';
   useEffect(() => {
     alCobrar?.(cobrando);
     return () => {
@@ -441,8 +438,8 @@ export function OpcionesDeLaMesa({
         key={p.id}
         type="button"
         onClick={() => {
-          setACobrar(p);
-          setPaso('cobrar_pendiente');
+          setACobrar(p.id);
+          setPaso('cobrar');
         }}
         className="flex min-h-toque-cocina items-center justify-between gap-e3 rounded-grande bg-bien px-e4 font-bold text-fondo"
       >
@@ -596,25 +593,6 @@ export function OpcionesDeLaMesa({
     </div>
   );
 
-  if (paso === 'cobrar_pendiente' && aCobrar !== null) {
-    return (
-      <CobrarElPendiente
-        pendiente={aCobrar}
-        cuentaId={cuenta.cuentaId}
-        titulo={cuenta.titulo}
-        conPin
-        alVolver={() => {
-          setACobrar(null);
-          setPaso(empiezaEn);
-        }}
-        alAcabar={() => {
-          alCerrar();
-          irAlPlano();
-        }}
-      />
-    );
-  }
-
   if (paso === 'cobrar' && envios.length > 0) {
     // **Lo último de la mesa, antes de cobrarla** (0215): si no, no entraría en la cuenta.
     return (
@@ -637,10 +615,7 @@ export function OpcionesDeLaMesa({
         alPedirLaCuenta={pedirLaCuenta}
         sinMandarAqui={sinMandarAqui}
         pendientes={pendientes}
-        alCobrarElPendiente={(p) => {
-          setACobrar(p);
-          setPaso('cobrar_pendiente');
-        }}
+        elQueSeAbre={aCobrar}
         alVolver={volver}
         alAcabar={() => {
           alCerrar();

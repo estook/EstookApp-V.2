@@ -14,7 +14,13 @@ import { losMinutosDesde, type LoQueSePasaPorLaCaja } from '@estook/dominio';
 import { escucharAlSegundo, haySegundo } from '@estook/cliente-api/al-segundo';
 import { laDiferenciaConElServidor, usarConElReloj } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import type { ElPlano, LaCartaDeLaSala, LaMesa } from '../datos/tipos.ts';
+import type {
+  CobroPendienteEnLaMesa,
+  CuentaEnElPlano,
+  ElPlano,
+  LaCartaDeLaSala,
+  LaMesa,
+} from '../datos/tipos.ts';
 import {
   guardarLaCopia,
   guardarLaMesa,
@@ -188,6 +194,25 @@ export class FalloDeLaSala extends Error {
   constructor(readonly error: ErrorDeLaApi) {
     super(error.codigo);
   }
+}
+
+/** Todas las cuentas abiertas de un plano: las de las mesas y las que van sin mesa. */
+export function lasCuentasDelPlano(plano: ElPlano): readonly CuentaEnElPlano[] {
+  return [
+    ...plano.zonas.flatMap((z) => z.mesas.flatMap((m) => (m.cuenta === null ? [] : [m.cuenta]))),
+    ...plano.sinMesa,
+  ];
+}
+
+const NADA_ESPERA: readonly CobroPendienteEnLaMesa[] = [];
+
+/** **El efectivo de una cuenta que espera en la caja** (0145), para cobrarlo venga de donde venga (0260). */
+export function usarLoQueEspera(cuentaId: string): readonly CobroPendienteEnLaMesa[] {
+  const plano = usarElPlano(usarAlSegundo());
+  if (plano.data === undefined) return NADA_ESPERA;
+  return (
+    lasCuentasDelPlano(plano.data).find((c) => c.cuentaId === cuentaId)?.pendientes ?? NADA_ESPERA
+  );
 }
 
 /** El plano, **con las mesas abiertas sin internet** (T5 · 2 · 1). */

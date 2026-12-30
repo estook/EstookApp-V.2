@@ -133,6 +133,9 @@ export interface CobroPendienteEnLaMesa {
   readonly desde: string;
   /** **El descuento** puesto al dejarlo (0173): la caja cobra con él. Nada sin descuento. */
   readonly descuento?: { readonly centimos: number; readonly como: string };
+  /** **Con cuánto paga** (0260), si lo dijo el camarero, y lo que deja del cambio. */
+  readonly entregado?: number;
+  readonly propina?: number;
   /**
    * **Dejado sin internet** a través de la caja (M20C · 2, 0157): lo que sale en el justificante, y si
    * con él la cuenta queda pagada. Solo lo trae la caja de centro.

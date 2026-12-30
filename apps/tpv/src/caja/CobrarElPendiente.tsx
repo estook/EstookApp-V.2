@@ -1,22 +1,18 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { CIFRAS_DEL_PIN, NOMBRE_DE_LA_FORMA_DE_PAGO } from '@estook/dominio';
+import { NOMBRE_DE_LA_FORMA_DE_PAGO, unJustificanteNuevo } from '@estook/dominio';
 import { Cargando, ErrorEnCristiano } from '@estook/ui';
+import { IconoCobrar, IconoDinero, IconoMovil } from '@estook/iconos';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import { euros, eurosConSimbolo } from '../logica/texto.ts';
-import { Puntos, Teclado } from '../puerta/Teclado.tsx';
-import { cifraDeLaTecla } from '../puerta/teclas.ts';
-import type { CobroPendienteEnLaMesa } from '../datos/tipos.ts';
+import { eurosConSimbolo } from '../logica/texto.ts';
+import type { CobroPendienteEnLaMesa, LaMesa } from '../datos/tipos.ts';
 import { idNuevo, usarLaCaja, usarRecargarLaCaja } from '../ganchos/usarLaCaja.ts';
+import { apuntarQuienAbrioElCajon, mirarElCajonYa } from '../ganchos/usarElCajon.ts';
 import { AbrirCaja, ErrorDeLaCaja } from './AbrirCaja.tsx';
 import { usarElPlano } from '../ganchos/usarLaSala.ts';
 import { irAlPlano } from '../navegar.ts';
-import { deEurosACentimos } from './dinero.ts';
-import { ElCambio, losBilletesQueLoCubren } from './Cobrar.tsx';
 import type { Cobrado } from './tipos.ts';
-import { unJustificanteNuevo } from '@estook/dominio';
 import { laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
-import type { LaMesa } from '../datos/tipos.ts';
 import { anadirALaCola, laCola, ponerElTicket, quitarDeLaCola } from '../sinInternet/laCola.ts';
 import { leerLaMesa } from '../sinInternet/laCopia.ts';
 import { dichoSinInternet, estamosSinInternet } from '../sinInternet/laConexion.ts';
@@ -27,22 +23,35 @@ import {
   lasLineasDelCobro,
 } from '../sinInternet/cobrarSinInternet.ts';
 import { LaVentanaDeCobrar } from './LaVentanaDeCobrar.tsx';
+import {
+  BotonDeCobrar,
+  BotonSecundario,
+  ConCuantoPaga,
+  DebajoDelBoton,
+  ElCambioEnGrande,
+  ElPinDeQuienCobra,
+  ElTotalDelCobro,
+  ElVisto,
+  EnElDatafono,
+  QuienLoTrae,
+  esDelPin,
+  lasCuentasDelEfectivo,
+  loQueApuntoElCamarero,
+  type LoQueDaElCliente,
+} from './LasPiezasDelCobro.tsx';
 import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 
 /**
- * **Cobrar en la caja el efectivo que dejó un camarero** (0145; Richi, 10 y 11-nov): «Cobrar efectivo ·
- * Ricardo · 30,00 €», desde la mesa o desde la pantalla del PIN.
+ * **Cobrar en la caja el efectivo que trae un camarero** (0145; y desde la 0260, la misma ventana que
+ * cualquier cobro): desde «Ahora», desde la mesa o desde la pantalla del PIN.
  *
- *   1 · **El PIN de quien cobra**, siempre: el cobro queda a su nombre aunque la caja la tenga abierta
- *       otro («si un camarero la caga al cobrar, la culpa es del gerente»). Desde la pantalla del PIN ya
- *       se ha tecleado al entrar, y no se pide otra vez.
- *   2 · **¿Cuánto te da?**, con los billetes de un toque, y el cambio en grande.
- *   3 · **Cobrar**: sale el ticket por la impresora, que abre el cajón con su impulso. Se coge el cambio
- *       y el ticket, y se lleva a la mesa.
+ *   1 · **¿Con cuánto paga?**, ya puesto si el camarero lo apuntó en su móvil, con el cambio en grande.
+ *   2 · **El PIN de quien cobra**, siempre, al final: abre el cajón y el cobro queda a su nombre, aunque
+ *       la caja la tenga otro. Desde la pantalla del PIN ya se ha tecleado para esto, y no se repite.
+ *   3 · **Cobrada**: el cambio y el ticket, que sale solo.
  *
- * **Con la caja cerrada, se abre aquí mismo** (prueba de Richi, 14-nov: salía «Falta algo por rellenar»
- * después de teclear el PIN y elegir el billete). Es lo de cobrar una mesa (Cobrar.tsx) y lo de Square:
- * al ir a cobrar sin la caja abierta, «Abre la caja para cobrar» y el botón, antes de pedir nada.
+ * **«Paga con tarjeta»** lo cambia de un toque: el mismo cobro resuelve lo que esperaba. **«Más opciones»**
+ * lleva a la ventana entera (dividir, descuento…). **Con la caja cerrada, se abre aquí mismo** (14-nov).
  */
 export function CobrarElPendiente({
   pendiente,
@@ -51,6 +60,7 @@ export function CobrarElPendiente({
   conPin,
   alVolver,
   alAcabar,
+  alMasOpciones,
 }: {
   readonly pendiente: CobroPendienteEnLaMesa;
   readonly cuentaId: string;
@@ -58,51 +68,56 @@ export function CobrarElPendiente({
   /** Desde la mesa, con la caja abierta: el PIN de quien cobra. Desde el PIN de la caja ya está. */
   readonly conPin: boolean;
   readonly alVolver: () => void;
-  readonly alAcabar: () => void;
+  /** Ya cobrado: con lo que queda de la cuenta (cero si se cobró entera). */
+  readonly alAcabar: (hecho: Cobrado) => void;
+  /** Cobrar la cuenta de otra forma: dividir, con descuento… Sin esto, no sale. */
+  readonly alMasOpciones?: () => void;
 }) {
   const { cliente, yo, aparato, seSubeCon } = usarSesion();
   const caja = usarLaCaja();
   const recargar = usarRecargarLaCaja();
   const [abriendoLaCaja, setAbriendoLaCaja] = useState(false);
-  const [pin, setPin] = useState<string | null>(conPin ? null : '');
-  const [quien, setQuien] = useState<string>(yo.nombre);
-  /** Sin internet (0157): quien tecleó su PIN, que comprobó la caja. Sube a su nombre. */
-  const [quienId, setQuienId] = useState<string>(yo.personaId);
   const [justificante, setJustificante] = useState<string | null>(null);
   /** El ticket que firmó la caja sin internet, en «sin envío» (0159). */
   const [ticketDeLaCaja, setTicketDeLaCaja] = useState<string | null>(null);
-  const [entregado, setEntregado] = useState<number | 'justo' | 'otro'>('justo');
-  const [otro, setOtro] = useState('');
-  /** «Han dejado propina» (E5, 0152; 0140), también aquí: cuánto del cambio, en céntimos. */
-  const [propina, setPropina] = useState(0);
+  const aCobrar = pendiente.enEfectivo;
+  const [loQueDa, setLoQueDa] = useState<LoQueDaElCliente>(() =>
+    loQueApuntoElCamarero(aCobrar, pendiente),
+  );
+  /** **Al final paga de otra forma** (0260): nulo, en efectivo, como se dejó. */
+  const [enVezDe, setEnVezDe] = useState<'tarjeta' | 'bizum' | null>(null);
+  const [conElPin, setConElPin] = useState(false);
   const [cobroId] = useState(idNuevo);
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<ErrorDeLaApi | null>(null);
   const [hecho, setHecho] = useState<Cobrado | null>(null);
 
-  const aCobrar = pendiente.enEfectivo;
-  const daAhora =
-    entregado === 'justo'
-      ? aCobrar
-      : entregado === 'otro'
-        ? (deEurosACentimos(otro) ?? 0)
-        : entregado;
-  const cambio = daAhora - aCobrar;
+  const cuentas = lasCuentasDelEfectivo(loQueDa, aCobrar);
+  const daAhora = cuentas.entregado ?? aCobrar;
 
   /**
    * **Cobrar el efectivo sin internet** (0157): en la caja, con justificante, como cualquier cobro. Lo
    * que dejó un comandero a través de la caja trae sus líneas; lo que dejó antes del corte, las de la
    * mesa como se leyó.
    */
-  async function cobrarSinInternet() {
+  async function cobrarSinInternet(pin: string | null): Promise<ErrorDeLaApi | null> {
     if (laCajaParaWindows() === null || !hayCaja()) {
-      setFallo(
-        dichoSinInternet(
-          'Sin internet, el efectivo se cobra en la caja para Windows.',
-          'Cóbralo cuando vuelva internet.',
-        ),
+      return dichoSinInternet(
+        'Sin internet, el efectivo se cobra en la caja para Windows.',
+        'Cóbralo cuando vuelva internet.',
       );
-      return;
+    }
+    let quien = { id: yo.personaId, nombre: yo.nombre };
+    if (pin !== null) {
+      // Sin internet, el PIN lo comprueba la caja (0124) y el cobro sube a su nombre (0157).
+      const dice = await elPinPorLaCaja(pin);
+      if (!dice.ok || dice.permisos['accion.cobrar'] !== 'ver_y_editar') {
+        return dichoSinInternet(
+          dice.ok ? 'Ese PIN no puede cobrar.' : 'La caja no reconoce ese PIN.',
+          'Prueba otra vez con el PIN de quien cobra.',
+        );
+      }
+      quien = { id: dice.persona.id, nombre: dice.persona.nombre };
     }
     setOcupado(true);
     setFallo(null);
@@ -134,7 +149,7 @@ export function CobrarElPendiente({
         : pendiente.que === 'parte' && pendiente.parte !== null && pendiente.de !== null
           ? ({ que: 'parte', parte: pendiente.parte, de: pendiente.de } as const)
           : ({ que: 'toda' } as const);
-    const conPropina = propina > 0 && cambio > 0 ? Math.min(propina, cambio) : 0;
+    const conPropina = enVezDe === null ? cuentas.propina : 0;
     const elCodigo = unJustificanteNuevo();
     const armado = armarElCobro({
       cobroId,
@@ -142,15 +157,18 @@ export function CobrarElPendiente({
       mesa,
       lo,
       importe: pendiente.importe,
-      pagos: [...pendiente.yaPagado, { forma: 'efectivo', importe: aCobrar, entregado: daAhora }],
+      pagos:
+        enVezDe === null
+          ? [...pendiente.yaPagado, { forma: 'efectivo', importe: aCobrar, entregado: daAhora }]
+          : conEsaForma(pendiente, enVezDe),
       propina: conPropina,
       propinaAlBote: caja.data?.ajustes.propinasEnElCajon !== true,
       turnoId: caja.data?.abierta?.turnoId ?? null,
       pendienteId: pendiente.id,
-      entregado: daAhora,
+      entregado: enVezDe === null ? daAhora : null,
       ahora: new Date(Date.now()),
       aparato: aparato.nombre,
-      quien: { id: quienId, nombre: quien },
+      quien,
       enEuros: eurosConSimbolo,
       lineas: pendiente.sinInternet?.lineas ?? lasLineasDelCobro(mesa, lo, pendiente.importe),
       ...(pendiente.sinInternet === undefined ? {} : { liberada: pendiente.sinInternet.liberada }),
@@ -165,10 +183,13 @@ export function CobrarElPendiente({
     anadirALaCola({
       id: cobroId,
       nombre: 'cobrar',
-      entrada:
-        quienId === yo.personaId ? armado.entrada : { ...armado.entrada, hecho_por: quienId },
+      entrada: {
+        ...armado.entrada,
+        ...(enVezDe === null ? {} : { en_vez_de_efectivo: enVezDe }),
+        ...(quien.id === yo.personaId ? {} : { hecho_por: quien.id }),
+      },
       hechoEn: Date.now(),
-      quien: { id: quienId, nombre: quien },
+      quien,
       con: seSubeCon,
       que: armado.que,
       cuentaId,
@@ -178,6 +199,7 @@ export function CobrarElPendiente({
     setOcupado(false);
     if (!dice.ok) {
       quitarDeLaCola(cobroId);
+      setConElPin(false);
       setFallo(
         dichoSinInternet(
           dice.porque === 'ya_cobrada'
@@ -186,7 +208,7 @@ export function CobrarElPendiente({
           dice.porque === 'ya_cobrada' ? 'No lo cobres otra vez.' : 'Vuelve a darle.',
         ),
       );
-      return;
+      return null;
     }
     // En «sin envío» la caja firmó el ticket (0159): el cobro sube unido a él.
     if (dice.ticket !== null) ponerElTicket(cobroId, dice.ticket);
@@ -196,22 +218,25 @@ export function CobrarElPendiente({
       cobroId,
       documentoId: '',
       numero: dice.ticket ?? elCodigo,
-      cambio: daAhora - aCobrar - conPropina,
+      cambio: enVezDe === null ? cuentas.cambio : 0,
       queda: 0,
       liberada: armado.cobro.liberada,
       cajonAbierto: dice.impreso,
       propina: conPropina,
       propinaAlBote: caja.data?.ajustes.propinasEnElCajon !== true,
     });
+    return null;
   }
 
-  async function cobrar() {
-    if (estamosSinInternet()) {
-      await cobrarSinInternet();
-      return;
-    }
-    setOcupado(true);
+  /**
+   * **Cobrarlo**, con el PIN de quien cobra si se abre el cajón. En un solo viaje: el servidor mira el PIN
+   * y cobra a la vez, y el cajón se abre en cuanto se teclea. Contesta el fallo solo si es del PIN, para
+   * teclearlo otra vez sin perder lo de antes; los demás se dicen en la ventana.
+   */
+  async function cobrar(pin: string | null): Promise<ErrorDeLaApi | null> {
     setFallo(null);
+    if (estamosSinInternet()) return dicho(await cobrarSinInternet(pin), pin);
+    setOcupado(true);
     const respuesta = await cliente.ejecutar<Cobrado>('cobrar', {
       cobro_id: cobroId,
       cuenta_id: cuentaId,
@@ -220,19 +245,35 @@ export function CobrarElPendiente({
       ...(pendiente.parte === null ? {} : { parte: pendiente.parte, de: pendiente.de }),
       importe: pendiente.importe,
       pendiente_id: pendiente.id,
-      entregado: daAhora,
-      ...(pin === null || pin === '' ? {} : { pin }),
-      ...(propina > 0 && cambio > 0 ? { propina: Math.min(propina, cambio) } : {}),
+      ...(enVezDe === null
+        ? {
+            entregado: daAhora,
+            ...(cuentas.propina > 0 ? { propina: cuentas.propina } : {}),
+          }
+        : { en_vez_de_efectivo: enVezDe }),
+      ...(pin === null ? {} : { pin }),
     });
     setOcupado(false);
     if (respuesta.ok) {
+      if (respuesta.datos.cajonAbierto) {
+        apuntarQuienAbrioElCajon(respuesta.datos.cobradoPorNombre ?? yo.nombre);
+        mirarElCajonYa();
+      }
       setHecho(respuesta.datos);
       await recargar();
-    } else if (respuesta.error.codigo === 'sin_conexion') {
-      await cobrarSinInternet();
-    } else {
-      setFallo(respuesta.error);
+      return null;
     }
+    if (respuesta.error.codigo === 'sin_conexion') return dicho(await cobrarSinInternet(pin), pin);
+    return dicho(respuesta.error, pin);
+  }
+
+  /** Dónde se dice un fallo: el del PIN, en su teclado; los demás, en la ventana. */
+  function dicho(error: ErrorDeLaApi | null, pin: string | null): ErrorDeLaApi | null {
+    if (error === null) return null;
+    if (pin !== null && (esDelPin(error) || estamosSinInternet())) return error;
+    setConElPin(false);
+    setFallo(error);
+    return null;
   }
 
   // ── La caja, antes que nada: sin ella no se cobra efectivo (0144) ──────────────────────
@@ -287,117 +328,98 @@ export function CobrarElPendiente({
     }
   }
 
-  if (pin === null) {
+  // ── Cobrada ────────────────────────────────────────────────────────────────────────
+  if (hecho !== null) {
     return (
-      <Marco titulo={titulo} alVolver={alVolver}>
-        <TuPin
-          pendiente={pendiente}
-          alTeclear={async (tecleado) => {
-            // Sin internet, el PIN lo comprueba la caja (0124) y el cobro sube a su nombre (0157).
-            if (estamosSinInternet()) {
-              const dice = await elPinPorLaCaja(tecleado);
-              if (!dice.ok || dice.permisos['accion.cobrar'] !== 'ver_y_editar') {
-                return dichoSinInternet(
-                  dice.ok ? 'Ese PIN no puede cobrar.' : 'La caja no reconoce ese PIN.',
-                  'Prueba otra vez con el PIN de quien cobra.',
-                );
-              }
-              setQuien(dice.persona.nombre);
-              setQuienId(dice.persona.id);
-              setPin('');
-              return null;
-            }
-            const r = await cliente.ejecutar<{ nombre: string }>('quien_cobra_con_este_pin', {
-              pin: tecleado,
-            });
-            if (!r.ok) return r.error;
-            setQuien(r.datos.nombre);
-            setPin(tecleado);
-            return null;
+      <Marco
+        titulo={titulo}
+        alVolver={() => {
+          alAcabar(hecho);
+        }}
+      >
+        <ElVisto titulo={`${titulo} · ${titulo.startsWith('Para llevar') ? 'cobrado' : 'cobrada'}`}>
+          {hecho.cambio > 0 && <ElCambioEnGrande cambio={hecho.cambio} />}
+          {(hecho.propina ?? 0) > 0 && (
+            <p className="w-full rounded-[16px] bg-atencion-suave p-e3 font-bold text-atencion">
+              {eurosConSimbolo(hecho.propina ?? 0)} de propina,{' '}
+              {hecho.propinaAlBote === false ? 'en el cajón' : 'al bote'}.
+            </p>
+          )}
+          {justificante !== null && ticketDeLaCaja !== null ? (
+            <p className="font-semibold text-texto-suave">
+              Sin internet: el ticket <b className="tabular-nums text-texto">{ticketDeLaCaja}</b>{' '}
+              {hecho.cajonAbierto
+                ? 'sale por la impresora, firmado'
+                : 'no ha salido (la impresora no responde)'}
+              . Sube a Estook al volver internet.
+            </p>
+          ) : justificante !== null ? (
+            <p className="font-semibold text-texto-suave">
+              Sin internet: el justificante{' '}
+              <b className="tabular-nums text-texto">{justificante}</b>{' '}
+              {hecho.cajonAbierto
+                ? 'sale por la impresora'
+                : 'no ha salido (la impresora no responde)'}
+              . El ticket se emite solo al volver.
+            </p>
+          ) : (
+            <p className="font-semibold text-texto-suave">
+              {hecho.cajonAbierto ? 'El cajón está abierto y el ticket' : 'El ticket'}{' '}
+              <b className="whitespace-nowrap tabular-nums text-texto">{hecho.numero}</b> sale solo.
+            </p>
+          )}
+        </ElVisto>
+        <BotonDeCobrar
+          texto="Listo"
+          ocupado={false}
+          apagado={false}
+          alTocar={() => {
+            alAcabar(hecho);
           }}
         />
       </Marco>
     );
   }
 
-  if (hecho !== null) {
+  const alPagar = () => {
+    if (enVezDe === null && conPin) setConElPin(true);
+    else void cobrar(null);
+  };
+
+  if (conElPin) {
     return (
-      <Marco titulo={titulo} alVolver={alAcabar}>
-        <div className="flex flex-col items-start gap-e4">
-          <span
-            aria-hidden
-            className="flex size-16 items-center justify-center rounded-redondo boton-efectivo text-cifra-media"
-          >
-            ✓
-          </span>
-          {hecho.cambio > 0 && (
-            <div className="flex w-full items-center justify-between rounded-[16px] bg-bien-suave p-e4 text-bien">
-              <span className="text-seccion font-bold">Cambio</span>
-              <span className="text-cifra font-bold tabular-nums">
-                {eurosConSimbolo(hecho.cambio)}
-              </span>
-            </div>
-          )}
-          {(hecho.propina ?? 0) > 0 && (
-            <p className="rounded-[16px] bg-atencion-suave p-e3 font-bold text-atencion">
-              {eurosConSimbolo(hecho.propina ?? 0)} de propina,{' '}
-              {hecho.propinaAlBote === false ? 'en el cajón' : 'al bote'}.
-            </p>
-          )}
-          {justificante !== null && ticketDeLaCaja !== null ? (
-            <p className="text-texto-suave">
-              Sin internet: el ticket <b className="tabular-nums text-texto">{ticketDeLaCaja}</b>{' '}
-              {hecho.cajonAbierto
-                ? 'sale por la impresora, firmado'
-                : 'no ha salido (la impresora no responde)'}
-              : llévalo a la mesa con el cambio. Sube a Estook al volver internet. Cobrado por{' '}
-              {quien}.
-            </p>
-          ) : justificante !== null ? (
-            <p className="text-texto-suave">
-              Sin internet: el justificante{' '}
-              <b className="tabular-nums text-texto">{justificante}</b>{' '}
-              {hecho.cajonAbierto
-                ? 'sale por la impresora'
-                : 'no ha salido (la impresora no responde)'}
-              : llévalo a la mesa con el cambio. El ticket se emite solo al volver. Cobrado por{' '}
-              {quien}.
-            </p>
-          ) : (
-            <p className="text-texto-suave">
-              {hecho.cajonAbierto ? 'El cajón se ha abierto. ' : ''}El ticket{' '}
-              <b className="tabular-nums text-texto">{hecho.numero}</b> sale por la impresora:
-              llévalo a la mesa con el cambio. Cobrado por {quien}.
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={alAcabar}
-            className="min-h-toque-cocina w-full rounded-[16px] boton-naranja-grande letra-[17px] font-bold"
-          >
-            {hecho.liberada ? 'Listo · la mesa queda libre' : 'Listo'}
-          </button>
-        </div>
+      <Marco
+        titulo={titulo}
+        alVolver={() => {
+          setConElPin(false);
+        }}
+      >
+        <ElPinDeQuienCobra
+          que={`${eurosConSimbolo(aCobrar)} en efectivo`}
+          cambio={cuentas.cambio}
+          ocupado={ocupado}
+          alTeclear={cobrar}
+          alVolver={() => {
+            setConElPin(false);
+          }}
+        />
       </Marco>
     );
   }
 
+  // Con una API de antes, lo que esperaba en efectivo solo se cobra en efectivo.
+  const seCambia = caja.data?.unSoloCobro === true;
+  const conBizum = caja.data?.formas.includes('bizum') === true;
   return (
     <Marco titulo={titulo} alVolver={alVolver}>
-      <div className="flex max-w-[36rem] flex-col gap-e4">
-        <div className="flex flex-wrap items-baseline justify-between gap-e3">
-          <div className="flex flex-col">
-            <span className="font-bold text-texto-suave">Efectivo a cobrar</span>
-            <span className="text-secundario text-texto-tenue">
-              Lo dejó {pendiente.por} · cobra {quien}
-            </span>
-          </div>
-          <span className="text-[2.5rem] font-bold leading-none tabular-nums">
-            {eurosConSimbolo(aCobrar)}
-          </span>
-        </div>
+      <ElTotalDelCobro importe={aCobrar} forma={enVezDe ?? 'efectivo'}>
+        {pendiente.descuento !== undefined && (
+          <p className="mt-[6px] letra-[14px] font-bold text-bien">
+            Con un descuento de {pendiente.descuento.como}
+          </p>
+        )}
         {pendiente.yaPagado.length > 0 && (
-          <p className="rounded-[16px] relieve p-e3 text-texto-suave">
+          <p className="mt-[6px] letra-[14px] font-semibold text-texto-suave">
             Ya cobrado en la mesa:{' '}
             {pendiente.yaPagado
               .map((p) => `${NOMBRE_DE_LA_FORMA_DE_PAGO[p.forma]} ${eurosConSimbolo(p.importe)}`)
@@ -405,138 +427,103 @@ export function CobrarElPendiente({
             . Va en el mismo ticket.
           </p>
         )}
-        {fallo !== null && <ErrorEnCristiano error={fallo} />}
-        <span className="text-secundario font-bold text-texto-suave">¿Cuánto te da?</span>
-        <div
-          className="grid grid-cols-3 gap-e2 sm:grid-cols-5"
-          role="group"
-          aria-label="Lo que te da"
-        >
-          {(['justo', ...losBilletesQueLoCubren(aCobrar), 'otro'] as const).map((b) => (
-            <button
-              key={String(b)}
-              type="button"
-              aria-pressed={entregado === b}
-              onClick={() => {
-                setEntregado(b);
-                setPropina(0);
-              }}
-              className={`min-h-toque-cocina rounded-[14px] font-bold tabular-nums ${
-                entregado === b ? 'elegido-naranja' : 'relieve-fuerte'
-              }`}
-            >
-              {b === 'justo' ? 'Justo' : b === 'otro' ? 'Otro' : `${euros(b).replace(',00', '')} €`}
-            </button>
-          ))}
-        </div>
-        {entregado === 'otro' && (
-          <label className="flex items-center justify-between gap-e3 rounded-[16px] relieve-fuerte px-e4 py-e2 focus-within:ring-2 focus-within:ring-naranja">
-            <span className="text-texto-suave">Te da</span>
-            <input
-              inputMode="decimal"
-              value={otro}
-              placeholder="0,00"
-              onChange={(e) => {
-                setOtro(e.currentTarget.value);
-              }}
-              className="w-[9ch] bg-transparent text-right text-cifra-larga font-bold tabular-nums outline-none"
-            />
-          </label>
-        )}
-        {cambio > 0 ? (
-          <ElCambio
-            cambio={cambio}
-            propina={propina}
+      </ElTotalDelCobro>
+      {fallo !== null && <ErrorEnCristiano error={fallo} />}
+      {enVezDe === null ? (
+        <>
+          <QuienLoTrae por={pendiente.por} entregado={pendiente.entregado ?? null} />
+          <ConCuantoPaga
+            aCobrar={aCobrar}
+            lo={loQueDa}
             alCajon={caja.data?.ajustes.propinasEnElCajon === true}
-            alCambiar={setPropina}
+            alCambiar={setLoQueDa}
           />
-        ) : cambio === 0 ? (
-          <p className="rounded-[16px] relieve p-e4 text-texto-suave">Justo, sin cambio</p>
-        ) : (
-          <p className="rounded-[16px] bg-atencion-suave p-e4 font-bold text-atencion">
-            Faltan {eurosConSimbolo(-cambio)}
-          </p>
-        )}
-        <button
-          type="button"
-          disabled={ocupado || cambio < 0}
-          onClick={() => void cobrar()}
-          className="min-h-[60px] rounded-[16px] boton-naranja-grande letra-[17px] font-bold disabled:opacity-50"
-        >
-          {ocupado ? 'Cobrando…' : `Cobrar ${eurosConSimbolo(aCobrar)}`}
-        </button>
-        <p className="text-secundario text-texto-tenue">
-          Sale el ticket y la impresora abre el cajón.
-        </p>
-      </div>
+          <BotonDeCobrar
+            ocupado={ocupado}
+            apagado={cuentas.entregado === null || cuentas.sobra < 0}
+            texto={
+              cuentas.cambio > 0
+                ? `Cobrar y dar ${eurosConSimbolo(cuentas.cambio)}`
+                : `Cobrar ${eurosConSimbolo(aCobrar)}`
+            }
+            alTocar={alPagar}
+          />
+        </>
+      ) : (
+        <>
+          <EnElDatafono>
+            {enVezDe === 'tarjeta'
+              ? 'Pásala por el datáfono'
+              : 'Que te enseñe el Bizum enviado al móvil del local'}
+          </EnElDatafono>
+          <BotonDeCobrar
+            ocupado={ocupado}
+            apagado={false}
+            texto={enVezDe === 'tarjeta' ? 'Cobrado con tarjeta' : 'Recibido por Bizum'}
+            alTocar={alPagar}
+          />
+        </>
+      )}
+      {seCambia && (
+        <DebajoDelBoton>
+          {enVezDe !== null ? (
+            <BotonSecundario
+              icono={IconoDinero}
+              ocupado={ocupado}
+              alTocar={() => {
+                setEnVezDe(null);
+              }}
+            >
+              Paga en efectivo
+            </BotonSecundario>
+          ) : (
+            <BotonSecundario
+              icono={IconoCobrar}
+              ocupado={ocupado}
+              alTocar={() => {
+                setFallo(null);
+                setEnVezDe('tarjeta');
+              }}
+            >
+              Paga con tarjeta
+            </BotonSecundario>
+          )}
+          {/* Con algo ya cobrado en el datáfono, la cuenta no se empieza de otra forma: lo que falta se
+              paga en efectivo, con tarjeta o por Bizum, y va en el mismo ticket. */}
+          {alMasOpciones !== undefined && pendiente.yaPagado.length === 0 ? (
+            <BotonSecundario ocupado={ocupado} alTocar={alMasOpciones}>
+              Más opciones
+            </BotonSecundario>
+          ) : (
+            conBizum &&
+            enVezDe !== 'bizum' && (
+              <BotonSecundario
+                icono={IconoMovil}
+                ocupado={ocupado}
+                alTocar={() => {
+                  setFallo(null);
+                  setEnVezDe('bizum');
+                }}
+              >
+                Paga por Bizum
+              </BotonSecundario>
+            )
+          )}
+        </DebajoDelBoton>
+      )}
     </Marco>
   );
 }
 
-/** El PIN de quien cobra: el cobro queda a su nombre. */
-function TuPin({
-  pendiente,
-  alTeclear,
-}: {
-  readonly pendiente: CobroPendienteEnLaMesa;
-  readonly alTeclear: (pin: string) => Promise<ErrorDeLaApi | null>;
-}) {
-  const [pin, setPin] = useState('');
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState<ErrorDeLaApi | null>(null);
-
-  useEffect(() => {
-    if (pin.length !== CIFRAS_DEL_PIN || ocupado) return;
-    setOcupado(true);
-    void alTeclear(pin).then((fallo) => {
-      setOcupado(false);
-      setPin('');
-      setError(fallo);
-    });
-  }, [pin, ocupado, alTeclear]);
-
-  const teclear = useCallback(
-    (cifra: string) => {
-      if (ocupado) return;
-      setError(null);
-      setPin((p) => (p.length >= CIFRAS_DEL_PIN ? p : `${p}${cifra}`));
-    },
-    [ocupado],
-  );
-  const borrar = useCallback(() => {
-    setPin((p) => p.slice(0, -1));
-  }, []);
-  useEffect(() => {
-    const alPulsar = (evento: KeyboardEvent) => {
-      const tecla = cifraDeLaTecla(evento);
-      if (tecla === 'borrar') borrar();
-      else if (tecla !== null) teclear(tecla);
-    };
-    window.addEventListener('keydown', alPulsar);
-    return () => {
-      window.removeEventListener('keydown', alPulsar);
-    };
-  }, [teclear, borrar]);
-
-  return (
-    <div className="flex flex-col items-center gap-e4">
-      <div className="flex flex-col items-center gap-e1 text-center">
-        <span className="text-pantalla font-bold">Cobrar efectivo · tu PIN</span>
-        <span className="text-texto-suave">
-          {eurosConSimbolo(pendiente.enEfectivo)} que dejó {pendiente.por}
-          {pendiente.descuento === undefined
-            ? ''
-            : `, con un descuento de ${pendiente.descuento.como}`}
-          . El cobro queda a tu nombre.
-        </span>
-      </div>
-      {error !== null && <ErrorEnCristiano error={error} />}
-      <Puntos tecleadas={pin.length} de={CIFRAS_DEL_PIN} />
-      <div className="w-full max-w-[20rem]">
-        <Teclado alTeclear={teclear} alBorrar={borrar} ocupado={ocupado} />
-      </div>
-    </div>
-  );
+/** Lo ya pagado con lo que faltaba en efectivo pagado de otra forma: cada forma, una vez (0260). */
+function conEsaForma(pendiente: CobroPendienteEnLaMesa, forma: 'tarjeta' | 'bizum') {
+  const conEsa = pendiente.yaPagado
+    .filter((p) => p.forma === forma)
+    .reduce((s, p) => s + p.importe, 0);
+  return [
+    ...pendiente.yaPagado.filter((p) => p.forma !== forma),
+    { forma, importe: pendiente.enEfectivo + conEsa },
+  ];
 }
 
 function Marco({
@@ -552,7 +539,7 @@ function Marco({
   readonly children: ReactNode;
 }) {
   return (
-    <LaVentanaDeCobrar que="Cobrar efectivo" titulo={titulo} alVolver={alVolver} ancha={ancha}>
+    <LaVentanaDeCobrar titulo={titulo} alVolver={alVolver} ancha={ancha}>
       {children}
     </LaVentanaDeCobrar>
   );

@@ -660,12 +660,13 @@ _Era «Piloto real», con tres locales durante un mes. Cambiado el 11-nov-2026 (
 
 ### M29 · Canales de reparto e integraciones
 
-_Lo que pidió Richi y cómo se construyó, en la [0180](../decisiones/0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md) a la [0184](../decisiones/0184-m29-glovo-los-pedidos.md), la [0192](../decisiones/0192-m29-2-uber-eats-en-carta-online.md) y la [0193](../decisiones/0193-lo-vendido-por-las-plataformas.md). **Lo que queda espera a que contesten Uber y Glovo**, y no para a lo demás._
+_Lo que pidió Richi y cómo se construyó, en la [0180](../decisiones/0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md) a la [0184](../decisiones/0184-m29-glovo-los-pedidos.md), la [0192](../decisiones/0192-m29-2-uber-eats-en-carta-online.md) y la [0193](../decisiones/0193-lo-vendido-por-las-plataformas.md). **Lo demás que queda, salvo el reparto del local, espera a que contesten Uber y Glovo**, y no para a nada._
 
 **Hecho.** **Para llevar del local** y su tablero de tres columnas (0181) · **Uber Eats entero, salvo las ofertas**: los pedidos (0183), la carta, lo agotado y el horario desde Carta online (0192), y lo vendido, que baja del almacén y cuenta con lo que se lleva Uber como gasto (0193) · **los pedidos de Glovo** (0184), a falta de probarlos con su acceso · el IVA de llevar de cada plato (0185).
 
 **Falta.**
 
+- **El reparto del local**, con prioridad (Richi, 30-dic): la propuesta y su maqueta, sin aprobar, en la [0253](../decisiones/0253-el-reparto-del-local-la-propuesta.md). No espera a nadie de fuera.
 - **Las ofertas de Uber** (2x1, tanto por ciento, precio rebajado) creadas desde Estook ([0190](../decisiones/0190-la-carta-en-su-sitio-y-a-domicilio.md)), cuando Uber conteste. Las de Glovo, en su panel: su API no las deja.
 - **Dos cosas que hoy Uber no deja** (0183, apartado 3): «Esperando al repartidor» con «Pedido recogido», y quitar un retraso antes de su hora.
 - **Glovo**: probar los pedidos con su acceso, y **Glovo · 2 · La carta, el cobro y el ticket** (0184, apartado 3), con su pestaña en Carta online.

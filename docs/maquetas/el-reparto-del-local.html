@@ -1,0 +1,2840 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Reparto del local</title>
+    <meta
+      name="claude:search"
+      content="Maqueta de Estook TPV para el reparto a domicilio del propio local: el tablero Para llevar con la calle bien grande, la ventana del pedido, el móvil del repartidor (coger pedidos, ir, llamar, cobrar, entregar o traer de vuelta), el papel de la bolsa, el dinero al volver, vincular el móvil y los ajustes. Se toca: lo que hace el móvil se ve en la caja."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --pg: light-dark(#e9e6e0, #07090a);
+        --pgink: light-dark(#111c1f, #eef1f3);
+        --pgsuave: light-dark(#56636a, #9fb0b3);
+        --bg0: light-dark(#efece6, #0a1114);
+        --ink: light-dark(#111c1f, #f3f1ec);
+        --ink2: light-dark(#46545a, #b9c4c7);
+        --ink3: light-dark(#5f6c73, #93a1a5);
+        --glass: light-dark(rgba(255, 255, 255, 0.66), rgba(23, 34, 39, 0.62));
+        --glassf: light-dark(#ffffff, #1c292f);
+        --card: light-dark(rgba(255, 255, 255, 0.92), rgba(36, 51, 58, 0.82));
+        --raise: light-dark(rgba(17, 28, 31, 0.045), rgba(255, 255, 255, 0.055));
+        --raise2: light-dark(rgba(17, 28, 31, 0.08), rgba(255, 255, 255, 0.1));
+        --line: light-dark(rgba(17, 28, 31, 0.09), rgba(255, 255, 255, 0.08));
+        --line2: light-dark(rgba(17, 28, 31, 0.16), rgba(255, 255, 255, 0.16));
+        --hi: light-dark(
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          inset 0 1px 0 rgba(255, 255, 255, 0.07)
+        );
+        --sh: light-dark(
+          0 16px 36px -22px rgba(30, 40, 45, 0.4),
+          0 18px 40px -22px rgba(0, 0, 0, 0.75)
+        );
+        --shc: light-dark(
+          0 8px 22px -14px rgba(30, 40, 45, 0.45),
+          0 10px 26px -14px rgba(0, 0, 0, 0.8)
+        );
+        --g1: light-dark(rgba(255, 140, 40, 0.24), rgba(255, 122, 0, 0.2));
+        --g2: light-dark(rgba(43, 127, 214, 0.16), rgba(43, 127, 214, 0.16));
+        --or: #ff7a00;
+        --or2: light-dark(#b85300, #ff9a3d);
+        --orbg: light-dark(rgba(255, 122, 0, 0.13), rgba(255, 122, 0, 0.16));
+        --bien: light-dark(#187648, #4ec98a);
+        --bienf: linear-gradient(180deg, #1f9d60, #14804b);
+        --bienbg: light-dark(rgba(24, 118, 72, 0.1), rgba(78, 201, 138, 0.14));
+        --ate: light-dark(#7d5100, #f0ae4e);
+        --atebg: light-dark(rgba(240, 174, 78, 0.24), rgba(240, 174, 78, 0.16));
+        --atefuerte: #e8920c;
+        --mal: light-dark(#b3261e, #f0796c);
+        --malbg: light-dark(rgba(179, 38, 30, 0.08), rgba(240, 121, 108, 0.13));
+        --malfuerte: #d93a2b;
+        --info: light-dark(#1f5f8b, #7cc0ee);
+        --infobg: light-dark(rgba(31, 95, 139, 0.1), rgba(111, 183, 232, 0.15));
+        --azul: linear-gradient(180deg, #2f86dc, #1b66b4);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--pg);
+        color: var(--pgink);
+        font:
+          16px/1.5 Montserrat,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .ico {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      button {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--or);
+        outline-offset: 2px;
+      }
+
+      /* ── La página ── */
+      .band {
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: clamp(20px, 3vw, 40px) max(3vw, 16px) 56px;
+      }
+      h1 {
+        margin: 0 0 14px;
+        font-size: clamp(28px, 3.6vw, 40px);
+        line-height: 1.05;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .mando {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .mando button {
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 999px;
+        border: 1px solid var(--line2);
+        background: transparent;
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .mando button[aria-pressed='true'] {
+        background: var(--or);
+        border-color: var(--or);
+        color: #fff;
+      }
+      .dice {
+        margin: 0 0 16px;
+        max-width: 78ch;
+        color: var(--pgsuave);
+        font-weight: 500;
+      }
+      .marco {
+        overflow-x: auto;
+        border-radius: 22px;
+      }
+      .ejemplo {
+        margin: 14px 0 0;
+        font-size: 13.5px;
+        color: var(--pgsuave);
+      }
+
+      /* ── La caja ── */
+      .app {
+        position: relative;
+        isolation: isolate;
+        overflow: clip;
+        min-width: 1040px;
+        height: 820px;
+        border-radius: 22px;
+        border: 1px solid var(--line2);
+        background: var(--bg0);
+        color: var(--ink);
+        font-size: 15px;
+        line-height: 1.35;
+        font-variant-numeric: tabular-nums;
+      }
+      .app::before,
+      .movil::before {
+        content: '';
+        position: absolute;
+        inset: -10%;
+        z-index: -1;
+        background:
+          radial-gradient(42% 46% at 6% 0%, var(--g1), transparent 70%),
+          radial-gradient(46% 50% at 100% 100%, var(--g2), transparent 70%);
+      }
+      :where(.app, .movil, .lado) button {
+        border: 0;
+        background: none;
+        padding: 0;
+      }
+      .vidrio {
+        background: var(--glass);
+        border: 1px solid var(--line);
+        box-shadow: var(--hi), var(--sh);
+      }
+      .barra {
+        position: absolute;
+        inset: 12px 12px auto;
+        height: 64px;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px 0 16px;
+      }
+      .marca {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        white-space: nowrap;
+        flex: none;
+      }
+      .marca small {
+        display: block;
+        font-weight: 600;
+        font-size: 12.5px;
+        color: var(--ink3);
+      }
+      .simbolo {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: var(--ink);
+        color: var(--bg0);
+        display: grid;
+        place-items: center;
+      }
+      .sitios {
+        margin: 0 auto;
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 15px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+      }
+      .sitios span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 13px;
+        border-radius: 11px;
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--ink2);
+        white-space: nowrap;
+      }
+      .sitios .ico {
+        width: 17px;
+        height: 17px;
+      }
+      .sitios .si {
+        background: var(--or);
+        color: #fff;
+      }
+      .sitios .si b {
+        padding: 0 7px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.28);
+        font-size: 12.5px;
+      }
+      .pild {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        height: 40px;
+        min-width: 40px;
+        padding: 0 11px;
+        border-radius: 12px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+        font-weight: 700;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      .pild.verde {
+        background: var(--bienbg);
+        color: var(--bien);
+      }
+      .punto {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+        flex: none;
+      }
+      .avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        flex: none;
+        font-weight: 800;
+        font-size: 12px;
+        color: #fff;
+        background: linear-gradient(135deg, #3ec6c8, #0f7a94);
+      }
+      .avatar.a2 {
+        background: linear-gradient(135deg, #b48cf2, #6a48d6);
+      }
+      .vista {
+        position: absolute;
+        inset: 88px 12px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .tcab {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .tcab h2 {
+        margin: 0 auto 0 4px;
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+      }
+      .rep {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        min-height: 46px;
+        padding: 0 13px 0 7px !important;
+        border-radius: 14px;
+        background: var(--glass) !important;
+        border: 1px solid var(--line) !important;
+        text-align: left;
+        font-weight: 800;
+        font-size: 14px;
+        line-height: 1.15;
+        white-space: nowrap;
+      }
+      .rep small {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .rep.trae {
+        border-color: var(--atefuerte) !important;
+        background: var(--atebg) !important;
+      }
+      .rep.trae small {
+        color: var(--ate);
+        font-weight: 700;
+      }
+
+      .b {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 46px;
+        padding: 0 16px !important;
+        border-radius: 14px;
+        font-weight: 800;
+        font-size: 15px;
+        line-height: 1.15;
+      }
+      .b.or {
+        background: linear-gradient(180deg, #ff8c1f, var(--or)) !important;
+        color: #fff;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      }
+      .b.verde {
+        background: var(--bienf) !important;
+        color: #fff;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      }
+      .b.listo {
+        background: var(--bienbg) !important;
+        color: var(--bien);
+        border: 1px solid color-mix(in srgb, var(--bien) 30%, transparent) !important;
+      }
+      .b.azul {
+        background: var(--azul) !important;
+        color: #fff;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      }
+      .b.gris {
+        background: var(--raise2) !important;
+        font-weight: 700;
+      }
+      .b.rojo {
+        background: var(--malbg) !important;
+        color: var(--mal);
+      }
+      .b.ancho {
+        width: 100%;
+      }
+      .b:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+
+      .columnas {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 0.86fr 1fr 1.14fr;
+        gap: 12px;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border-radius: 22px;
+        overflow: hidden;
+      }
+      .colcab {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 16px 10px;
+        font-weight: 800;
+        font-size: 16px;
+      }
+      .colcab small {
+        margin-left: auto;
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--ink3);
+      }
+      .n {
+        display: inline-grid;
+        place-items: center;
+        min-width: 22px;
+        height: 22px;
+        padding: 0 6px;
+        border-radius: 99px;
+        background: var(--raise2);
+        font-size: 12.5px;
+        font-weight: 800;
+      }
+      .c1 .colcab > .ico {
+        color: var(--malfuerte);
+      }
+      .c2 .colcab > .ico {
+        color: var(--or);
+      }
+      .c3 .colcab > .ico {
+        color: var(--bien);
+      }
+      .lista {
+        flex: 1;
+        overflow-y: auto;
+        padding: 2px 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        scrollbar-width: thin;
+      }
+      .sub {
+        margin: 6px 4px 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13.5px;
+        font-weight: 800;
+        color: var(--ink2);
+      }
+      .sub .ico {
+        width: 17px;
+        height: 17px;
+      }
+      .nada {
+        margin: 0;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: var(--raise);
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+
+      /* ── La tarjeta de un pedido: el número, y la calle en grande ── */
+      .ped {
+        position: relative;
+        flex: none;
+        border-radius: 18px;
+        background: var(--card);
+        border: 1.5px solid var(--line);
+        box-shadow: var(--shc);
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        cursor: pointer;
+      }
+      .ped.ambar {
+        border-color: var(--atefuerte);
+        box-shadow:
+          0 0 0 3px var(--atebg),
+          var(--shc);
+      }
+      .ped.rojo {
+        border-color: var(--malfuerte);
+        box-shadow:
+          0 0 0 3px var(--malbg),
+          var(--shc);
+      }
+      .pcab {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .num {
+        flex: none;
+        display: grid;
+        place-items: center;
+        min-width: 44px;
+        height: 44px;
+        padding: 0 8px;
+        border-radius: 13px;
+        background: linear-gradient(140deg, #ff9a3d, #ff6a00);
+        color: #fff;
+        font-size: 21px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .num.uber {
+        background: #000;
+        font-size: 11px;
+        line-height: 1;
+        text-align: center;
+      }
+      .num.uber i {
+        font-style: normal;
+        color: #06c167;
+      }
+      .num.peq {
+        min-width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        font-size: 14px;
+        padding: 0 5px;
+      }
+      .quien {
+        flex: 1;
+        line-height: 1.2;
+      }
+      .quien b {
+        display: block;
+        font-size: 16px;
+        font-weight: 800;
+      }
+      .quien small {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 2px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .quien small .ico {
+        width: 15px;
+        height: 15px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 30px;
+        padding: 2px 10px;
+        border-radius: 10px;
+        background: var(--raise2);
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+      .chip .ico {
+        width: 16px;
+        height: 16px;
+      }
+      .chip.ate {
+        background: var(--atebg);
+        color: var(--ate);
+      }
+      .chip.bien {
+        background: var(--bienbg);
+        color: var(--bien);
+      }
+      .chip.info {
+        background: var(--infobg);
+        color: var(--info);
+      }
+      .chip.mal {
+        background: var(--malbg);
+        color: var(--mal);
+      }
+      .ped.ambar .reloj {
+        background: var(--atefuerte);
+        color: #1d1300;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .calle {
+        display: flex;
+        gap: 9px;
+        align-items: flex-start;
+        padding: 10px 12px;
+        border-radius: 13px;
+        background: var(--infobg);
+        line-height: 1.25;
+      }
+      .calle .ico {
+        margin-top: 1px;
+        color: var(--info);
+      }
+      .calle b {
+        display: block;
+        font-size: 16.5px;
+        font-weight: 800;
+      }
+      .calle span span {
+        display: block;
+        margin-top: 2px;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .calle em {
+        display: block;
+        margin-top: 3px;
+        font-style: normal;
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--ate);
+      }
+      .lineas {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 14.5px;
+        font-weight: 600;
+      }
+      .lineas li {
+        display: flex;
+        gap: 9px;
+        align-items: baseline;
+      }
+      .lineas i {
+        font-style: normal;
+        font-weight: 800;
+        min-width: 26px;
+        padding: 1px 6px;
+        border-radius: 7px;
+        text-align: center;
+        background: var(--raise2);
+        font-size: 13px;
+      }
+      .pie {
+        display: flex;
+        gap: 8px;
+      }
+      .pie .b {
+        flex: 1;
+      }
+      .pie .b.cuadro {
+        flex: none;
+        width: 46px;
+        padding: 0 !important;
+      }
+      .hora {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--ink2);
+      }
+      .hora b {
+        color: var(--ink);
+      }
+      .fila {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 8px 10px !important;
+        border-radius: 14px;
+        background: var(--raise) !important;
+        text-align: left;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--ink2);
+      }
+      .fila span:nth-child(2) {
+        flex: 1;
+      }
+      .fila b {
+        color: var(--ink);
+        font-weight: 700;
+      }
+
+      /* ── Hojas ── */
+      .velo {
+        position: absolute;
+        inset: 0;
+        z-index: 9;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        background: light-dark(rgba(17, 28, 31, 0.32), rgba(0, 0, 0, 0.55));
+      }
+      .hoja {
+        width: 100%;
+        max-height: 100%;
+        border-radius: 24px;
+        background: var(--glassf);
+        border: 1px solid var(--line2);
+        box-shadow: var(--sh);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .hcab {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 16px 12px 18px;
+      }
+      .hcab h3 {
+        margin: 0;
+        flex: 1;
+        font-size: 20px;
+        font-weight: 800;
+        line-height: 1.2;
+      }
+      .hcab h3 small {
+        display: block;
+        margin-top: 2px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .cerrar {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        background: var(--raise2) !important;
+      }
+      .hcuerpo {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0 18px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .hpie {
+        padding: 12px 18px 18px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .hpie .b {
+        flex: 1;
+      }
+      .hpie .b.or,
+      .hpie .b.verde {
+        flex: 2;
+      }
+      .dos {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      .par {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+      }
+      .par .elige {
+        height: 100%;
+      }
+      .pila {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .caja {
+        border-radius: 18px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+        padding: 14px;
+      }
+      .caja h4 {
+        margin: 0 0 8px;
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--ink3);
+      }
+      .grande b {
+        display: block;
+        font-size: 22px;
+        font-weight: 800;
+        line-height: 1.15;
+      }
+      .grande span {
+        display: block;
+        margin-top: 3px;
+        font-size: 17px;
+        font-weight: 700;
+      }
+      .grande em {
+        display: block;
+        margin-top: 8px;
+        font-style: normal;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: var(--ate);
+      }
+      .cuentas {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        font-weight: 600;
+      }
+      .cuentas li {
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+        padding: 8px 0;
+      }
+      .cuentas li + li {
+        border-top: 1px solid var(--line);
+      }
+      .cuentas li span {
+        flex: 1;
+      }
+      .cuentas li small {
+        display: block;
+        font-size: 13px;
+        color: var(--ink3);
+      }
+      .cuentas .tot {
+        font-size: 18px;
+        font-weight: 800;
+      }
+      .camino {
+        display: flex;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink3);
+      }
+      .camino li {
+        flex: 1;
+        position: relative;
+        padding-top: 22px;
+        text-align: center;
+        line-height: 1.25;
+      }
+      .camino li::before {
+        content: '';
+        position: absolute;
+        top: 2px;
+        left: calc(50% - 7px);
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--raise2);
+        z-index: 1;
+      }
+      .camino li + li::after {
+        content: '';
+        position: absolute;
+        top: 8px;
+        left: calc(-50% + 11px);
+        width: calc(100% - 22px);
+        height: 2px;
+        background: var(--line2);
+      }
+      .camino .si {
+        color: var(--ink);
+      }
+      .camino .si::before {
+        background: var(--bien);
+      }
+      .camino .si + .si::after {
+        background: var(--bien);
+      }
+      .camino b {
+        display: block;
+        font-weight: 800;
+      }
+      .elige {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 62px;
+        padding: 10px 14px !important;
+        border-radius: 16px;
+        border: 1.5px solid var(--line2) !important;
+        background: var(--raise) !important;
+        text-align: left;
+        font-weight: 800;
+        line-height: 1.2;
+      }
+      .elige > span:not(.avatar, .bal, .num) {
+        flex: 1;
+      }
+      .elige small {
+        display: block;
+        margin-top: 2px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .elige[aria-pressed='true'] {
+        border-color: var(--or) !important;
+        background: var(--orbg) !important;
+      }
+      .elige:disabled {
+        opacity: 0.62;
+        cursor: default;
+      }
+      .marca-si {
+        width: 26px;
+        height: 26px;
+        border-radius: 9px;
+        border: 2px solid var(--line2);
+        display: grid;
+        place-items: center;
+        flex: none !important;
+        color: transparent;
+      }
+      [aria-pressed='true'] > .marca-si,
+      [aria-pressed='true'] .marca-si {
+        background: var(--or);
+        border-color: var(--or);
+        color: #fff;
+      }
+      .marca-si .ico {
+        width: 17px;
+        height: 17px;
+        stroke-width: 3;
+      }
+      .bal {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        color: #fff;
+      }
+      .b1 {
+        background: linear-gradient(140deg, #ff9a3d, #ff6a00);
+      }
+      .b2 {
+        background: linear-gradient(140deg, #47c1a5, #168a70);
+      }
+      .b3 {
+        background: linear-gradient(140deg, #6fb7e8, #2a6fb0);
+      }
+      .b4 {
+        background: linear-gradient(140deg, #9b7bf0, #6a48d6);
+      }
+      .b5 {
+        background: linear-gradient(140deg, #f26b5b, #c8372a);
+      }
+      .b6 {
+        background: linear-gradient(140deg, #e7b53c, #b98306);
+      }
+
+      /* ── La hoja del cliente ── */
+      .campo {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink3);
+      }
+      .campo input {
+        width: 100%;
+        height: 48px;
+        padding: 0 13px;
+        border-radius: 13px;
+        border: 1.5px solid var(--line2);
+        background: var(--card);
+        color: var(--ink);
+        font: inherit;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .sugiere {
+        border-radius: 16px;
+        border: 1.5px solid var(--line2);
+        background: var(--card);
+        overflow: hidden;
+      }
+      .sugiere button {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 50px;
+        padding: 6px 13px;
+        text-align: left;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+      .sugiere button + button {
+        border-top: 1px solid var(--line);
+      }
+      .sugiere .ico {
+        color: var(--info);
+      }
+      .sugiere small {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+
+      /* ── Los móviles ── */
+      .escena {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 28px;
+        justify-content: center;
+        align-items: flex-start;
+      }
+      .movil {
+        position: relative;
+        isolation: isolate;
+        width: min(400px, 100%);
+        height: 820px;
+        border-radius: 44px;
+        border: 9px solid light-dark(#1b2327, #000);
+        background: var(--bg0);
+        color: var(--ink);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        font-size: 15px;
+        line-height: 1.35;
+        font-variant-numeric: tabular-nums;
+      }
+      .reloj-movil {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 24px 4px;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .mcab {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 16px 10px;
+      }
+      .mcab b {
+        flex: 1;
+        font-size: 21px;
+        font-weight: 800;
+        line-height: 1.15;
+      }
+      .mcab b small {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .sinred {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        margin: 0 16px 10px;
+        padding: 9px 12px;
+        border-radius: 13px;
+        background: var(--atebg);
+        color: var(--ate);
+        font-size: 13.5px;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .mcuerpo {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0 16px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        scrollbar-width: none;
+      }
+      .mpie {
+        padding: 12px 16px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        border-top: 1px solid var(--line);
+        background: var(--glassf);
+      }
+      .mpie .b {
+        min-height: 58px;
+        font-size: 17px;
+        border-radius: 17px;
+      }
+      .lleva {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .lleva li {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .lleva .ico {
+        width: 18px;
+        height: 18px;
+        color: var(--or2);
+      }
+      .ped[aria-pressed='true'] {
+        border-color: var(--or);
+        box-shadow:
+          0 0 0 3px var(--orbg),
+          var(--shc);
+      }
+      .parada {
+        border-radius: 22px;
+        background: var(--card);
+        border: 1.5px solid var(--line);
+        box-shadow: var(--shc);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+      }
+      .parada .destino b {
+        display: block;
+        font-size: 27px;
+        line-height: 1.08;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+      }
+      .parada .destino span {
+        display: block;
+        margin-top: 4px;
+        font-size: 20px;
+        font-weight: 800;
+      }
+      .parada .destino em {
+        display: block;
+        margin-top: 9px;
+        padding: 8px 11px;
+        border-radius: 11px;
+        background: var(--atebg);
+        color: var(--ate);
+        font-style: normal;
+        font-size: 14.5px;
+        font-weight: 700;
+      }
+      .ir {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 9px;
+      }
+      .ir .b {
+        min-height: 54px;
+        font-size: 17px;
+      }
+      .dinero {
+        border-radius: 18px;
+        padding: 13px 15px;
+        background: var(--orbg);
+        line-height: 1.2;
+      }
+      .dinero.pagado {
+        background: var(--bienbg);
+        color: var(--bien);
+      }
+      .dinero small {
+        display: block;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .dinero b {
+        display: block;
+        margin: 1px 0;
+        font-size: 32px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .dinero.pagado b {
+        font-size: 23px;
+      }
+      .dinero .cambio {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 9px;
+        padding-top: 9px;
+        border-top: 1px solid var(--line2);
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .dinero .cambio strong {
+        font-size: 19px;
+        font-weight: 800;
+      }
+      .enlaces {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .enlaces button {
+        min-height: 44px;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: var(--ink2);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .aviso {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        bottom: 118px;
+        z-index: 7;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 10px 10px 15px;
+        border-radius: 16px;
+        background: #14212a;
+        color: #fff;
+        font-weight: 700;
+        font-size: 14.5px;
+        box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.7);
+      }
+      .aviso span {
+        flex: 1;
+      }
+      .aviso button {
+        min-height: 44px;
+        padding: 0 13px;
+        border-radius: 11px;
+        background: rgba(255, 255, 255, 0.16);
+        font-weight: 800;
+      }
+      .movil .aviso {
+        position: static;
+        margin: 0 14px 10px;
+      }
+      .app .aviso {
+        left: auto;
+        right: 24px;
+        bottom: 24px;
+        max-width: 440px;
+      }
+      .movil .velo {
+        place-items: end stretch;
+        padding: 0;
+      }
+      .movil .hoja {
+        border-radius: 26px 26px 0 0;
+      }
+      .movil .hpie .b {
+        flex: 1 1 100%;
+        min-height: 54px;
+      }
+      .movil .dos {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .movil .hcuerpo .camino {
+        font-size: 12.5px;
+      }
+      .hecho {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 10px;
+        padding: 20px 0 4px;
+      }
+      .hecho > span {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(140deg, #2fd88a, #04964f);
+        color: #fff;
+      }
+      .hecho > span .ico {
+        width: 36px;
+        height: 36px;
+      }
+      .hecho b {
+        font-size: 21px;
+        font-weight: 800;
+        line-height: 1.2;
+      }
+      .hecho p {
+        margin: 0;
+        color: var(--ink2);
+        font-weight: 600;
+      }
+      .lado {
+        width: min(430px, 100%);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        color: var(--ink);
+        font-size: 15px;
+        line-height: 1.35;
+        font-variant-numeric: tabular-nums;
+      }
+      .lado > p {
+        margin: 0;
+        font-weight: 700;
+        color: var(--pgsuave);
+      }
+      .lado .col {
+        height: 640px;
+        background: var(--bg0);
+      }
+      .prueba {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .prueba button {
+        min-height: 44px;
+        padding: 0 14px;
+        border-radius: 12px;
+        border: 1px dashed var(--line2);
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .pestanas {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 3px;
+        margin: 0 16px 10px;
+        padding: 4px;
+        border-radius: 16px;
+        background: var(--raise);
+      }
+      .pestanas button {
+        min-height: 44px;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink2);
+      }
+      .pestanas button[aria-selected='true'] {
+        background: var(--glassf);
+        color: var(--ink);
+      }
+
+      /* ── El papel ── */
+      .papel {
+        width: min(330px, 100%);
+        padding: 22px 20px 26px;
+        background: #fffdf8;
+        color: #14181a;
+        border-radius: 4px 4px 0 0;
+        box-shadow: 0 24px 50px -28px rgba(0, 0, 0, 0.55);
+        font-family: 'Courier New', ui-monospace, monospace;
+        font-size: 15px;
+        line-height: 1.35;
+        font-weight: 700;
+        clip-path: polygon(
+          0 0,
+          100% 0,
+          100% calc(100% - 8px),
+          95% 100%,
+          90% calc(100% - 8px),
+          85% 100%,
+          80% calc(100% - 8px),
+          75% 100%,
+          70% calc(100% - 8px),
+          65% 100%,
+          60% calc(100% - 8px),
+          55% 100%,
+          50% calc(100% - 8px),
+          45% 100%,
+          40% calc(100% - 8px),
+          35% 100%,
+          30% calc(100% - 8px),
+          25% 100%,
+          20% calc(100% - 8px),
+          15% 100%,
+          10% calc(100% - 8px),
+          5% 100%,
+          0 calc(100% - 8px)
+        );
+      }
+      .papel .c {
+        text-align: center;
+      }
+      .papel .gordo {
+        font-size: 78px;
+        line-height: 0.95;
+        letter-spacing: -0.04em;
+        text-align: center;
+      }
+      .papel .doble {
+        font-size: 25px;
+        line-height: 1.1;
+      }
+      .papel .negro {
+        margin: 8px 0;
+        padding: 7px 8px;
+        background: #14181a;
+        color: #fffdf8;
+        text-align: center;
+        font-size: 18px;
+      }
+      .papel hr {
+        margin: 11px 0;
+        border: 0;
+        border-top: 2px dashed #14181a;
+      }
+      .papel p {
+        margin: 0;
+      }
+      .papel .r {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .junto {
+        width: min(400px, 100%);
+      }
+      .junto h3 {
+        margin: 0 0 6px;
+        font-size: 20px;
+        line-height: 1.2;
+      }
+      .junto ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      .junto li {
+        margin: 8px 0;
+      }
+
+      /* ── Ajustes ── */
+      .ajustes {
+        position: absolute;
+        inset: 88px 12px 12px;
+        display: grid;
+        grid-template-columns: 236px minmax(0, 1fr);
+        gap: 12px;
+      }
+      .lateral {
+        border-radius: 22px;
+        padding: 14px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        font-size: 14.5px;
+        font-weight: 600;
+      }
+      .lateral h4 {
+        margin: 10px 10px 3px;
+        font-size: 13px;
+        color: var(--ink3);
+      }
+      .lateral h4:first-child {
+        margin-top: 0;
+      }
+      .lateral span {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 9px;
+        border-radius: 12px;
+      }
+      .lateral .si {
+        background: var(--orbg);
+        color: var(--or2);
+        font-weight: 800;
+      }
+      .lateral .bal {
+        display: grid;
+        gap: 0;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border-radius: 8px;
+      }
+      .lateral .bal .ico {
+        width: 16px;
+        height: 16px;
+      }
+      .contenido {
+        border-radius: 22px;
+        padding: 20px 22px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .contenido h2 {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 800;
+      }
+      .titulo {
+        margin: 6px 0 0;
+        font-size: 18px;
+        font-weight: 800;
+      }
+      .contenido > p {
+        margin: -10px 0 0;
+        color: var(--ink3);
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .tarjeta {
+        border-radius: 20px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        box-shadow: var(--shc);
+      }
+      .aj {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 16px;
+        min-height: 66px;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .aj + .aj {
+        border-top: 1px solid var(--line);
+      }
+      .aj > span:not(.bal, .avatar, .paso, .chip) {
+        flex: 1;
+      }
+      .aj small {
+        display: block;
+        margin-top: 2px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .paso {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 14px;
+        background: var(--raise2);
+        font-weight: 800;
+      }
+      .paso button {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+      }
+      .paso span {
+        min-width: 72px;
+        text-align: center;
+      }
+      .inter {
+        position: relative;
+        width: 52px;
+        height: 32px;
+        border-radius: 99px;
+        background: var(--raise2) !important;
+        flex: none;
+      }
+      .inter::after {
+        content: '';
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+        transition: transform 0.15s;
+      }
+      .inter[aria-checked='true'] {
+        background: var(--bien) !important;
+      }
+      .inter[aria-checked='true']::after {
+        transform: translateX(20px);
+      }
+      .codigo {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+      .codigo svg {
+        width: 150px;
+        height: 150px;
+        padding: 10px;
+        border-radius: 16px;
+        background: #fff;
+        flex: none;
+      }
+      .codigo b {
+        display: block;
+        font-size: 38px;
+        letter-spacing: 0.1em;
+        font-weight: 800;
+      }
+
+      @media (max-width: 700px) {
+        .escena {
+          gap: 20px;
+        }
+        .mando {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+        .mando button {
+          flex: none;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .va .ico:first-child {
+          animation: va 1.5s ease-in-out infinite;
+        }
+        @keyframes va {
+          50% {
+            transform: translateX(3px);
+          }
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-campana" viewBox="0 0 24 24">
+        <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" />
+        <path d="M10 21h4" />
+      </symbol>
+      <symbol id="i-ajustes" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" />
+        <path
+          d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 15.1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9.7 4.5V4a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"
+        />
+      </symbol>
+      <symbol id="i-reloj" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
+      <symbol id="i-flecha" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+      <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></symbol>
+      <symbol id="i-rejilla" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="2" />
+        <rect x="14" y="3" width="7" height="7" rx="2" />
+        <rect x="3" y="14" width="7" height="7" rx="2" />
+        <rect x="14" y="14" width="7" height="7" rx="2" />
+      </symbol>
+      <symbol id="i-rayo" viewBox="0 0 24 24">
+        <path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="i-bolsa" viewBox="0 0 24 24">
+        <path d="M5 8h14l-1 12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1z" />
+        <path d="M9 10V6a3 3 0 0 1 6 0v4" />
+      </symbol>
+      <symbol id="i-ticket" viewBox="0 0 24 24">
+        <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
+        <path d="M9 8h6M9 12h6" />
+      </symbol>
+      <symbol id="i-calendario" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M3 10h18M8 3v4M16 3v4" />
+      </symbol>
+      <symbol id="i-moto" viewBox="0 0 24 24">
+        <circle cx="5.5" cy="17" r="3" />
+        <circle cx="18.5" cy="17" r="3" />
+        <path d="M8.5 17h5l3-6h-4M14 6h3l1.5 5M5.5 17l3-6h5" />
+      </symbol>
+      <symbol id="i-fuego" viewBox="0 0 24 24">
+        <path
+          d="M12 22c4 0 7-2.7 7-6.8 0-3.2-2-5.6-3.6-7.2-.3 1.8-1.3 3-2.4 3.3.4-3.6-1.4-6.8-4-8.3.2 3-1.6 4.9-3.2 6.7C4.6 11.4 5 13.3 5 15.2 5 19.3 8 22 12 22z"
+        />
+      </symbol>
+      <symbol id="i-entra" viewBox="0 0 24 24">
+        <path d="M12 3v12M7 10l5 5 5-5" />
+        <path d="M5 21h14" />
+      </symbol>
+      <symbol id="i-impr" viewBox="0 0 24 24">
+        <path d="M7 9V3h10v6" />
+        <rect x="3" y="9" width="18" height="8" rx="2" />
+        <path d="M7 14h10v7H7z" />
+      </symbol>
+      <symbol id="i-enchufe" viewBox="0 0 24 24">
+        <path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5" />
+      </symbol>
+      <symbol id="i-aviso" viewBox="0 0 24 24">
+        <path d="M12 3 2 20h20z" />
+        <path d="M12 10v4M12 17h.01" />
+      </symbol>
+      <symbol id="i-chincheta" viewBox="0 0 24 24">
+        <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+        <circle cx="12" cy="9.5" r="2.5" />
+      </symbol>
+      <symbol id="i-plato" viewBox="0 0 24 24">
+        <circle cx="12" cy="13" r="7" />
+        <path d="M3 13h1M20 13h1M12 4V3" />
+      </symbol>
+      <symbol id="i-cocina" viewBox="0 0 24 24">
+        <path d="M6 13h12v7H6zM4 13h16" />
+        <path d="M8 13V9a4 4 0 0 1 8 0v4" />
+      </symbol>
+      <symbol id="i-cajon" viewBox="0 0 24 24">
+        <path d="M3 10h18v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+        <path d="M5 10 7 5h10l2 5" />
+        <path d="M9 15h6" />
+      </symbol>
+      <symbol id="i-tarjeta" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="M3 10h18" />
+      </symbol>
+      <symbol id="i-movil" viewBox="0 0 24 24">
+        <rect x="7" y="2" width="10" height="20" rx="2" />
+        <path d="M11 18h2" />
+      </symbol>
+      <symbol id="i-telefono" viewBox="0 0 24 24">
+        <path
+          d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"
+        />
+      </symbol>
+      <symbol id="i-editar" viewBox="0 0 24 24">
+        <path d="M4 20h4L19 9l-4-4L4 16z" />
+        <path d="m13.5 6.5 4 4" />
+      </symbol>
+      <symbol id="i-ir" viewBox="0 0 24 24"><path d="M3.5 11 20.5 3.5 13 20.5l-2-7.5z" /></symbol>
+      <symbol id="i-volver" viewBox="0 0 24 24">
+        <path d="M9 14 4 9l5-5" />
+        <path d="M4 9h11a5 5 0 0 1 0 10h-4" />
+      </symbol>
+      <symbol id="i-nevera" viewBox="0 0 24 24">
+        <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+        <path d="M6 9.5h12M9.5 5.5v1.5M9.5 13v3" />
+      </symbol>
+      <symbol id="i-sinred" viewBox="0 0 24 24">
+        <path d="M3 3l18 18" />
+        <path
+          d="M5 12.5a10 10 0 0 1 4-2.4M8.5 16a5 5 0 0 1 6 -.6M2 8.8A15 15 0 0 1 6 6.300M10.500 5.100A15 15 0 0 1 22 8.800M15 10.600a10 10 0 0 1 4 1.900"
+        />
+        <path d="M12 19.500h.01" />
+      </symbol>
+    </svg>
+    <main class="band">
+      <h1>El reparto del local</h1>
+      <nav class="mando" id="mando" aria-label="Pantallas"></nav>
+      <p class="dice" id="dice"></p>
+
+      <div class="marco" id="mCaja"><div class="app" id="app"></div></div>
+      <div class="escena" id="mMovil" hidden>
+        <div class="movil" id="movil"></div>
+        <div class="lado">
+          <p>Y esto ve la caja, a la vez:</p>
+          <section class="col vidrio c3" id="lado"></section>
+          <div class="prueba" id="prueba"></div>
+        </div>
+      </div>
+      <div class="escena" id="mComandero" hidden><div class="movil" id="comandero"></div></div>
+      <div class="escena" id="mPapel" hidden></div>
+      <p class="ejemplo">Los clientes, los teléfonos y los precios son de ejemplo.</p>
+    </main>
+
+    <script>
+      {
+        // ── Piezas ──────────────────────────────────────────────────────────────
+        const $ = (id) => document.getElementById(id);
+        const ico = (n) => `<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+        const eur = (c) => (c / 100).toFixed(2).replace('.', ',') + ' €';
+        const hora = (m) =>
+          `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+        const b = (clase, a, texto, n = '', mas = '') =>
+          `<button class="b ${clase}" data-a="${a}" data-n="${n}" ${mas}>${texto}</button>`;
+
+        const AHORA = 21 * 60 + 40;
+        const REPARTO = 10;
+        const FORMAS = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', bizum: 'Bizum' };
+
+        // Un pedido: [cantidad, plato, céntimos cada uno, ¿de la nevera?]
+        const pedido = (n, nom, lo) => {
+          const suma = lo.items.reduce((s, [c, , p]) => s + c * p, 0);
+          const envio = lo.como === 'recoge' ? 0 : 200;
+          const estado = {
+            est: lo.est,
+            rep: lo.rep ?? null,
+            salio: lo.salio ?? null,
+            fin: lo.fin ?? null,
+            forma: lo.forma,
+            motivo: null,
+          };
+          return {
+            como: 'domicilio',
+            con: null,
+            nota: '',
+            ...lo,
+            n,
+            nom,
+            envio,
+            total: suma + envio,
+            m: { ...estado },
+            c: { ...estado },
+          };
+        };
+        const nuevo = () => ({
+          red: true,
+          sel: new Set([14, 15]),
+          orden: [],
+          fondo: 0,
+          hoja: null,
+          hojaMovil: null,
+          aviso: null,
+          avisoCaja: null,
+          recibido: true,
+          trae: null,
+          pestana: 'hechos',
+          tarjetaVincular: 'datafono',
+          pasoVincular: 1,
+          calle: 'calle may',
+          calleHecha: false,
+          pedidos: [
+            pedido(14, 'Ane López', {
+              calle: 'Calle Mayor, 10',
+              piso: '2.º B',
+              nota: 'El timbre no va: llamar al llegar',
+              tel: '600 000 014',
+              est: 'listo',
+              forma: 'efectivo',
+              con: 5000,
+              pedido: 1272,
+              sale: 1300,
+              items: [
+                [2, 'Pizza margarita', 1100],
+                [1, 'Pizza diavola', 1250],
+                [2, 'Coca-Cola', 250, 1],
+              ],
+            }),
+            pedido(15, 'Unai Rey', {
+              calle: 'Calle Portales, 22',
+              piso: '4.º izquierda',
+              tel: '600 000 015',
+              est: 'listo',
+              forma: 'tarjeta',
+              pedido: 1275,
+              sale: 1302,
+              items: [
+                [1, 'Pizza cuatro quesos', 1300],
+                [1, 'Ensalada César', 850],
+              ],
+            }),
+            pedido(16, 'Marta Gil', {
+              calle: 'Avenida de la Constitución, 118',
+              piso: '1.º C',
+              nota: 'Dejarlo al portero',
+              tel: '600 000 016',
+              est: 'listo',
+              forma: 'bizum',
+              pagado: true,
+              pedido: 1278,
+              sale: 1304,
+              items: [
+                [1, 'Pizza carbonara', 1250],
+                [1, 'Agua', 150, 1],
+              ],
+            }),
+            pedido(13, 'Nerea Sanz', {
+              calle: 'Calle del Río, 5',
+              piso: 'Bajo',
+              tel: '600 000 013',
+              est: 'reparto',
+              rep: 'Leire',
+              salio: AHORA - 14,
+              forma: 'tarjeta',
+              pedido: 1262,
+              sale: 1286,
+              items: [
+                [1, 'Pizza margarita', 1100],
+                [1, 'Nuggets', 650],
+              ],
+            }),
+            pedido(17, 'Carla Ruiz', {
+              calle: 'Plaza del Mercado, 3',
+              piso: '3.º A',
+              tel: '600 000 017',
+              est: 'curso',
+              forma: 'efectivo',
+              con: 5000,
+              pedido: 1284,
+              sale: 1304,
+              items: [[3, 'Pizza margarita', 1100]],
+            }),
+            pedido(18, 'Pedro Díez', {
+              como: 'recoge',
+              tel: '600 000 018',
+              est: 'curso',
+              forma: 'tarjeta',
+              pedido: 1290,
+              sale: 1312,
+              items: [[1, 'Pizza diavola', 1250]],
+            }),
+            pedido(19, 'Lucía Vega', {
+              calle: 'Calle Nueva, 41',
+              piso: '5.º D',
+              tel: '600 000 019',
+              est: 'programado',
+              forma: 'efectivo',
+              pedido: 1291,
+              sale: 1340,
+              items: [[2, 'Pizza carbonara', 1250]],
+            }),
+            pedido(12, 'Jon Arana', {
+              calle: 'Calle San Juan, 8',
+              piso: '2.º A',
+              tel: '600 000 012',
+              est: 'entregado',
+              rep: 'Leire',
+              salio: 1270,
+              fin: 1284,
+              forma: 'bizum',
+              pagado: true,
+              pedido: 1240,
+              sale: 1268,
+              items: [[1, 'Pizza diavola', 1250]],
+            }),
+            pedido(11, 'Sara Mora', {
+              calle: 'Calle Sol, 30',
+              piso: '1.º',
+              tel: '600 000 011',
+              est: 'entregado',
+              rep: 'Leire',
+              salio: 1250,
+              fin: 1262,
+              forma: 'tarjeta',
+              pedido: 1228,
+              sale: 1250,
+              items: [[2, 'Pizza margarita', 1100]],
+            }),
+          ],
+        });
+        let S = nuevo();
+        const P = (n) => S.pedidos.find((p) => p.n === Number(n));
+        const en = (donde, est, rep) =>
+          S.pedidos.filter(
+            (p) => p[donde].est === est && (rep === undefined || p[donde].rep === rep),
+          );
+        /** Lo que hace el móvil. Sin cobertura se queda en el móvil, y la caja lo sabe al volver. */
+        const desdeElMovil = (p, cambios) => {
+          Object.assign(p.m, cambios);
+          if (S.red) Object.assign(p.c, cambios);
+        };
+        const enLosDos = (p, cambios) => {
+          Object.assign(p.m, cambios);
+          Object.assign(p.c, cambios);
+        };
+        const cobradoPorIker = (donde) =>
+          S.pedidos
+            .filter(
+              (p) =>
+                p[donde].est === 'entregado' &&
+                p[donde].rep === 'Iker' &&
+                p[donde].forma === 'efectivo' &&
+                !p.pagado &&
+                !p.liquidado,
+            )
+            .reduce((s, p) => s + p.total, 0);
+
+        // ── Lo que se repite ───────────────────────────────────────────────────
+        const como = (p) =>
+          p.como === 'recoge' ? `${ico('bolsa')}Lo recoge` : `${ico('moto')}A domicilio`;
+        const pago = (p, d = 'c') => {
+          if (p.pagado) return `<span class="chip bien">${ico('check')}Pagado</span>`;
+          const f = p[d].forma;
+          const con = f === 'efectivo' && p.con !== null ? `, con ${p.con / 100} €` : '';
+          return `<span class="chip">${ico(f === 'efectivo' ? 'cajon' : f === 'tarjeta' ? 'tarjeta' : 'movil')}${FORMAS[f]}${con}</span>`;
+        };
+        const calle = (p) =>
+          `<div class="calle">${ico('chincheta')}<span><b>${p.calle}</b><span>${p.piso}</span>${p.nota ? `<em>${p.nota}</em>` : ''}</span></div>`;
+        const lineas = (p) =>
+          `<ul class="lineas">${p.items.map(([c, n]) => `<li><i>${c}</i><span>${n}</span></li>`).join('')}</ul>`;
+        const cabecera = (p, derecha) =>
+          `<div class="pcab"><span class="num">${p.n}</span><span class="quien"><b>${p.nom}</b><small>${como(p)}</small></span>${derecha}</div>`;
+
+        function tarjeta(p) {
+          const e = p.c.est;
+          const abre = `data-a="ver" data-n="${p.n}"`;
+          if (e === 'curso') {
+            const quedan = p.sale - AHORA;
+            return `<article class="ped ${quedan <= 5 ? 'ambar' : ''}" ${abre}>${cabecera(p, `<span class="chip reloj">${ico('reloj')}${quedan} min</span>`)}
+              ${p.como === 'domicilio' ? calle(p) : ''}${lineas(p)}
+              <div class="chips">${pago(p)}</div>
+              <span class="hora">Sale a las <b>${hora(p.sale)}</b>${p.como === 'domicilio' ? ` · llega sobre las <b>${hora(p.sale + REPARTO)}</b>` : ''}</span>
+              <div class="pie">${b('gris cuadro', 'imprimir', ico('impr'), p.n, 'aria-label="Reimprimir"')}${b('listo', 'listo', ico('check') + 'Pedido listo', p.n)}</div></article>`;
+          }
+          if (e === 'programado') {
+            return `<article class="ped" ${abre}>${cabecera(p, `<span class="chip info">${hora(p.sale + REPARTO)}</span>`)}${calle(p)}
+              <span class="hora">Pasa sola a cocina a las <b>${hora(p.sale - 15)}</b></span></article>`;
+          }
+          if (e === 'listo') {
+            if (p.como === 'recoge') {
+              return `<article class="ped" ${abre}>${cabecera(p, `<b>${eur(p.total)}</b>`)}<div class="chips">${pago(p)}</div>
+                <div class="pie">${b('gris cuadro', 'imprimir', ico('impr'), p.n, 'aria-label="Reimprimir"')}${b('or', 'nada', 'Cobrar', p.n)}</div></article>`;
+            }
+            return `<article class="ped" ${abre}>${cabecera(p, `<b>${eur(p.total)}</b>`)}${calle(p)}<div class="chips">${pago(p)}</div>
+              <div class="pie">${b('gris cuadro', 'imprimir', ico('impr'), p.n, 'aria-label="Reimprimir"')}${b('or', 'dar', ico('moto') + 'Dar a un repartidor', p.n)}</div></article>`;
+          }
+          if (e === 'reparto') {
+            const hace = AHORA - p.c.salio;
+            return `<article class="ped" ${abre}>${cabecera(p, `<b>${eur(p.total)}</b>`)}${calle(p)}
+              <div class="chips"><span class="chip info va">${ico('moto')}En reparto · ${p.c.rep} · ${hace === 0 ? 'ahora' : `hace ${hace} min`}</span>${pago(p)}</div></article>`;
+          }
+          if (e === 'vuelve') {
+            return `<article class="ped rojo" ${abre}>${cabecera(p, `<b>${eur(p.total)}</b>`)}${calle(p)}
+              <div class="chips"><span class="chip mal">${ico('aviso')}No entregado: ${p.c.motivo.toLowerCase()}</span></div>
+              <span class="hora">${p.c.rep} lo trae de vuelta</span>
+              <div class="pie">${b('gris', 'anular', 'Anular', p.n)}${b('or', 'reenviar', 'Volver a enviarlo', p.n)}</div></article>`;
+          }
+          return `<button class="fila" ${abre}><span class="num peq">${p.n}</span><span><b>${p.nom}</b><br>${p.c.rep} · ${p.pagado ? 'pagado' : FORMAS[p.c.forma].toLowerCase()}</span><span>${hora(p.c.fin)}</span></button>`;
+        }
+
+        const uber = `<article class="ped"><div class="pcab"><span class="num uber">Uber<i>Eats</i></span><span class="quien"><b>Iker M.</b><small>#4F2A7 · 16,40 €</small></span><span class="chip reloj">${ico('reloj')}9 min</span></div>
+          <ul class="lineas"><li><i>1</i><span>Pizza margarita</span></li></ul><div class="pie">${b('gris cuadro', 'nada', ico('impr'), '', 'aria-label="Reimprimir"')}${b('listo', 'nada', ico('check') + 'Pedido listo')}</div></article>`;
+
+        const cols = {
+          nuevos: () => {
+            const pr = en('c', 'programado');
+            return {
+              ic: 'entra',
+              t: 'Nuevos',
+              n: 0,
+              d: '',
+              h: `<p class="nada">Los de Uber Eats y Glovo entran aquí.</p><p class="sub">${ico('reloj')}Programados</p>${pr.map(tarjeta).join('')}`,
+            };
+          },
+          curso: () => {
+            const c = en('c', 'curso');
+            return {
+              ic: 'fuego',
+              t: 'En curso',
+              n: c.length + 1,
+              d: 'Por hora de salida',
+              h: c.map(tarjeta).join('') + uber,
+            };
+          },
+          hechos: () => {
+            const v = en('c', 'vuelve');
+            const l = en('c', 'listo');
+            const r = en('c', 'reparto').sort((a, z) => a.c.salio - z.c.salio);
+            const f = en('c', 'entregado').sort((a, z) => z.c.fin - a.c.fin);
+            const grupo = (i, t, x) =>
+              x.length
+                ? `<p class="sub">${ico(i)}${t}<span class="n">${x.length}</span></p>${x.map(tarjeta).join('')}`
+                : '';
+            return {
+              ic: 'check',
+              t: 'Acabados',
+              n: v.length + l.length + r.length,
+              d: `Hoy, ${11 + f.length}`,
+              h:
+                grupo('aviso', 'No entregados', v) +
+                grupo('bolsa', 'Listos', l) +
+                grupo('moto', 'En reparto', r) +
+                grupo('check', 'Entregados', f),
+            };
+          },
+        };
+        const columna = (id) => {
+          const c = cols[id]();
+          return `<div class="colcab">${ico(c.ic)}${c.t}${c.n ? `<span class="n">${c.n}</span>` : ''}<small>${c.d}</small></div><div class="lista" data-lista="${id}">${c.h}</div>`;
+        };
+
+        const repartidor = (nom, clase) => {
+          const fuera = en('c', 'reparto', nom).length;
+          const trae = nom === 'Iker' && !S.recibido && fuera === 0;
+          const dice = trae
+            ? `Trae ${eur(S.fondo + cobradoPorIker('c'))}`
+            : fuera
+              ? `En la calle · ${fuera} pedido${fuera > 1 ? 's' : ''}`
+              : 'En el local';
+          return `<button class="rep ${trae ? 'trae' : ''}" data-a="dinero" data-n="${nom}"><span class="avatar ${clase}">${nom.slice(0, 2).toUpperCase()}</span><span>${nom}<small>${dice}</small></span></button>`;
+        };
+        const barra = () => `<header class="barra vidrio">
+            <span class="marca"><span class="simbolo">E</span><span>IKATZ<small>Caja</small></span></span>
+            <div class="sitios"><span>${ico('rejilla')}Sala</span><span>${ico('rayo')}Rápida</span><span class="si">${ico('bolsa')}Para llevar<b>${en('c', 'curso').length + 1}</b></span><span>${ico('ticket')}Tickets</span><span>${ico('calendario')}Reservas</span></div>
+            <span class="pild verde"><span class="punto"></span>Caja abierta</span><span class="pild">${ico('campana')}</span><span class="pild">${ico('ajustes')}</span></header>`;
+
+        // ── Las hojas de la caja ────────────────────────────────────────────────
+        const hoja = (ancho, titulo, debajo, cuerpo, pie, delante = '') =>
+          `<div class="velo"><section class="hoja" style="max-width:${ancho}px" role="dialog" aria-label="${titulo}"><div class="hcab">${delante}<h3>${titulo}${debajo ? `<small>${debajo}</small>` : ''}</h3><button class="cerrar" data-a="cerrar" aria-label="Cerrar">${ico('x')}</button></div><div class="hcuerpo">${cuerpo}</div>${pie ? `<div class="hpie">${pie}</div>` : ''}</section></div>`;
+
+        function verPedido(p) {
+          const e = p.c.est;
+          const dom = p.como === 'domicilio';
+          const pasos = [
+            ['Pedido', p.pedido, true],
+            [
+              'Listo',
+              e === 'curso' || e === 'programado' ? null : p.sale - 4,
+              e !== 'curso' && e !== 'programado',
+            ],
+            ...(dom ? [['Salió', p.c.salio, p.c.salio !== null]] : []),
+            [dom ? 'Entregado' : 'Recogido', p.c.fin, e === 'entregado'],
+          ];
+          const cuerpo = `<ol class="camino">${pasos.map(([t, h, si]) => `<li class="${si ? 'si' : ''}"><b>${t}</b>${h && si ? hora(h) : '·'}</li>`).join('')}</ol>
+            <div class="dos"><div class="pila">
+              ${dom ? `<div class="caja grande"><h4>Dónde va</h4><b>${p.calle}</b><span>${p.piso}</span>${p.nota ? `<em>${p.nota}</em>` : ''}</div>` : ''}
+              <div class="caja grande"><h4>Teléfono</h4><b>${p.tel}</b></div>
+              ${e === 'entregado' ? '' : b('gris ancho', 'cambiar', ico('editar') + 'Cambiar los datos', p.n)}
+            </div><div class="caja"><h4>Lo que lleva</h4><ul class="cuentas">
+              ${p.items.map(([c, n, x]) => `<li><b>${c}</b><span>${n}</span>${eur(c * x)}</li>`).join('')}
+              ${dom ? `<li><b></b><span>Envío a domicilio</span>${eur(p.envio)}</li>` : ''}
+              <li class="tot"><span>Total</span>${eur(p.total)}</li></ul>
+              <div class="chips" style="margin-top:8px">${pago(p)}${!p.pagado && p.c.forma === 'efectivo' && p.con ? `<span class="chip ate">Cambio: ${eur(p.con - p.total)}</span>` : ''}</div></div></div>`;
+          const grande =
+            e === 'curso'
+              ? b('verde', 'listo', ico('check') + 'Pedido listo', p.n)
+              : e === 'listo' && dom
+                ? b('or', 'dar', ico('moto') + 'Dar a un repartidor', p.n)
+                : e === 'listo'
+                  ? b('or', 'cerrar', 'Cobrar')
+                  : e === 'reparto'
+                    ? b('verde', 'cerrarDesdeCaja', ico('check') + 'Marcar entregado', p.n)
+                    : e === 'vuelve'
+                      ? b('or', 'reenviar', 'Volver a enviarlo', p.n)
+                      : '';
+          const otros =
+            e === 'reparto'
+              ? b('gris', 'dar', 'Cambiar repartidor', p.n)
+              : e === 'entregado'
+                ? b('gris', 'cerrar', 'Ver el ticket')
+                : b('gris', 'cerrar', 'Abrir la cuenta');
+          return hoja(
+            780,
+            p.nom,
+            dom ? (e === 'reparto' ? `Lo lleva ${p.c.rep}` : 'A domicilio') : 'Lo recoge',
+            cuerpo,
+            b('gris', 'imprimir', ico('impr') + 'Reimprimir', p.n) + otros + grande,
+            `<span class="num">${p.n}</span>`,
+          );
+        }
+        const darA = (p) => {
+          const otros = en('c', 'listo').filter((x) => x.como === 'domicilio' && x.n !== p.n);
+          return hoja(
+            520,
+            '¿Quién lo lleva?',
+            `${p.n} · ${p.calle}`,
+            `${otros.length ? `<div class="pila"><b>¿Lleva algo más?</b>${otros.map((o) => `<button class="elige" data-a="junto" data-n="${o.n}" aria-pressed="${S.junto.has(o.n)}"><span class="num peq">${o.n}</span><span>${o.calle}<small>${o.nom}</small></span><span class="marca-si">${ico('check')}</span></button>`).join('')}</div>` : ''}
+             <div class="pila"><b>Repartidores que han fichado</b>
+             <button class="elige" data-a="asignar" data-n="Iker"><span class="avatar">IK</span><span>Iker<small>${en('c', 'reparto', 'Iker').length ? 'En la calle' : 'En el local'} · con su móvil</small></span>${ico('flecha')}</button>
+             <button class="elige" data-a="asignar" data-n="Leire"><span class="avatar a2">LE</span><span>Leire<small>Salió hace 14 min · sin móvil: se cierra en la caja</small></span>${ico('flecha')}</button></div>`,
+            b('gris', 'cerrar', 'No sale: cobrarlo aquí'),
+          );
+        };
+        const noCuadra = () => {
+          const debe = S.fondo + cobradoPorIker('c');
+          const trae = S.trae === null ? null : Math.round(Number(S.trae.replace(',', '.')) * 100);
+          const va = trae === null || Number.isNaN(trae) ? null : trae - debe;
+          return hoja(
+            460,
+            '¿Cuánto trae?',
+            `Iker tendría que entregar ${eur(debe)}`,
+            `<label class="campo" for="cTrae">Contado<input id="cTrae" inputmode="decimal" value="${S.trae ?? ''}" placeholder="0,00" /></label>
+             <p class="nada" id="loQueFalta">${va === null ? 'Escribe lo que hay.' : va === 0 ? 'Cuadra.' : `${va < 0 ? 'Faltan' : 'Sobran'} ${eur(Math.abs(va))}. Queda apuntado y se sigue.`}</p>`,
+            b('gris', 'dinero', 'Volver', 'Iker') +
+              b('verde', 'recibir', ico('check') + 'Recibirlo', '', va === null ? 'disabled' : ''),
+            '<span class="avatar">IK</span>',
+          );
+        };
+        const dineroDe = (nom) => {
+          if (nom !== 'Iker' || S.recibido) {
+            return hoja(
+              460,
+              nom,
+              'Repartidor',
+              `<p class="nada">${nom === 'Iker' ? 'No tiene dinero de la caja.' : 'Va sin móvil: cobra al volver, en la caja, como hasta ahora.'}</p>`,
+              b('gris', 'cerrar', 'Cerrar'),
+              `<span class="avatar ${nom === 'Iker' ? '' : 'a2'}">${nom.slice(0, 2).toUpperCase()}</span>`,
+            );
+          }
+          const ef = cobradoPorIker('c');
+          const fuera = en('c', 'reparto', 'Iker').length;
+          return hoja(
+            500,
+            'El dinero de Iker',
+            fuera
+              ? `Aún tiene ${fuera} pedido${fuera > 1 ? 's' : ''} en la calle`
+              : 'Ha acabado su reparto',
+            `<ul class="cuentas"><li><span>Cambio con el que salió</span>${eur(S.fondo)}</li><li><span>Cobrado en efectivo</span>${eur(ef)}</li><li class="tot"><span>Tiene que entregar</span>${eur(S.fondo + ef)}</li></ul>
+             <p class="nada">Lo cobrado con el datáfono no se cuenta. La propina es suya y no sale aquí.</p>`,
+            fuera
+              ? b('gris', 'cerrar', 'Cerrar')
+              : b('gris', 'noCuadra', 'No cuadra') +
+                  b('verde', 'recibir', ico('check') + `Está bien, ${eur(S.fondo + ef)}`),
+            '<span class="avatar">IK</span>',
+          );
+        };
+
+        // ── El móvil del repartidor ─────────────────────────────────────────────
+        const cabMovil = (t, d, clase = '') =>
+          `<div class="reloj-movil"><span>21:40</span><span>${S.red ? '5G' : 'Sin servicio'}</span></div><div class="mcab"><b>${t}<small>${d}</small></b><span class="avatar ${clase}">IK</span></div>
+           ${S.red ? '' : `<div class="sinred">${ico('sinred')}<span>Sin cobertura. Sigue repartiendo: se manda solo al volver.</span></div>`}`;
+
+        function movil() {
+          const mios = en('m', 'reparto', 'Iker').sort(
+            (a, z) => S.orden.indexOf(a.n) - S.orden.indexOf(z.n),
+          );
+          const traigo = en('m', 'vuelve', 'Iker').filter((p) => !p.llegado);
+          let h;
+          if (mios.length > 0) {
+            const [p, ...luego] = mios;
+            const ef = p.m.forma === 'efectivo';
+            const caja = p.pagado
+              ? `<div class="dinero pagado"><small>Ya está pagado</small><b>No cobres nada</b></div>`
+              : `<div class="dinero"><small>${ef ? 'Cobra en efectivo' : p.m.forma === 'tarjeta' ? 'Cobra con el datáfono' : 'Cobra por Bizum'}</small><b>${eur(p.total)}</b>
+                 ${ef && p.con ? `<div class="cambio"><span>Paga con ${p.con / 100} €</span><span>Devuelve <strong>${eur(p.con - p.total)}</strong></span></div>` : ''}</div>`;
+            h =
+              cabMovil(
+                mios.length === 1 ? 'Tu entrega' : `${mios.length} entregas`,
+                `Pedido ${p.n} · ${p.nom}`,
+              ) +
+              `<div class="mcuerpo"><section class="parada"><div class="pcab"><span class="num">${p.n}</span><span class="quien"><b>${p.nom}</b><small>${p.items.map(([c, n]) => `${c} ${n}`).join(', ')}</small></span></div>
+                <div class="destino"><b>${p.calle}</b><span>${p.piso}</span>${p.nota ? `<em>${p.nota}</em>` : ''}</div>
+                <div class="ir">${b('azul', 'ir', ico('ir') + 'Ir', p.n)}${b('gris', 'llamar', ico('telefono') + 'Llamar', p.n)}</div>${caja}
+                </section>
+                ${luego.length ? `<p class="sub">Después</p>${luego.map((o) => `<div class="elige"><span class="num peq">${o.n}</span><span>${o.calle}<small>${o.piso} · ${o.pagado ? 'pagado' : `${eur(o.total)}, ${FORMAS[o.m.forma].toLowerCase()}`}</small></span>${b('gris', 'antes', 'Ir antes', o.n)}</div>`).join('')}` : ''}</div>
+              <div class="mpie">${b('verde ancho', 'entregar', ico('check') + (p.pagado ? 'Entregado' : 'Cobrado y entregado'), p.n)}
+                <div class="enlaces">${p.pagado ? '<span></span>' : `<button data-a="otraForma" data-n="${p.n}">Paga de otra forma</button>`}<button data-a="noPude" data-n="${p.n}">No se ha podido entregar</button></div></div>`;
+          } else if (!S.recibido) {
+            const ef = cobradoPorIker('m');
+            h =
+              cabMovil('De vuelta', 'Has acabado este reparto') +
+              `<div class="mcuerpo"><div class="hecho"><span>${ico('check')}</span><b>Entrega en la caja<br>${eur(S.fondo + ef)}</b></div>
+                <div class="caja"><ul class="cuentas"><li><span>Cambio con el que saliste</span>${eur(S.fondo)}</li><li><span>Cobrado en efectivo</span>${eur(ef)}</li></ul></div>
+                ${traigo.length ? `<p class="sub">${ico('volver')}Y devuelve al local</p>${traigo.map((p) => `<div class="elige"><span class="num peq">${p.n}</span><span>${p.nom}<small>${p.m.motivo}</small></span></div>`).join('')}` : ''}
+                <p class="nada">Cuando la caja lo cuente, se borra de aquí. Las calles y los teléfonos ya no están en tu móvil.</p></div>
+              <div class="mpie">${b('gris ancho', 'irACaja', 'Ver cómo lo recibe la caja')}</div>`;
+          } else {
+            const listos = en('m', 'listo').filter((p) => p.como === 'domicilio');
+            const sel = listos.filter((p) => S.sel.has(p.n));
+            const cambio = sel.reduce(
+              (s, p) => s + (!p.pagado && p.m.forma === 'efectivo' && p.con ? p.con - p.total : 0),
+              0,
+            );
+            const nevera = sel.flatMap((p) =>
+              p.items.filter((i) => i[3]).map(([c, n]) => `${c} ${n} (${p.n})`),
+            );
+            const datafono = sel.some((p) => !p.pagado && p.m.forma === 'tarjeta');
+            const cocina = en('m', 'curso').filter((p) => p.como === 'domicilio');
+            h =
+              cabMovil(
+                'Reparto',
+                `${listos.length} listo${listos.length === 1 ? '' : 's'} para salir`,
+              ) +
+              `<div class="mcuerpo">${listos.map((p) => `<article class="ped" role="button" tabindex="0" data-a="coger" data-n="${p.n}" aria-pressed="${S.sel.has(p.n)}"><div class="pcab"><span class="num">${p.n}</span><span class="quien"><b>${p.calle}</b><small>${p.piso} · ${p.nom}</small></span><span class="marca-si">${ico('check')}</span></div><div class="chips">${pago(p, 'm')}<span class="chip">${eur(p.total)}</span></div></article>`).join('') || '<p class="nada">No hay nada listo todavía. Cuando salga de cocina, suena y aparece aquí.</p>'}
+                ${cocina.length ? `<p class="sub">${ico('fuego')}En cocina</p>${cocina.map((p) => `<div class="fila"><span class="num peq">${p.n}</span><span><b>${p.calle}</b></span><span>${hora(p.sale)}</span></div>`).join('')}` : ''}</div>
+              <div class="mpie">${sel.length ? `<ul class="lleva">${nevera.length ? `<li>${ico('nevera')}De la nevera: ${nevera.join(', ')}</li>` : ''}<li>${ico('cajon')}50 € de cambio${cambio ? `, para devolver ${eur(cambio)}` : ''}</li>${datafono ? `<li>${ico('tarjeta')}El datáfono</li>` : ''}</ul>` : ''}
+                ${b('or ancho', 'salir', ico('moto') + (sel.length ? `Salir con ${sel.length} pedido${sel.length > 1 ? 's' : ''}` : 'Elige qué te llevas'), '', sel.length ? '' : 'disabled')}</div>`;
+          }
+          // El aviso va encima de los botones y empuja la lista: nunca tapa lo que se va a tocar.
+          const aviso = S.aviso
+            ? `<div class="aviso" role="status"><span>${S.aviso.t}</span>${S.aviso.deshacer ? '<button data-a="deshacer">Deshacer</button>' : ''}</div>`
+            : '';
+          return h.replace('<div class="mpie">', aviso + '<div class="mpie">') + hojaDelMovil();
+        }
+        function hojaDelMovil() {
+          const x = S.hojaMovil;
+          if (!x) return '';
+          const p = P(x.n);
+          if (x.que === 'forma') {
+            return hoja(
+              400,
+              '¿Cómo paga?',
+              `${p.nom} · ${eur(p.total)}`,
+              ['efectivo', 'tarjeta', 'bizum']
+                .map(
+                  (f) =>
+                    `<button class="elige" data-a="forma" data-n="${f}" aria-pressed="${p.m.forma === f}"><span class="bal ${f === 'efectivo' ? 'b2' : f === 'tarjeta' ? 'b3' : 'b4'}">${ico(f === 'efectivo' ? 'cajon' : f === 'tarjeta' ? 'tarjeta' : 'movil')}</span><span>${FORMAS[f]}<small>${f === 'efectivo' ? 'Estook te dice el cambio' : f === 'tarjeta' ? 'Con el datáfono que llevas' : 'Al Bizum del local'}</small></span></button>`,
+                )
+                .join(''),
+              '',
+            );
+          }
+          if (x.que === 'efectivo') {
+            const billetes = [2000, 5000, 10000].filter((v) => v > p.total);
+            return hoja(
+              400,
+              '¿Con cuánto paga?',
+              `Son ${eur(p.total)}`,
+              `<div class="ir" style="grid-template-columns:1fr 1fr">${b('gris', 'con', 'Justo', 0)}${billetes.map((v) => b('gris', 'con', `${v / 100} €`, v)).join('')}</div>`,
+              '',
+            );
+          }
+          return hoja(
+            400,
+            '¿Qué ha pasado?',
+            `${p.n} · ${p.calle}`,
+            ['No contesta', 'La dirección está mal', 'No lo quiere']
+              .map(
+                (m, i) =>
+                  `<button class="elige" data-a="motivo" data-n="${m}" aria-pressed="${x.motivo === m}"><span class="bal ${['b6', 'b3', 'b5'][i]}">${ico(['telefono', 'chincheta', 'x'][i])}</span><span>${m}</span></button>`,
+              )
+              .join('') + b('gris ancho', 'llamar', ico('telefono') + 'Llamar al local', 'local'),
+            b('gris', 'luego', 'Lo intento luego', p.n, x.motivo ? '' : 'disabled') +
+              b('or', 'vuelve', 'Lo llevo de vuelta', p.n, x.motivo ? '' : 'disabled'),
+          );
+        }
+
+        // ── Las escenas de la caja ──────────────────────────────────────────────
+        const tablero =
+          () => `${barra()}<section class="vista"><div class="tcab"><h2>Para llevar</h2>${repartidor('Iker', '')}${repartidor('Leire', 'a2')}${b('or', 'nuevoPedido', ico('mas') + 'Para llevar del local')}</div>
+          <div class="columnas"><section class="col vidrio c1">${columna('nuevos')}</section><section class="col vidrio c2">${columna('curso')}</section><section class="col vidrio c3">${columna('hechos')}</section></div></section>`;
+        const hojaCliente = () =>
+          `${tablero()}${hoja(
+            820,
+            'Para llevar del local',
+            'Primero, el cliente; luego, lo que pide.',
+            `<div class="dos"><div class="pila">
+            <div class="par"><button class="elige" aria-pressed="false" data-a="nada"><span class="bal b3">${ico('bolsa')}</span><span>Lo recoge</span></button><button class="elige" aria-pressed="true" data-a="nada"><span class="bal b1">${ico('moto')}</span><span>A domicilio</span></button></div>
+            <div class="par"><label class="campo" for="cTel">Teléfono<input id="cTel" value="600 000 020" inputmode="tel" /></label><label class="campo" for="cNom">Nombre<input id="cNom" value="Laura Peña" /></label></div>
+            <label class="campo" for="cCalle">Calle y número<input id="cCalle" value="${S.calleHecha ? 'Calle Mayor, 12' : S.calle}" autocomplete="off" /></label>
+            ${
+              S.calleHecha
+                ? ''
+                : `<div class="sugiere">${[
+                    ['Calle Mayor, 12', '26001'],
+                    ['Calle Mayor, 21', '26001'],
+                    ['Calle Mayor Alta, 4', '26006'],
+                  ]
+                    .map(
+                      ([t, d]) =>
+                        `<button data-a="laCalle">${ico('chincheta')}<span>${t}<small>${d}</small></span></button>`,
+                    )
+                    .join('')}</div>`
+            }
+            <div class="par"><label class="campo" for="cPiso">Piso y puerta<input id="cPiso" value="${S.calleHecha ? '3.º A' : ''}" placeholder="2.º B" /></label><label class="campo" for="cNota">Para el repartidor<input id="cNota" placeholder="Si quieres" /></label></div>
+          </div><div class="pila">
+            <div class="par"><button class="elige" aria-pressed="true" data-a="nada"><span class="bal b2">${ico('fuego')}</span><span>Lo antes posible<small>Llega sobre las 22:05</small></span></button><button class="elige" aria-pressed="false" data-a="nada"><span class="bal b4">${ico('calendario')}</span><span>Programar<small>A qué hora llega</small></span></button></div>
+            <div class="par"><button class="elige" aria-pressed="true" data-a="nada"><span class="bal b2">${ico('cajon')}</span><span>Efectivo</span></button><button class="elige" aria-pressed="false" data-a="nada"><span class="bal b1">${ico('tarjeta')}</span><span>Tarjeta</span></button></div>
+            <div class="pila" style="gap:8px"><b>¿Con cuánto paga?</b><div class="chips"><span class="chip">Justo</span><span class="chip">20 €</span><span class="chip" style="background:var(--or);color:#fff">50 €</span><span class="chip">100 €</span></div></div>
+            <div class="caja"><ul class="cuentas"><li><span>Envío a domicilio<small>Se suma solo al pedido</small></span><b>2,00 €</b></li><li><span>Pedido mínimo<small>Si no llega, avisa y deja seguir</small></span><b>15,00 €</b></li></ul></div>
+          </div></div>`,
+            b('or', 'cerrar', 'Seguir con el pedido'),
+          )}`;
+
+        const qr = () => {
+          let r = '';
+          let s = 7;
+          const ojo = (x, y) =>
+            `<path d="M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5z" fill-rule="evenodd"/><path d="M${x + 2} ${y + 2}h3v3h-3z"/>`;
+          for (let y = 0; y < 21; y++)
+            for (let x = 0; x < 21; x++) {
+              s = (s * 73 + 41) % 1009;
+              if ((x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12)) continue;
+              if (s % 2) r += `<path d="M${x} ${y}h1v1h-1z"/>`;
+            }
+          return `<svg viewBox="0 0 21 21" fill="#14181a" role="img" aria-label="Código QR de ejemplo">${ojo(0, 0)}${ojo(14, 0)}${ojo(0, 14)}${r}</svg>`;
+        };
+        const vincular = () =>
+          `${ajustes()}${
+            S.pasoVincular === 1
+              ? hoja(
+                  760,
+                  'Añadir un aparato',
+                  '¿Qué va a ser?',
+                  `<div class="dos" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">${[
+                    ['cajon', 'Caja', 'b2'],
+                    ['movil', 'Comandero', 'b4'],
+                    ['cocina', 'Cocina', 'b5'],
+                    ['plato', 'Barra', 'b6'],
+                    ['moto', 'Reparto', 'b1'],
+                  ]
+                    .map(
+                      ([i, t, c]) =>
+                        `<button class="elige" data-a="nada" aria-pressed="${t === 'Reparto'}" style="flex-direction:column;align-items:flex-start;gap:9px;font-size:14px"><span class="bal ${c}">${ico(i)}</span><span>${t}</span></button>`,
+                    )
+                    .join('')}</div>
+           <p class="nada">El móvil de un repartidor: sus pedidos, la calle y lo que cobra. Nada más del local.</p>
+           <div class="dos"><div class="pila"><b>¿De quién es?</b><button class="elige" data-a="nada" aria-pressed="false"><span class="avatar">IK</span><span>Iker<small>Ya tiene su móvil</small></span></button><button class="elige" data-a="nada" aria-pressed="true"><span class="avatar a2">LE</span><span>Leire<small>Solo entra con su PIN</small></span></button></div>
+           <div class="pila"><b>¿Cómo cobra con tarjeta en la puerta?</b>
+             <button class="elige" data-a="conQue" data-n="datafono" aria-pressed="${S.tarjetaVincular === 'datafono'}"><span class="bal b3">${ico('tarjeta')}</span><span>Con el datáfono del local<small>Se lo lleva. Estook se lo recuerda al salir</small></span></button>
+             <button class="elige" data-a="conQue" data-n="no" aria-pressed="${S.tarjetaVincular === 'no'}"><span class="bal b2">${ico('cajon')}</span><span>No cobra con tarjeta<small>Solo efectivo, Bizum o ya pagado</small></span></button>
+             <button class="elige" disabled><span class="bal b4">${ico('movil')}</span><span>Con este móvil, Tap to Pay<small>Próximamente, en Android</small></span></button></div></div>`,
+                  b('gris', 'cerrar', 'Cancelar') + b('or', 'elCodigo', 'Sacar el código'),
+                )
+              : hoja(
+                  520,
+                  'Móvil de Leire',
+                  'Reparto · con el datáfono del local',
+                  `<div class="codigo">${qr()}<div><p style="margin:0;font-weight:600">Apunta con la cámara del móvil, o entra en <b style="display:inline;font-size:inherit;letter-spacing:0">estook.com/tpv</b> y escribe:</p><b>482 913</b><p style="margin:0;font-weight:600;color:var(--ink3)">Vale diez minutos, una vez.</p></div></div>`,
+                  b('or', 'cerrarVincular', 'Hecho'),
+                )
+          }`;
+        const ajustes =
+          () => `${barra()}<section class="ajustes"><nav class="lateral vidrio" aria-label="Ajustes"><h4>El servicio</h4>
+            ${[
+              ['x', 'Agotados', 'b5'],
+              ['rejilla', 'La sala', 'b1'],
+              ['plato', 'Productos', 'b6'],
+              ['cocina', 'Cocina y barra', 'b5'],
+              ['calendario', 'Reservas', 'b4'],
+              ['moto', 'Reparto', 'b1'],
+              ['enchufe', 'Integraciones', 'b2'],
+            ]
+              .map(
+                ([i, t, c]) =>
+                  `<span class="${t === 'Reparto' ? 'si' : ''}"><span class="bal ${c}">${ico(i)}</span>${t}</span>`,
+              )
+              .join('')}
+            <h4>El dinero</h4>${[
+              ['cajon', 'La caja', 'b2'],
+              ['tarjeta', 'Formas de pago', 'b3'],
+              ['ticket', 'Facturación', 'b4'],
+            ]
+              .map(([i, t, c]) => `<span><span class="bal ${c}">${ico(i)}</span>${t}</span>`)
+              .join('')}
+            <h4>Los aparatos</h4>${[
+              ['movil', 'Aparatos', 'b3'],
+              ['impr', 'Impresoras y cajón', 'b2'],
+            ]
+              .map(([i, t, c]) => `<span><span class="bal ${c}">${ico(i)}</span>${t}</span>`)
+              .join('')}</nav>
+          <div class="contenido vidrio"><h2>Reparto</h2><p>Lo que lleva tu gente a casa del cliente. Uber Eats y Glovo van aparte.</p>
+            <div class="tarjeta">${[
+              [
+                'reloj',
+                'b3',
+                'Lo que se tarda en llegar',
+                'Se suma a la preparación para decir al cliente a qué hora llega',
+                '10 min',
+              ],
+              ['moto', 'b1', 'Envío a domicilio', 'El mismo de tu carta online', '2,00 €'],
+              ['bolsa', 'b6', 'Pedido mínimo', 'Si no llega, avisa y deja seguir', '15,00 €'],
+              [
+                'cajon',
+                'b2',
+                'Cambio con el que salen',
+                'Sale de la caja y vuelve al acabar',
+                '50,00 €',
+              ],
+            ]
+              .map(
+                ([i, c, t, d, v]) =>
+                  `<div class="aj"><span class="bal ${c}">${ico(i)}</span><span>${t}<small>${d}</small></span><span class="paso"><button aria-label="Menos" data-a="nada">${ico('menos')}</button><span>${v}</span><button aria-label="Más" data-a="nada">${ico('mas')}</button></span></div>`,
+              )
+              .join('')}
+              <div class="aj"><span class="bal b4">${ico('impr')}</span><span>Papel para la bolsa<small>Sale solo al dar «Pedido listo», con el número y la calle</small></span><button class="inter" role="switch" aria-checked="true" aria-label="Papel para la bolsa" data-a="inter"></button></div></div>
+            <h3 class="titulo">Repartidores</h3><p>Si no hay ninguno, Para llevar funciona como hasta ahora.</p>
+            <div class="tarjeta"><div class="aj"><span class="avatar">IK</span><span>Iker<small>Con su móvil. Cobra con el datáfono del local</small></span><span class="chip bien">Conectado</span></div>
+              <div class="aj"><span class="avatar a2">LE</span><span>Leire<small>Sin móvil: sus pedidos se cierran en la caja</small></span>${b('gris', 'vincular', ico('movil') + 'Añadir su móvil')}</div></div><div>${b('or', 'nada', ico('mas') + 'Añadir un repartidor')}</div></div></section>`;
+
+        const comandero = () => {
+          const id = S.pestana;
+          const c = cols[id]();
+          return `<div class="reloj-movil"><span>21:40</span><span>Wifi</span></div><div class="mcab"><b>Para llevar<small>Comandero · Móvil de Lucía</small></b>${b('or', 'nada', ico('mas') + 'Pedido')}</div>
+            <div class="pestanas" role="tablist">${[
+              ['nuevos', 'Nuevos'],
+              ['curso', 'En curso'],
+              ['hechos', 'Acabados'],
+            ]
+              .map(
+                ([i, t]) =>
+                  `<button role="tab" aria-selected="${i === id}" data-a="pestana" data-n="${i}">${t} ${cols[i]().n || ''}</button>`,
+              )
+              .join('')}</div>
+            <div class="mcuerpo" data-lista="com-${id}">${c.h}</div>${hojaDeLaCaja()}`;
+        };
+        const papel = () => {
+          const p = P(14);
+          return `<div class="papel" role="img" aria-label="El papel de la bolsa"><p class="c">IKATZ · A DOMICILIO</p><p class="gordo">14</p><hr><p class="doble">CALLE MAYOR, 10</p><p class="doble">2.º B</p><p style="margin-top:6px">» El timbre no va: llamar al llegar</p><p style="margin-top:6px">Ane López · 600 000 014</p><hr>
+              ${p.items
+                .filter((i) => !i[3])
+                .map(([c, n]) => `<p>[ ] ${c}  ${n}</p>`)
+                .join('')}<p style="margin-top:6px">DE LA NEVERA</p>${p.items
+                .filter((i) => i[3])
+                .map(([c, n]) => `<p>[ ] ${c}  ${n}</p>`)
+                .join('')}
+              <p class="negro">COBRAR ${eur(p.total)}</p><div class="r"><span>Efectivo, con 50 €</span><span>Cambio ${eur(p.con - p.total)}</span></div><p class="c" style="margin-top:12px;font-size:13px">Listo 21:36 · Llega sobre las 21:50</p></div>
+            <div class="junto"><h3>Se pega a la bolsa</h3><ul><li>El <b>14</b> es el mismo en la caja, en la bolsa y en el móvil. Nadie se lleva la que no es.</li><li>Las casillas son para repasar antes de cerrarla. <b>Las bebidas van aparte</b>, que es lo que siempre se olvida.</li><li>No es un ticket. <b>El ticket del cliente sale al irse el repartidor</b> y va dentro de la bolsa.</li><li>Sin repartidor con móvil también sirve: lleva todo lo que necesita.</li></ul></div>`;
+        };
+
+        // ── Pintar ──────────────────────────────────────────────────────────────
+        const ESCENAS = [
+          [
+            'caja',
+            'La caja',
+            'La calle, el piso y la nota, enteros y en grande. Toca un pedido para verlo todo, dale «Pedido listo» o dáselo a un repartidor.',
+          ],
+          [
+            'movil',
+            'El móvil del repartidor',
+            'Pruébalo de principio a fin: elige qué te llevas, sal, cobra, entrega y vuelve. Al lado (o debajo) ves la caja cambiar a la vez.',
+          ],
+          [
+            'pedido',
+            'La ventana del pedido',
+            'Se abre al tocar cualquier pedido, en la caja y en el comandero. Desde aquí se corrige la dirección, que hoy no se puede.',
+          ],
+          [
+            'calle',
+            'La calle se busca sola',
+            'Escribes las primeras letras y eliges. Si no sale o no hay internet, se escribe a mano y se sigue igual.',
+          ],
+          ['papel', 'El papel de la bolsa', 'Sale solo al dar «Pedido listo».'],
+          [
+            'dinero',
+            'El dinero al volver',
+            'El repartidor entrega todo de una vez y la caja lo cuenta una vez. Se abre el cajón y ya está.',
+          ],
+          ['comandero', 'El comandero', 'Lo mismo que la caja, en el móvil de un camarero.'],
+          [
+            'vincular',
+            'Vincular el móvil',
+            'Como un comandero: se elige qué es, de quién y cómo cobra con tarjeta.',
+          ],
+          ['ajustes', 'Ajustes', 'Una sola pantalla para todo el reparto.'],
+        ];
+        let escena = 'caja';
+        function hojaDeLaCaja() {
+          const x = S.hoja;
+          if (!x) return '';
+          return x.que === 'ver'
+            ? verPedido(P(x.n))
+            : x.que === 'dar'
+              ? darA(P(x.n))
+              : x.que === 'noCuadra'
+                ? noCuadra()
+                : dineroDe(x.n);
+        }
+        function pintar() {
+          const alturas = Object.fromEntries(
+            [...document.querySelectorAll('[data-lista]')].map((l) => [
+              l.dataset.lista,
+              l.scrollTop,
+            ]),
+          );
+          const cuerpo = document.querySelector('#movil .mcuerpo');
+          const bajado = cuerpo && S.mismo ? cuerpo.scrollTop : 0;
+          S.mismo = false;
+          $('mando').innerHTML = ESCENAS.map(
+            ([id, t]) => `<button data-e="${id}" aria-pressed="${id === escena}">${t}</button>`,
+          ).join('');
+          $('dice').textContent = ESCENAS.find(([id]) => id === escena)[2];
+          $('mCaja').hidden = ![
+            'caja',
+            'pedido',
+            'calle',
+            'dinero',
+            'vincular',
+            'ajustes',
+          ].includes(escena);
+          $('mMovil').hidden = escena !== 'movil';
+          $('mComandero').hidden = escena !== 'comandero';
+          $('mPapel').hidden = escena !== 'papel';
+          if (!$('mCaja').hidden) {
+            const avisoCaja = S.avisoCaja
+              ? `<div class="aviso" role="status"><span>${S.avisoCaja}</span></div>`
+              : '';
+            $('app').innerHTML =
+              escena === 'calle'
+                ? hojaCliente()
+                : escena === 'vincular'
+                  ? vincular()
+                  : escena === 'ajustes'
+                    ? ajustes()
+                    : tablero() + hojaDeLaCaja() + avisoCaja;
+          }
+          if (escena === 'movil') {
+            $('movil').innerHTML = movil();
+            $('lado').innerHTML = columna('hechos');
+            $('prueba').innerHTML =
+              `<button data-a="red">${S.red ? 'Quitarle la cobertura' : 'Devolverle la cobertura'}</button><button data-a="otraVez">Empezar otra vez</button>`;
+          }
+          if (escena === 'comandero') $('comandero').innerHTML = comandero();
+          if (escena === 'papel') $('mPapel').innerHTML = papel();
+          for (const l of document.querySelectorAll('[data-lista]'))
+            l.scrollTop = alturas[l.dataset.lista] ?? 0;
+          const nuevoCuerpo = document.querySelector('#movil .mcuerpo');
+          if (nuevoCuerpo) nuevoCuerpo.scrollTop = bajado;
+        }
+        let reloj = 0;
+        const avisa = (donde, lo) => {
+          S[donde] = lo;
+          clearTimeout(reloj);
+          reloj = setTimeout(() => {
+            S.aviso = null;
+            S.avisoCaja = null;
+            S.mismo = true;
+            pintar();
+          }, 6000);
+        };
+        function ir(a) {
+          escena = a;
+          S.hoja = null;
+          S.avisoCaja = null;
+          if (a === 'pedido') S.hoja = { que: 'ver', n: 14 };
+          if (a === 'vincular') S.pasoVincular = 1;
+          if (a === 'dinero') {
+            if (S.recibido) {
+              // Para verlo sin hacer el recorrido: Iker acaba de volver con el 14 cobrado y el 15 con datáfono.
+              S.recibido = false;
+              S.fondo = 5000;
+              for (const n of [14, 15])
+                enLosDos(P(n), {
+                  est: 'entregado',
+                  rep: 'Iker',
+                  salio: AHORA - 20,
+                  fin: AHORA - (n === 14 ? 9 : 3),
+                });
+            }
+            S.hoja = { que: 'dinero', n: 'Iker' };
+          }
+          pintar();
+        }
+
+        const HACE = {
+          ver: (n) => (S.hoja = { que: 'ver', n }),
+          cerrar: () => {
+            S.hoja = null;
+            S.hojaMovil = null;
+            if (['calle', 'vincular'].includes(escena))
+              escena = escena === 'calle' ? 'caja' : 'ajustes';
+            if (['pedido', 'dinero'].includes(escena)) escena = 'caja';
+          },
+          cerrarVincular: () => (escena = 'ajustes'),
+          listo: (n) => {
+            enLosDos(P(n), { est: 'listo' });
+            S.hoja = null;
+            avisa(
+              'avisoCaja',
+              P(n).como === 'domicilio'
+                ? `El ${n} está listo. Ya lo ve el repartidor, y sale el papel de su bolsa.`
+                : `El ${n} está listo.`,
+            );
+          },
+          imprimir: (n) => avisa('avisoCaja', `Impreso otra vez el papel del ${n}.`),
+          dar: (n) => {
+            S.junto = new Set();
+            S.hoja = { que: 'dar', n };
+          },
+          junto: (n) =>
+            S.junto.has(Number(n)) ? S.junto.delete(Number(n)) : S.junto.add(Number(n)),
+          asignar: (quien) => {
+            const todos = [Number(S.hoja.n), ...S.junto];
+            for (const n of todos) {
+              enLosDos(P(n), { est: 'reparto', rep: quien, salio: AHORA });
+              S.sel.delete(n);
+            }
+            if (quien === 'Iker') {
+              S.orden.push(...todos);
+              S.recibido = false;
+              S.fondo = 5000;
+            }
+            S.hoja = null;
+            avisa(
+              'avisoCaja',
+              `${quien} sale con ${todos.length === 1 ? `el ${todos[0]}` : `${todos.length} pedidos`}. Su ticket se imprime ya.`,
+            );
+          },
+          cerrarDesdeCaja: (n) => {
+            enLosDos(P(n), { est: 'entregado', fin: AHORA });
+            S.hoja = null;
+          },
+          reenviar: (n) => {
+            const p = P(n);
+            p.llegado = true;
+            enLosDos(p, { est: 'listo', rep: null, salio: null, motivo: null });
+            S.hoja = null;
+          },
+          anular: (n) => {
+            const p = P(n);
+            p.llegado = true;
+            S.pedidos = S.pedidos.filter((x) => x !== p);
+            S.hoja = null;
+            avisa(
+              'avisoCaja',
+              `El ${n} queda anulado: lo hecho va a merma y su ticket se rectifica solo.`,
+            );
+          },
+          cambiar: () => (escena = 'calle'),
+          nuevoPedido: () => {
+            S.calleHecha = false;
+            escena = 'calle';
+          },
+          laCalle: () => (S.calleHecha = true),
+          dinero: (n) => (S.hoja = { que: 'dinero', n }),
+          noCuadra: () => {
+            S.trae = null;
+            S.hoja = { que: 'noCuadra' };
+          },
+          recibir: () => {
+            const t = S.trae
+              ? eur(Math.round(Number(S.trae.replace(',', '.')) * 100))
+              : eur(S.fondo + cobradoPorIker('c'));
+            S.trae = null;
+            for (const p of S.pedidos)
+              if (p.c.rep === 'Iker' && p.c.est === 'entregado') p.liquidado = true;
+            S.recibido = true;
+            S.fondo = 0;
+            S.hoja = null;
+            escena = 'caja';
+            avisa('avisoCaja', `${t} de Iker, en el cajón.`);
+          },
+          irACaja: () => {
+            S.red = true;
+            for (const p of S.pedidos) p.c = { ...p.m };
+            ir('dinero');
+          },
+          pestana: (n) => (S.pestana = n),
+          vincular: () => {
+            S.pasoVincular = 1;
+            escena = 'vincular';
+          },
+          elCodigo: () => (S.pasoVincular = 2),
+          conQue: (n) => (S.tarjetaVincular = n),
+          inter: (_, el) => {
+            el.setAttribute('aria-checked', String(el.getAttribute('aria-checked') !== 'true'));
+            return 'quieto';
+          },
+          coger: (n) => {
+            S.mismo = true;
+            const k = Number(n);
+            S.sel.has(k) ? S.sel.delete(k) : S.sel.add(k);
+          },
+          salir: () => {
+            const van = en('m', 'listo').filter((p) => p.como === 'domicilio' && S.sel.has(p.n));
+            for (const p of van) desdeElMovil(p, { est: 'reparto', rep: 'Iker', salio: AHORA });
+            S.orden = van.map((p) => p.n);
+            S.sel.clear();
+            S.recibido = false;
+            S.fondo = 5000;
+            avisa('aviso', {
+              t:
+                van.length === 1
+                  ? 'Su ticket sale por la impresora: va con la bolsa'
+                  : `Sus ${van.length} tickets salen por la impresora: van con las bolsas`,
+            });
+          },
+          antes: (n) => (S.orden = [Number(n), ...S.orden.filter((x) => x !== Number(n))]),
+          ir: (n) => {
+            S.mismo = true;
+            avisa('aviso', { t: `Se abre el mapa: ${P(n).calle}` });
+          },
+          llamar: (n) => {
+            S.mismo = true;
+            avisa('aviso', { t: n === 'local' ? 'Llamando al local' : `Llamando al ${P(n).tel}` });
+          },
+          entregar: (n) => {
+            const p = P(n);
+            S.ultimo = { n, antes: { ...p.m } };
+            desdeElMovil(p, { est: 'entregado', fin: AHORA });
+            avisa('aviso', { t: `${p.nom}, entregado`, deshacer: true });
+          },
+          deshacer: () => {
+            const p = P(S.ultimo.n);
+            desdeElMovil(p, S.ultimo.antes);
+            S.orden = [p.n, ...S.orden.filter((x) => x !== p.n)];
+            S.aviso = null;
+          },
+          otraForma: (n) => (S.hojaMovil = { que: 'forma', n }),
+          forma: (f) => {
+            const p = P(S.hojaMovil.n);
+            desdeElMovil(p, { forma: f });
+            S.hojaMovil = f === 'efectivo' ? { que: 'efectivo', n: p.n } : null;
+          },
+          con: (v) => {
+            P(S.hojaMovil.n).con = Number(v) || null;
+            S.hojaMovil = null;
+          },
+          noPude: (n) => (S.hojaMovil = { que: 'nopude', n, motivo: null }),
+          motivo: (m) => (S.hojaMovil.motivo = m),
+          luego: (n) => {
+            S.orden = [...S.orden.filter((x) => x !== Number(n)), Number(n)];
+            S.hojaMovil = null;
+            avisa('aviso', { t: `El ${n} queda para el final` });
+          },
+          vuelve: (n) => {
+            desdeElMovil(P(n), { est: 'vuelve', motivo: S.hojaMovil.motivo });
+            S.hojaMovil = null;
+            avisa('aviso', { t: 'Avisado el local: lo traes de vuelta' });
+          },
+          red: () => {
+            S.mismo = true;
+            S.red = !S.red;
+            if (S.red) for (const p of S.pedidos) p.c = { ...p.m };
+          },
+          otraVez: () => (S = nuevo()),
+          nada: () => 'quieto',
+        };
+        document.addEventListener('click', (ev) => {
+          const e = ev.target.closest('[data-e]');
+          if (e) return ir(e.dataset.e);
+          const a = ev.target.closest('[data-a]');
+          if (!a || a.disabled) return;
+          if (HACE[a.dataset.a](a.dataset.n, a) !== 'quieto') pintar();
+        });
+        document.addEventListener('input', (ev) => {
+          if (ev.target.id !== 'cTrae') return;
+          S.trae = ev.target.value;
+          pintar();
+          const e = $('cTrae');
+          e.focus();
+          e.setSelectionRange(e.value.length, e.value.length);
+        });
+        document.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Escape' && (S.hoja || S.hojaMovil)) {
+            HACE.cerrar();
+            pintar();
+          }
+          if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[role=button]')) {
+            ev.preventDefault();
+            ev.target.click();
+          }
+        });
+        ir('caja');
+      }
+    </script>
+  </body>
+</html>

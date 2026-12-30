@@ -26,6 +26,8 @@ Lo pequeño que iba delante ([0227](decisiones/0227-sin-saldo-la-contrasena-y-el
 Lo que pidió Richi el 19-dic usando la app está en la [0199](decisiones/0199-la-lista-del-19-dic.md). El Almacén, Movimientos y Ventas, y Equipo, que iban delante, están hechos
 ([0202](decisiones/0202-los-pasos-1-2-y-3-y-lo-que-no-cuadra.md), [0203](decisiones/0203-movimientos-y-ventas-y-que-un-ano-no-pese.md) y [0204](decisiones/0204-equipo-fichajes-vacaciones-y-nominas.md)). Y el APPCC, en tres entregas: el día a día ([0237](decisiones/0237-el-appcc-el-dia-a-dia.md)), la cocina ([0238](decisiones/0238-el-appcc-la-cocina.md)) y Sanidad ([0239](decisiones/0239-el-appcc-para-sanidad.md)).
 
+**Antes que Los menús, el reparto del local** (Richi, 30-dic: «lo que vamos a dar prioridad es al tema del envío»), en tres entregas: que el envío se vea bien, el aparato del repartidor con su dinero, y cobrar con su móvil, que espera al 3. La propuesta y su maqueta están **hechas y sin aprobar** ([0253](decisiones/0253-el-reparto-del-local-la-propuesta.md)): no se programa nada hasta el sí de Richi.
+
 | N.º   | Qué           | Qué deja hecho                                           | Maqueta   | Dónde está escrito          |
 | ----- | ------------- | -------------------------------------------------------- | --------- | --------------------------- |
 | **1** | **Los menús** | Descargar el menú con varios diseños y el logo del local | Por hacer | 0199, apartado 7 (punto 23) |
@@ -80,11 +82,13 @@ No tiene puesto: se hace cuando contesten, sin parar lo demás.
 
 **No se hace ninguna sin que Richi la pida.** Están aquí para no perderlas.
 
-| Qué                                                                                                | Cómo está                                                                                      |
-| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| **Las mesas compartidas sin internet**: que cada comandero vea también las de los demás            | Propuesta ([0172](decisiones/0172-la-web-primero-el-aviso-de-version-y-sin-internet.md))       |
-| **La invitación**: quitar el 100 % de una cuenta                                                   | Con una pregunta fiscal pendiente ([0173](decisiones/0173-los-descuentos-y-la-declaracion.md)) |
-| **Del chat al servicio**: que «se ha terminado el pulpo» se pueda marcar como agotado con un toque | Pensado (Manifiesto, 23), sin construir                                                        |
+| Qué                                                                                                                                      | Cómo está                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Las mesas compartidas sin internet**: que cada comandero vea también las de los demás                                                  | Propuesta ([0172](decisiones/0172-la-web-primero-el-aviso-de-version-y-sin-internet.md))                 |
+| **La invitación**: quitar el 100 % de una cuenta                                                                                         | Con una pregunta fiscal pendiente ([0173](decisiones/0173-los-descuentos-y-la-declaracion.md))           |
+| **Pedir desde la carta online**, para llevar, a domicilio o desde la mesa, y pagar antes, al final o en una mesa abierta por el camarero | Aparcado por Richi el 30-dic ([0253](decisiones/0253-el-reparto-del-local-la-propuesta.md), apartado 10) |
+| **Recibir pedidos de una tienda online ya hecha** (WooCommerce)                                                                          | Aparcado el 30-dic, hasta que un cliente la tenga (0253, apartado 10)                                    |
+| **Del chat al servicio**: que «se ha terminado el pulpo» se pueda marcar como agotado con un toque                                       | Pensado (Manifiesto, 23), sin construir                                                                  |
 
 **Y de código, para cuando se toque lo suyo:** pasar a zod 4; quitar la almohadilla de las direcciones, con `BrowserRouter`, en la mudanza ([0008](decisiones/0008-enrutado-con-almohadilla.md)); quitar
 `buscar_al_cliente` y `buscar_en_el_chat` cuando ninguna pantalla guardada las use; leer la dirección de quien llama de la cabecera

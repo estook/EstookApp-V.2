@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 30 de diciembre de 2026 · **En producción, todo hasta la #377: 213 migraciones y la API** (mirado el 30-dic). La caja para Windows, en la 1.18.0.
+Última actualización: 31 de diciembre de 2026 · **En producción, todo hasta la #379: 214 migraciones y la API** (mirado el 31-dic). La caja para Windows, en la 1.19.0.
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -10,8 +10,8 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **Un solo cobro y la venta rápida con su número** ([0260](docs/decisiones/0260-un-solo-cobro-y-la-rapida-con-su-numero.md), aprobada por Richi con [su maqueta](docs/maquetas/un-solo-cobro-y-las-rapidas.html)): construida, en la #379, **sin fusionar**. Lleva la migración 0214 y la API. Sale de la rama de las librerías: **primero se fusiona la #378**.
-- **Las librerías, al día** ([0258](docs/decisiones/0258-las-librerias-al-dia.md)): hechas, en la #378, **sin fusionar**. Llevan la API y la caja 1.19.0, sin migración.
+- **Un solo cobro y la venta rápida con su número** ([0260](docs/decisiones/0260-un-solo-cobro-y-la-rapida-con-su-numero.md), aprobada por Richi con [su maqueta](docs/maquetas/un-solo-cobro-y-las-rapidas.html)): en producción desde el 31-dic (#379), con la migración 0214 y la API. Falta que Richi lo pruebe. El servidor todavía acepta un efectivo sin PIN, por las cajas sin actualizar (0260, apartado 4).
+- **Las librerías, al día** ([0258](docs/decisiones/0258-las-librerias-al-dia.md)): en producción desde el 31-dic (#378), con la caja 1.19.0 publicada. Falta que Richi lo pruebe.
 - **El reparto del local** ([0253](docs/decisiones/0253-el-reparto-del-local-la-propuesta.md)). **En producción, las cuatro primeras** (#373 a #377; [0254](docs/decisiones/0254-para-llevar-claro-y-en-orden.md), [0255](docs/decisiones/0255-quien-lo-lleva-y-su-dinero.md), [0256](docs/decisiones/0256-el-movil-que-solo-reparte.md) y [0257](docs/decisiones/0257-lo-que-ahorra-teclear.md)), por probar. **La 5 no se empieza**: espera a Tapaya, y la reunión se ha aplazado a hacia el 8 de enero (0253, apartado 13).
 - **Servicio y Negocio** ([0240](docs/decisiones/0240-servicio-y-negocio-la-propuesta.md), aprobada por Richi con [su maqueta](docs/maquetas/servicio-y-negocio.html)), en cuatro entregas. **En producción, la 1, la 2 ([0242](docs/decisiones/0242-el-resumen-el-dinero-y-los-platos.md)) y la 3** ([0243](docs/decisiones/0243-la-gestoria.md)) (#360 a #362). Falta que Richi las pruebe.
 - **Las reseñas**, la entrega 4 ([0244](docs/decisiones/0244-las-resenas-lo-medido.md), fusionada en la #363, solo documentos): medida, y decidido solo el camino de Google. Falta que Google conteste.
@@ -38,11 +38,11 @@
 
 |             |                                                                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **`main`**  | Todo fusionado hasta la **#377** (30-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
-| **Base**    | Supabase, **213 de 213** migraciones (30-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
-| **API**     | Con todo lo de `main` (30-dic)                                                                                                                               |
+| **`main`**  | Todo fusionado hasta la **#379** (31-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
+| **Base**    | Supabase, **214 de 214** migraciones (31-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
+| **API**     | Con todo lo de `main` (31-dic)                                                                                                                               |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar        |
-| **La caja** | Para Windows, la 1.18.0 (29-dic), que imprime pegatinas. La 1.19.0, en la rama de las librerías                                                              |
+| **La caja** | Para Windows, la 1.19.0 (31-dic), con las librerías al día                                                                                                   |
 | **GitHub**  | Tres comprobaciones obligatorias; las de pantalla, en cuatro máquinas a la vez. Las fotos de `capturas.spec.ts` se suben solas (lección 265)                 |
 | **Copias**  | Cada lunes, la base entera y los ficheros: cifrada, **ensayada entera** (0219) y 90 días en GitHub ([`copias-de-seguridad.md`](docs/copias-de-seguridad.md)) |
 
@@ -52,7 +52,7 @@
 
 **Ahora:**
 
-0. **Fusionar las librerías (la #378), desplegar la API y publicar la caja 1.19.0**, con [sus pasos](docs/pasos/pasos-de-las-librerias-al-dia.md) (la 139). **Después, un solo cobro (la #379)**: fusionar, poner la 0214, desplegar y probarlo, con [los suyos](docs/pasos/pasos-de-un-solo-cobro.md) (la 140). Y **probar el reparto**, ya desplegado y por orden: [la 1](docs/pasos/pasos-del-reparto-1.md) (la 135), [la 2](docs/pasos/pasos-del-reparto-2.md) (la 136), [la 3](docs/pasos/pasos-del-reparto-3.md) (la 137) y [la 4](docs/pasos/pasos-del-reparto-4.md) (la 138). La 2 viene apagada: se enciende en Ajustes › Reparto.
+0. **Probar el cobro**, ya desplegado, con [sus pasos](docs/pasos/pasos-de-un-solo-cobro.md) desde el apartado 2 (la 140), y **que lo demás sigue igual con las librerías nuevas**, con [los suyos](docs/pasos/pasos-de-las-librerias-al-dia.md) desde el 4 (la 139). Y **probar el reparto**, ya desplegado y por orden: [la 1](docs/pasos/pasos-del-reparto-1.md) (la 135), [la 2](docs/pasos/pasos-del-reparto-2.md) (la 136), [la 3](docs/pasos/pasos-del-reparto-3.md) (la 137) y [la 4](docs/pasos/pasos-del-reparto-4.md) (la 138). La 2 viene apagada: se enciende en Ajustes › Reparto.
 1. **Probar Servicio y Negocio**, ya desplegado y por orden: [la 1](docs/pasos/pasos-de-servicio-y-negocio-1.md) (la 124), [la 2](docs/pasos/pasos-de-servicio-y-negocio-2.md) (la 125) y [la 3](docs/pasos/pasos-de-servicio-y-negocio-3.md) (la 126). Y **pedir a Google las reseñas**, con [estos](docs/pasos/pasos-de-servicio-y-negocio-4.md) (la 127).
 2. **Probar el APPCC**, ya puesto y por orden: [el día a día](docs/pasos/pasos-del-appcc-el-dia-a-dia.md) (la 121), [la cocina](docs/pasos/pasos-del-appcc-la-cocina.md) (la 122) y [Sanidad](docs/pasos/pasos-del-appcc-para-sanidad.md) (la 123).
 3. **Probar lo del 27-dic**, ya desplegado y por este orden: [el PIN de un gerente](docs/pasos/pasos-del-pin-de-quien-lleva-un-local.md) (la 114), [Stripe con dinero de mentira](docs/pasos/pasos-de-stripe-de-verdad.md) (la 111, desde B2; si la página no pide el NIF, no se enciende el de verdad), [subir y bajar de plan](docs/pasos/pasos-de-subir-y-bajar-de-plan.md) (la 115), [el Centro de control](docs/pasos/pasos-del-centro-de-control.md) (la 116), [que la caja sigue igual](docs/pasos/pasos-de-gestion-por-dentro.md) (la 117) y [contratar Gestión](docs/pasos/pasos-del-plan-de-gestion.md) (la 118).

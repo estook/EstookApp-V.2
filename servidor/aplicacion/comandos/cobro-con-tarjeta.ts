@@ -238,7 +238,7 @@ const direccion = z
 
 const persona = z
   .object({
-    correo: z.string().trim().email().max(200),
+    correo: z.string().trim().check(z.email()).max(200),
     nombre: z.string().trim().max(100).optional(),
     apellidos: z.string().trim().max(150).optional(),
     telefono: z.string().trim().max(30).optional(),
@@ -297,7 +297,7 @@ export const entradaDelAlta = z
       .string()
       .trim()
       .regex(/^(ES)?[\s.-]*[A-Za-z0-9][A-Za-z0-9\s.-]{7,12}$/i),
-    correo: z.string().trim().email().max(200),
+    correo: z.string().trim().check(z.email()).max(200),
     telefono: z
       .string()
       .trim()
@@ -521,7 +521,7 @@ export const entradaDeUnPapel = z
       .regex(/^[A-Za-z0-9-]{5,30}$/)
       .optional(),
     /** Si contesta una petición de Tapaya («Necesitamos una cosa más»): su identificador. */
-    item: z.string().uuid().optional(),
+    item: z.guid().optional(),
   })
   .strict();
 
@@ -642,7 +642,7 @@ export const contestarElCobroConTarjeta = comando<
   nombre: 'contestar_el_cobro_con_tarjeta',
   entrada: z
     .object({
-      item: z.string().uuid(),
+      item: z.guid(),
       texto: z.string().trim().min(1).max(4000),
     })
     .strict(),
@@ -663,7 +663,7 @@ export const contestarElCobroConTarjeta = comando<
 
 // ── Lo de una persona: sus datos, en su enlace ────────────────────────────────────
 
-const entradaDeUnaPersona = z.object({ persona: z.string().uuid() }).strict();
+const entradaDeUnaPersona = z.object({ persona: z.guid() }).strict();
 
 /**
  * El comercio, si esa persona es una de las que tienen algo pendiente en lo que falta: no se

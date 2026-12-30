@@ -33,8 +33,8 @@ import { comando, FalloDeAplicacion } from '../contrato.ts';
  */
 export const entradaCambiarDeContexto = z
   .object({
-    organizacion_id: z.string().uuid().nullable().optional(),
-    local_id: z.string().uuid().nullable().optional(),
+    organizacion_id: z.guid().nullable().optional(),
+    local_id: z.guid().nullable().optional(),
   })
   .strict();
 

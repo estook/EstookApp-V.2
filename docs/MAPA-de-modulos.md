@@ -90,7 +90,7 @@ No tiene puesto: se hace cuando contesten, sin parar lo demás.
 | **Recibir pedidos de una tienda online ya hecha** (WooCommerce)                                                                          | Aparcado el 30-dic, hasta que un cliente la tenga (0253, apartado 12)                                    |
 | **Del chat al servicio**: que «se ha terminado el pulpo» se pueda marcar como agotado con un toque                                       | Pensado (Manifiesto, 23), sin construir                                                                  |
 
-**Y de código, para cuando se toque lo suyo:** pasar a zod 4; quitar la almohadilla de las direcciones, con `BrowserRouter`, en la mudanza ([0008](decisiones/0008-enrutado-con-almohadilla.md)); quitar
+**Y de código, para cuando se toque lo suyo:** quitar la almohadilla de las direcciones, con `BrowserRouter`, en la mudanza ([0008](decisiones/0008-enrutado-con-almohadilla.md)); quitar
 `buscar_al_cliente` y `buscar_en_el_chat` cuando ninguna pantalla guardada las use; leer la dirección de quien llama de la cabecera
 buena; las filas del «horario de siempre», que ya no cuentan (0081); `usarListaLarga` en Pedidos y Facturas cuando crezcan; que la carta online sepa lo agotado sin preguntar cada 20 segundos, si algún día pesa; y las
 máquinas de GitHub en Ubuntu 26, todas a la vez y con las capturas rehechas.

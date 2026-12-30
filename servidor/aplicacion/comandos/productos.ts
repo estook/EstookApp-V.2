@@ -56,8 +56,8 @@ export const entradaCrearProducto = z
   .object({
     nombre: z.string().trim().min(1).max(160),
     /** La fila del catálogo de referencia de la que se copia. Nulo = a mano. */
-    de_referencia: z.string().uuid().nullable().optional(),
-    categoria_id: z.string().uuid().nullable().optional(),
+    de_referencia: z.guid().nullable().optional(),
+    categoria_id: z.guid().nullable().optional(),
     formato: z.string().trim().max(120).nullable().optional(),
     factor: z.number().positive().max(1_000_000).optional(),
     unidad_de_uso: z.enum(UNIDADES_DE_USO).optional(),
@@ -80,7 +80,7 @@ export const entradaCrearProducto = z
       .nullable()
       .optional(),
     minimo: z.number().min(0).nullable().optional(),
-    proveedor_id: z.string().uuid().nullable().optional(),
+    proveedor_id: z.guid().nullable().optional(),
     /**
      * De dónde es: cocina, sala o limpieza (0035). Sin decirlo, cocina, que es
      * donde está casi todo y de donde venía Almacén entero hasta hoy.
@@ -490,9 +490,9 @@ export const crearProducto = comando<EntradaCrearProducto, SalidaCrearProducto>(
 
 export const entradaCambiarProducto = z
   .object({
-    producto_id: z.string().uuid(),
+    producto_id: z.guid(),
     nombre: z.string().trim().min(1).max(160),
-    categoria_id: z.string().uuid().nullable(),
+    categoria_id: z.guid().nullable(),
     formato: z.string().trim().max(120).nullable(),
     factor: z.number().positive().max(1_000_000),
     unidad_de_uso: z.enum(UNIDADES_DE_USO),
@@ -518,7 +518,7 @@ export const entradaCambiarProducto = z
       .regex(/^[0-9A-Za-z-]{4,32}$/, 'Un código de barras son de 4 a 32 cifras o letras.')
       .nullable(),
     minimo: z.number().min(0).nullable(),
-    proveedor_id: z.string().uuid().nullable(),
+    proveedor_id: z.guid().nullable(),
     notas: z.string().trim().max(2000).nullable(),
     /** **Se acepta y no se usa** (0150): marcaba el aprovechamiento como medido. Como `rendimiento`. */
     verificado: z.boolean().optional(),
@@ -807,7 +807,7 @@ export const desactivarProducto = comando<
   { productoId: string; activo: boolean }
 >({
   nombre: 'desactivar_producto',
-  entrada: z.object({ producto_id: z.string().uuid() }).strict(),
+  entrada: z.object({ producto_id: z.guid() }).strict(),
   exige: 'app.almacen',
 
   async ejecutar(contexto, entrada) {
@@ -854,7 +854,7 @@ export const reactivarProducto = comando<
   { productoId: string; activo: boolean }
 >({
   nombre: 'reactivar_producto',
-  entrada: z.object({ producto_id: z.string().uuid() }).strict(),
+  entrada: z.object({ producto_id: z.guid() }).strict(),
   exige: 'app.almacen',
 
   async ejecutar(contexto, entrada) {

@@ -88,7 +88,7 @@ export const adminSubirElContrato = comando<
   { contratoId: string }
 >({
   nombre: 'admin_subir_el_contrato',
-  entrada: z.object({ comision_id: z.string().uuid(), contrato: entradaDelContrato }).strict(),
+  entrada: z.object({ comision_id: z.guid(), contrato: entradaDelContrato }).strict(),
   soloAdmin: true,
 
   async ejecutar(contexto, e) {

@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 30 de diciembre de 2026 · **En producción, todo hasta la #374: 212 migraciones y la API** (mirado el 30-dic), con el APPCC entero. La caja para Windows, en la 1.17.0: **falta publicar la 1.18.0**.
+Última actualización: 30 de diciembre de 2026 · **En producción, todo hasta la #377: 213 migraciones y la API** (mirado el 30-dic). La caja para Windows, en la 1.18.0.
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -10,14 +10,16 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **El reparto del local**, con prioridad (Richi, 30-dic), aprobado con [su maqueta](docs/maquetas/el-reparto-del-local.html) ([0253](docs/decisiones/0253-el-reparto-del-local-la-propuesta.md)). **En producción, la 1 y la 2** (30-dic, #373 y #374; [0254](docs/decisiones/0254-para-llevar-claro-y-en-orden.md) y [0255](docs/decisiones/0255-quien-lo-lleva-y-su-dinero.md)), por probar. **La 3 y la 4, hechas y sin fusionar**: la #376 ([0256](docs/decisiones/0256-el-movil-que-solo-reparte.md), con la 0213 y la API) y, después, la #377 ([0257](docs/decisiones/0257-lo-que-ahorra-teclear.md), solo la API). **La 5 no se empieza**: espera a Tapaya (0253, apartado 13).
+- **Un solo cobro y la venta rápida con su nombre** ([0259](docs/decisiones/0259-un-solo-cobro-y-las-rapidas-la-propuesta.md)): lo pidió Richi el 30-dic usando IKATZ. Hecha la propuesta con [su maqueta](docs/maquetas/un-solo-cobro-y-las-rapidas.html). **Sin aprobar: no se programa hasta su sí**, y faltan sus tres respuestas (apartado 3).
+- **Las librerías, al día** ([0258](docs/decisiones/0258-las-librerias-al-dia.md)): hechas, en su pull request, **sin fusionar**. Llevan la API y la caja 1.19.0, sin migración.
+- **El reparto del local** ([0253](docs/decisiones/0253-el-reparto-del-local-la-propuesta.md)). **En producción, las cuatro primeras** (#373 a #377; [0254](docs/decisiones/0254-para-llevar-claro-y-en-orden.md), [0255](docs/decisiones/0255-quien-lo-lleva-y-su-dinero.md), [0256](docs/decisiones/0256-el-movil-que-solo-reparte.md) y [0257](docs/decisiones/0257-lo-que-ahorra-teclear.md)), por probar. **La 5 no se empieza**: espera a Tapaya, y la reunión se ha aplazado a hacia el 8 de enero (0253, apartado 13).
 - **Servicio y Negocio** ([0240](docs/decisiones/0240-servicio-y-negocio-la-propuesta.md), aprobada por Richi con [su maqueta](docs/maquetas/servicio-y-negocio.html)), en cuatro entregas. **En producción, la 1, la 2 ([0242](docs/decisiones/0242-el-resumen-el-dinero-y-los-platos.md)) y la 3** ([0243](docs/decisiones/0243-la-gestoria.md)) (#360 a #362). Falta que Richi las pruebe.
 - **Las reseñas**, la entrega 4 ([0244](docs/decisiones/0244-las-resenas-lo-medido.md), fusionada en la #363, solo documentos): medida, y decidido solo el camino de Google. Falta que Google conteste.
 - **El admin y los vendedores** ([0245](docs/decisiones/0245-el-admin-los-vendedores-y-lo-que-nos-queda.md), aprobada por Richi con [su maqueta](docs/maquetas/el-admin-y-los-vendedores.html)), en cuatro entregas. En producción, la 1, el aspecto y la Auditoría ([0246](docs/decisiones/0246-el-aspecto-del-admin-y-la-auditoria-en-frases.md), #365), y la 2, los códigos y el descuento para todos ([0247](docs/decisiones/0247-los-codigos-y-el-descuento-general.md), #367). Falta que Richi las pruebe.
 - **Lo demás de los vendedores, también en producción y por probar** (mirado el 30-dic): la comisión y los pagos ([0248](docs/decisiones/0248-la-comision-y-los-pagos.md), #368), el contrato en PDF ([0249](docs/decisiones/0249-el-contrato-de-cada-comision.md), #369), el cliente que se va y vuelve ([0250](docs/decisiones/0250-el-cliente-que-se-va-y-vuelve.md), #370) y la rentabilidad ([0251](docs/decisiones/0251-la-rentabilidad.md), #371). No queda nada por construir.
 - **El alta del vendedor sin código, la tarjeta de Pay y el carrusel de la web sin borroso** ([0252](docs/decisiones/0252-el-alta-sin-codigo-y-la-tarjeta-de-pay.md)), en producción desde el 30-dic (#372). Falta que Richi lo pruebe.
 - **Las ventas por horas, de madrugada** (#366), en producción.
-- **El APPCC, entero y en producción** ([0237](docs/decisiones/0237-el-appcc-el-dia-a-dia.md), [0238](docs/decisiones/0238-el-appcc-la-cocina.md) y [0239](docs/decisiones/0239-el-appcc-para-sanidad.md); #356 a #358). Falta publicar la caja 1.18.0, la que imprime pegatinas, y que Richi lo pruebe.
+- **El APPCC, entero y en producción** ([0237](docs/decisiones/0237-el-appcc-el-dia-a-dia.md), [0238](docs/decisiones/0238-el-appcc-la-cocina.md) y [0239](docs/decisiones/0239-el-appcc-para-sanidad.md); #356 a #358). La caja 1.18.0, la que imprime pegatinas, está publicada (29-dic). Falta que Richi lo pruebe.
 - **Cerrar un local** ([0234](docs/decisiones/0234-cerrar-un-local.md)) y **elegir plan** ([0235](docs/decisiones/0235-elegir-plan-rehecha.md)): fusionadas (#353 y #354), con la migración 0199 y la API puestas (mirado el 27-dic). Falta que Richi las pruebe.
 - Las cinco entregas de la 0227 (#347 a #351) están en producción desde el 27-dic, con su [auditoría](docs/auditorias/auditoria-2026-12-27-los-planes-y-el-dinero.md). **Gestión ya se puede contratar**, con Stripe en modo prueba. Falta que Richi las pruebe.
 - Las cuatro entregas del 25-dic (#342 a #345), también en producción y por probar.
@@ -36,11 +38,11 @@
 
 |             |                                                                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **`main`**  | Todo fusionado hasta la **#374** (30-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
-| **Base**    | Supabase, **212 de 212** migraciones (30-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
+| **`main`**  | Todo fusionado hasta la **#377** (30-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
+| **Base**    | Supabase, **213 de 213** migraciones (30-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
 | **API**     | Con todo lo de `main` (30-dic)                                                                                                                               |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar        |
-| **La caja** | Para Windows, la 1.17.0 (26-dic). La 1.18.0, que imprime pegatinas, sin publicar                                                                             |
+| **La caja** | Para Windows, la 1.18.0 (29-dic), que imprime pegatinas. La 1.19.0, en la rama de las librerías                                                              |
 | **GitHub**  | Tres comprobaciones obligatorias; las de pantalla, en cuatro máquinas a la vez. Las fotos de `capturas.spec.ts` se suben solas (lección 265)                 |
 | **Copias**  | Cada lunes, la base entera y los ficheros: cifrada, **ensayada entera** (0219) y 90 días en GitHub ([`copias-de-seguridad.md`](docs/copias-de-seguridad.md)) |
 
@@ -50,7 +52,7 @@
 
 **Ahora:**
 
-0. **Fusionar la #376 y después la #377, poner la 0213 y desplegar la API**, con [los pasos de la 3](docs/pasos/pasos-del-reparto-3.md) (la 137) y [los de la 4](docs/pasos/pasos-del-reparto-4.md) (la 138). Y **probar el reparto** que ya está desplegado, por orden: [la 1](docs/pasos/pasos-del-reparto-1.md) (la 135) y [la 2](docs/pasos/pasos-del-reparto-2.md) (la 136), las dos desde el paso 5. La 2 viene apagada: se enciende en Ajustes › Reparto.
+0. **Contestar la propuesta del cobro** (0259, apartado 3), y **fusionar las librerías, desplegar la API y publicar la caja 1.19.0**, con [sus pasos](docs/pasos/pasos-de-las-librerias-al-dia.md) (la 139). Y **probar el reparto**, ya desplegado y por orden: [la 1](docs/pasos/pasos-del-reparto-1.md) (la 135), [la 2](docs/pasos/pasos-del-reparto-2.md) (la 136), [la 3](docs/pasos/pasos-del-reparto-3.md) (la 137) y [la 4](docs/pasos/pasos-del-reparto-4.md) (la 138). La 2 viene apagada: se enciende en Ajustes › Reparto.
 1. **Probar Servicio y Negocio**, ya desplegado y por orden: [la 1](docs/pasos/pasos-de-servicio-y-negocio-1.md) (la 124), [la 2](docs/pasos/pasos-de-servicio-y-negocio-2.md) (la 125) y [la 3](docs/pasos/pasos-de-servicio-y-negocio-3.md) (la 126). Y **pedir a Google las reseñas**, con [estos](docs/pasos/pasos-de-servicio-y-negocio-4.md) (la 127).
 2. **Probar el APPCC**, ya puesto y por orden: [el día a día](docs/pasos/pasos-del-appcc-el-dia-a-dia.md) (la 121), [la cocina](docs/pasos/pasos-del-appcc-la-cocina.md) (la 122) y [Sanidad](docs/pasos/pasos-del-appcc-para-sanidad.md) (la 123).
 3. **Probar lo del 27-dic**, ya desplegado y por este orden: [el PIN de un gerente](docs/pasos/pasos-del-pin-de-quien-lleva-un-local.md) (la 114), [Stripe con dinero de mentira](docs/pasos/pasos-de-stripe-de-verdad.md) (la 111, desde B2; si la página no pide el NIF, no se enciende el de verdad), [subir y bajar de plan](docs/pasos/pasos-de-subir-y-bajar-de-plan.md) (la 115), [el Centro de control](docs/pasos/pasos-del-centro-de-control.md) (la 116), [que la caja sigue igual](docs/pasos/pasos-de-gestion-por-dentro.md) (la 117) y [contratar Gestión](docs/pasos/pasos-del-plan-de-gestion.md) (la 118).
@@ -60,7 +62,7 @@
 7. **Probar, por orden**: una sola lista, en [las pruebas pendientes](docs/pruebas-pendientes.md), apartado 0. Las once primeras filas son lo que hace falta antes de vender.
 8. **El correo de Estook**: verificado en Resend el 20-dic. Pedir «He olvidado mi contraseña» y ver que llega.
 9. **Uber**: si no se hizo antes del 18-dic, contestar a su caso con el aviso de la pausa, cómo se quita un retraso, cómo se acaba un pedido de prueba y las ofertas (los textos, en la [0189](docs/decisiones/0189-conectar-uber-sin-quedarse-atascado.md), apartado 5, y en [la 69](docs/pasos/pasos-de-uber-en-carta-online.md)).
-10. **Tapaya**: cerrar la tarifa y preguntarles [lo que falta](docs/estook-tpv-android-y-el-cobro.md) (apartado 11.4, del 8 al 13), y la prueba con el móvil de su madre. En su panel, solo «Plugin», y los logos y el naranja en «App Theme» ([0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md), [0161](docs/decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md)).
+10. **Tapaya**, en la reunión de hacia el 8 de enero: cerrar la tarifa y preguntarles [lo que falta](docs/estook-tpv-android-y-el-cobro.md) (apartado 11.4, del 8 al 13), y la prueba con el móvil de su madre. En su panel, solo «Plugin», y los logos y el naranja en «App Theme» ([0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md), [0161](docs/decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md)).
 11. **Pequeñas**: borrar la clave «Estook pruebas»; poner `CORREO_REMITENTE` a `Estook <info@estook.com>` en Supabase; el logo de 1906 y la foto de las croquetas a 320 px o más, para Uber; y contestar los cambios que la IA hizo a la maqueta de la pausa del 8-nov (0142, sección 8) y cuánto dura el logo al abrir (0130).
 
 **IMPORTANTE, que no se olvide: el titular de Estook.** Richi se da de alta (autónomo o S.L.) **cuando llegue el primer cliente que pague, no antes** (3-dic): el código no depende de eso. Giulietta (M28) es un piloto en **NO VERI\*FACTU**: con su certificado digital, la prueba 49 hecha y la declaración responsable, que lleva el nombre y el NIF de quien hace Estook (hoy, Richi, que la firma en el admin; 0173). **Cobrar con tarjeta no se ofrece a nadie** hasta acabar Estook Pay · 2 y el piloto (0161).
@@ -87,10 +89,10 @@
 
 ## 3 · El siguiente paso
 
-**Los menús** (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta.
+**Un solo cobro y la venta rápida** (0259), en cuanto Richi apruebe su maqueta. Después, **los menús** (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta.
 
 **La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin, el contrato, el cliente que vuelve, la rentabilidad y las cuatro del reparto son trece. No se hace hasta que él la pida.
 
-Las reseñas se construyen cuando Google conteste. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 138), va antes.
+Las reseñas se construyen cuando Google conteste. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 139), va antes.
 
-**Lo que decidió la IA por su cuenta**: en el reparto, en la 0257 y la 0256, apartado 4, y en la 0255, apartado 5; en Para llevar, en la 0254, apartado 4; en el admin, de la 0246 a la 0252; en Servicio y Negocio, en la 0243, la 0242 y la 0241, apartado 4; en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en las librerías, en la 0258, apartado 3; en el reparto, en la 0257 y la 0256, apartado 4, y en la 0255, apartado 5; en Para llevar, en la 0254, apartado 4; en el admin, de la 0246 a la 0252; en Servicio y Negocio, en la 0243, la 0242 y la 0241, apartado 4; en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

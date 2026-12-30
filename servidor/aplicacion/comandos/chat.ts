@@ -48,7 +48,7 @@ import { enNombreDelSistema } from '../pago.ts';
  * ficheros, que no se retire nada en un privado.
  */
 
-const unCanal = z.string().uuid();
+const unCanal = z.guid();
 const unMensaje = z.string().regex(/^\d+$/, 'Ese mensaje no existe.');
 
 /** El canal, si quien pregunta lo ve. La política decide; aquí solo se pregunta. */
@@ -222,7 +222,7 @@ export const entradaEscribirEnElChat = z
     pide_confirmar: z.boolean().optional(),
     /** Un pedido o un producto, como tarjeta que se abre en su sitio (C2 · 0075). */
     tarjeta: z
-      .object({ tipo: z.enum(['pedido', 'producto']), id: z.string().uuid() })
+      .object({ tipo: z.enum(['pedido', 'producto']), id: z.guid() })
       .strict()
       .optional(),
   })
@@ -690,7 +690,7 @@ export const silenciarCanal = comando<EntradaSilenciarCanal, { silenciado: boole
 
 // ── Canales y privados ───────────────────────────────────────────────────────
 
-const unasPersonas = z.array(z.string().uuid()).max(200);
+const unasPersonas = z.array(z.guid()).max(200);
 
 export const entradaCrearCanal = z
   .object({

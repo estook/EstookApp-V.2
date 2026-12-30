@@ -684,7 +684,7 @@ export interface LaRetirada extends UnaRetirada {
 
 export const appccLaRetirada = consulta<{ retirada_id: string }, LaRetirada>({
   nombre: 'appcc_la_retirada',
-  entrada: z.object({ retirada_id: z.string().uuid() }).strict(),
+  entrada: z.object({ retirada_id: z.guid() }).strict(),
   exige: 'accion.llevar_appcc',
 
   async ejecutar(contexto, entrada) {
@@ -790,7 +790,7 @@ export const appccHojaEnPdf = consulta<
 >({
   nombre: 'appcc_hoja_en_pdf',
   entrada: z
-    .object({ lotes: losLotes.optional(), retirada_id: z.string().uuid().optional() })
+    .object({ lotes: losLotes.optional(), retirada_id: z.guid().optional() })
     .strict()
     .refine((e) => (e.lotes === undefined) !== (e.retirada_id === undefined), {
       message: 'Un lote o una retirada, una de las dos.',

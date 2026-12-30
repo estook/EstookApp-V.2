@@ -59,7 +59,7 @@ export interface QuienTieneAcceso {
 
 export const quienTieneAcceso = consulta<{ local_id: string }, QuienTieneAcceso[]>({
   nombre: 'quien_tiene_acceso',
-  entrada: z.object({ local_id: z.string().uuid() }).strict(),
+  entrada: z.object({ local_id: z.guid() }).strict(),
 
   async ejecutar(contexto, entrada) {
     const { sql, personaId } = contexto;

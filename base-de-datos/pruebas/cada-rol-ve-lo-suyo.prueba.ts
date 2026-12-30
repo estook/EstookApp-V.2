@@ -57,8 +57,8 @@ const LA_CARTA = new Set([
 
 /** Si la entrada de la consulta pide una persona: entonces se lanza con cada una de su empresa. */
 function pideUnaPersona(entrada: unknown): boolean {
-  const def = (entrada as { _def?: { shape?: () => Record<string, unknown> } })._def;
-  return typeof def?.shape === 'function' && 'persona_id' in def.shape();
+  const forma = (entrada as { shape?: Record<string, unknown> }).shape;
+  return forma !== undefined && 'persona_id' in forma;
 }
 
 function cifrasEn(datos: unknown, patron: RegExp, ruta = '', salida: string[] = []): string[] {

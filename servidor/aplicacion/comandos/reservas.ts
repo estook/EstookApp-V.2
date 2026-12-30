@@ -38,7 +38,7 @@ import {
  * «Sentar» es abrir la mesa con la reserva (`abrir_mesa` con `reserva_id`).
  */
 
-const id = z.string().uuid();
+const id = z.guid();
 const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const cuarto = z.string().regex(/^([01]\d|2[0-3]):(00|15|30|45)$/);
 

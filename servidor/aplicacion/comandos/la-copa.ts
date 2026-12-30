@@ -26,7 +26,7 @@ import {
  * **Lo ya pedido no cambia**: cada línea guardó sus opciones y lo que gastaban al pedirla.
  */
 
-const id = z.string().uuid();
+const id = z.guid();
 
 const entradaCambiarLaCopa = z
   .object({

@@ -102,7 +102,7 @@ import { elTituloDeLaCuenta } from '../sala.ts';
  */
 
 const llave = z.string().trim().min(20).max(200);
-const id = z.string().uuid();
+const id = z.guid();
 const version = z.string().trim().max(40).optional();
 
 /** Las que se eligen hoy (`FUNCIONES_QUE_SE_ELIGEN`): la cocina desde T4 · 1; la barra, con T4 · 2. */

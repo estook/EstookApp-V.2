@@ -25,7 +25,7 @@ import {
  * deja ver los de los locales donde uno lleva la sala.
  */
 
-const id = z.string().uuid();
+const id = z.guid();
 
 export const laFichaDelClienteConsulta = consulta<{ cliente_id: string }, LaFichaDelCliente>({
   nombre: 'la_ficha_del_cliente',

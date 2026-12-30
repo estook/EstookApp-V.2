@@ -202,8 +202,8 @@ async function exigirSuPin(
 
 export const entradaPonerClaveA = z
   .object({
-    persona_id: z.string().uuid(),
-    organizacion_id: z.string().uuid(),
+    persona_id: z.guid(),
+    organizacion_id: z.guid(),
     nueva: z.string().min(1).max(512),
   })
   .strict();
@@ -315,8 +315,8 @@ export const ponerClaveA = comando<EntradaPonerClaveA, { readonly puesta: true }
 
 export const entradaRegenerarPin = z
   .object({
-    persona_id: z.string().uuid(),
-    local_id: z.string().uuid(),
+    persona_id: z.guid(),
+    local_id: z.guid(),
   })
   .strict();
 

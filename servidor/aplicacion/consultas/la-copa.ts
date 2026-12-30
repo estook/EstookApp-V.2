@@ -35,7 +35,7 @@ export interface LaCopa {
 
 export const laCopa = consulta<{ plato_id: string }, LaCopa>({
   nombre: 'la_copa',
-  entrada: z.object({ plato_id: z.string().uuid() }).strict(),
+  entrada: z.object({ plato_id: z.guid() }).strict(),
   exige: 'accion.ajustes_del_tpv',
   enElTpv: 'solo',
   enLosAparatos: ['caja'],

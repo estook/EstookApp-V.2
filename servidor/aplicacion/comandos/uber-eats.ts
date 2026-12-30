@@ -56,7 +56,7 @@ import { laNotaConSuAlergia, laNotaDelPedido, loQueCabeEnUnaNota } from '../la-n
  * «Listo» es el de siempre (`listo_para_llevar`), que con un pedido de Uber se lo dice a Uber.
  */
 
-const id = z.string().uuid();
+const id = z.guid();
 const pedidoId = z.string().trim().min(1).max(80);
 
 // ═══ Conectar ══════════════════════════════════════════════════════════════════

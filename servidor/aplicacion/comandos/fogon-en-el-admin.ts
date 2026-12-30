@@ -50,7 +50,7 @@ export const encenderFogon = comando<z.infer<typeof entradaEncenderFogon>, { enc
 });
 
 export const entradaEncenderFogonDelCliente = z
-  .object({ organizacion_id: z.string().uuid(), encendido: z.boolean() })
+  .object({ organizacion_id: z.guid(), encendido: z.boolean() })
   .strict();
 
 export const encenderFogonDelCliente = comando<

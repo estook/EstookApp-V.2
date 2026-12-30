@@ -249,7 +249,7 @@ export const comprobarUnNif = comando<
 const entradaDeLaEmpresa = z
   .object({
     /** Nulo, una nueva; o la del local, cambiada. */
-    empresa_id: z.string().uuid().nullable(),
+    empresa_id: z.guid().nullable(),
     nif: z.string().trim().min(1).max(20),
     nombre: z.string().trim().min(1).max(120),
     nombre_comercial: z.string().trim().max(120).optional(),
@@ -260,7 +260,7 @@ const entradaDeLaEmpresa = z
       .trim()
       .regex(/^[0-9]{5}$/),
     municipio: z.string().trim().min(1).max(80),
-    titular_id: z.string().uuid(),
+    titular_id: z.guid(),
   })
   .strict();
 
@@ -317,7 +317,7 @@ export const guardarLaEmpresa = comando<
 export const usarLaEmpresa = comando<{ empresa_id: string }, { readonly empresaId: string }>({
   nombre: 'usar_la_empresa',
   deEstookTpv: true,
-  entrada: z.object({ empresa_id: z.string().uuid() }).strict(),
+  entrada: z.object({ empresa_id: z.guid() }).strict(),
   exige: EXIGE,
 
   async ejecutar(contexto, entrada) {
@@ -826,7 +826,7 @@ export const darLaFacturacion = comando<
 >({
   nombre: 'dar_la_facturacion',
   deEstookTpv: true,
-  entrada: z.object({ persona_id: z.string().uuid(), la_lleva: z.boolean() }).strict(),
+  entrada: z.object({ persona_id: z.guid(), la_lleva: z.boolean() }).strict(),
   exige: EXIGE,
 
   async ejecutar(contexto, entrada) {

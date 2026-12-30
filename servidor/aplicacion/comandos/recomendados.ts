@@ -11,7 +11,7 @@ import { recomendarElPlato } from '../recomendados.ts';
  */
 const entradaRecomendarPlato = z
   .object({
-    plato_id: z.string().uuid(),
+    plato_id: z.guid(),
     recomendado: z.boolean(),
   })
   .strict();

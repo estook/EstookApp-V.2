@@ -22,8 +22,8 @@ const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha se escribe así:
 
 export const entradaPactarPrecio = z
   .object({
-    producto_id: z.string().uuid(),
-    proveedor_id: z.string().uuid(),
+    producto_id: z.guid(),
+    proveedor_id: z.guid(),
     /** Por formato, sin impuestos. */
     precio_centimos: z.number().int().min(0).max(100_000_000),
     /** Hasta cuándo vale. Nulo: sin fecha. */
@@ -122,7 +122,7 @@ export const pactarPrecio = comando<EntradaPactarPrecio, { pactadoId: string }>(
   },
 });
 
-export const entradaDejarDePactar = z.object({ pactado_id: z.string().uuid() }).strict();
+export const entradaDejarDePactar = z.object({ pactado_id: z.guid() }).strict();
 
 export type EntradaDejarDePactar = z.infer<typeof entradaDejarDePactar>;
 

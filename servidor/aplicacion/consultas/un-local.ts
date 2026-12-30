@@ -17,7 +17,7 @@ import type { Local } from './mis-locales.ts';
  */
 export const unLocal = consulta<{ id: string }, Local>({
   nombre: 'un_local',
-  entrada: z.object({ id: z.string().uuid() }).strict(),
+  entrada: z.object({ id: z.guid() }).strict(),
 
   async ejecutar({ sql, personaId }, { id }) {
     if (!personaId) throw new FalloDeAplicacion('sin_sesion');

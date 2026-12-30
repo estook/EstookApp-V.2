@@ -763,7 +763,7 @@ export function sinElDinero(producto: ProductoEnLista): ProductoEnLista {
 export const entradaMisProductos = z
   .object({
     texto: z.string().trim().max(120).optional(),
-    categoria_id: z.string().uuid().nullable().optional(),
+    categoria_id: z.guid().nullable().optional(),
     /** Solo lo que necesita atención: negativo, agotado o bajo mínimo. */
     con_problema: z.coerce.boolean().optional(),
     /** Solo los que no tienen precio vigente. Es la vista «Sin precio». */
@@ -1171,7 +1171,7 @@ export interface SalidaUnProducto {
 
 export const unProducto = consulta<{ producto_id: string }, SalidaUnProducto>({
   nombre: 'un_producto',
-  entrada: z.object({ producto_id: z.string().uuid() }).strict(),
+  entrada: z.object({ producto_id: z.guid() }).strict(),
   exige: 'app.almacen',
 
   async ejecutar(contexto, entrada) {
@@ -1817,7 +1817,7 @@ export const entradaMovimientos = z
     tipo: z.enum(['entrada', 'salida', 'venta', 'ajuste', 'merma', 'recuento']).optional(),
     /** Sin lo que restan las ventas de Estook TPV, que van en su pestaña (0203). */
     sin_ventas: z.literal('si').optional(),
-    producto_id: z.string().uuid().optional(),
+    producto_id: z.guid().optional(),
     /**
      * Qué se busca: el producto, quién lo apuntó o el motivo.
      *

@@ -14,7 +14,7 @@ import { enNombreDelSistema } from '../pago.ts';
  * Lo hace quien puede darle un PIN o retirarle el acceso: con el permiso y por encima de él (0034).
  */
 export const entradaCerrarEnSusAparatos = z
-  .object({ persona_id: z.string().uuid(), organizacion_id: z.string().uuid() })
+  .object({ persona_id: z.guid(), organizacion_id: z.guid() })
   .strict();
 
 export type EntradaCerrarEnSusAparatos = z.infer<typeof entradaCerrarEnSusAparatos>;

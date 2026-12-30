@@ -39,7 +39,7 @@ import { estaEnLaPestana } from '@estook/dominio';
  */
 
 const motivo = z.string().trim().min(3, 'Di por qué, en unas palabras.').max(500);
-const organizacion = z.string().uuid();
+const organizacion = z.guid();
 
 /** El cliente, leído como lo ve la lista: el contrato ya contado. */
 async function elCliente(contexto: Contexto, organizacionId: string): Promise<ClienteEnLista> {
@@ -91,7 +91,7 @@ export const entradaFichaComercial = z
       .string()
       .trim()
       .toLowerCase()
-      .email('Ese correo no parece un correo.')
+      .check(z.email('Ese correo no parece un correo.'))
       .max(320)
       .nullable(),
     tipo: z.enum(['independiente', 'grupo', 'cadena']).nullable(),
@@ -407,12 +407,12 @@ export const adminCambiarElCorreo = comando<
   entrada: z
     .object({
       organizacion_id: organizacion,
-      persona_id: z.string().uuid(),
+      persona_id: z.guid(),
       correo_nuevo: z
         .string()
         .trim()
         .toLowerCase()
-        .email('Ese correo no parece un correo.')
+        .check(z.email('Ese correo no parece un correo.'))
         .max(320),
       motivo,
       codigo: z

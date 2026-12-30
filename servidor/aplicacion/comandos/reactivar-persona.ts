@@ -29,11 +29,11 @@ import { entraEnOtraEmpresa } from '../ya-tenia-cuenta.ts';
  */
 export const entradaReactivar = z
   .object({
-    persona_id: z.string().uuid(),
-    organizacion_id: z.string().uuid(),
+    persona_id: z.guid(),
+    organizacion_id: z.guid(),
     rol: z.string().min(1).max(48),
-    local_id: z.string().uuid().optional(),
-    area_id: z.string().uuid().optional(),
+    local_id: z.guid().optional(),
+    area_id: z.guid().optional(),
   })
   .strict();
 

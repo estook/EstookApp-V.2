@@ -389,7 +389,7 @@ const textoCorto = (tope: number) => z.string().trim().min(1).max(tope);
 
 export const entradaGuardarUnaNomina = z
   .object({
-    persona_id: z.string().uuid(),
+    persona_id: z.guid(),
     /** «AAAA-MM». */
     mes: z.string().refine(esUnMes, 'Un mes como 2026-11.'),
     fichero: z
@@ -549,9 +549,9 @@ export const guardarUnaNomina = comando<
 
 export const entradaRecolocarUnaNomina = z
   .object({
-    documento_id: z.string().uuid(),
+    documento_id: z.guid(),
     /** De quién es de verdad. Nulo, quitarla: no es de nadie del equipo, o está repetida. */
-    persona_id: z.string().uuid().nullable(),
+    persona_id: z.guid().nullable(),
   })
   .strict();
 export type EntradaRecolocarUnaNomina = z.infer<typeof entradaRecolocarUnaNomina>;
@@ -610,7 +610,7 @@ export const recolocarUnaNomina = comando<
 });
 
 export const entradaPonerQuienLlevaNomina = z
-  .object({ persona_id: z.string().uuid(), lleva: z.boolean() })
+  .object({ persona_id: z.guid(), lleva: z.boolean() })
   .strict();
 export type EntradaPonerQuienLlevaNomina = z.infer<typeof entradaPonerQuienLlevaNomina>;
 

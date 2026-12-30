@@ -1457,7 +1457,7 @@ async function leerFichajes(
 
 export const entradaFichajesDeUnaPersona = z
   .object({
-    persona_id: z.string().uuid(),
+    persona_id: z.guid(),
     limite: z.coerce.number().int().min(1).max(100).optional(),
     salto: z.coerce.number().int().min(0).max(100_000).optional(),
   })
@@ -1564,7 +1564,7 @@ export interface SalidaUnaPersona {
 
 export const unaPersona = consulta<{ persona_id: string }, SalidaUnaPersona>({
   nombre: 'una_persona',
-  entrada: z.object({ persona_id: z.string().uuid() }).strict(),
+  entrada: z.object({ persona_id: z.guid() }).strict(),
 
   async ejecutar(contexto, entrada) {
     if (!contexto.personaId) throw new FalloDeAplicacion('sin_sesion');

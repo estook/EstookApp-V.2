@@ -18,7 +18,7 @@ export const entradaDeLaEntrega = z
     forma_prevista: z.enum(['efectivo', 'tarjeta', 'bizum']).optional(),
     paga_con: z.number().int().min(1).max(100000).optional(),
     /** Lo programado a domicilio: a qué hora se le ha dicho que llega. `para_las` es la de salir. */
-    llega_a_las: z.string().datetime().optional(),
+    llega_a_las: z.iso.datetime().optional(),
     /**
      * A domicilio, el envío que se le ha dicho al cliente (0257). Solo vale en lo que se apuntó sin internet
      * y sube después: con internet, lo pone el local (`sumarElEnvio`).

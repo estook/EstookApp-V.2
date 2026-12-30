@@ -283,7 +283,7 @@ export const pedirMiFactura = comando<
     .object({
       codigo: EL_CODIGO,
       cliente: elCliente,
-      correo: z.string().trim().email().max(254),
+      correo: z.string().trim().check(z.email()).max(254),
     })
     .strict(),
   sinSesion: true,

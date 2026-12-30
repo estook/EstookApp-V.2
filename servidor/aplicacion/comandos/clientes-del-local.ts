@@ -18,7 +18,7 @@ import { buscarAlCliente, type ElClienteEncontrado } from '../consultas/clientes
  * Crear al cliente no es un comando: lo hace la base al guardar cada reserva, por su teléfono.
  */
 
-const id = z.string().uuid();
+const id = z.guid();
 
 export const entradaGuardarAlCliente = z
   .object({

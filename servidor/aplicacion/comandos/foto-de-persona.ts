@@ -29,7 +29,7 @@ const base64QueCabe = z
 
 export const entradaPonerFotoDePersona = z
   .object({
-    persona_id: z.string().uuid(),
+    persona_id: z.guid(),
     tipo: z.string().refine((t) => t in TIPOS_DE_FOTO, {
       message: 'Solo se admiten fotos en WebP o JPG.',
     }),
@@ -140,7 +140,7 @@ export const quitarFotoDePersona = comando<
   { personaId: string; quitada: boolean }
 >({
   nombre: 'quitar_foto_de_persona',
-  entrada: z.object({ persona_id: z.string().uuid() }).strict(),
+  entrada: z.object({ persona_id: z.guid() }).strict(),
 
   async ejecutar(contexto, entrada) {
     const antes = await laFotoDeAhora(contexto, entrada.persona_id);

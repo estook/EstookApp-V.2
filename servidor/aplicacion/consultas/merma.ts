@@ -245,7 +245,7 @@ export const entradaMisMermas = z
       .optional(),
     motivo: z.enum(MOTIVOS_DE_MERMA).optional(),
     partida: z.enum(['perdida', 'personal', 'atencion']).optional(),
-    producto_id: z.string().uuid().optional(),
+    producto_id: z.guid().optional(),
     texto: z.string().trim().max(120).optional(),
     limite: z.coerce.number().int().min(1).max(500).optional(),
     salto: z.coerce.number().int().min(0).max(100_000).optional(),

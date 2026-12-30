@@ -78,7 +78,7 @@ export const facturaCopiada = z.object({
   ivas: z.array(z.object({ tipo: corto, base: corto, cuota: corto })).max(12),
   base: corto,
   total: corto,
-}) satisfies z.ZodType<FacturaCopiada, z.ZodTypeDef, unknown>;
+}) satisfies z.ZodType<FacturaCopiada>;
 
 /** Lo más que puede escribir: unas 180 líneas. Solo se paga lo que escribe. */
 export const TOKENS_DE_LA_FACTURA = 8000;

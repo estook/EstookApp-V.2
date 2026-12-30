@@ -240,7 +240,7 @@ export const laFichaDeUnPlato = consulta<
 >({
   nombre: 'la_ficha_de_un_plato',
   noEnGestion: true,
-  entrada: entrada.extend({ plato_id: z.string().uuid() }).strict(),
+  entrada: entrada.extend({ plato_id: z.guid() }).strict(),
   exige: 'dato.ventas',
 
   async ejecutar(contexto, pedido) {

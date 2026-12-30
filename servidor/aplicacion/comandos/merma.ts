@@ -53,7 +53,7 @@ import { decodificar, esDeVerdadDeEseTipo } from '../ficheros.ts';
 
 export const entradaApuntarMerma = z
   .object({
-    producto_id: z.string().uuid(),
+    producto_id: z.guid(),
     /** En unidades de uso, y positiva: aquí no se manda el signo. */
     cuanto: z.number().positive().max(10_000_000),
     motivo: z.enum(MOTIVOS_DE_MERMA),

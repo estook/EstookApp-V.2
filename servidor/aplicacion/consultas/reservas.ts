@@ -222,7 +222,7 @@ export const horasParaReservar = consulta<
     .object({
       dia: fecha,
       comensales: z.string().regex(/^\d{1,2}$/),
-      reserva_id: z.string().uuid().optional(),
+      reserva_id: z.guid().optional(),
     })
     .strict(),
   exige: 'accion.tomar_nota',

@@ -57,7 +57,7 @@ import { confiarEnEsteAparato, sePuedeEntrarConPin } from '../aparatos-de-confia
  *    pidiendo al entrar.
  */
 
-const correoConForma = z.string().trim().toLowerCase().email().max(320);
+const correoConForma = z.string().trim().toLowerCase().check(z.email()).max(320);
 const elEnlace = z.string().trim().min(20).max(200);
 
 // ── El tope y las filas ──────────────────────────────────────────────────────

@@ -300,7 +300,7 @@ export const elMenuEnPdf = consulta<
   nombre: 'el_menu_en_pdf',
   entrada: z
     .object({
-      menu_id: z.string().uuid(),
+      menu_id: z.guid(),
       fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       forma: z.enum(['cartel', 'hoja']),
     })

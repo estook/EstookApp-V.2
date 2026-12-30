@@ -128,7 +128,7 @@ export const devolverElDocumento = comando<
   deUnaVentaHecha: true,
   entrada: z
     .object({
-      documento_id: z.string().uuid(),
+      documento_id: z.guid(),
       que: z.enum(['todo', 'partes', 'de_mas']),
       partes: z
         .array(
@@ -277,7 +277,7 @@ export const corregirLosDatos = comando<
 >({
   nombre: 'corregir_los_datos',
   deUnaVentaHecha: true,
-  entrada: z.object({ documento_id: z.string().uuid(), cliente: elCliente }).strict(),
+  entrada: z.object({ documento_id: z.guid(), cliente: elCliente }).strict(),
   exige: 'accion.corregir_datos',
   enElTpv: 'tambien',
 
@@ -338,9 +338,7 @@ export const anularElDocumento = comando<
 >({
   nombre: 'anular_el_documento',
   deUnaVentaHecha: true,
-  entrada: z
-    .object({ documento_id: z.string().uuid(), motivo: z.string().trim().min(3).max(200) })
-    .strict(),
+  entrada: z.object({ documento_id: z.guid(), motivo: z.string().trim().min(3).max(200) }).strict(),
   exige: 'accion.anular',
   enElTpv: 'tambien',
 
@@ -412,7 +410,7 @@ export const corregirLoRechazado = comando<
 >({
   nombre: 'corregir_lo_rechazado',
   deUnaVentaHecha: true,
-  entrada: z.object({ documento_id: z.string().uuid(), cliente: elCliente.optional() }).strict(),
+  entrada: z.object({ documento_id: z.guid(), cliente: elCliente.optional() }).strict(),
   exige: 'accion.corregir_datos',
   enElTpv: 'tambien',
 

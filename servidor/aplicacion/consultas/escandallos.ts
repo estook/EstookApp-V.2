@@ -502,8 +502,8 @@ async function elHistorial(
 /** Lo que se pide: un plato o una elaboración. */
 const entradaDeUnaFicha = z
   .object({
-    plato_id: z.string().uuid().optional(),
-    elaboracion_id: z.string().uuid().optional(),
+    plato_id: z.guid().optional(),
+    elaboracion_id: z.guid().optional(),
   })
   .strict()
   .refine((e) => (e.plato_id === undefined) !== (e.elaboracion_id === undefined), {
@@ -787,8 +787,8 @@ function laFichaEnPapel(
 
 const entradaDelPdf = z
   .object({
-    plato_id: z.string().uuid().optional(),
-    elaboracion_id: z.string().uuid().optional(),
+    plato_id: z.guid().optional(),
+    elaboracion_id: z.guid().optional(),
     /** Para cuántas raciones, si se escala (0092). Sin él, como está escrita. */
     para: z.coerce.number().int().min(1).max(1000).optional(),
   })

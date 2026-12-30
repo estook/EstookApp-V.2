@@ -30,7 +30,7 @@ const HORAS_DE_SESION_DEL_ADMIN = 8;
 
 export const entradaEntrarEnAdmin = z
   .object({
-    correo: z.string().trim().toLowerCase().email().max(320),
+    correo: z.string().trim().toLowerCase().check(z.email()).max(320),
     // **Solo contraseña.** El PIN es de un local, y el admin no es de ninguno.
     contrasena: z.string().min(1).max(512),
     aparato: elAparato.optional(),
@@ -155,7 +155,7 @@ export const entrarEnAdmin = comando<EntradaEntrarEnAdmin, SalidaEntrarEnAdmin>(
 
 export const entradaDarAccesoAlAdmin = z
   .object({
-    correo: z.string().trim().toLowerCase().email().max(320),
+    correo: z.string().trim().toLowerCase().check(z.email()).max(320),
     nombre: z.string().trim().min(1).max(120),
     // Hoy solo total: los otros niveles se estrenan con las entregas que les dan
     // algo que hacer (0041). Ofrecerlos antes sería dar un acceso que no abre nada.
@@ -247,7 +247,7 @@ export const darAccesoAlAdmin = comando<EntradaDarAccesoAlAdmin, SalidaDarAcceso
 
 export const entradaQuitarAccesoAlAdmin = z
   .object({
-    personaId: z.string().uuid(),
+    personaId: z.guid(),
     motivo: z.string().trim().min(3).max(500),
     codigo: z.string().trim().min(6).max(10),
   })

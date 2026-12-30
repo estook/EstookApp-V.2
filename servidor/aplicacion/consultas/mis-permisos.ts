@@ -35,7 +35,7 @@ export const misPermisos = consulta<{ local_id?: string | undefined }, PermisosR
   // Desde M4 el local es opcional: si no se dice, es el de la sesion, que es el
   // caso normal. Se puede seguir pidiendo uno concreto —la vista de cadena
   // compara varios— y las politicas de M1 filtran igual.
-  entrada: z.object({ local_id: z.string().uuid().optional() }).strict(),
+  entrada: z.object({ local_id: z.guid().optional() }).strict(),
 
   async ejecutar({ sql, personaId, sesion }, entrada) {
     if (!personaId) throw new FalloDeAplicacion('sin_sesion');

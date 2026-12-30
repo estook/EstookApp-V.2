@@ -69,6 +69,13 @@ export const HOY = jornadaDe(ahora, 'Europe/Madrid', CORTE_POR_DEFECTO);
 export const MANANA = masDias(HOY, 1);
 const LUNES = masDias(HOY, -((new Date(`${HOY}T12:00:00Z`).getUTCDay() + 6) % 7));
 
+/**
+ * Un esquema de zod 4 por dentro: `def.type` dice qué es («string», «object», «pipe»…). Lo que se añade
+ * con `.min`, `.refine` o `.strict` ya no lo envuelve: va dentro del mismo esquema.
+ */
+type Def = Record<string, unknown> & { readonly type: string };
+const elDef = (s: ZodTypeAny): Def => (s as unknown as { readonly def: Def }).def;
+
 type Q = (t: string, p?: unknown[]) => Promise<Record<string, unknown>[]>;
 
 /** Lo que es de la víctima: de una empresa entera, o de un solo local de una cadena. */
@@ -85,7 +92,7 @@ export interface LaVictima {
 }
 
 function valoresDeHoja(campo: string, s: ZodTypeAny, v: LaVictima | null): unknown[] {
-  const def = s._def as Record<string, unknown> & { typeName: string };
+  const def = elDef(s);
   const esId =
     /_id$|_ids$/.test(campo) ||
     [
@@ -106,8 +113,8 @@ function valoresDeHoja(campo: string, s: ZodTypeAny, v: LaVictima | null): unkno
         null)
       : null;
   const ids = (tabla && v ? v.porTabla.get(tabla) : undefined) ?? [];
-  switch (def.typeName) {
-    case 'ZodString': {
+  switch (def.type) {
+    case 'string': {
       const cands: unknown[] = [];
       if (v) {
         cands.push(...ids.slice(0, 2));
@@ -139,7 +146,7 @@ function valoresDeHoja(campo: string, s: ZodTypeAny, v: LaVictima | null): unkno
       );
       return cands;
     }
-    case 'ZodNumber': {
+    case 'number': {
       const cands: unknown[] = [];
       if (v)
         cands.push(
@@ -151,18 +158,16 @@ function valoresDeHoja(campo: string, s: ZodTypeAny, v: LaVictima | null): unkno
       cands.push(1, 7, 30, 0, 5, 100, 1000);
       return cands;
     }
-    case 'ZodBoolean':
+    case 'boolean':
       return [true, false];
-    case 'ZodEnum':
+    case 'enum':
+      return Object.values(def['entries'] as object);
+    case 'literal':
       return [...(def['values'] as unknown[])];
-    case 'ZodNativeEnum':
-      return Object.values(def['values'] as object);
-    case 'ZodLiteral':
-      return [def['value']];
-    case 'ZodDate':
+    case 'date':
       return [ahora];
-    case 'ZodAny':
-    case 'ZodUnknown':
+    case 'any':
+    case 'unknown':
       return [{}];
     default:
       return [];
@@ -179,28 +184,28 @@ export function generar(
   v: LaVictima | null,
   profundidad = 0,
 ): unknown {
-  const def = s._def as Record<string, unknown> & { typeName: string };
+  const def = elDef(s);
   if (profundidad > 6) return undefined;
-  switch (def.typeName) {
-    case 'ZodOptional':
-    case 'ZodNullable':
-    case 'ZodDefault':
-    case 'ZodCatch':
-    case 'ZodReadonly':
+  switch (def.type) {
+    case 'optional':
+    case 'nullable':
+    case 'default':
+    case 'prefault':
+    case 'catch':
+    case 'readonly':
+    case 'nonoptional':
       return generar(campo, def['innerType'] as ZodTypeAny, v, profundidad + 1);
-    case 'ZodBranded':
-      return generar(campo, def['type'] as ZodTypeAny, v, profundidad + 1);
-    case 'ZodEffects': {
-      const dentro = def['schema'] as ZodTypeAny;
+    case 'pipe': {
+      // `.transform` deja el esquema delante; `preprocess`, detrás.
+      const delante = def['in'] as ZodTypeAny;
+      const dentro = elDef(delante).type === 'transform' ? (def['out'] as ZodTypeAny) : delante;
       for (const c of valoresDeHoja(campo, dentro, v)) if (s.safeParse(c).success) return c;
       return generar(campo, dentro, v, profundidad + 1);
     }
-    case 'ZodPipeline':
-      return generar(campo, def['in'] as ZodTypeAny, v, profundidad + 1);
-    case 'ZodLazy':
+    case 'lazy':
       return generar(campo, (def['getter'] as () => ZodTypeAny)(), v, profundidad + 1);
-    case 'ZodObject': {
-      const forma = (def['shape'] as () => Record<string, ZodTypeAny>)();
+    case 'object': {
+      const forma = def['shape'] as Record<string, ZodTypeAny>;
       const o: Record<string, unknown> = {};
       for (const [k, hijo] of Object.entries(forma)) {
         const valor = generar(k, hijo, v, profundidad + 1);
@@ -208,19 +213,20 @@ export function generar(
       }
       return o;
     }
-    case 'ZodArray': {
-      const uno = generar(campo, def['type'] as ZodTypeAny, v, profundidad + 1);
-      const min = (def['minLength'] as { value: number } | null)?.value ?? 1;
+    case 'array': {
+      const uno = generar(campo, def['element'] as ZodTypeAny, v, profundidad + 1);
+      const min =
+        (s as unknown as { readonly _zod: { readonly bag: { readonly minimum?: number } } })._zod
+          .bag.minimum ?? 1;
       return Array.from({ length: Math.max(1, min) }, () => uno);
     }
-    case 'ZodTuple':
+    case 'tuple':
       return (def['items'] as ZodTypeAny[]).map((i) => generar(campo, i, v, profundidad + 1));
-    case 'ZodRecord':
+    case 'record':
       return {};
-    case 'ZodUnion':
-    case 'ZodDiscriminatedUnion': {
-      const opciones = def['options'] as ZodTypeAny[] | Map<unknown, ZodTypeAny>;
-      const lista = Array.isArray(opciones) ? opciones : [...opciones.values()];
+    // También la de «discriminatedUnion», que es una unión con su clave.
+    case 'union': {
+      const lista = def['options'] as ZodTypeAny[];
       for (const op of lista) {
         const valor = generar(campo, op, v, profundidad + 1);
         if (op.safeParse(valor).success) return valor;

@@ -278,7 +278,7 @@ export const entradaResumenDeHoras = z
   .object({
     mes,
     /** El de una persona. Sin esto, los de todas las que llevo, una hoja por persona. */
-    persona_id: z.string().uuid().optional(),
+    persona_id: z.guid().optional(),
   })
   .strict();
 export type EntradaResumenDeHoras = z.infer<typeof entradaResumenDeHoras>;

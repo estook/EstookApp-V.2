@@ -338,7 +338,7 @@ export const ponerLaEmpresaDePruebas = comando<
   { readonly empresaId: string }
 >({
   nombre: 'admin_poner_la_empresa_de_pruebas',
-  entrada: z.object({ local_id: z.string().uuid() }).strict(),
+  entrada: z.object({ local_id: z.guid() }).strict(),
   soloAdmin: true,
   nivelDeAdmin: 'total',
 
@@ -398,7 +398,7 @@ export const ponerLaEmpresaDePruebas = comando<
  */
 export const quitarLaEmpresaDePruebas = comando<{ local_id: string }, { readonly quitada: true }>({
   nombre: 'admin_quitar_la_empresa_de_pruebas',
-  entrada: z.object({ local_id: z.string().uuid() }).strict(),
+  entrada: z.object({ local_id: z.guid() }).strict(),
   soloAdmin: true,
   nivelDeAdmin: 'total',
 
@@ -424,7 +424,7 @@ export const quitarLaEmpresaDePruebas = comando<{ local_id: string }, { readonly
  */
 export const pasarAReal = comando<{ empresa_id: string }, { readonly entorno: 'real' }>({
   nombre: 'admin_pasar_a_real',
-  entrada: z.object({ empresa_id: z.string().uuid() }).strict(),
+  entrada: z.object({ empresa_id: z.guid() }).strict(),
   soloAdmin: true,
   nivelDeAdmin: 'total',
 

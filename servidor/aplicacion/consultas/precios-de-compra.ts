@@ -890,7 +890,7 @@ async function losPlatosQueLoNotan(
 
 export const unPrecioDeCompra = consulta<{ producto_id: string }, UnPrecioDeCompra>({
   nombre: 'un_precio_de_compra',
-  entrada: z.object({ producto_id: z.string().uuid() }).strict(),
+  entrada: z.object({ producto_id: z.guid() }).strict(),
   exige: 'dato.precio_de_compra',
 
   async ejecutar(contexto, entrada) {

@@ -530,8 +530,8 @@ export const acabarPausa = comando<Record<string, never>, SalidaDePausa>({
 export const entradaCorregirFichaje = z
   .object({
     fichaje_id: z.string().regex(/^\d+$/, 'Un fichaje se identifica con un número.'),
-    entro_en: z.string().datetime().optional(),
-    salio_en: z.string().datetime().nullable().optional(),
+    entro_en: z.iso.datetime().optional(),
+    salio_en: z.iso.datetime().nullable().optional(),
     /** Obligatorio y de verdad: la restricción de la base también lo exige. */
     motivo: z.string().trim().min(3).max(400),
   })
@@ -723,9 +723,9 @@ export const darPorBuenoElFichaje = comando<{ fichaje_id: string }, { fichajeId:
 
 export const entradaApuntarFichajeQueFalta = z
   .object({
-    persona_id: z.string().uuid(),
-    entro_en: z.string().datetime(),
-    salio_en: z.string().datetime().nullable(),
+    persona_id: z.guid(),
+    entro_en: z.iso.datetime(),
+    salio_en: z.iso.datetime().nullable(),
     /** Obligatorio y de verdad: la restricción de la base también lo exige. */
     motivo: z.string().trim().min(3).max(400),
   })

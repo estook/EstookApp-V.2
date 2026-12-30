@@ -141,7 +141,7 @@ export const elObjetivoDeAlguien = consulta<
   nombre: 'el_objetivo_de_alguien',
   noEnGestion: true,
   /** Sin nadie, el de todos. */
-  entrada: z.object({ persona_id: z.string().uuid().optional() }).strict(),
+  entrada: z.object({ persona_id: z.guid().optional() }).strict(),
   exige: 'accion.poner_objetivos',
 
   async ejecutar(contexto, entrada) {
@@ -308,15 +308,15 @@ export const ponerElObjetivoDeTodos = comando<
 
 export const entradaDelObjetivoDeAlguien = z
   .object({
-    persona_id: z.string().uuid(),
+    persona_id: z.guid(),
     /** Nulo: vuelve al de todos. */
     suyo: z.object({ periodo, centimos: importe }).strict().nullable(),
     lo_ve: z.boolean(),
     /** Nulo: sin objetivo de platos. De un plato o de una sección, uno de los dos. */
     platos: z
       .object({
-        plato_id: z.string().uuid().nullable(),
-        seccion_id: z.string().uuid().nullable(),
+        plato_id: z.guid().nullable(),
+        seccion_id: z.guid().nullable(),
         unidades: z.number().int().min(1).max(100_000),
         periodo,
       })

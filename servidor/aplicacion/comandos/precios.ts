@@ -28,10 +28,10 @@ import { ponerUnPrecio } from '../almacen.ts';
 
 export const entradaPonerPrecio = z
   .object({
-    producto_id: z.string().uuid(),
+    producto_id: z.guid(),
     /** Lo que cuesta el formato de compra, en céntimos enteros (regla 9). */
     precio_centimos: z.number().int().min(0).max(100_000_000),
-    proveedor_id: z.string().uuid().nullable().optional(),
+    proveedor_id: z.guid().nullable().optional(),
     /**
      * El formato al que corresponde ese precio. Nulo = el que tenga el producto.
      * Se pasa cuando el proveedor sirve otro tamaño de caja, que es el caso de

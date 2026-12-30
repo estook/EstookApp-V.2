@@ -47,8 +47,8 @@ const unidad = z.enum(UNIDADES_DE_USO as unknown as [UnidadDeUso, ...UnidadDeUso
 
 const unaLinea = z
   .object({
-    producto_id: z.string().uuid().nullable().optional(),
-    elaboracion_id: z.string().uuid().nullable().optional(),
+    producto_id: z.guid().nullable().optional(),
+    elaboracion_id: z.guid().nullable().optional(),
     cantidad: z.number().positive().max(100_000),
     unidad,
     nota: z.string().trim().max(80).nullable().optional(),
@@ -405,8 +405,8 @@ function lineasDeLaEntrada(entrada: readonly z.infer<typeof unaLinea>[]): LineaQ
 
 export const entradaGuardarFicha = z
   .object({
-    plato_id: z.string().uuid().optional(),
-    elaboracion_id: z.string().uuid().optional(),
+    plato_id: z.guid().optional(),
+    elaboracion_id: z.guid().optional(),
     /** La de la receta que se tenía delante; 0 si todavía no tenía. */
     version: z.number().int().min(0),
     lineas,
@@ -470,7 +470,7 @@ const CUANDO = (zona: string) =>
 
 export const recuperarReceta = comando<{ guardada_id: string }, Guardada>({
   nombre: 'recuperar_receta',
-  entrada: z.object({ guardada_id: z.string().uuid() }).strict(),
+  entrada: z.object({ guardada_id: z.guid() }).strict(),
   exige: 'app.escandallos',
 
   async ejecutar(contexto, entrada) {
@@ -585,7 +585,7 @@ function archivarORecuperar(nombre: 'archivar_elaboracion' | 'recuperar_elaborac
   const activo = nombre === 'recuperar_elaboracion';
   return comando<{ elaboracion_id: string }, { elaboracionId: string; activo: boolean }>({
     nombre,
-    entrada: z.object({ elaboracion_id: z.string().uuid() }).strict(),
+    entrada: z.object({ elaboracion_id: z.guid() }).strict(),
     exige: 'app.escandallos',
 
     async ejecutar(contexto, entrada) {
@@ -735,8 +735,8 @@ export const vincularPlato = comando<
   nombre: 'vincular_plato',
   entrada: z
     .object({
-      plato_id: z.string().uuid(),
-      producto_id: z.string().uuid().nullable(),
+      plato_id: z.guid(),
+      producto_id: z.guid().nullable(),
       ...queSeVincula,
     })
     .strict(),
@@ -769,8 +769,8 @@ const base64QueCabe = z
 
 /** De quién es el paso: un plato, o una elaboración de la casa (19-oct, 0099). */
 const deQuienEsElPaso = {
-  plato_id: z.string().uuid().optional(),
-  elaboracion_id: z.string().uuid().optional(),
+  plato_id: z.guid().optional(),
+  elaboracion_id: z.guid().optional(),
 };
 const unoDeLosDos = (e: { plato_id?: string | undefined; elaboracion_id?: string | undefined }) =>
   (e.plato_id === undefined) !== (e.elaboracion_id === undefined);

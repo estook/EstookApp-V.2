@@ -71,7 +71,7 @@ import { elTicketDeLaBolsa } from '../el-reparto.ts';
  * persona, y quien reparte no tiene por qué poder abrir el cajón.
  */
 
-const id = z.string().uuid();
+const id = z.guid();
 const unImporte = z.number().int().min(0).max(10_000_000);
 
 function porqueNo(porque: string): FalloDeAplicacion {

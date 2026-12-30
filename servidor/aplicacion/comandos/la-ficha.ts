@@ -56,7 +56,7 @@ const fotoDelContrato = z
 
 export const entradaLeerElContrato = z
   .object({
-    persona_id: z.string().uuid(),
+    persona_id: z.guid(),
     paginas_de_texto: z
       .array(z.string().max(LETRAS_POR_PAGINA))
       .min(1)
@@ -438,7 +438,7 @@ const textoOpcional = (tope: number) => z.string().trim().min(1).max(tope).nulla
 
 export const entradaGuardarLaFicha = z
   .object({
-    persona_id: z.string().uuid(),
+    persona_id: z.guid(),
     origen: z.enum(['a_mano', 'contrato']),
     laboral: z
       .object({

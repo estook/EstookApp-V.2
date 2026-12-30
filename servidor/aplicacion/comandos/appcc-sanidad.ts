@@ -53,7 +53,7 @@ import { devolverAlProveedor } from './recibir.ts';
  * mes y la retirada de un producto.
  */
 
-const uuid = z.string().uuid();
+const uuid = z.guid();
 const elDia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'El día se escribe así: 2026-12-04.');
 
 async function queYaEste(contexto: Contexto): Promise<void> {

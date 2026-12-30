@@ -22,7 +22,7 @@ export const entradaEmparejarConcepto = z
   .object({
     /** Como sale en la caja. Se junta sin mayúsculas ni acentos. */
     concepto: z.string().trim().min(1).max(200),
-    producto_id: z.string().uuid().nullable().optional(),
+    producto_id: z.guid().nullable().optional(),
     /** Cuánto gasta cada venta, en la unidad de uso del producto. */
     por_venta: z.number().positive().max(100_000).optional(),
     ignorar: z.boolean().optional(),

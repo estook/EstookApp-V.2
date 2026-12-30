@@ -168,7 +168,7 @@ export interface LineaDelBorrador {
 /** Cuántos productos del Almacén se le enseñan, solo con su nombre y su unidad. */
 const PRODUCTOS_PARA_EL_ESCANDALLO = 400;
 
-export const entradaRellenarConFogon = z.object({ plato_id: z.string().uuid(), pista }).strict();
+export const entradaRellenarConFogon = z.object({ plato_id: z.guid(), pista }).strict();
 
 export type EntradaRellenarConFogon = z.infer<typeof entradaRellenarConFogon>;
 
@@ -250,9 +250,7 @@ const pasosDeFogon = z.object({
   minutos: z.number().int().min(1).max(2880).nullable().optional(),
 });
 
-export const entradaEscribirLosPasos = z
-  .object({ plato_id: z.string().uuid(), resumen: pista })
-  .strict();
+export const entradaEscribirLosPasos = z.object({ plato_id: z.guid(), resumen: pista }).strict();
 
 export type EntradaEscribirLosPasos = z.infer<typeof entradaEscribirLosPasos>;
 

@@ -144,7 +144,7 @@ function enEurosConSimbolo(importe: number): string {
   return `${(importe / 100).toFixed(2).replace('.', ',')} €`;
 }
 
-const id = z.string().uuid();
+const id = z.guid();
 
 async function avisar(
   contexto: Contexto,
@@ -217,7 +217,7 @@ export const entradaAbrirMesa = z
     personas: z.number().int().min(1).max(99).optional(),
     por_pases: z.boolean().optional(),
     /** Lo de llevar, programado (0121): para cuándo lo quiere el cliente. */
-    para_las: z.string().datetime().optional(),
+    para_las: z.iso.datetime().optional(),
     /**
      * **Sentar una reserva** (la Ampliación 5 · 1, 0153): la mesa se abre unida a ella, con sus
      * comensales si no se dicen otros, y la reserva pasa a «sentada».

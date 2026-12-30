@@ -97,7 +97,7 @@ const VISTAS_DE_PEDIDOS = {
 export const entradaMisPedidos = z
   .object({
     vista: z.enum(['abiertos', 'recibidos', 'cancelados', 'todos']).optional(),
-    proveedor_id: z.string().uuid().optional(),
+    proveedor_id: z.guid().optional(),
     limite: z.coerce.number().int().min(1).max(200).optional(),
     salto: z.coerce.number().int().min(0).max(100_000).optional(),
   })
@@ -346,7 +346,7 @@ export interface SalidaUnPedido {
 
 export const unPedido = consulta<{ pedido_id: string }, SalidaUnPedido>({
   nombre: 'un_pedido',
-  entrada: z.object({ pedido_id: z.string().uuid() }).strict(),
+  entrada: z.object({ pedido_id: z.guid() }).strict(),
   exige: 'app.almacen',
 
   async ejecutar(contexto, entrada) {
@@ -654,7 +654,7 @@ async function loQueSirve(
  */
 export const pedidoEnPdf = consulta<{ pedido_id: string }, UnPdf>({
   nombre: 'pedido_en_pdf',
-  entrada: z.object({ pedido_id: z.string().uuid() }).strict(),
+  entrada: z.object({ pedido_id: z.guid() }).strict(),
   exige: 'accion.enviar_pedidos',
 
   async ejecutar(contexto, entrada) {
@@ -829,7 +829,7 @@ export async function sugerirPedido(
 
 export const sugerenciaDePedido = consulta<{ proveedor_id: string }, SalidaSugerenciaDePedido>({
   nombre: 'sugerencia_de_pedido',
-  entrada: z.object({ proveedor_id: z.string().uuid() }).strict(),
+  entrada: z.object({ proveedor_id: z.guid() }).strict(),
   exige: 'accion.enviar_pedidos',
 
   async ejecutar(contexto, entrada) {

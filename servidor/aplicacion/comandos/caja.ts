@@ -152,7 +152,7 @@ import {
  * hace quien puede; si quien está no puede, lo aprueba un encargado con su PIN ahí mismo.
  */
 
-const id = z.string().uuid();
+const id = z.guid();
 
 const loContado = z
   .record(z.string(), z.number().int().min(0).max(9999))
@@ -2318,9 +2318,7 @@ export const guardarElCancelado = comando<
   { guardado: boolean }
 >({
   nombre: 'guardar_el_pedido_cancelado',
-  entrada: z
-    .object({ cuenta_id: z.string().uuid(), hechas: z.array(z.string().uuid()).max(200) })
-    .strict(),
+  entrada: z.object({ cuenta_id: z.guid(), hechas: z.array(z.guid()).max(200) }).strict(),
   exige: 'accion.tomar_nota',
   enElTpv: 'solo',
   enLosAparatos: ['caja'],

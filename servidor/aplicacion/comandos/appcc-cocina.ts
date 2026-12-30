@@ -53,7 +53,7 @@ import { congelar, descongelar } from './lotes.ts';
  * apunta dos veces. Los procesos y las etiquetas los numera quien los apunta, para poder seguir sin internet.
  */
 
-const uuid = z.string().uuid();
+const uuid = z.guid();
 const nombre = z.string().trim().min(1).max(120);
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha se escribe así: 2026-12-27.');
 

@@ -56,7 +56,7 @@ const albaranDelPapel = z
     fecha: fecha.nullable(),
     importe_centimos: z.number().int().min(-1_000_000_000).max(1_000_000_000).nullable(),
     /** La compra que es, o nulo si no está registrada. */
-    albaran_id: z.string().uuid().nullable(),
+    albaran_id: z.guid().nullable(),
     no_ha_llegado: z.boolean().optional(),
   })
   .strict();
@@ -107,14 +107,14 @@ function yaEsta(
 export const entradaGuardarPapelDeFactura = z
   .object({
     /** Lo pone la pantalla: el mismo para todas las hojas de una factura. */
-    envio_id: z.string().uuid(),
+    envio_id: z.guid(),
     pagina: z.number().int().min(1).max(12),
     tipo: z.enum(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']),
     nombre: z.string().trim().min(1).max(160),
     /** En base64, sin el `data:` delante. */
     contenido: z.string().min(8).max(15_000_000),
     /** Para añadirlo a una factura ya guardada. */
-    factura_id: z.string().uuid().optional(),
+    factura_id: z.guid().optional(),
   })
   .strict();
 
@@ -153,7 +153,7 @@ export const guardarPapelDeFactura = comando<EntradaGuardarPapelDeFactura, { env
 
 export const entradaRegistrarFactura = z
   .object({
-    proveedor_id: z.string().uuid(),
+    proveedor_id: z.guid(),
     tipo: z.enum(['factura', 'abono']).optional(),
     numero: z.string().trim().min(1).max(60),
     fecha,
@@ -166,14 +166,14 @@ export const entradaRegistrarFactura = z
     cargos_centimos: cargos.optional(),
     notas: z.string().trim().max(1000).nullable().optional(),
     /** Las compras que cubre. */
-    albaranes: z.array(z.string().uuid()).max(200).optional(),
+    albaranes: z.array(z.guid()).max(200).optional(),
     correcciones: z.array(correccion).max(500).optional(),
     /** Los albaranes que lista el papel, y con qué compra se ha unido cada uno. */
     albaranes_del_papel: z.array(albaranDelPapel).max(150).optional(),
     /** Un abono que devuelve lo que otra factura cobró de más. */
-    arregla_a: z.string().uuid().nullable().optional(),
+    arregla_a: z.guid().nullable().optional(),
     /** Su PDF o sus fotos, ya subidos con `guardar_papel_de_factura`. */
-    envio_id: z.string().uuid().optional(),
+    envio_id: z.guid().optional(),
   })
   .strict();
 
@@ -242,18 +242,18 @@ function comoSeGuardan(lista: readonly z.infer<typeof albaranDelPapel>[]): Albar
 
 export const entradaConciliarFactura = z
   .object({
-    factura_id: z.string().uuid(),
-    albaranes: z.array(z.string().uuid()).max(200),
+    factura_id: z.guid(),
+    albaranes: z.array(z.guid()).max(200),
     correcciones: z.array(correccion).max(500).optional(),
     /** Lo que se ha visto: «reclamado a Juan el lunes». */
     notas: z.string().trim().max(1000).nullable().optional(),
     /** Si no se dice, se queda como estaba. */
     albaranes_del_papel: z.array(albaranDelPapel).max(150).optional(),
-    arregla_a: z.string().uuid().nullable().optional(),
+    arregla_a: z.guid().nullable().optional(),
     /** Sus datos, si se corrigen con el lápiz. */
     datos: z
       .object({
-        proveedor_id: z.string().uuid(),
+        proveedor_id: z.guid(),
         numero: z.string().trim().min(1).max(60),
         fecha,
         vence_el: fecha.nullable(),
@@ -350,7 +350,7 @@ async function laFacturaDeAqui(contexto: Contexto, facturaId: string) {
 
 // ── Reclamarla, darla por resuelta y quitarla ────────────────────────────────
 
-const soloLaFactura = z.object({ factura_id: z.string().uuid() }).strict();
+const soloLaFactura = z.object({ factura_id: z.guid() }).strict();
 
 export const reclamarFactura = comando<{ factura_id: string }, { facturaId: string }>({
   nombre: 'reclamar_factura',
@@ -372,7 +372,7 @@ export const reclamarFactura = comando<{ factura_id: string }, { facturaId: stri
 
 export const entradaResolverFactura = z
   .object({
-    factura_id: z.string().uuid(),
+    factura_id: z.guid(),
     /** «No» si se marcó sin querer. */
     resuelta: z.boolean(),
   })

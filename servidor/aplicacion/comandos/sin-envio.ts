@@ -64,7 +64,7 @@ import { elAparatoDeLaLlave } from './aparatos.ts';
 const EXIGE = 'accion.alta_de_facturacion' as const;
 const llave = z.string().trim().min(20).max(200);
 const huella = z.string().regex(/^[0-9A-F]{64}$/);
-const instante = z.string().datetime({ offset: true });
+const instante = z.iso.datetime({ offset: true });
 const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 /** La caja que habla, por su llave. Solo una caja para Windows firma. */
@@ -352,8 +352,8 @@ export const guardarLoFirmado = comando<
   entrada: z
     .object({
       llave,
-      documentoId: z.string().uuid(),
-      anulacionId: z.string().uuid().optional(),
+      documentoId: z.guid(),
+      anulacionId: z.guid().optional(),
       clase: z.enum(['alta', 'anulacion']),
       orden: z.number().int().min(1),
       xml: z.string().min(100).max(200_000),
@@ -719,7 +719,7 @@ export const contestarALaPeticion = comando<
   entrada: z
     .object({
       llave,
-      peticionId: z.string().uuid(),
+      peticionId: z.guid(),
       resultado: z.enum(['mandado', 'rechazado', 'descargado', 'fallo']),
       registros: z.number().int().min(0).max(1_000_000),
       contenido: z.string().max(20_000_000).optional(),
@@ -1049,7 +1049,7 @@ export const laRespuestaDeLaCaja = consulta<
   { readonly resultado: string; readonly contenido: string | null; readonly mensaje: string | null }
 >({
   nombre: 'la_respuesta_de_la_caja',
-  entrada: z.object({ peticionId: z.string().uuid() }).strict(),
+  entrada: z.object({ peticionId: z.guid() }).strict(),
   exige: EXIGE,
 
   async ejecutar(contexto, entrada) {

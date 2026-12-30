@@ -123,7 +123,7 @@ const EN_ESTE_ORDEN: Readonly<Record<PorQueNoCuadra['que'], number>> = {
 const entradaLoYaContado = z
   .object({
     /** De un pedido: lo suyo, y el día en que tenía que llegar. */
-    pedido_id: z.string().uuid().optional(),
+    pedido_id: z.guid().optional(),
     /** O los productos de una compra suelta, con la fecha de su papel. Separados por comas. */
     productos: z
       .string()

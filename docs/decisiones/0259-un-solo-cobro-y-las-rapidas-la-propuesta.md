@@ -1,6 +1,6 @@
 # 0259 · Un solo cobro, y la venta rápida con su nombre: la propuesta
 
-**30 de diciembre de 2026.** Lo pidió Richi al cobrar en IKATZ: «si pone en efectivo, debería preguntar ya de una cuánto me han dado y calcular el cambio», y «en rápido, confunde porque lo llamas Barra». **Sin aprobar: no se programa hasta su sí.**
+**30 de diciembre de 2026.** Lo pidió Richi al cobrar en IKATZ: «si pone en efectivo, debería preguntar ya de una cuánto me han dado y calcular el cambio», y «en rápido, confunde porque lo llamas Barra». **Aprobada por Richi ese mismo día** y construida en la [0260](0260-un-solo-cobro-y-la-rapida-con-su-numero.md), que dice qué contestó: el PIN no se quita, un solo contador, y el almacén como estaba.
 
 La maqueta: [`un-solo-cobro-y-las-rapidas.html`](../maquetas/un-solo-cobro-y-las-rapidas.html), en claro y oscuro. Se toca.
 
@@ -26,7 +26,7 @@ La maqueta: [`un-solo-cobro-y-las-rapidas.html`](../maquetas/un-solo-cobro-y-las
 6. **Lo de otro día, aparte**, en una línea, con Cobrar o Anular.
 7. **Lo que es para llevar sigue solo en Para llevar.**
 
-## 3 · Lo que tiene que decir Richi
+## 3 · Lo que se le preguntó a Richi
 
 | Qué                                         | Hoy                                                                                                                               | Lo que se propone                                                                                                                  |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |

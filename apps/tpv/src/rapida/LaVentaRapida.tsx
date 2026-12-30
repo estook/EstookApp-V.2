@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { loQueFaltaParaElMinimo, type FormaDePago } from '@estook/dominio';
+import { elTituloDeLaRapida, loQueFaltaParaElMinimo, type FormaDePago } from '@estook/dominio';
 import { Aviso, ErrorEnCristiano, Hoja, usarMedia } from '@estook/ui';
 import {
   IconoCobrar,
@@ -25,6 +25,7 @@ import {
   usarElPlano,
   usarLaCarta,
   usarLaMesa,
+  usarLoQueEspera,
 } from '../ganchos/usarLaSala.ts';
 import { usarLaCaja } from '../ganchos/usarLaCaja.ts';
 import { LaBarraDeArriba } from '../inicio/LaBarraDeArriba.tsx';
@@ -329,15 +330,16 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
     ? [...formas.filter((f) => f !== 'efectivo'), ...formas.filter((f) => f === 'efectivo')]
     : [...formas.filter((f) => f === 'efectivo'), ...formas.filter((f) => f !== 'efectivo')];
 
-  /** El título de la venta, como la llama la cola sin internet: «Barra · Laura», «Para llevar». */
+  /**
+   * El título de la venta, como la llama la cola sin internet: «Rápida · Laura», «Para llevar». Su número
+   * lo da Estook al abrirla (0260): con dos cajas a la vez, uno puesto aquí podría repetirse.
+   */
   const elTitulo = (conNombre: string) =>
     tipo === 'para_llevar'
       ? conNombre === ''
         ? 'Para llevar'
         : `Para llevar · ${conNombre}`
-      : conNombre === ''
-        ? 'Barra'
-        : `Barra · ${conNombre}`;
+      : elTituloDeLaRapida(null, conNombre);
 
   /**
    * **Sin internet** (0157): se abre, se pide y se manda guardado en el aparato, en su orden, y la
@@ -1469,6 +1471,7 @@ function ElCobro({
   readonly alVolver: () => void;
   readonly alDejarloEnLaCaja: () => void;
 }) {
+  const pendientes = usarLoQueEspera(cuentaId);
   const mesa = usarLaMesa(cuentaId, usarAlSegundo(), abriendose === undefined);
   // Lo ticado vale hasta que llega la cuenta: abierta y aún sin leer, se sigue viendo lo mismo.
   const [loDeAntes] = useState(deMomento);
@@ -1479,6 +1482,7 @@ function ElCobro({
         ? {}
         : { laQueSeAbre: async () => (await abriendose)?.cuentaId ?? null })}
       sinMandarAqui={0}
+      pendientes={pendientes}
       formaDeEntrada={forma}
       textoDeAcabar="Listo · otra venta"
       textoSiSigue="Listo · otra venta"
@@ -1500,7 +1504,7 @@ const COMO_SE_VE_EL_METODO: Readonly<
     texto: 'Tarjeta',
     debajo: 'Datáfono',
     icono: IconoCobrar,
-    clase: 'boton-naranja-grande',
+    clase: 'boton-tarjeta',
   },
   bizum: { texto: 'Bizum', debajo: null, icono: IconoMovil, clase: 'boton-bizum' },
 };

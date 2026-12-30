@@ -6,7 +6,13 @@ import { puedeEditar } from '@estook/permisos';
 import { Aviso, Cargando, ErrorEnCristiano, usarMedia } from '@estook/ui';
 import { LaBarraDeArriba } from '../inicio/LaBarraDeArriba.tsx';
 import { LaBarraDeAbajo } from '../inicio/LaBarraDeAbajo.tsx';
-import { FalloDeLaSala, usarAcciones, usarAlSegundo, usarLaMesa } from '../ganchos/usarLaSala.ts';
+import {
+  FalloDeLaSala,
+  usarAcciones,
+  usarAlSegundo,
+  usarLaMesa,
+  usarLoQueEspera,
+} from '../ganchos/usarLaSala.ts';
 import { usarLoDeLlevar } from '../ganchos/usarLoDeLlevar.ts';
 import { usarLasFases, type Pestana } from '../ganchos/usarLasFases.ts';
 import { usarLoNuevo } from '../ganchos/usarLoNuevo.ts';
@@ -833,9 +839,11 @@ function ElCobroDeLlevar({
   readonly alDejarloEnLaCaja: () => void;
 }) {
   const mesa = usarLaMesa(cuentaId, usarAlSegundo());
+  const pendientes = usarLoQueEspera(cuentaId);
   return (
     <Cobrar
       mesa={mesa.data}
+      pendientes={pendientes}
       sinMandarAqui={0}
       formaDeEntrada={forma}
       textoDeAcabar="Listo · entregado"

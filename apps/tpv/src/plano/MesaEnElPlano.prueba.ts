@@ -180,10 +180,11 @@ describe('lo que dice la mesa (0163)', () => {
         retraso: true,
         retrasoPor: { por: 'bebida', minutos: 9 },
       }),
-      // En «Cobro» y en rojo: una vez, no dos.
+      // En «Cobro» y en rojo, y con el efectivo en la caja: **una vez**, no tres (0260).
       cuenta({
         cuentaId: 'e',
         comoVa: 'para_cobrar',
+        totalCentimos: 1000,
         retraso: true,
         retrasoPor: { por: 'cobro', minutos: 12 },
         pendientes: [
@@ -203,6 +204,17 @@ describe('lo que dice la mesa (0163)', () => {
       }),
       // Abierta más de 2 h 30 (0170): solo «A revisar».
       cuenta({ cuentaId: 'f', comoVa: 'sin_pedir', minutos: 400, retraso: true }),
+      // Una rápida pagada y acabada: entregarla. La de otro día y lo de llevar no son de ahora (0260, 0186).
+      cuenta({ cuentaId: 'g', tipo: 'barra', numero: 7, comoVa: 'listo', pagada: true }),
+      cuenta({
+        cuentaId: 'h',
+        tipo: 'barra',
+        numero: 3,
+        comoVa: 'para_cobrar',
+        minutos: 1500,
+        deOtroDia: '2026-12-24',
+      }),
+      cuenta({ cuentaId: 'i', tipo: 'para_llevar', numero: 8, comoVa: 'listo', pagada: true }),
     ];
     const plano: ElPlano = {
       zonas: [],
@@ -216,11 +228,17 @@ describe('lo que dice la mesa (0163)', () => {
         abiertas.map((c) => ({
           comoVa: c.comoVa ?? 'listo',
           retraso: c.retraso === true,
+          retrasoPor: c.retrasoPor ?? null,
           minutos: c.minutos,
           efectivo: (c.pendientes ?? []).length,
+          vaALaCaja: (c.pendientes ?? []).reduce((s, x) => s + x.importe, 0) >= 1000,
+          tipo: c.tipo,
+          pagada: c.pagada === true,
+          deOtroDia: c.deOtroDia != null,
         })),
         enLaCaja,
       );
+    // En un móvil, lo que otro ya lleva a la caja no lo tiene que hacer nadie más: una menos.
     expect(cuantoPideAhora(plano, abiertas, false)).toBe(5);
     expect(cuantoPideAhora(plano, abiertas, false)).toBe(igual(false));
     expect(cuantoPideAhora(plano, abiertas, true)).toBe(6);

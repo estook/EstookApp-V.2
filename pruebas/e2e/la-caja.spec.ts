@@ -15,6 +15,7 @@ import {
   CLAVE_DE_EJEMPLO,
 } from '../../base-de-datos/semillas/claves-de-ejemplo.ts';
 import { LA_PUERTA, tocarEnElTpv, verLasMesas } from './la-puerta-del-tpv.ts';
+import { comoPaga, conCuantoPaga, pagaEnEfectivo, tecleaSuPin } from './cobrar-en-el-tpv.ts';
 import { laMesaHaComido, liberarAlCobrar } from './la-mesa-ha-comido.ts';
 
 /**
@@ -219,17 +220,25 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
     .getByRole('button', { name: 'Cobrar', exact: true })
     .click();
   const cobrar = page.getByRole('region', { name: 'Cobrar' });
-  await expect(cobrar.getByText('A cobrar')).toBeVisible({ timeout: 15_000 });
+  await expect(cobrar.getByText('¿Cómo paga?')).toBeVisible({ timeout: 15_000 });
   await expect(cobrar).toContainText('40,00');
-  await page
-    .getByRole('group', { name: 'Lo que te da' })
-    .getByRole('button', { name: '50 €', exact: true })
-    .click();
+  await foto('04-como-paga');
+  await comoPaga(page, 'Efectivo');
+  // Sin decir con cuánto paga no se cobra: el cambio saldría mal (0260).
+  await expect(cobrar.getByRole('button', { name: /^Cobrar 40,00/ })).toBeDisabled();
+  await conCuantoPaga(page, '50 €');
   await expect(cobrar.getByText('Cambio', { exact: true })).toBeVisible();
   await expect(cobrar).toContainText('10,00');
   await foto('04-cobrar-en-efectivo');
-  await page.getByRole('button', { name: /^Cobrar 40,00/ }).click();
+  await page.getByRole('button', { name: /^Cobrar y dar 10,00/ }).click();
+  // **El PIN de quien cobra, siempre** (Richi, 30-dic), y uno que no es no abre nada.
+  await tecleaSuPin(page, pin === '000000' ? '111111' : '000000');
+  await expect(page.getByRole('region', { name: 'Quién cobra' }).getByRole('alert')).toBeVisible({
+    timeout: 15_000,
+  });
+  await tecleaSuPin(page, pin, foto);
   await expect(page.getByText(/T-CJ-\d{4}-000001/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: 'Mesa 1 · cobrada' })).toBeVisible();
   await expect(page.getByText('Cambio', { exact: true })).toBeVisible();
   await foto('05-cobrado');
   await page.getByRole('button', { name: 'Listo · la mesa queda libre' }).click();
@@ -243,14 +252,13 @@ test('la caja: abrirla, cobrar en efectivo y dividido, el cajón, «Cómo va», 
     .getByRole('dialog', { name: 'Mesa 2' })
     .getByRole('button', { name: 'Cobrar', exact: true })
     .click();
-  await page
-    .getByRole('group', { name: 'Cómo paga' })
-    .getByRole('button', { name: 'Dividir', exact: true })
-    .click({ timeout: 15_000 });
+  await comoPaga(page, 'Dividir');
   await page.getByRole('button', { name: 'Efectivo y tarjeta', exact: true }).click();
   await expect(page.getByText('Con tarjeta, el resto')).toBeVisible();
   await foto('06-cobrar-dividido');
-  await page.getByRole('button', { name: /^Cobrar 40,00.*un ticket$/ }).click();
+  await page.getByRole('button', { name: /^Tarjeta cobrada · faltan 20,00/ }).click();
+  await expect(page.getByText(/^Y 20,00\s€ con tarjeta, en el mismo ticket$/)).toBeVisible();
+  await pagaEnEfectivo(page, { con: 'Justo', boton: /^Cobrar 20,00/, pin });
   await expect(page.getByText(/T-CJ-\d{4}-000002/)).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Listo · la mesa queda libre' }).click();
   await expect(page.getByRole('button', { name: /^Mesa 2: Libre/ })).toBeVisible({
@@ -585,27 +593,26 @@ test('cobrar en la mesa: el comandero cobra con tarjeta y deja el efectivo, y la
     .getByRole('dialog', { name: 'Mesa 1' })
     .getByRole('button', { name: 'Cobrar', exact: true })
     .click();
-  await movil
-    .getByRole('group', { name: 'Cómo paga' })
-    .getByRole('button', { name: 'Tarjeta', exact: true })
-    .click({ timeout: 15_000 });
+  await comoPaga(movil, 'Tarjeta');
   await foto(movil, '20-comandero-tarjeta');
   await movil.getByRole('button', { name: 'Cobrado con tarjeta' }).click();
   await expect(movil.getByText(/T-MS-\d{4}-000001/)).toBeVisible({ timeout: 15_000 });
   await movil.getByRole('button', { name: 'Listo · la mesa queda libre' }).click();
 
-  // La mesa 2, en efectivo: se deja para la caja, a su nombre.
+  // La mesa 2, en efectivo: con cuánto paga y a la caja, a su nombre (0260).
   await movil.getByRole('button', { name: /^Mesa 2: / }).click({ timeout: 15_000 });
   await movil
     .getByRole('dialog', { name: 'Mesa 2' })
     .getByRole('button', { name: 'Cobrar', exact: true })
     .click();
-  await expect(movil.getByText('El efectivo se cobra en la caja')).toBeVisible({ timeout: 15_000 });
+  await comoPaga(movil, 'Efectivo');
+  await conCuantoPaga(movil, '50 €');
   await foto(movil, '21-comandero-efectivo');
-  await movil.getByRole('button', { name: /^Dejar 40,00.*para la caja$/ }).click();
-  await expect(movil.getByRole('heading', { name: /en efectivo, para la caja/ })).toBeVisible({
+  await movil.getByRole('button', { name: 'Llevar a la caja', exact: true }).click();
+  await expect(movil.getByRole('heading', { name: 'Lleva 50 € a la caja' })).toBeVisible({
     timeout: 15_000,
   });
+  await expect(movil.getByText('Cambio', { exact: true })).toBeVisible();
   await foto(movil, '22-comandero-dejado');
   await movil.getByRole('button', { name: 'Listo', exact: true }).click();
   await expect(
@@ -613,9 +620,13 @@ test('cobrar en la mesa: el comandero cobra con tarjeta y deja el efectivo, y la
   ).toBeVisible({
     timeout: 15_000,
   });
+  // Y en su «Ahora», lo primero: que lo lleve.
+  await movil.getByRole('tab', { name: /^Ahora/ }).click();
+  await expect(movil.getByText('Lleva 50 € a la caja')).toBeVisible({ timeout: 15_000 });
+  await foto(movil, '22b-comandero-ahora');
   await otro.close();
 
-  // ── La caja, abierta: «Cobrar el efectivo · lo dejó Lucía», con el PIN de quien cobra ──
+  // ── La caja, abierta: lo que trae Lucía y su cambio ya puestos, y el PIN de quien cobra ──
   await abrirSinQueSeCaiga(page, TPV);
   await page.evaluate((laLlave) => {
     window.localStorage.setItem('estook.tpv.llave', laLlave);
@@ -629,21 +640,17 @@ test('cobrar en la mesa: el comandero cobra con tarjeta y deja el efectivo, y la
     .click({ timeout: 15_000 });
   await page
     .getByRole('dialog', { name: 'Mesa 2' })
-    .getByRole('button', { name: /^Cobrar el efectivo · lo dejó Lucía/ })
+    .getByRole('button', { name: /^Cobrar 40,00\s€ en efectivo.*Lucía trae 50 €/ })
     .click();
-  await expect(page.getByText('Cobrar efectivo · tu PIN')).toBeVisible({ timeout: 15_000 });
-  await foto(page, '23-caja-el-pin');
-  await page.keyboard.type(pin);
-  await expect(page.getByText('¿Cuánto te da?')).toBeVisible({ timeout: 15_000 });
-  await page
-    .getByRole('group', { name: 'Lo que te da' })
-    .getByRole('button', { name: '50 €', exact: true })
-    .click();
+  // Ni «¿Cómo paga?» otra vez, ni con cuánto: ya lo dijo Lucía en su móvil (Richi, 30-dic).
+  await expect(page.getByText('Lucía trae 50 €')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('¿Cómo paga?')).toHaveCount(0);
   await expect(page.getByText('Cambio', { exact: true })).toBeVisible();
-  await foto(page, '24-caja-cuanto-te-da');
-  await page.getByRole('button', { name: /^Cobrar 40,00/ }).click();
+  await foto(page, '23-caja-lo-que-trae');
+  await page.getByRole('button', { name: /^Cobrar y dar 10,00/ }).click();
+  await tecleaSuPin(page, pin);
   await expect(page.getByText(/T-MS-\d{4}-000002/)).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(/Cobrado por Lucía/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mesa 2 · cobrada' })).toBeVisible();
   await foto(page, '25-caja-cobrado');
   await page.getByRole('button', { name: 'Listo · la mesa queda libre' }).click();
   await expect(page.getByRole('button', { name: /^Mesa 2: Libre/ })).toBeVisible({
@@ -705,8 +712,10 @@ test('cobrar en la mesa: el comandero cobra con tarjeta y deja el efectivo, y la
     timeout: 15_000,
   });
   await page.getByRole('button', { name: 'Seguir' }).click();
-  await expect(page.getByText('¿Cuánto te da?')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('¿Con cuánto paga?')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/Ya cobrado en la mesa: Tarjeta 10,00/)).toBeVisible();
+  // Aquí el PIN ya se ha tecleado para esto: no se pide dos veces.
+  await conCuantoPaga(page, 'Justo');
   await page.getByRole('button', { name: /^Cobrar 30,00/ }).click();
   await expect(page.getByText(/T-MS-\d{4}-000003/)).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Listo · la mesa queda libre' }).click();

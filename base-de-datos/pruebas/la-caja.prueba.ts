@@ -939,8 +939,8 @@ describe('cobrar en la mesa, y el efectivo pendiente en la caja (0145)', () => {
     expect(vistazo).not.toBeNull();
     expect(vistazo?.caja?.por).toMatch(/\S/);
     expect(vistazo?.sala.mesas).toBeGreaterThanOrEqual(1);
-    // El efectivo que dejó Sara: la mesa pide su cobro y la caja lo tiene por cobrar.
-    expect(vistazo?.sala.porHacer).toBeGreaterThanOrEqual(2);
+    // El efectivo que dejó Sara: **una cosa por hacer**, no dos, aunque la mesa también pida su cobro (0260).
+    expect(vistazo?.sala.porHacer).toBe(1);
     expect(vistazo?.conectados.estan).toBeGreaterThanOrEqual(1);
     expect(vistazo?.conectados.de).toBeGreaterThanOrEqual(vistazo?.conectados.estan ?? 0);
 
@@ -1058,6 +1058,283 @@ describe('cobrar en la mesa, y el efectivo pendiente en la caja (0145)', () => {
     ).toBe(true);
   });
 
+  /** Lo que espera en la caja de una mesa, como lo lee el plano. */
+  async function loQueEspera(cuenta: string) {
+    const plano = losDatos<{
+      zonas: {
+        mesas: {
+          cuenta: {
+            cuentaId: string;
+            pendientes: { id: string; enEfectivo: number; entregado?: number; propina?: number }[];
+          } | null;
+        }[];
+      }[];
+    }>(await api.consultar(await enLaCaja(ROSA), 'el_plano', {}));
+    return plano.zonas
+      .flatMap((z) => z.mesas)
+      .flatMap((m) => (m.cuenta?.cuentaId === cuenta ? m.cuenta.pendientes : []));
+  }
+
+  async function dejar(cuenta: string, mas: Record<string, unknown> = {}) {
+    const pendiente_id = crypto.randomUUID();
+    const respuesta = await api.ejecutar(await enElComandero(SARA), 'dejar_el_cobro_en_la_caja', {
+      pendiente_id,
+      cuenta_id: cuenta,
+      que: 'toda',
+      importe: 4000,
+      ...mas,
+    });
+    return { pendiente_id, respuesta };
+  }
+
+  it('el camarero dice con cuánto paga y la propina, y en la caja el cambio ya sale (0260)', async () => {
+    const { cuenta } = await unaMesaPedida(2);
+    // Ni menos de lo que hay que cobrar, ni más propina que cambio.
+    expect(elFallo((await dejar(cuenta, { entregado: 3000 })).respuesta)).toBe('faltan_datos');
+    expect(elFallo((await dejar(cuenta, { entregado: 5000, propina: 1001 })).respuesta)).toBe(
+      'faltan_datos',
+    );
+    const { pendiente_id, respuesta } = await dejar(cuenta, { entregado: 5000, propina: 200 });
+    losDatos(respuesta);
+    expect(await loQueEspera(cuenta)).toEqual([
+      expect.objectContaining({
+        id: pendiente_id,
+        enEfectivo: 4000,
+        entregado: 5000,
+        propina: 200,
+      }),
+    ]);
+    // Sin decir nada en la caja (una de antes), se cobra con lo que apuntó el camarero.
+    const cobrado = losDatos<{ cambio: number; cajonAbierto: boolean; propina: number }>(
+      await api.ejecutar(await enLaCaja(ROSA), 'cobrar', {
+        cobro_id: crypto.randomUUID(),
+        cuenta_id: cuenta,
+        que: 'toda',
+        importe: 4000,
+        pendiente_id,
+        propina: 200,
+      }),
+    );
+    expect(cobrado).toMatchObject({ cambio: 800, propina: 200, cajonAbierto: true });
+  });
+
+  it('en la caja, cobrar la cuenta entera resuelve lo que esperaba: ya no se rechaza (0260)', async () => {
+    const { cuenta } = await unaMesaPedida(2);
+    const { pendiente_id } = await dejar(cuenta);
+    const cobro_id = crypto.randomUUID();
+    const pagos = [{ forma: 'tarjeta', importe: 4000 }];
+    // Una parte, no: el dinero de la cuenta entera puede estar ya de camino.
+    expect(
+      elFallo(
+        await api.ejecutar(await enLaCaja(ROSA), 'cobrar', {
+          cobro_id: crypto.randomUUID(),
+          cuenta_id: cuenta,
+          que: 'importe',
+          importe: 1000,
+          pagos: [{ forma: 'tarjeta', importe: 1000 }],
+        }),
+      ),
+    ).toBe('faltan_datos');
+    // Y en un comandero, cobrarla por otro lado tampoco: allí se cambia el pendiente.
+    expect(
+      elFallo(
+        await api.ejecutar(await enElComandero(SARA), 'cobrar', {
+          cobro_id: crypto.randomUUID(),
+          cuenta_id: cuenta,
+          que: 'toda',
+          importe: 4000,
+          pagos,
+        }),
+      ),
+    ).toBe('faltan_datos');
+    expect(
+      losDatos<{ queda: number }>(
+        await api.ejecutar(await enLaCaja(ROSA), 'cobrar', {
+          cobro_id,
+          cuenta_id: cuenta,
+          que: 'toda',
+          importe: 4000,
+          pagos,
+        }),
+      ).queda,
+    ).toBe(0);
+    expect(
+      await comoDuena(
+        `select cobro_id::text as cobro, quitado_en from estook.cobro_pendiente where id = $1`,
+        [pendiente_id],
+      ),
+    ).toEqual([{ cobro: cobro_id, quitado_en: null }]);
+  });
+
+  it('uno paga en efectivo y va a la caja; al de al lado se le cobra con tarjeta sin esperar (0260)', async () => {
+    const { cuenta } = await unaMesaPedida(2);
+    const unaParte = (parte: number) => ({ que: 'parte', parte, de: 2, importe: 2000 });
+    const { pendiente_id, respuesta } = await dejar(cuenta, unaParte(1));
+    losDatos(respuesta);
+    const cobrar = async (lo: Record<string, unknown>, donde: 'caja' | 'comandero') =>
+      api.ejecutar(await (donde === 'caja' ? enLaCaja(ROSA) : enElComandero(SARA)), 'cobrar', {
+        cobro_id: crypto.randomUUID(),
+        cuenta_id: cuenta,
+        pagos: [{ forma: 'tarjeta', importe: lo['importe'] }],
+        ...lo,
+      });
+    // La misma parte, ni la cuenta entera: se cobraría dos veces a quien ya ha dado su dinero.
+    expect(elFallo(await cobrar(unaParte(1), 'comandero'))).toBe('faltan_datos');
+    expect(elFallo(await cobrar({ que: 'toda', importe: 4000 }, 'caja'))).toBe('faltan_datos');
+    // La del otro, sí; y al final, el efectivo que esperaba.
+    expect(losDatos<{ queda: number }>(await cobrar(unaParte(2), 'comandero')).queda).toBe(2000);
+    expect(await loQueEspera(cuenta)).toHaveLength(1);
+    expect(
+      losDatos<{ queda: number }>(
+        await cobrar({ ...unaParte(1), pendiente_id, pagos: undefined, entregado: 2000 }, 'caja'),
+      ).queda,
+    ).toBe(0);
+  });
+
+  it('dos importes a cuenta esperan a la vez si caben en lo que queda (0260)', async () => {
+    const { cuenta } = await unaMesaPedida(2);
+    losDatos((await dejar(cuenta, { que: 'importe', importe: 3000 })).respuesta);
+    expect(elFallo((await dejar(cuenta, { que: 'importe', importe: 1001 })).respuesta)).toBe(
+      'ya_hecho',
+    );
+    losDatos((await dejar(cuenta, { que: 'importe', importe: 1000 })).respuesta);
+    const esperan = await loQueEspera(cuenta);
+    expect(esperan).toHaveLength(2);
+    // Y cada uno se cobra en la caja, con su ticket.
+    for (const p of esperan) {
+      losDatos(
+        await api.ejecutar(await enLaCaja(ROSA), 'cobrar', {
+          cobro_id: crypto.randomUUID(),
+          cuenta_id: cuenta,
+          que: 'importe',
+          importe: p.enEfectivo,
+          pendiente_id: p.id,
+        }),
+      );
+    }
+    expect(await loQueEspera(cuenta)).toEqual([]);
+  });
+
+  it('con parte ya cobrada en el datáfono no se resuelve solo: esa tarjeta va en su ticket (0260)', async () => {
+    const { cuenta } = await unaMesaPedida(2);
+    const { pendiente_id } = await dejar(cuenta, {
+      ya_pagado: [{ forma: 'tarjeta', importe: 1000 }],
+    });
+    expect(
+      elFallo(
+        await api.ejecutar(await enLaCaja(ROSA), 'cobrar', {
+          cobro_id: crypto.randomUUID(),
+          cuenta_id: cuenta,
+          que: 'toda',
+          importe: 4000,
+          pagos: [{ forma: 'efectivo', importe: 4000, entregado: 4000 }],
+        }),
+      ),
+    ).toBe('faltan_datos');
+    // Al final paga todo con tarjeta: se cambia desde el comandero, y es un solo pago de 40 €.
+    const cobro_id = crypto.randomUUID();
+    const conTarjeta = {
+      cobro_id,
+      cuenta_id: cuenta,
+      que: 'toda',
+      importe: 4000,
+      pendiente_id,
+      en_vez_de_efectivo: 'tarjeta',
+    };
+    expect(
+      elFallo(
+        await api.ejecutar(await enElComandero(SARA), 'cobrar', { ...conTarjeta, entregado: 5000 }),
+      ),
+    ).toBe('faltan_datos');
+    const cobrado = losDatos<{ queda: number; cajonAbierto: boolean; cambio: number }>(
+      await api.ejecutar(await enElComandero(SARA), 'cobrar', conTarjeta),
+    );
+    expect(cobrado).toMatchObject({ queda: 0, cajonAbierto: false, cambio: 0 });
+    expect(
+      await comoDuena(`select forma, importe from estook.pago where cobro_id = $1`, [cobro_id]),
+    ).toEqual([{ forma: 'tarjeta', importe: 4000 }]);
+    // Dos aparatos a la vez: el segundo lo ve ya cobrado.
+    expect(
+      elFallo(
+        await api.ejecutar(await enLaCaja(ROSA), 'cobrar', {
+          cobro_id: crypto.randomUUID(),
+          cuenta_id: cuenta,
+          que: 'toda',
+          importe: 4000,
+          pendiente_id,
+        }),
+      ),
+    ).toBe('ya_hecho');
+  });
+
+  it('si la cuenta cambia después, lo de ahora sustituye a lo de antes (0260)', async () => {
+    const { cuenta } = await unaMesaPedida(2);
+    const { pendiente_id: antes } = await dejar(cuenta);
+    // Otra vez lo mismo, desde otro móvil: ya está dejado.
+    expect(elFallo((await dejar(cuenta)).respuesta)).toBe('ya_hecho');
+    const comandero = await enElComandero(SARA);
+    losDatos(
+      await api.ejecutar(comandero, 'mandar_a_cocina', {
+        cuenta_id: cuenta,
+        platos: [{ id: crypto.randomUUID(), plato_id: plato['Entrecot'], pase: 2 }],
+      }),
+    );
+    await servirLaMesa(base, cuenta);
+    const { pendiente_id, respuesta } = await dejar(cuenta, { importe: 6200, entregado: 10000 });
+    losDatos(respuesta);
+    expect((await loQueEspera(cuenta)).map((p) => p.id)).toEqual([pendiente_id]);
+    expect(
+      await comoDuena(
+        `select quitado_en is not null as quitado from estook.cobro_pendiente where id = $1`,
+        [antes],
+      ),
+    ).toEqual([{ quitado: true }]);
+    losDatos(
+      await api.ejecutar(await enLaCaja(ROSA), 'cobrar', {
+        cobro_id: crypto.randomUUID(),
+        cuenta_id: cuenta,
+        que: 'toda',
+        importe: 6200,
+        pendiente_id,
+      }),
+    );
+  });
+
+  it('un cobro en efectivo queda a nombre de quien teclea su PIN, aunque la caja la tenga otra (0260)', async () => {
+    const { cuenta } = await unaMesaPedida(2);
+    const entrada = {
+      cuenta_id: cuenta,
+      que: 'toda',
+      importe: 4000,
+      pagos: [{ forma: 'efectivo', importe: 4000, entregado: 5000 }],
+    };
+    const caja = await enLaCaja(ROSA);
+    expect(
+      elFallo(
+        await api.ejecutar(caja, 'cobrar', {
+          ...entrada,
+          cobro_id: crypto.randomUUID(),
+          pin: '000000',
+        }),
+      ),
+    ).toBe('pin_desconocido');
+    const cobro_id = crypto.randomUUID();
+    losDatos(
+      await api.ejecutar(caja, 'cobrar', {
+        ...entrada,
+        cobro_id,
+        pin: base.pinDe(SARA, 'bar-centro'),
+      }),
+    );
+    expect(
+      await comoDuena(
+        `select p.correo from estook.cobro c join estook.persona p on p.id = c.cobrado_por
+          where c.id = $1`,
+        [cobro_id],
+      ),
+    ).toEqual([{ correo: SARA }]);
+  });
+
   it('cada aparato saca sus tickets en su impresora; sin elegir, en la de la caja', async () => {
     const rosa = await enLaCaja(ROSA);
     losDatos(
@@ -1141,7 +1418,10 @@ describe('en Estook, los cobros y el Z (0145)', () => {
     );
     // El de Sara en la caja: 10 € de tarjeta en la mesa, y 30 € en efectivo con 50 entregados.
     const deSara = hoy.cobros.find(
-      (c) => c.cobradoPor === 'Sara' && c.pagos.some((p) => p.forma === 'efectivo'),
+      (c) =>
+        c.cobradoPor === 'Sara' &&
+        c.pagos.length === 2 &&
+        c.pagos.some((p) => p.forma === 'efectivo'),
     );
     expect(deSara?.titulo).toBe('Mesa 2');
     expect(deSara?.pagos).toEqual([

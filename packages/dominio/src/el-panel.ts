@@ -181,7 +181,7 @@ export type CanalDeVentaDelPanel = (typeof CANALES_DEL_PANEL)[number];
 
 export const NOMBRE_DEL_CANAL_DE_VENTA: Readonly<Record<CanalDeVentaDelPanel, string>> = {
   sala: 'Sala',
-  barra: 'Barra y rápida',
+  barra: 'Venta rápida',
   para_llevar: 'Para llevar',
   reparto: 'Reparto',
 };

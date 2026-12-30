@@ -63,6 +63,11 @@ export interface LaCajaDelAparato {
   } | null;
   /** Los pedidos que canceló la plataforma, por decir qué se hizo (0193). Una API de antes no lo dice. */
   readonly cancelados?: readonly PedidoCanceladoPorDecir[];
+  /**
+   * **Un solo cobro** (0260): la API guarda con cuánto paga el cliente y deja cobrar con tarjeta lo que
+   * esperaba en efectivo. Una API de antes no lo dice, y no se le pide.
+   */
+  readonly unSoloCobro?: true;
 }
 
 /** Un plato del pedido cancelado, en la hoja de la caja (0193). */
@@ -195,6 +200,8 @@ export interface Cobrado {
   readonly cajonAbierto: boolean;
   /** Quién cobró (la API lo dice desde 0145): para «lo abrió Lucía» del cajón (0179). */
   readonly cobradoPor?: string;
+  /** El nombre de quien tecleó su PIN (0260); sin PIN, o con una API de antes, nada. */
+  readonly cobradoPorNombre?: string | null;
   /** La propina que se quedó (E5, 0152), y si fue al bote (0140). */
   readonly propina?: number;
   readonly propinaAlBote?: boolean;

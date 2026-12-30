@@ -231,6 +231,8 @@ export function losGruposDeLaCuenta(
       yaMandados.flatMap((p) => (p.destino === 'cocina' && p.pase !== null ? [p.pase] : [])),
     ),
   ].sort((a, b) => a - b);
+  // Una venta rápida va a la cocina de una vez: hablar de «P1» no le dice nada a nadie (0260).
+  const deUnaVez = mesa?.tipo === 'barra' && !mesa.porPases && numeros.length === 1;
   for (const numero of numeros) {
     const pase = mesa?.pases.find((p) => p.numero === numero);
     const como: ComoVaElPase =
@@ -241,7 +243,7 @@ export function losGruposDeLaCuenta(
           : 'en_marcha';
     grupos.push({
       clave: `pase-${numero}`,
-      titulo: `${elPase(numero)} · ${COMO_VA[como]}`,
+      titulo: `${deUnaVez ? 'Cocina' : elPase(numero)} · ${COMO_VA[como]}`,
       como,
       lineas: yaMandados
         .filter((p) => p.destino === 'cocina' && p.pase === numero)

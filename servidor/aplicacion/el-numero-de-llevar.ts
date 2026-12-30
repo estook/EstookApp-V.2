@@ -2,9 +2,10 @@ import type { Contexto } from './contrato.ts';
 import { laJornadaDeHoy } from './sala.ts';
 
 /**
- * **El número del día de cada pedido para llevar** (0253): 1, 2, 3… en cada local, desde su hora de corte.
- * Es el que se canta, el que sale en la comanda y el que distingue una bolsa de otra. Lo pone el servidor
- * al abrir el pedido; lo apuntado sin internet lo recibe al subir.
+ * **El número del día de cada pedido sin mesa** (0253, y la venta rápida desde la 0260): 1, 2, 3… en cada
+ * local, desde su hora de corte. Es el que se canta, el que sale en la comanda y el que distingue un pedido
+ * de otro. **Un solo contador para la rápida y para llevar**: en un día no hay dos iguales. Lo pone el
+ * servidor al abrir el pedido; lo apuntado sin internet lo recibe al subir.
  */
 
 /** Si la 0211 ya está puesta: la API puede desplegarse antes que la migración (lección 225). */

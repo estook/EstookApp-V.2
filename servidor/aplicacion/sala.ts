@@ -1,5 +1,6 @@
 import {
   elPaseHaSalido,
+  elTituloDeLaRapida,
   enSuOrden,
   esElEnvio,
   horaDeCorte,
@@ -250,13 +251,22 @@ export async function losPases(
 
 /** La jornada de hoy del local: el día del menú que se sirve ahora (M16a). */
 export async function laJornadaDeHoy(contexto: Contexto, localId: string): Promise<string> {
+  return (await elCalendarioDelLocal(contexto, localId))(contexto.ahora);
+}
+
+/** De qué jornada del restaurante es cada hora: con su zona horaria y su hora de corte. */
+export async function elCalendarioDelLocal(
+  contexto: Contexto,
+  localId: string,
+): Promise<(cuando: Date) => string> {
   const filas = await contexto.sql<{ zona_horaria: string; hora_de_corte: string }[]>`
     select zona_horaria, to_char(hora_de_corte, 'HH24:MI') as hora_de_corte
       from estook.local where id = ${localId}::uuid
   `;
   const local = filas[0];
   if (local === undefined) throw new FalloDeAplicacion('local_ajeno');
-  return jornadaDe(contexto.ahora, local.zona_horaria, horaDeCorte(local.hora_de_corte));
+  const corte = horaDeCorte(local.hora_de_corte);
+  return (cuando) => jornadaDe(cuando, local.zona_horaria, corte);
 }
 
 /**
@@ -307,10 +317,18 @@ export function loQueQuedaPorServirEn(
  */
 export const MOTIVO_DE_VOLVER_SIN_COBRAR = 'Venta rápida sin cobrar: volvió al ticket';
 
-/** El título de la cuenta: «Mesa 6», «Barra», «Para llevar · Laura». */
-export function elTituloDeLaCuenta(cuenta: Pick<FilaDeCuenta, 'tipo' | 'mesa' | 'nombre'>): string {
+/**
+ * El título de la cuenta: «Mesa 6», «Rápida 23 · Laura», «Para llevar · Laura». **La venta rápida se llama
+ * como su sitio en el TPV y con su número del día** (0260; Richi, 30-dic: «confunde porque lo llamas
+ * barra»); una de antes, sin número, «Rápida».
+ */
+export function elTituloDeLaCuenta(
+  cuenta: Pick<FilaDeCuenta, 'tipo' | 'mesa' | 'nombre' | 'numero_de_llevar'>,
+): string {
   if (cuenta.tipo === 'mesa') return `Mesa ${cuenta.mesa ?? ''}`.trim();
-  if (cuenta.tipo === 'barra') return cuenta.nombre === null ? 'Barra' : `Barra · ${cuenta.nombre}`;
+  if (cuenta.tipo === 'barra') {
+    return elTituloDeLaRapida(cuenta.numero_de_llevar ?? null, cuenta.nombre);
+  }
   const tipo = cuenta.tipo === 'reparto' ? 'Reparto' : 'Para llevar';
   return cuenta.nombre === null ? tipo : `${tipo} · ${cuenta.nombre}`;
 }

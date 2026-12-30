@@ -113,6 +113,11 @@ export interface LaCajaDelAparato {
    * de antes no los dice.
    */
   readonly cancelados?: readonly PedidoCanceladoPorDecir[];
+  /**
+   * **Un solo cobro** (0260): la API guarda con cuánto paga el cliente y deja cobrar con tarjeta lo que
+   * esperaba en efectivo. Una API de antes no lo dice, y el TPV no se lo pide.
+   */
+  readonly unSoloCobro?: true;
 }
 
 export const laCaja = consulta<Record<string, never>, LaCajaDelAparato>({
@@ -191,6 +196,7 @@ export const laCaja = consulta<Record<string, never>, LaCajaDelAparato>({
       mesasAbiertas: mesas[0]?.cuantas ?? 0,
       porTraer,
       retirar,
+      unSoloCobro: true,
       cancelados,
     };
   },
@@ -915,7 +921,7 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
 export interface UnCobroEnEstook {
   readonly cobroId: string;
   readonly en: string;
-  /** «Mesa 4», «Barra · Laura». */
+  /** «Mesa 4», «Rápida 23 · Laura». */
   readonly titulo: string;
   /** Lo que pagó el cliente: con descuento, ya descontado (0173). */
   readonly importe: number;
@@ -983,6 +989,7 @@ interface FilaDelCobro {
   readonly tipo: string;
   readonly mesa: string | null;
   readonly nombre: string | null;
+  readonly numero_de_llevar: number | null;
   readonly importe: number;
   readonly descuento: number;
   readonly descuento_como: string | null;
@@ -1064,7 +1071,9 @@ export const losCobros = consulta<
         select c.id::text as id,
                to_char(c.cobrado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as en,
                -- Lo que pagó el cliente: lo de la carta menos el descuento (0173).
-               cu.tipo, m.nombre as mesa, cu.nombre, c.importe - c.descuento as importe, c.descuento,
+               cu.tipo, m.nombre as mesa, cu.nombre,
+               (to_jsonb(cu) ->> 'numero_de_llevar')::integer as numero_de_llevar,
+               c.importe - c.descuento as importe, c.descuento,
                c.descuento_como, c.parte, c.de_partes,
                coalesce((select jsonb_agg(jsonb_build_object('forma', p.forma, 'importe', p.importe,
                                                             'entregado', p.entregado)
@@ -1124,7 +1133,7 @@ export const losCobros = consulta<
       cobroId: f.id,
       ...(anulados.has(f.id) ? { anulado: true } : {}),
       en: f.en,
-      titulo: elTituloDeLaCuenta({ tipo: f.tipo, mesa: f.mesa, nombre: f.nombre }),
+      titulo: elTituloDeLaCuenta(f),
       importe: f.importe,
       ...(f.descuento > 0
         ? { descuento: { centimos: f.descuento, como: f.descuento_como ?? '' } }

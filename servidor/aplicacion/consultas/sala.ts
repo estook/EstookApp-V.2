@@ -69,6 +69,7 @@ import { losPlatos as losPlatosDeLaCarta } from './mi-carta.ts';
 import {
   comoPaseDeLaMesa,
   comoPlatoDeLaMesa,
+  elCalendarioDelLocal,
   elLocalDelServicio,
   elTituloDeLaCuenta,
   elTituloEnLaCocina,
@@ -145,6 +146,14 @@ export type EstadoDeLaMesa = 'libre' | ComoVaLaMesa;
 export interface CuentaEnElPlano {
   readonly cuentaId: string;
   readonly titulo: string;
+  /** **La venta rápida, por su número del día y su nombre** (0260), por separado para pintarlos. */
+  readonly numero: number | null;
+  readonly nombre: string | null;
+  /**
+   * **De otro día** (0260): la jornada de una venta rápida que se quedó sin cerrar («2026-12-24»). No va
+   * con lo de ahora: se avisa aparte. Nulo en lo de hoy y en las mesas, que se ven en el plano.
+   */
+  readonly deOtroDia: string | null;
   readonly tipo: string;
   readonly personas: number | null;
   readonly camarero: string | null;
@@ -236,11 +245,15 @@ export interface CobroPendienteEnLaMesa {
     readonly forma: 'tarjeta' | 'bizum' | 'cheque';
     readonly importe: number;
   }[];
-  /** Quién lo dejó: «Ricardo». */
+  /** Quién lo dejó: «Ricardo». Y si es quien lo lee: en su móvil, «Lleva 25 € a la caja» (0260). */
   readonly por: string;
+  readonly esMio: boolean;
   readonly desde: string;
   /** **El descuento** puesto al dejarlo (0173): la caja cobra con él. Nada sin descuento. */
   readonly descuento?: { readonly centimos: number; readonly como: string };
+  /** **Con cuánto paga** (0260), si lo dijo el camarero, y lo que deja del cambio. */
+  readonly entregado?: number;
+  readonly propina?: number;
 }
 
 /** Los cobros en efectivo que esperan en la caja, por cuenta (0145). */
@@ -263,12 +276,19 @@ export async function losPendientesPorCuenta(
       descuento: number;
       descuento_como: string | null;
       por: string;
+      marcado_por: string;
       desde: string;
+      entregado: number | null;
+      propina: number | null;
     }[]
   >`
     select c.id::text as id, c.cuenta_id::text as cuenta_id, c.que, c.lineas::text[] as lineas,
            c.parte, c.de_partes, c.importe, c.ya_pagado, c.descuento, c.descuento_como, p.nombre as por,
-           to_char(c.marcado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as desde
+           c.marcado_por::text as marcado_por,
+           to_char(c.marcado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as desde,
+           -- De la fila entera: con la API desplegada antes que la 0214, nulos (lección 225).
+           (to_jsonb(c) ->> 'entregado')::integer as entregado,
+           (to_jsonb(c) ->> 'propina')::integer as propina
       from estook.cobro_pendiente c join estook.persona p on p.id = c.marcado_por
      where c.cuenta_id = any (${cuentas as string[]}::uuid[])
        and c.cobro_id is null and c.quitado_en is null
@@ -289,10 +309,13 @@ export async function losPendientesPorCuenta(
         enEfectivo: f.importe - f.descuento - yaPagado.reduce((suma, p) => suma + p.importe, 0),
         yaPagado,
         por: f.por.trim().split(/\s+/)[0] ?? f.por,
+        esMio: f.marcado_por === contexto.personaId,
         desde: f.desde,
         ...(f.descuento > 0
           ? { descuento: { centimos: f.descuento, como: f.descuento_como ?? '' } }
           : {}),
+        ...(f.entregado === null ? {} : { entregado: f.entregado }),
+        ...((f.propina ?? 0) > 0 ? { propina: f.propina ?? 0 } : {}),
       },
     ]);
   }
@@ -379,6 +402,7 @@ function enElPlano(
    */
   lasVecesQueLaPidieron: readonly string[],
   loCobrado: LoCobrado | undefined,
+  deOtroDia: string | null,
 ): CuentaEnElPlano {
   // Lo pagado y lo que queda (0167), con la misma cuenta que el cobro.
   const pagadoCentimos = loCobrado?.cobrado ?? 0;
@@ -463,6 +487,9 @@ function enElPlano(
   return {
     cuentaId: cuenta.id,
     titulo: elTituloDeLaCuenta(cuenta),
+    numero: cuenta.numero_de_llevar ?? null,
+    nombre: cuenta.nombre,
+    deOtroDia,
     tipo: cuenta.tipo,
     personas: cuenta.personas,
     camarero: cuenta.camarero,
@@ -610,6 +637,15 @@ export async function lasCuentasAbiertasEnElPlano(contexto: Contexto, localId: s
     minutosParaLaCuenta: servido.minutosParaLaCuenta,
     minutos,
   };
+  // Una venta rápida que se quedó sin cerrar otro día (0260): el día, solo si hay alguna abierta.
+  const jornada = cuentas.some((c) => c.tipo === 'barra')
+    ? await elCalendarioDelLocal(contexto, localId)
+    : null;
+  const elOtroDia = (c: FilaDeCuenta): string | null => {
+    if (jornada === null || c.tipo !== 'barra') return null;
+    const suya = jornada(new Date(c.abierta_en));
+    return suya < jornada(contexto.ahora) ? suya : null;
+  };
   const enPlano = cuentas.map((c) => ({
     fila: c,
     cuenta: enElPlano(
@@ -623,6 +659,7 @@ export async function lasCuentasAbiertasEnElPlano(contexto: Contexto, localId: s
       // Imprimirla, cobrar algo o dejar el efectivo en la caja.
       [...(laPidieron.get(c.id) ?? []), ...(pendientes.get(c.id) ?? []).map((p) => p.desde)],
       cobrado.get(c.id),
+      elOtroDia(c),
     ),
   }));
   return { enPlano, platos, servido, minutos, cocina };

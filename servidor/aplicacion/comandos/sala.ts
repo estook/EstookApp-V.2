@@ -379,8 +379,9 @@ export const abrirMesa = comando<EntradaAbrirMesa, { cuentaId: string; yaEstaba:
         await sumarElEnvio(contexto, localId, entrada.cuenta_id, entrega.envio_centimos);
       }
     }
-    // Sin entrega es la venta rápida: el cliente está delante (0253).
-    if (tipo === 'para_llevar') {
+    // Sin entrega es la venta rápida: el cliente está delante (0253). La del local, con su número también
+    // (0260), del mismo contador.
+    if (tipo !== 'mesa') {
       await ponerElNumeroDeLlevar(contexto, localId, entrada.cuenta_id, entrega === undefined);
     }
     if (entrada.reserva_id !== undefined) {

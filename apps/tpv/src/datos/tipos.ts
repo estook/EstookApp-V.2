@@ -44,6 +44,11 @@ export type EstadoDeLaMesa = 'libre' | ComoVaLaMesa;
 export interface CuentaEnElPlano {
   readonly cuentaId: string;
   readonly titulo: string;
+  /** La venta rápida, por su número del día y su nombre (0260). Una API de antes no los dice. */
+  readonly numero?: number | null;
+  readonly nombre?: string | null;
+  /** La jornada de una venta rápida que se quedó sin cerrar otro día (0260): «2026-12-24». */
+  readonly deOtroDia?: string | null;
   readonly tipo: string;
   readonly personas: number | null;
   readonly camarero: string | null;
@@ -128,11 +133,15 @@ export interface CobroPendienteEnLaMesa {
     readonly forma: 'tarjeta' | 'bizum' | 'cheque';
     readonly importe: number;
   }[];
-  /** Quién lo dejó: «Ricardo». */
+  /** Quién lo dejó: «Ricardo»; y si es quien mira (0260). Una API de antes no dice lo segundo. */
   readonly por: string;
+  readonly esMio?: boolean;
   readonly desde: string;
   /** **El descuento** puesto al dejarlo (0173): la caja cobra con él. Nada sin descuento. */
   readonly descuento?: { readonly centimos: number; readonly como: string };
+  /** **Con cuánto paga** (0260), si lo dijo el camarero, y lo que deja del cambio. */
+  readonly entregado?: number;
+  readonly propina?: number;
   /**
    * **Dejado sin internet** a través de la caja (M20C · 2, 0157): lo que sale en el justificante, y si
    * con él la cuenta queda pagada. Solo lo trae la caja de centro.

@@ -347,7 +347,7 @@ describe('el papel de un cambio (0218)', () => {
     ]);
     expect(seDibuja(p)).toContainEqual({ tipo: 'cambio_de_mesa', de: '4', a: 'TERRAZA 12' });
     expect(elSitioSinMesa('Mesa Terraza 12')).toBe('Terraza 12');
-    expect(elSitioSinMesa('Barra · Ana')).toBe('Barra · Ana');
+    expect(elSitioSinMesa('Rápida 4 · Ana')).toBe('Rápida 4 · Ana');
   });
 
   it('una nota que se quita, y una que no la había', () => {

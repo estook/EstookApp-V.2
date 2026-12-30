@@ -52,6 +52,8 @@ export interface UnBar {
   /** Los correos que se habrían mandado. */
   readonly correo: ReturnType<typeof correoEnMemoria>;
   readonly local: string;
+  /** La llave de la caja, para lo que hace el aparato sin nadie dentro. */
+  readonly llaveDeLaCaja: string;
   readonly turno: string;
   readonly plato: Readonly<Record<string, string>>;
   readonly producto: Readonly<Record<string, string>>;
@@ -341,6 +343,7 @@ export async function levantarUnBar({
     verifacti,
     correo,
     local,
+    llaveDeLaCaja: llave,
     turno,
     plato,
     producto,

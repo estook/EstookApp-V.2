@@ -794,11 +794,25 @@ export function lasHorasParaRevisar(minutos: number): string {
  * Lo usan «Ahora» y la entrada del TPV («10 mesas abiertas · 5 cosas por hacer»): las dos cuentan lo
  * mismo, con la misma función.
  *
- * **Lo de llevar no es de la sala** (Richi, 13-dic, 0186): se sigue en su tablero, no en «Ahora». **La
- * venta rápida del local, pagada y acabada en cocina**, pide «Entregar»: llevársela al cliente.
+ * **El efectivo que trae un camarero, lo primero en la caja** (0260): hay alguien delante esperando el
+ * cambio. Antes salía aparte, y la misma mesa dos veces: en «Cobro» y en «Efectivo por cobrar».
+ *
+ * **Lo de llevar no es de la sala** (Richi, 13-dic, 0186): se sigue en su tablero, no en «Ahora» (salvo
+ * su efectivo, en la caja). **La venta rápida del local, pagada y acabada en cocina**, pide «Entregar»:
+ * llevársela al cliente. **La que se quedó sin cerrar otro día** (0260) no es de ahora: se avisa aparte.
  */
 export type LoQuePideLaMesa =
-  'a_revisar' | 'retraso' | 'marchar' | 'mandar' | 'pedir' | 'cobro' | 'entregar';
+  'efectivo' | 'a_revisar' | 'retraso' | 'marchar' | 'mandar' | 'pedir' | 'cobro' | 'entregar';
+
+/**
+ * **Cómo se llama una venta rápida** (0260): «Rápida 23 · Laura», con su número del día y el nombre si se
+ * puso. Sin número (una de antes, o sin internet hasta que sube), «Rápida · Laura».
+ */
+export function elTituloDeLaRapida(numero: number | null, nombre: string | null): string {
+  const conNumero = numero === null ? 'Rápida' : `Rápida ${String(numero)}`;
+  const conNombre = nombre?.trim() ?? '';
+  return conNombre === '' ? conNumero : `${conNumero} · ${conNombre}`;
+}
 
 /** Lo de llevar (del local o de una plataforma): va en su tablero, no en «Ahora» (0186). */
 export function esDeLlevar(tipo: string | undefined): boolean {
@@ -814,15 +828,25 @@ export function loQuePideLaMesa(
     /** El tipo de la cuenta: sin él, una mesa. */
     readonly tipo?: string;
     readonly pagada?: boolean;
+    /** Le toca a este aparato el efectivo que espera (0260): cobrarlo en la caja, o llevarlo a ella. */
+    readonly conEfectivo?: boolean;
+    /** Lo que falta por pagar ya va a la caja en efectivo (0260): no hay que cobrarla otra vez. */
+    readonly vaALaCaja?: boolean;
+    /** Por qué está en rojo: si es por la cuenta y ya va a la caja, no hay nada que correr (0260). */
+    readonly retrasoPor?: { readonly por: PorQueSeRetrasa } | null;
+    /** La venta rápida que se quedó sin cerrar otro día (0260). */
+    readonly deOtroDia?: boolean;
   },
   minutosParaRevisar: number = MINUTOS_PARA_REVISAR,
 ): LoQuePideLaMesa | null {
-  if (esDeLlevar(mesa.tipo)) return null;
+  if (mesa.conEfectivo === true) return 'efectivo';
+  if (esDeLlevar(mesa.tipo) || mesa.deOtroDia === true) return null;
   // **Lo urgente, primero** (0171; Richi, 8-dic: «si lleva 2 h 40 y su segundo acumula 8 minutos de
   // retraso, lo primero que quiero leer es "P2 · 8 min retraso"»). Como en las cocinas y las salas
   // profesionales, el aviso que pide hacer algo ya (un plato tarde, una cuenta que no se cobra) va
   // antes que el que solo informa (abierta mucho rato). La mesa sigue llevando el borde de «A revisar».
-  if (mesa.retraso) return 'retraso';
+  const yaVaSuCuenta = mesa.vaALaCaja === true && mesa.retrasoPor?.por === 'cobro';
+  if (mesa.retraso && !yaVaSuCuenta) return 'retraso';
   if (llevaDemasiado(mesa, minutosParaRevisar)) return 'a_revisar';
   switch (mesa.comoVa) {
     case 'toca_marchar':
@@ -832,7 +856,7 @@ export function loQuePideLaMesa(
     case 'sin_pedir':
       return 'pedir';
     case 'para_cobrar':
-      return 'cobro';
+      return mesa.vaALaCaja === true ? null : 'cobro';
     case 'listo':
       return mesa.tipo === 'barra' && mesa.pagada === true ? 'entregar' : null;
     default:
@@ -841,27 +865,36 @@ export function loQuePideLaMesa(
 }
 
 /**
- * **Cuántas cosas pide la sala** (0169): una por mesa que pide algo y, en la caja, cada efectivo que
- * dejó un camarero (0145), salvo el de una mesa «A revisar», que ya va allí.
+ * **Cuántas cosas pide la sala** (0169): **una por cuenta** que pide algo (0260), también si lo que pide es
+ * cobrar en la caja el efectivo que trae un camarero (0145).
  */
 export function cuantoPideLaSala(
   mesas: readonly {
     readonly comoVa: ComoVaLaMesa;
     readonly retraso: boolean;
     readonly minutos: number;
-    /** Los cobros en efectivo que esperan en la caja. */
+    /** Los cobros en efectivo que esperan en la caja, y si con ellos queda pagada. */
     readonly efectivo: number;
+    readonly vaALaCaja?: boolean;
+    readonly retrasoPor?: { readonly por: PorQueSeRetrasa } | null;
     readonly tipo?: string;
     readonly pagada?: boolean;
+    readonly deOtroDia?: boolean;
   }[],
   enLaCaja: boolean,
   minutosParaRevisar: number = MINUTOS_PARA_REVISAR,
 ): number {
-  return mesas.reduce((n, m) => {
-    const pide = loQuePideLaMesa(m, minutosParaRevisar);
-    const efectivo = enLaCaja && pide !== 'a_revisar' ? m.efectivo : 0;
-    return n + (pide === null ? 0 : 1) + efectivo;
-  }, 0);
+  return mesas.filter(
+    (m) =>
+      loQuePideLaMesa(
+        {
+          ...m,
+          conEfectivo: enLaCaja && m.efectivo > 0,
+          vaALaCaja: !enLaCaja && m.vaALaCaja === true,
+        },
+        minutosParaRevisar,
+      ) !== null,
+  ).length;
 }
 
 // ═══ Lo que queda por servir (0170) ═══════════════════════════════════════════

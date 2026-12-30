@@ -421,7 +421,7 @@ describe('para llevar, claro y en orden (0253)', () => {
     expect(elPedido(t, recoge)).toMatchObject({ deLaRapida: false, como: 'recoge' });
     expect(elPedido(t, rapida)).toMatchObject({ deLaRapida: true, como: 'recoge' });
 
-    // Una mesa y la barra no gastan número.
+    // La venta rápida del local, en el mismo contador (0260): ninguno se repite en el día.
     losDatos(
       await api.ejecutar(await enLaCaja(), 'abrir_mesa', {
         cuenta_id: crypto.randomUUID(),
@@ -431,14 +431,14 @@ describe('para llevar, claro y en orden (0253)', () => {
     const otro = await abrirYMandar({ nombre: 'Miren', entrega: { como: 'recoge' } }, [
       { nombre: 'Margarita' },
     ]);
-    expect(await numeroDe(otro)).toBe((primero ?? 0) + 2);
+    expect(await numeroDe(otro)).toBe((primero ?? 0) + 3);
 
     // El mismo en la pantalla de cocina.
     const { enMarcha } = losDatos<{ enMarcha: { cuentaId: string; titulo: string }[] }>(
       await api.ejecutar(null, 'la_pantalla_de_cocina', { llave: llaveDeLaCocina }),
     );
     expect(enMarcha.find((x) => x.cuentaId === otro)?.titulo).toBe(
-      `Para llevar ${String((primero ?? 0) + 2)} · Miren`,
+      `Para llevar ${String((primero ?? 0) + 3)} · Miren`,
     );
   });
 

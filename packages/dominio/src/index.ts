@@ -1405,6 +1405,7 @@ export {
   loQueQuedaPorServir,
   quedaAlgoPorServir,
   esDeLlevar,
+  elTituloDeLaRapida,
   laCocinaLoTieneAun,
   loQueQuedaEnPalabras,
   losPasesEnMarcha,

@@ -15,6 +15,7 @@ import {
   ADMIN_DE_EJEMPLO,
   CLAVE_DE_EJEMPLO,
 } from '../../base-de-datos/semillas/claves-de-ejemplo.ts';
+import { pagaEnEfectivo } from './cobrar-en-el-tpv.ts';
 import { LA_PUERTA } from './la-puerta-del-tpv.ts';
 import { SECRETO_DE_UBER_DE_MENTIRA } from '../../servidor/infraestructura/uber-de-mentira.ts';
 import {
@@ -149,7 +150,7 @@ async function unLocalConSuCaja(page: Page, request: APIRequestContext, info: Te
   await page.keyboard.type(pin);
   await page.getByRole('button', { name: 'Entrar sin fichar' }).click();
   await expect(page).toHaveURL(/#\/rapida$/, { timeout: 15_000 });
-  return { localId: yo.local.id };
+  return { localId: yo.local.id, pin };
 }
 
 /**
@@ -232,7 +233,7 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
 }, info) => {
   test.setTimeout(180_000);
   const foto = lasFotos(page, info);
-  await unLocalConSuCaja(page, request, info);
+  const { pin } = await unLocalConSuCaja(page, request, info);
   // Por debajo de 1024 (la tablet de pie y el móvil), el pedido sube desde una barra y el tablero va
   // en pestañas: Nuevos, En curso y Acabados.
   const enElMovil = (page.viewportSize()?.width ?? 1280) < 1024;
@@ -397,14 +398,9 @@ test('para llevar del local: la hoja del cliente, mandar, listo, cobrar, el clie
   await page.getByRole('button', { name: /^Abrir caja con 50,00/ }).click();
   await page.getByRole('button', { name: 'Seguir', exact: true }).click({ timeout: 15_000 });
   const cobrar = page.getByRole('region', { name: 'Cobrar' });
-  await expect(cobrar.getByText('A cobrar')).toBeVisible({ timeout: 15_000 });
+  await expect(cobrar.getByText('¿Con cuánto paga?')).toBeVisible({ timeout: 15_000 });
   await expect(cobrar).toContainText('12,00');
-  await page
-    .getByRole('group', { name: 'Lo que te da' })
-    .getByRole('button', { name: '50 €', exact: true })
-    .click();
-  await expect(cobrar).toContainText('38,00');
-  await page.getByRole('button', { name: /^Cobrar 12,00/ }).click();
+  await pagaEnEfectivo(page, { con: '50 €', boton: /^Cobrar y dar 38,00/, pin });
   await expect(page.getByText(/T-PL-\d{4}-000001/)).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Listo · entregado' }).click();
 

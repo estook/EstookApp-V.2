@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 30 de diciembre, con un solo cobro y la rápida con su número** ([0260](../decisiones/0260-un-solo-cobro-y-la-rapida-con-su-numero.md), con la maqueta **aprobada por Richi**), sin cambiar de versión: el **Anexo** dice que todo cobro en efectivo lleva el PIN de quien cobra, cómo llega a la caja lo que trae un camarero, que la venta rápida se llama por su número del día y qué enseña «Ahora».
+
 **El 30 de diciembre, con lo que ahorra teclear** ([0257](../decisiones/0257-lo-que-ahorra-teclear.md), con la maqueta **aprobada por Richi**), sin cambiar de versión: el **Anexo** dice cómo se suman el envío y el mínimo, y el IVA del envío; la **Arquitectura** añade CartoCiudad a lo de fuera; y el **Plan** (M29), que del reparto solo queda cobrar con el propio móvil.
 
 **El 30 de diciembre, con el móvil que solo reparte** ([0256](../decisiones/0256-el-movil-que-solo-reparte.md), con la maqueta **aprobada por Richi**), sin cambiar de versión: el **Anexo** (11.3), la **Arquitectura** y los **Roles** añaden el reparto a lo que puede ser un aparato; y el **Plan** (M29), lo hecho y lo que falta.

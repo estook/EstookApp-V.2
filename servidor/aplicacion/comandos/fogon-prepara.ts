@@ -100,12 +100,12 @@ export interface CambioDelPedido {
 
 export const entradaAjustarElPedido = z
   .object({
-    pedido_id: z.string().uuid(),
+    pedido_id: z.guid(),
     /** Lo que Estook no sabe: «el sábado tenemos una boda de 60». */
     que_pasa: z.string().trim().min(3).max(LETRAS_PARA_FOGON),
     /** Lo que hay ahora en la pantalla, aunque no esté guardado. */
     lineas: z
-      .array(z.object({ producto_id: z.string().uuid(), cantidad: z.number().min(0).max(100_000) }))
+      .array(z.object({ producto_id: z.guid(), cantidad: z.number().min(0).max(100_000) }))
       .max(300),
   })
   .strict();
@@ -305,7 +305,7 @@ export const entradaHacerElCuadrante = z
     /** Los días de más venta, por su fecha. */
     dias_fuertes: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(7),
     /** A quién quieres en los días fuertes. */
-    en_los_fuertes: z.array(z.string().uuid()).max(100),
+    en_los_fuertes: z.array(z.guid()).max(100),
     /** Los turnos del local, en llano: «mediodía 12:00 a 16:30 y noche 19:30 a 00:00». */
     turnos: z.string().trim().max(LETRAS_PARA_FOGON),
     notas: z.string().trim().max(LETRAS_PARA_FOGON).optional(),
@@ -485,7 +485,7 @@ export const entradaPonerElCuadrante = z
     tramos: z
       .array(
         z.object({
-          persona_id: z.string().uuid(),
+          persona_id: z.guid(),
           dia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
           entra: z.string().regex(hora),
           sale: z.string().regex(hora),

@@ -37,7 +37,7 @@ import { soloEnLaCaja } from './aparatos.ts';
  * no se puede. Nada se borra: una cuenta vieja sigue diciendo en qué mesa estuvo.
  */
 
-const id = z.string().uuid();
+const id = z.guid();
 const nombreDeZona = z.string().trim().min(1).max(40);
 const nombreDeMesa = z.string().trim().min(1).max(20);
 const enElPlano = z.number().int().min(0).max(1000);

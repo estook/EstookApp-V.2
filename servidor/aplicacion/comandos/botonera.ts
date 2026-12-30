@@ -35,7 +35,7 @@ import { soloEnLaCaja } from './aparatos.ts';
  *   nuevo_producto_del_tpv    «Empezar de cero»: el plato nace en la carta, sin escandallo
  */
 
-const id = z.string().uuid();
+const id = z.guid();
 const nombreDePagina = z.string().trim().min(1).max(30);
 const color = z.enum(COLORES_DE_LA_BOTONERA).nullable();
 /** El icono de una sección (R3, 0133): uno de los treinta de Lucide; nulo, el de su nombre. */

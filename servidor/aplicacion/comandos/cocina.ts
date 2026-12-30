@@ -33,7 +33,7 @@ import { vistoElPedidoCancelado } from '../el-almacen-de-las-plataformas.ts';
 /** Dónde se prepara lo que se tacha: la pantalla de cocina solo lo suyo, y la de barra igual. */
 export type DondeSeTacha = 'cocina' | 'barra';
 
-const id = z.string().uuid();
+const id = z.guid();
 
 /** Un plato que está en cocina (o en la barra), de este local. */
 async function elPlatoEnCocina(

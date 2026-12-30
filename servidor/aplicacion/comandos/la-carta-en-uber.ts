@@ -47,7 +47,7 @@ import { crearPlatos, crearSeccion } from './la-carta.ts';
  * va solo, al marcarlo (`marcar_agotado`).
  */
 
-const platoId = z.string().uuid();
+const platoId = z.guid();
 
 /** Uber conectado y la 0168 en la base; si no, el fallo que se enseña. */
 async function laTiendaParaLaCarta(contexto: Contexto, localId: string) {

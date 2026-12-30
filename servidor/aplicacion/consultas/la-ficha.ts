@@ -20,7 +20,7 @@ export interface UnDocumentoAbierto {
 
 export const abrirUnDocumentoDePersona = consulta<{ documento_id: string }, UnDocumentoAbierto>({
   nombre: 'abrir_un_documento_de_persona',
-  entrada: z.object({ documento_id: z.string().uuid() }).strict(),
+  entrada: z.object({ documento_id: z.guid() }).strict(),
 
   async ejecutar(contexto, entrada) {
     if (!contexto.personaId) throw new FalloDeAplicacion('sin_sesion');

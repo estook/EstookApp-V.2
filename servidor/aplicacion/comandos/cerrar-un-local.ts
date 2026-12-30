@@ -18,7 +18,7 @@ import { laCuotaSigueALosLocales, laMia, tieneStripe } from './pago.ts';
  * vez la base: esas columnas solo las cambia `estook.cambiar_el_cierre`.
  */
 
-const unLocal = z.object({ local_id: z.string().uuid() }).strict();
+const unLocal = z.object({ local_id: z.guid() }).strict();
 
 export const PORQUE_ES_EL_UNICO =
   'Es el único restaurante que te queda: cerrarlo es darte de baja. Si es lo que quieres, usa «Cancelar la suscripción».';

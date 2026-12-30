@@ -59,7 +59,7 @@ export const entradaBuscarMiLocalEnGoogle = z
   .object({
     texto: z.string().trim().min(LETRAS_PARA_BUSCAR).max(120),
     /** Agrupa las letras de una búsqueda con la ficha que se elija: se cobra una vez. */
-    sesion: z.string().uuid(),
+    sesion: z.guid(),
   })
   .strict();
 
@@ -160,7 +160,7 @@ async function guardarLaFicha(
 export const entradaElegirMiLocalDeGoogle = z
   .object({
     id: z.string().trim().min(1).max(300),
-    sesion: z.string().uuid().nullable(),
+    sesion: z.guid().nullable(),
     /**
      * Si la posición del fichaje sale de Google. La pantalla lo propone encendido
      * cuando el local no tiene posición, o cuando la que tiene ya era de Google; si

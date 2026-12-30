@@ -166,7 +166,7 @@ export const quitarEsteMovil = comando<
   entrada: z
     .object({
       direccion: z.string().trim().max(1000).optional(),
-      id: z.string().uuid().optional(),
+      id: z.guid().optional(),
     })
     .strict()
     .refine((e) => (e.direccion === undefined) !== (e.id === undefined), {

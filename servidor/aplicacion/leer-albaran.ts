@@ -83,7 +83,7 @@ export const FORMA_DEL_ALBARAN = campos({
 
 const corto = z.string().max(300);
 
-export const albaranCopiado: z.ZodType<PapelCopiado, z.ZodTypeDef, unknown> = z
+export const albaranCopiado: z.ZodType<PapelCopiado> = z
   .object({
     tipo: z.enum(['albaran', 'factura', 'tique', 'otro']),
     proveedor: corto,

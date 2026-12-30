@@ -76,7 +76,7 @@ const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const cuarto = z.string().regex(/^([01]\d|2[0-3]):(00|15|30|45)$/);
 const codigo = z.string().regex(/^\d{4}$/);
 const telefono = z.string().trim().min(6).max(20);
-const correo = z.string().trim().max(120).email();
+const correo = z.string().trim().max(120).check(z.email());
 
 function masDias(dia: string, dias: number): string {
   return new Date(Date.parse(`${dia}T12:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10);
@@ -240,7 +240,7 @@ export const entradaReservarEnLaWeb = z
   .object({
     direccion,
     /** Nace en el navegador: tocar dos veces o perder la red no duplica la reserva. */
-    id: z.string().uuid(),
+    id: z.guid(),
     dia: fecha,
     hora: cuarto,
     comensales: z.number().int().min(1).max(COMENSALES_DE_LA_WEB),
@@ -500,7 +500,7 @@ export const misReservasEnLaWeb = comando<
 const entradaDeMiReserva = z
   .object({
     direccion,
-    reserva_id: z.string().uuid(),
+    reserva_id: z.guid(),
     telefono: telefono.optional(),
     codigo: codigo.optional(),
   })
@@ -542,7 +542,7 @@ export const miReservaEnLaWeb = comando<
   LaReservaDeLaWeb
 >({
   nombre: 'mi_reserva_en_la_web',
-  entrada: z.object({ direccion, reserva_id: z.string().uuid(), codigo }).strict(),
+  entrada: z.object({ direccion, reserva_id: z.guid(), codigo }).strict(),
   sinSesion: true,
   sinRecordar: true,
 

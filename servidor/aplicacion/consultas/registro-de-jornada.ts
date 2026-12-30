@@ -36,7 +36,7 @@ export const entradaRegistroDeJornada = z
      * Solo el de una persona: el historial de jornadas de su ficha, con «Exportar» (la
      * Ampliación 3, 0153). Sin esto, el de todo el local, como siempre.
      */
-    persona_id: z.string().uuid().optional(),
+    persona_id: z.guid().optional(),
   })
   .strict()
   .refine((e) => e.desde <= e.hasta, { message: 'El periodo empieza antes de acabar.' });

@@ -29,7 +29,7 @@ import { irAlPedido } from '../lo-que-avisa.ts';
 export const entradaLeerAvisos = z
   .object({
     /** Los que se han mirado. Sin mandarlo, todos los que se ven en este local. */
-    ids: z.array(z.string().uuid()).min(1).max(100).optional(),
+    ids: z.array(z.guid()).min(1).max(100).optional(),
   })
   .strict();
 
@@ -161,8 +161,8 @@ async function miNombre(contexto: Parameters<typeof elPedidoBloqueado>[0]): Prom
 
 export const entradaPedirAyuda = z
   .object({
-    pedido_id: z.string().uuid(),
-    personas: z.array(z.string().uuid()).min(1, 'Elige a quién.').max(10),
+    pedido_id: z.guid(),
+    personas: z.array(z.guid()).min(1, 'Elige a quién.').max(10),
   })
   .strict();
 
@@ -252,7 +252,7 @@ export const pedirAyudaConElPedido = comando<
 /** «Listo»: quien lo ha rellenado avisa a quien se lo pidió, que es quien lo manda. */
 export const heTerminadoElPedido = comando<{ pedido_id: string }, { avisado: string }>({
   nombre: 'he_terminado_el_pedido',
-  entrada: z.object({ pedido_id: z.string().uuid() }).strict(),
+  entrada: z.object({ pedido_id: z.guid() }).strict(),
   exige: 'app.almacen',
 
   async ejecutar(contexto, entrada) {

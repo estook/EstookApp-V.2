@@ -40,7 +40,7 @@ import { losMinutosDeLaSala } from '../servido.ts';
  */
 
 const llave = z.string().trim().min(20).max(200);
-const id = z.string().uuid();
+const id = z.guid();
 
 /**
  * Hace `hacer` como la pantalla de esa llave, que tiene que ser una pantalla de cocina o de

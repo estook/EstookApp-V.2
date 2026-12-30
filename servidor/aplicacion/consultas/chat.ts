@@ -419,7 +419,7 @@ function laTarjetaVista(
 
 export const entradaUnCanal = z
   .object({
-    canal_id: z.string().uuid(),
+    canal_id: z.guid(),
     /** Los anteriores a este, para subir en la conversación. */
     antes: z.string().regex(/^\d+$/).optional(),
   })

@@ -226,7 +226,7 @@ const cuenta = z.string().trim().refine(esUnaCuenta, 'Una cuenta tiene de 6 a 10
 
 export const entradaDeMiGestoria = z
   .object({
-    correo: z.string().trim().email('Revisa el correo.').max(254).nullable(),
+    correo: z.string().trim().check(z.email('Revisa el correo.')).max(254).nullable(),
     cuentas: z
       .object({
         empresa: z

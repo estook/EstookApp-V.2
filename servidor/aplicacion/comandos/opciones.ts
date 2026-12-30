@@ -22,7 +22,7 @@ import { soloEnLaCaja } from './aparatos.ts';
  * Las dos últimas tocan la carta: piden también poder cambiarla.
  */
 
-const id = z.string().uuid();
+const id = z.guid();
 const nombre = z.string().trim().min(1).max(40);
 const centimosDeOpcion = z.number().int().min(-100_000).max(100_000);
 

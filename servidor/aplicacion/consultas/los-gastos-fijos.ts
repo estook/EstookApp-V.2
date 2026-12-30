@@ -51,7 +51,7 @@ export const entradaDeLosGastosFijos = z
       .array(
         z
           .object({
-            gasto_id: z.string().uuid().nullable(),
+            gasto_id: z.guid().nullable(),
             nombre: z.string().trim().min(1, 'Escribe qué gasto es.').max(60),
             centimos: z
               .number()

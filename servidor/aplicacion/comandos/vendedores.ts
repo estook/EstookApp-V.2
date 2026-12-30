@@ -53,7 +53,7 @@ const correo = z
   .string()
   .trim()
   .toLowerCase()
-  .email('Ese correo no parece un correo.')
+  .check(z.email('Ese correo no parece un correo.'))
   .max(320)
   .nullable();
 
@@ -195,7 +195,7 @@ export const adminCambiarElVendedor = comando<
   { guardado: true }
 >({
   nombre: 'admin_cambiar_el_vendedor',
-  entrada: z.object({ vendedor_id: z.string().uuid(), ...datosDelVendedor }).strict(),
+  entrada: z.object({ vendedor_id: z.guid(), ...datosDelVendedor }).strict(),
   soloAdmin: true,
 
   async ejecutar(contexto, e) {
@@ -258,7 +258,7 @@ export const adminCambiarLaComision = comando<
   nombre: 'admin_cambiar_la_comision',
   entrada: z
     .object({
-      vendedor_id: z.string().uuid(),
+      vendedor_id: z.guid(),
       comision,
       contrato: entradaDelContrato.optional(),
     })
@@ -308,11 +308,11 @@ export const adminApuntarElPagoAlVendedor = comando<
   nombre: 'admin_apuntar_el_pago_al_vendedor',
   entrada: z
     .object({
-      vendedor_id: z.string().uuid(),
+      vendedor_id: z.guid(),
       mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
       retencion: z.union([z.literal(15), z.literal(7), z.literal(0)]),
       factura: z.string().trim().min(1, 'Escribe el número de su factura.').max(60),
-      pagado_el: z.string().date('Escribe qué día se pagó.'),
+      pagado_el: z.iso.date('Escribe qué día se pagó.'),
     })
     .strict(),
   soloAdmin: true,
@@ -386,7 +386,7 @@ export const adminDarDeBajaAlVendedor = comando<
   nombre: 'admin_dar_de_baja_al_vendedor',
   entrada: z
     .object({
-      vendedor_id: z.string().uuid(),
+      vendedor_id: z.guid(),
       motivo: motivo.optional(),
       porque: z.enum(['fallo', 'se_va']).optional(),
       meses: z.number().int().min(0).max(MESES_COMO_MUCHO).optional(),
@@ -502,7 +502,7 @@ async function crearElCodigo(
 
 export const entradaCrearUnCodigo = z
   .object({
-    vendedor_id: z.string().uuid(),
+    vendedor_id: z.guid(),
     codigo: z.string().trim().min(1).max(40),
     campana: z.string().trim().max(80).nullable().optional(),
     tipo: z.enum(TIPOS_DE_CODIGO),
@@ -558,7 +558,7 @@ export const adminCerrarUnCodigo = comando<
   { cerrado: true }
 >({
   nombre: 'admin_cerrar_un_codigo',
-  entrada: z.object({ codigo_id: z.string().uuid(), motivo }).strict(),
+  entrada: z.object({ codigo_id: z.guid(), motivo }).strict(),
   soloAdmin: true,
 
   async ejecutar(contexto, e) {
@@ -601,7 +601,7 @@ export const adminPonerElVendedor = comando<
   nombre: 'admin_poner_el_vendedor',
   entrada: z
     .object({
-      organizacion_id: z.string().uuid(),
+      organizacion_id: z.guid(),
       codigo: z.string().trim().max(40).nullable(),
       motivo,
     })

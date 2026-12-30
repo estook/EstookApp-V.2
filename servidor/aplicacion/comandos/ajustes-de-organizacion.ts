@@ -22,7 +22,7 @@ const SOLO_QUIEN_LLEVA_LA_EMPRESA =
 
 export const entradaExigirDobleFactor = z
   .object({
-    organizacion_id: z.string().uuid(),
+    organizacion_id: z.guid(),
     exigir: z.boolean(),
     version: z.number().int().positive(),
   })
@@ -114,8 +114,8 @@ export const exigirDobleFactor = comando<
 
 export const entradaCorreoDeRecuperacion = z
   .object({
-    organizacion_id: z.string().uuid(),
-    correo: z.string().trim().toLowerCase().email().max(320).nullable(),
+    organizacion_id: z.guid(),
+    correo: z.string().trim().toLowerCase().check(z.email()).max(320).nullable(),
     version: z.number().int().positive(),
   })
   .strict();
@@ -202,7 +202,7 @@ export const ponerCorreoDeRecuperacion = comando<
  */
 export const entradaNombreDelNegocio = z
   .object({
-    organizacion_id: z.string().uuid(),
+    organizacion_id: z.guid(),
     nombre: z.string().trim().min(1).max(120),
     version: z.number().int().positive(),
   })

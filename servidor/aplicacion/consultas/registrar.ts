@@ -93,7 +93,7 @@ export const loDeSiempre = consulta<
   }
 >({
   nombre: 'lo_de_siempre',
-  entrada: z.object({ proveedor_id: z.string().uuid() }).strict(),
+  entrada: z.object({ proveedor_id: z.guid() }).strict(),
   exige: 'accion.enviar_pedidos',
 
   async ejecutar(contexto, entrada) {

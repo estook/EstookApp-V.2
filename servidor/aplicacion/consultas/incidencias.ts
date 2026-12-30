@@ -201,7 +201,7 @@ export const entradaLasIncidencias = z
     /** Como el Resumen: el periodo por su nombre, y las fechas las pone el servidor. */
     periodo: z.enum(['semana', 'mes', '30']).optional(),
     /** Las de una persona: su ficha. */
-    persona_id: z.string().uuid().optional(),
+    persona_id: z.guid().optional(),
     /** Cuántas como mucho: la ficha enseña cuatro. Sin decirlo, todas las del periodo. */
     limite: z.coerce.number().int().min(1).max(500).optional(),
   })

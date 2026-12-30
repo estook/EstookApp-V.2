@@ -379,7 +379,7 @@ const LINEAS_DEL_HISTORIAL = 30;
 
 export const unPlato = consulta<{ plato_id: string }, ElPlato>({
   nombre: 'un_plato',
-  entrada: z.object({ plato_id: z.string().uuid() }).strict(),
+  entrada: z.object({ plato_id: z.guid() }).strict(),
   exige: 'app.carta',
 
   async ejecutar(contexto, entrada) {

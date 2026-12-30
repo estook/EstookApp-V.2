@@ -104,7 +104,7 @@ export const elAparato = z
 
 export const entradaEntrar = z
   .object({
-    correo: z.string().trim().toLowerCase().email().max(320),
+    correo: z.string().trim().toLowerCase().check(z.email()).max(320),
     contrasena: z.string().min(1).max(512),
     aparato: elAparato.optional(),
     /**

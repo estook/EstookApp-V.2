@@ -15,7 +15,7 @@ import { olvidarElAparatoDe, olvidarLosDemasAparatos } from '../aparatos-de-conf
 export const entradaCerrarSesion = z
   .object({
     /** Una en concreto, o... */
-    sesion_id: z.string().uuid().optional(),
+    sesion_id: z.guid().optional(),
     /** ...todas las demas, que es lo que se pulsa cuando se pierde el movil. */
     todas_las_demas: z.literal(true).optional(),
   })

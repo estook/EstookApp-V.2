@@ -786,7 +786,7 @@ function elEstadoDelPlato(linea: FilaDeLinea, pases: readonly FilaDePase[]): Est
 
 export const laMesa = consulta<{ cuenta_id: string }, SalidaLaMesa>({
   nombre: 'la_mesa',
-  entrada: z.object({ cuenta_id: z.string().uuid() }).strict(),
+  entrada: z.object({ cuenta_id: z.guid() }).strict(),
   exige: 'accion.tomar_nota',
   enElTpv: 'solo',
 

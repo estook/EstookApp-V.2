@@ -1,0 +1,2598 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Un solo cobro y las ventas rápidas</title>
+    <meta
+      name="description"
+      content="Maqueta de Estook TPV: el cobro en efectivo en una sola ventana, en la caja y en el móvil del camarero, y la venta rápida con su número en Ahora, en cocina y en el ticket."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --pg: light-dark(#e9e6e0, #07090a);
+        --pgink: light-dark(#111c1f, #eef1f3);
+        --pgsuave: light-dark(#56636a, #9fb0b3);
+        --bg0: light-dark(#efece6, #0a1114);
+        --ink: light-dark(#111c1f, #f3f1ec);
+        --ink2: light-dark(#46545a, #b9c4c7);
+        --ink3: light-dark(#5f6c73, #93a1a5);
+        --glass: light-dark(rgba(255, 255, 255, 0.66), rgba(23, 34, 39, 0.62));
+        --glassf: light-dark(#ffffff, #1c292f);
+        --card: light-dark(rgba(255, 255, 255, 0.92), rgba(36, 51, 58, 0.82));
+        --raise: light-dark(rgba(17, 28, 31, 0.045), rgba(255, 255, 255, 0.055));
+        --raise2: light-dark(rgba(17, 28, 31, 0.08), rgba(255, 255, 255, 0.1));
+        --line: light-dark(rgba(17, 28, 31, 0.09), rgba(255, 255, 255, 0.08));
+        --line2: light-dark(rgba(17, 28, 31, 0.16), rgba(255, 255, 255, 0.16));
+        --hi: light-dark(
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          inset 0 1px 0 rgba(255, 255, 255, 0.07)
+        );
+        --sh: light-dark(
+          0 16px 36px -22px rgba(30, 40, 45, 0.4),
+          0 18px 40px -22px rgba(0, 0, 0, 0.75)
+        );
+        --shc: light-dark(
+          0 8px 22px -14px rgba(30, 40, 45, 0.45),
+          0 10px 26px -14px rgba(0, 0, 0, 0.8)
+        );
+        --g1: light-dark(rgba(255, 140, 40, 0.24), rgba(255, 122, 0, 0.2));
+        --g2: light-dark(rgba(43, 127, 214, 0.16), rgba(43, 127, 214, 0.16));
+        --or: #ff7a00;
+        --or2: light-dark(#b85300, #ff9a3d);
+        --orbg: light-dark(rgba(255, 122, 0, 0.13), rgba(255, 122, 0, 0.16));
+        --bien: light-dark(#187648, #4ec98a);
+        --bienf: linear-gradient(180deg, #1f9d60, #14804b);
+        --bienbg: light-dark(rgba(24, 118, 72, 0.1), rgba(78, 201, 138, 0.14));
+        --ate: light-dark(#7d5100, #f0ae4e);
+        --atebg: light-dark(rgba(240, 174, 78, 0.24), rgba(240, 174, 78, 0.16));
+        --atefuerte: #e8920c;
+        --mal: light-dark(#b3261e, #f0796c);
+        --malbg: light-dark(rgba(179, 38, 30, 0.08), rgba(240, 121, 108, 0.13));
+        --malfuerte: #d93a2b;
+        --info: light-dark(#1f5f8b, #7cc0ee);
+        --infobg: light-dark(rgba(31, 95, 139, 0.1), rgba(111, 183, 232, 0.15));
+        --vio: light-dark(#5a37c8, #bda8ff);
+        --azul: linear-gradient(180deg, #2f86dc, #1b66b4);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--pg);
+        color: var(--pgink);
+        font:
+          16px/1.5 Montserrat,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .ico {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      button {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--or);
+        outline-offset: 2px;
+      }
+
+      /* ── La página ── */
+      .band {
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: clamp(20px, 3vw, 40px) max(3vw, 16px) 56px;
+      }
+      h1 {
+        margin: 0 0 14px;
+        font-size: clamp(28px, 3.6vw, 40px);
+        line-height: 1.05;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .mando {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .mando button {
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 999px;
+        border: 1px solid var(--line2);
+        background: transparent;
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .mando button[aria-pressed='true'] {
+        background: var(--or);
+        border-color: var(--or);
+        color: #1a0d00;
+      }
+      .dice {
+        margin: 0 0 16px;
+        max-width: 78ch;
+        color: var(--pgsuave);
+        font-weight: 500;
+      }
+      .marco {
+        container: marco / inline-size;
+        border-radius: 22px;
+      }
+      .ejemplo {
+        margin: 14px 0 0;
+        font-size: 13.5px;
+        color: var(--pgsuave);
+      }
+
+      /* ── La caja ── */
+      .app {
+        position: relative;
+        isolation: isolate;
+        overflow: clip;
+        height: 820px;
+        border-radius: 22px;
+        border: 1px solid var(--line2);
+        background: var(--bg0);
+        color: var(--ink);
+        font-size: 15px;
+        line-height: 1.35;
+        font-variant-numeric: tabular-nums;
+      }
+      .app::before,
+      .movil::before {
+        content: '';
+        position: absolute;
+        inset: -10%;
+        z-index: -1;
+        background:
+          radial-gradient(42% 46% at 6% 0%, var(--g1), transparent 70%),
+          radial-gradient(46% 50% at 100% 100%, var(--g2), transparent 70%);
+      }
+      :where(.app, .movil, .lado) button {
+        border: 0;
+        background: none;
+        padding: 0;
+      }
+      .vidrio {
+        background: var(--glass);
+        border: 1px solid var(--line);
+        box-shadow: var(--hi), var(--sh);
+      }
+      .barra {
+        position: absolute;
+        inset: 12px 12px auto;
+        height: 64px;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px 0 16px;
+      }
+      .marca {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        white-space: nowrap;
+        flex: none;
+      }
+      .marca small {
+        display: block;
+        font-weight: 600;
+        font-size: 12.5px;
+        color: var(--ink3);
+      }
+      .simbolo {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: var(--ink);
+        color: var(--bg0);
+        display: grid;
+        place-items: center;
+      }
+      .sitios {
+        margin: 0 auto;
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 15px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+      }
+      .sitios > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 13px;
+        border-radius: 11px;
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--ink2);
+        white-space: nowrap;
+      }
+      .sitios .ico {
+        width: 17px;
+        height: 17px;
+      }
+      .sitios .si {
+        background: light-dark(rgba(255, 122, 0, 0.14), rgba(255, 122, 0, 0.2));
+        box-shadow: inset 0 0 0 1px rgba(255, 122, 0, 0.35);
+        color: light-dark(#a34900, #ffa353);
+      }
+      .pild {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        height: 40px;
+        min-width: 40px;
+        padding: 0 11px;
+        border-radius: 12px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+        font-weight: 700;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      .pild.verde {
+        background: var(--bienbg);
+        color: var(--bien);
+      }
+      .punto {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+        flex: none;
+      }
+      .avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        flex: none;
+        font-weight: 800;
+        font-size: 12px;
+        color: #fff;
+        background: linear-gradient(135deg, #3ec6c8, #0f7a94);
+      }
+      .avatar.a3 {
+        background: linear-gradient(135deg, #f58ab0, #c83a70);
+      }
+      .avatar.a2 {
+        background: linear-gradient(135deg, #9cc46a, #4f7f26);
+      }
+      .vista {
+        position: absolute;
+        inset: 88px 12px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .b {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 46px;
+        padding: 0 16px !important;
+        border-radius: 14px;
+        font-weight: 800;
+        font-size: 15px;
+        line-height: 1.15;
+      }
+      .b.or {
+        background: linear-gradient(180deg, #ff8c1f, var(--or)) !important;
+        color: #1a0d00;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      }
+      .b.verde {
+        background: var(--bienf) !important;
+        color: #fff;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      }
+      .b.listo {
+        background: var(--bienbg) !important;
+        color: var(--bien);
+        border: 1px solid color-mix(in srgb, var(--bien) 30%, transparent) !important;
+      }
+      .b.azul {
+        background: var(--azul) !important;
+        color: #fff;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      }
+      .b.gris {
+        background: var(--raise2) !important;
+        font-weight: 700;
+      }
+      .b.rojo {
+        background: var(--malbg) !important;
+        color: var(--mal);
+      }
+      .b.ancho {
+        width: 100%;
+      }
+      .b:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+
+      .columnas {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 0.72fr 1fr 1fr;
+        gap: 12px;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border-radius: 22px;
+        overflow: hidden;
+      }
+      .colcab small {
+        margin-left: auto;
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--ink3);
+      }
+      .n {
+        display: inline-grid;
+        place-items: center;
+        min-width: 22px;
+        height: 22px;
+        padding: 0 6px;
+        border-radius: 99px;
+        background: var(--raise2);
+        font-size: 12.5px;
+        font-weight: 800;
+      }
+      .c1 .colcab > .ico {
+        color: var(--malfuerte);
+      }
+      .c2 .colcab > .ico {
+        color: var(--or);
+      }
+      .c3 .colcab > .ico {
+        color: var(--bien);
+      }
+      .nada {
+        margin: 0;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: var(--raise);
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+
+      /* ── La tarjeta de un pedido: el número, y la calle en grande ── */
+      .pcab {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .num {
+        flex: none;
+        display: grid;
+        place-items: center;
+        min-width: 44px;
+        height: 44px;
+        padding: 0 8px;
+        border-radius: 13px;
+        background: linear-gradient(140deg, #fb8324, #dd5600);
+        color: #fff;
+        font-size: 21px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      /* Cada tipo, su color: en el número, en su nombre y en un tono suave arriba de la tarjeta. */
+      .num.rapida {
+        background: linear-gradient(140deg, #9470ee, #5f3dcb);
+      }
+      .num.recoge {
+        background: linear-gradient(140deg, #3f97dc, #1d62a6);
+      }
+      .rapida .tipo,
+      .tipo.rapida {
+        color: var(--vio);
+      }
+      .recoge .tipo,
+      .tipo.recoge {
+        color: var(--info);
+      }
+      .domicilio .tipo,
+      .tipo.domicilio {
+        color: light-dark(#a34900, #ff9a3d);
+      }
+      .num.uber {
+        background: #000;
+        font-size: 11px;
+        line-height: 1;
+        text-align: center;
+      }
+      .num.uber i {
+        font-style: normal;
+        color: #06c167;
+      }
+      .num.peq {
+        min-width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        font-size: 14px;
+        padding: 0 5px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 30px;
+        padding: 2px 10px;
+        border-radius: 10px;
+        background: var(--raise2);
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+      .chip .ico {
+        width: 16px;
+        height: 16px;
+      }
+      .chip.ate {
+        background: var(--atebg);
+        color: var(--ate);
+      }
+      .chip.bien {
+        background: var(--bienbg);
+        color: var(--bien);
+      }
+      .chip.info {
+        background: var(--infobg);
+        color: var(--info);
+      }
+      .chip.mal {
+        background: var(--malbg);
+        color: var(--mal);
+      }
+      .ped.ambar .reloj {
+        background: var(--atefuerte);
+        color: #1d1300;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      /* ── Hojas ── */
+      .velo {
+        position: absolute;
+        inset: 0;
+        z-index: 9;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        background: light-dark(rgba(17, 28, 31, 0.32), rgba(0, 0, 0, 0.55));
+      }
+      .hoja {
+        width: 100%;
+        max-height: 100%;
+        border-radius: 24px;
+        background: var(--glassf);
+        border: 1px solid var(--line2);
+        box-shadow: var(--sh);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .hcab {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 16px 12px 18px;
+      }
+      .hcab h3 {
+        margin: 0;
+        flex: 1;
+        font-size: 20px;
+        font-weight: 800;
+        line-height: 1.2;
+      }
+      .hcab h3 small {
+        display: block;
+        margin-top: 2px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .cerrar {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        background: var(--raise2) !important;
+      }
+      .hcuerpo {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0 18px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .hpie {
+        padding: 12px 18px 18px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .hpie .b {
+        flex: 1;
+      }
+      .hpie .b.or,
+      .hpie .b.verde {
+        flex: 2;
+      }
+      .dos {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      .par {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+      }
+      .par .elige {
+        height: 100%;
+      }
+      .pila {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .caja {
+        border-radius: 18px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+        padding: 14px;
+      }
+      .caja h4 {
+        margin: 0 0 8px;
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--ink3);
+      }
+      .grande b {
+        display: block;
+        font-size: 22px;
+        font-weight: 800;
+        line-height: 1.15;
+      }
+      .grande span {
+        display: block;
+        margin-top: 3px;
+        font-size: 17px;
+        font-weight: 700;
+      }
+      .grande em {
+        display: block;
+        margin-top: 8px;
+        font-style: normal;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: var(--ate);
+      }
+      .cuentas {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        font-weight: 600;
+      }
+      .cuentas li {
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+        padding: 8px 0;
+      }
+      .cuentas li + li {
+        border-top: 1px solid var(--line);
+      }
+      .cuentas li span {
+        flex: 1;
+      }
+      .cuentas li > b:first-child {
+        min-width: 12px;
+      }
+      .cuentas li small {
+        display: block;
+        font-size: 13px;
+        color: var(--ink3);
+      }
+      .cuentas .tot {
+        font-size: 18px;
+        font-weight: 800;
+      }
+      .camino {
+        display: flex;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink3);
+      }
+      .camino li {
+        flex: 1;
+        position: relative;
+        padding-top: 22px;
+        text-align: center;
+        line-height: 1.25;
+      }
+      .camino li::before {
+        content: '';
+        position: absolute;
+        top: 2px;
+        left: calc(50% - 7px);
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--raise2);
+        z-index: 1;
+      }
+      .camino li + li::after {
+        content: '';
+        position: absolute;
+        top: 8px;
+        left: calc(-50% + 11px);
+        width: calc(100% - 22px);
+        height: 2px;
+        background: var(--line2);
+      }
+      .camino .si {
+        color: var(--ink);
+      }
+      .camino .si::before {
+        background: var(--bien);
+      }
+      .camino .si + .si::after {
+        background: var(--bien);
+      }
+      .camino b {
+        display: block;
+        font-weight: 800;
+      }
+      .elige {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 62px;
+        padding: 10px 14px !important;
+        border-radius: 16px;
+        border: 1.5px solid var(--line2) !important;
+        background: var(--raise) !important;
+        text-align: left;
+        font-weight: 800;
+        line-height: 1.2;
+      }
+      .elige > span:not(.avatar, .bal, .num) {
+        flex: 1;
+      }
+      .elige small {
+        display: block;
+        margin-top: 2px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .elige[aria-pressed='true'] {
+        border-color: var(--or) !important;
+        background: var(--orbg) !important;
+      }
+      .elige:disabled {
+        opacity: 0.62;
+        cursor: default;
+      }
+      .marca-si {
+        width: 26px;
+        height: 26px;
+        border-radius: 9px;
+        border: 2px solid var(--line2);
+        display: grid;
+        place-items: center;
+        flex: none !important;
+        color: transparent;
+      }
+      [aria-pressed='true'] > .marca-si,
+      [aria-pressed='true'] .marca-si {
+        background: var(--or);
+        border-color: var(--or);
+        color: #fff;
+      }
+      .marca-si .ico {
+        width: 17px;
+        height: 17px;
+        stroke-width: 3;
+      }
+      .bal {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        color: #fff;
+      }
+      .b1 {
+        background: linear-gradient(140deg, #ff9a3d, #ff6a00);
+      }
+      .b2 {
+        background: linear-gradient(140deg, #47c1a5, #168a70);
+      }
+      .b3 {
+        background: linear-gradient(140deg, #6fb7e8, #2a6fb0);
+      }
+      .b4 {
+        background: linear-gradient(140deg, #9b7bf0, #6a48d6);
+      }
+      .b5 {
+        background: linear-gradient(140deg, #f26b5b, #c8372a);
+      }
+      .b6 {
+        background: linear-gradient(140deg, #e7b53c, #b98306);
+      }
+
+      /* ── La hoja del cliente ── */
+      .campo {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink3);
+      }
+      .campo input {
+        width: 100%;
+        height: 48px;
+        padding: 0 13px;
+        border-radius: 13px;
+        border: 1.5px solid var(--line2);
+        background: var(--card);
+        color: var(--ink);
+        font: inherit;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .sugiere {
+        border-radius: 16px;
+        border: 1.5px solid var(--line2);
+        background: var(--card);
+        overflow: hidden;
+      }
+      .sugiere button {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 50px;
+        padding: 6px 13px;
+        text-align: left;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+      .sugiere button + button {
+        border-top: 1px solid var(--line);
+      }
+      .sugiere .ico {
+        color: var(--info);
+      }
+      .sugiere small {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+
+      /* ── Los móviles ── */
+      .escena {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 28px;
+        justify-content: center;
+        align-items: flex-start;
+      }
+      .movil {
+        position: relative;
+        isolation: isolate;
+        width: min(400px, 100%);
+        height: 820px;
+        border-radius: 44px;
+        border: 9px solid light-dark(#1b2327, #000);
+        background: var(--bg0);
+        color: var(--ink);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        font-size: 15px;
+        line-height: 1.35;
+        font-variant-numeric: tabular-nums;
+      }
+      .reloj-movil {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 24px 4px;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .mcab b small {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .sinred {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        margin: 0 16px 10px;
+        padding: 9px 12px;
+        border-radius: 13px;
+        background: var(--atebg);
+        color: var(--ate);
+        font-size: 13.5px;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .mcuerpo {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0 16px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        scrollbar-width: none;
+      }
+      .mcuerpo > * {
+        flex: none;
+      }
+      .mpie {
+        padding: 12px 16px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        border-top: 1px solid var(--line);
+        background: var(--glassf);
+      }
+      .mpie .b {
+        min-height: 58px;
+        font-size: 17px;
+        border-radius: 17px;
+      }
+      .mcab {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 16px 10px;
+      }
+      .mcab b {
+        flex: 1;
+        font-size: 21px;
+        font-weight: 800;
+        line-height: 1.15;
+      }
+      .mtop {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 52px;
+        padding: 2px 14px;
+      }
+      .movil:has(.abajo) .mcuerpo {
+        padding-bottom: 96px;
+      }
+      .abajo {
+        position: absolute;
+        inset: auto 10px 10px;
+        z-index: 4;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        padding: 5px;
+        border-radius: 22px;
+        background: var(--glassf);
+        box-shadow:
+          inset 0 0 0 1px var(--line2),
+          var(--sh);
+      }
+      .abajo span {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        padding: 8px 0 6px;
+        border-radius: 17px;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--ink2);
+      }
+      .abajo .si {
+        background: light-dark(rgba(255, 122, 0, 0.14), rgba(255, 122, 0, 0.2));
+        box-shadow: inset 0 0 0 1px rgba(255, 122, 0, 0.35);
+        color: light-dark(#a34900, #ffa353);
+      }
+
+      /* ═══ Lo de esta maqueta ═══ */
+      .app {
+        height: 860px;
+      }
+      .subbarra {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex: none;
+      }
+      .cifra {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.15;
+        font-weight: 800;
+        padding-left: 14px;
+        border-left: 1px solid var(--line2);
+      }
+      .cifra small {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .sala {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 384px;
+        gap: 12px;
+      }
+      .plano {
+        border-radius: 22px;
+        padding: 26px;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-auto-rows: minmax(0, 1fr);
+        gap: 22px;
+        place-items: center;
+        background-image: radial-gradient(var(--line2) 1px, transparent 1.5px);
+        background-size: 26px 26px;
+      }
+      .mesa {
+        width: min(100%, 148px);
+        aspect-ratio: 1;
+        max-height: 100%;
+        border-radius: 30px;
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        border: 1px solid var(--line2) !important;
+        background: var(--raise2) !important;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink2);
+        line-height: 1.2;
+        text-align: center;
+      }
+      .mesa.red {
+        border-radius: 50%;
+      }
+      .mesa b {
+        font-size: 32px;
+        font-weight: 800;
+        line-height: 1;
+        color: var(--ink);
+      }
+      .mesa.est {
+        color: #fff;
+        border-color: rgba(255, 255, 255, 0.2) !important;
+      }
+      .mesa.est b {
+        color: #fff;
+      }
+      .e-efectivo {
+        background: linear-gradient(150deg, #27b06d, #127746) !important;
+      }
+      .e-cobro {
+        background: linear-gradient(150deg, #ec3f8f, #b81863) !important;
+      }
+      .e-marchar {
+        background: linear-gradient(150deg, #8f5cf0, #5a2bc4) !important;
+      }
+      .e-cocina {
+        background: linear-gradient(150deg, #f0702a, #c04508) !important;
+      }
+      .e-listo {
+        background: linear-gradient(150deg, #27b06d, #127746) !important;
+      }
+      .e-dia {
+        background: linear-gradient(150deg, #7b8a90, #4c5a60) !important;
+      }
+
+      /* ── Ahora ── */
+      .ahora {
+        border-radius: 22px;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .ahcab {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 16px 16px 10px 18px;
+      }
+      .ahcab h2 {
+        margin: 0;
+        flex: 1;
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        line-height: 1.1;
+      }
+      .cuantas {
+        padding: 5px 10px;
+        border-radius: 10px;
+        background: var(--orbg);
+        box-shadow: inset 0 0 0 1px rgba(255, 122, 0, 0.35);
+        color: var(--or2);
+        font-size: 13px;
+        font-weight: 800;
+      }
+      .filtro {
+        display: grid;
+        grid-template-columns: 1fr 1.15fr 1.15fr;
+        gap: 4px;
+        margin: 0 12px 10px;
+        padding: 4px;
+        border-radius: 14px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+      }
+      .filtro button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 44px;
+        border-radius: 11px;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink2);
+        white-space: nowrap;
+      }
+      .filtro .ico {
+        width: 16px;
+        height: 16px;
+      }
+      .filtro b {
+        font-weight: 800;
+      }
+      .filtro button[aria-pressed='true'] {
+        background: var(--orbg);
+        box-shadow: inset 0 0 0 1px rgba(255, 122, 0, 0.45);
+        color: var(--or2);
+      }
+      .dice {
+        text-wrap: balance;
+        max-width: 110ch;
+      }
+      .ahpie {
+        padding: 10px 12px 12px;
+      }
+      .ico-f {
+        padding-right: 6px;
+        color: var(--ink3);
+      }
+      .filtro .fr .ico {
+        color: var(--vio);
+      }
+      .ahlista {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        scrollbar-width: thin;
+      }
+      .ahlista h3 {
+        margin: 0 6px 7px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink3);
+      }
+      .ahlista ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .tarea {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+        border-radius: 17px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        padding: 9px;
+      }
+      .tarea .abre {
+        display: grid;
+        grid-template-columns: 50px minmax(0, 1fr);
+        gap: 11px;
+        align-items: center;
+        text-align: left;
+        min-height: 50px;
+      }
+      .ficha {
+        position: relative;
+        width: 50px;
+        height: 50px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-size: 21px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1;
+        flex: none;
+      }
+      .ficha.rap {
+        background: linear-gradient(140deg, #9470ee, #5f3dcb);
+        border-radius: 25px 14px 25px 14px;
+      }
+      .ficha.rap.vieja {
+        background: linear-gradient(140deg, #7b8a90, #4c5a60);
+      }
+      .ficha.rap .ico {
+        position: absolute;
+        right: -5px;
+        top: -5px;
+        width: 21px;
+        height: 21px;
+        padding: 3.5px;
+        border-radius: 50%;
+        background: #fff;
+        color: #5f3dcb;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      }
+      .ficha.rap.vieja .ico {
+        color: #4c5a60;
+      }
+      .que b {
+        display: block;
+        font-size: 15.5px;
+        font-weight: 800;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .que em {
+        display: block;
+        margin-top: 1px;
+        font-style: normal;
+        font-size: 13.5px;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .que small {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 1.3;
+        color: var(--ink3);
+      }
+      .t-verde {
+        color: var(--bien);
+      }
+      .t-rosa {
+        color: light-dark(#b01560, #ff83b8);
+      }
+      .t-vio {
+        color: var(--vio);
+      }
+      .t-nar {
+        color: var(--or2);
+      }
+      .t-gris {
+        color: var(--ink2);
+      }
+      .tarea .b {
+        min-height: 46px;
+        padding: 0 14px !important;
+        font-size: 14px;
+      }
+      .otrodia {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 50px;
+        padding: 8px 14px !important;
+        border-radius: 15px;
+        background: var(--atebg) !important;
+        color: var(--ate);
+        font-weight: 700;
+        font-size: 14px;
+        text-align: left;
+        line-height: 1.25;
+      }
+      .otrodia span {
+        flex: 1;
+      }
+
+      /* ── El pedido o la mesa, al tocarlos ── */
+      .detcab {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 14px 12px;
+      }
+      .detcab h2 {
+        margin: 0;
+        flex: 1;
+        font-size: 20px;
+        font-weight: 800;
+        line-height: 1.15;
+      }
+      .detcab h2 small {
+        display: block;
+        margin-top: 2px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .detalle {
+        flex: 1;
+        overflow-y: auto;
+        padding: 2px 16px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .detpie {
+        padding: 12px 14px 14px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .detpie .b.or,
+      .detpie .b.verde {
+        min-height: 58px;
+        font-size: 17px;
+        border-radius: 16px;
+      }
+      .linea {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 10px;
+        font-weight: 700;
+      }
+      .linea b:last-child {
+        white-space: nowrap;
+      }
+      .linea.gr b {
+        font-size: 24px;
+        font-weight: 800;
+      }
+      .como {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12.5px;
+        font-weight: 800;
+      }
+      .como .ico {
+        width: 15px;
+        height: 15px;
+      }
+      .cuentas li .como {
+        flex: none;
+      }
+
+      /* ── Cobrar: una ventana sola ── */
+      .hoja.cobro {
+        max-width: 500px;
+      }
+      .cobro .hcuerpo {
+        gap: 14px;
+        padding-top: 2px;
+      }
+      .total {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .total p {
+        margin: 0;
+        font-size: 54px;
+        line-height: 0.95;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        white-space: nowrap;
+      }
+      .conque {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 34px;
+        padding: 0 12px;
+        border-radius: 11px;
+        background: var(--bienbg);
+        color: var(--bien);
+        font-size: 14px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+      .conque .ico {
+        width: 17px;
+        height: 17px;
+      }
+      .conque.tar {
+        background: var(--infobg);
+        color: var(--info);
+      }
+      .trae {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 10px 13px;
+        border-radius: 16px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+        font-weight: 800;
+        line-height: 1.25;
+      }
+      .trae small {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink3);
+      }
+      .pregunta {
+        margin: 0 0 8px;
+        font-size: 15px;
+        font-weight: 800;
+      }
+      .billetes {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .billetes button {
+        min-height: 60px;
+        border-radius: 15px;
+        background: var(--raise2) !important;
+        border: 1.5px solid transparent !important;
+        font-size: 17px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+      .billetes button[aria-pressed='true'] {
+        border-color: var(--or) !important;
+        background: var(--orbg) !important;
+        color: var(--or2);
+      }
+      .cambio {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 78px;
+        padding: 10px 18px;
+        border-radius: 18px;
+        background: var(--bienbg);
+        color: var(--bien);
+        font-size: 18px;
+        font-weight: 800;
+      }
+      .cambio b {
+        font-size: 38px;
+        line-height: 1;
+        letter-spacing: -0.03em;
+        white-space: nowrap;
+      }
+      .cambio.no {
+        background: var(--raise);
+        color: var(--ink3);
+        font-size: 16px;
+      }
+      .cobrar {
+        width: 100%;
+        min-height: 66px;
+        border-radius: 18px;
+        font-size: 19px;
+      }
+      .debajo {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .debajo .b {
+        font-size: 14px;
+        text-wrap: balance;
+        padding: 0 10px !important;
+      }
+      .quien {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink2);
+      }
+      .quien span:nth-child(2) {
+        flex: 1;
+      }
+      .enlace {
+        min-height: 44px;
+        padding: 0 6px !important;
+        font-weight: 800;
+        color: var(--or2);
+        font-size: 14px;
+      }
+      .formas {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 9px;
+      }
+      .formas.cuatro {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .b.bizum {
+        background: linear-gradient(150deg, #17a2ad, #0c6670) !important;
+        color: #fff;
+      }
+      .formas .b {
+        flex-direction: column;
+        gap: 6px;
+        min-height: 88px;
+        font-size: 16px;
+        border-radius: 18px;
+        padding: 0 6px !important;
+      }
+      .formas .ico {
+        width: 26px;
+        height: 26px;
+      }
+      .b.tarj {
+        background: var(--azul) !important;
+        color: #fff;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      }
+      .hecho {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 0 4px;
+        text-align: center;
+      }
+      .visto {
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        background: radial-gradient(circle at 35% 30%, #6fe0a6, #17864c);
+        box-shadow: 0 0 0 9px var(--bienbg);
+      }
+      .visto .ico {
+        width: 34px;
+        height: 34px;
+        stroke-width: 3;
+      }
+      .hecho h4 {
+        margin: 6px 0 0;
+        font-size: 22px;
+        font-weight: 800;
+        line-height: 1.15;
+      }
+      .hecho p {
+        margin: 0;
+        font-weight: 600;
+        color: var(--ink2);
+      }
+      .hecho .cambio {
+        width: 100%;
+      }
+      .datafono {
+        padding: 18px;
+        border-radius: 18px;
+        background: var(--infobg);
+        color: var(--info);
+        text-align: center;
+        font-weight: 800;
+        font-size: 17px;
+      }
+      .plegado {
+        border-radius: 15px;
+        background: var(--raise);
+        border: 1px solid var(--line);
+      }
+      .plegado > button {
+        display: flex;
+        width: 100%;
+        min-height: 46px;
+        align-items: center;
+        gap: 8px;
+        padding: 0 14px !important;
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .plegado > button span {
+        flex: 1;
+        text-align: left;
+      }
+      .plegado .cuentas {
+        padding: 0 14px 8px;
+        font-size: 14px;
+      }
+
+      /* ── La venta rápida ── */
+      .rapida-v {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 384px;
+        gap: 12px;
+      }
+      .cat {
+        border-radius: 22px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .secs {
+        flex-wrap: wrap;
+        display: flex;
+        gap: 8px;
+      }
+      .secs span {
+        padding: 10px 15px;
+        border-radius: 12px;
+        background: var(--raise);
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .secs .si {
+        background: var(--orbg);
+        color: var(--or2);
+        box-shadow: inset 0 0 0 1px rgba(255, 122, 0, 0.35);
+      }
+      .prods {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+        gap: 10px;
+      }
+      .prod {
+        min-height: 92px;
+        padding: 12px !important;
+        border-radius: 17px;
+        text-align: left;
+        color: #fff;
+        font-weight: 800;
+        line-height: 1.2;
+        display: flex !important;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .prod small {
+        font-weight: 700;
+        opacity: 0.92;
+      }
+      .p1 {
+        background: linear-gradient(140deg, #e7a53c, #a86a06) !important;
+      }
+      .p2 {
+        background: linear-gradient(140deg, #e8643a, #b0360f) !important;
+      }
+      .p3 {
+        background: linear-gradient(140deg, #3f97dc, #1d62a6) !important;
+      }
+      .p4 {
+        background: linear-gradient(140deg, #3aa889, #12705a) !important;
+      }
+
+      /* ── Los móviles ── */
+      .movil .billetes {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+      .movil .billetes button {
+        grid-column: span 2;
+      }
+      .movil .billetes button:nth-child(n + 4) {
+        grid-column: span 3;
+      }
+      .cuentas li > .ficha {
+        flex: none;
+      }
+      .cuentas li > .como {
+        align-self: center;
+      }
+      #mPapel > div {
+        flex: 0 0 300px;
+      }
+      .movil .total p {
+        font-size: 46px;
+      }
+      .movil .mpie .b.gris {
+        min-height: 50px;
+        font-size: 15px;
+      }
+      .mtop > span:nth-child(2) {
+        flex: 1;
+        font-size: 19px;
+        font-weight: 800;
+      }
+      .salaahora {
+        display: flex;
+        gap: 8px;
+        padding: 0 0 4px;
+      }
+      .salaahora > div {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        padding: 4px;
+        border-radius: 15px;
+        background: var(--glassf);
+        border: 1px solid var(--line);
+      }
+      .salaahora div span {
+        display: grid;
+        place-items: center;
+        min-height: 40px;
+        border-radius: 11px;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink2);
+      }
+      .salaahora div .si {
+        background: var(--ink);
+        color: var(--card);
+      }
+      .paso {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        align-items: center;
+        width: min(400px, 100%);
+      }
+      .paso h2 {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 800;
+        color: var(--pgink);
+        text-align: center;
+      }
+      .paso .movil {
+        height: 760px;
+        width: 100%;
+      }
+
+      /* ── Cocina y papel ── */
+      .comanda {
+        width: min(340px, 100%);
+        border-radius: 22px;
+        overflow: hidden;
+        background: var(--card);
+        border: 1px solid var(--line2);
+        color: var(--ink);
+        box-shadow: var(--sh);
+      }
+      .comanda header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 16px;
+        background: var(--raise2);
+      }
+      .comanda header b {
+        font-size: 24px;
+        font-weight: 800;
+        line-height: 1.1;
+        flex: 1;
+      }
+      .comanda header small {
+        display: block;
+        font-size: 14px;
+        font-weight: 700;
+        opacity: 0.95;
+      }
+      .comanda ul {
+        list-style: none;
+        margin: 0;
+        padding: 6px 16px 14px;
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .comanda li {
+        padding: 9px 0;
+      }
+      .comanda li + li {
+        border-top: 1px solid var(--line);
+      }
+      .papel {
+        width: 300px;
+        padding: 24px 22px 28px;
+        background: #fffef9;
+        color: #16191a;
+        font:
+          600 13.5px/1.5 ui-monospace,
+          Consolas,
+          monospace;
+        box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.6);
+      }
+      .papel h3 {
+        margin: 0 0 2px;
+        text-align: center;
+        font-size: 17px;
+      }
+      .papel p {
+        margin: 0;
+        text-align: center;
+      }
+      .papel .gordo {
+        margin: 14px 0;
+        padding: 10px 0;
+        border-block: 2px dashed #16191a;
+        text-align: center;
+        font-size: 30px;
+        font-weight: 800;
+        line-height: 1.1;
+      }
+      .papel .gordo small {
+        display: block;
+        font-size: 14px;
+      }
+      .papel div.l {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .rotulo {
+        text-align: center;
+        font-weight: 700;
+        color: var(--pgsuave);
+        margin: 0 0 10px;
+      }
+
+      @container marco (max-width: 1240px) {
+        .sitios > span:not(.si) .t {
+          display: none;
+        }
+        .sala,
+        .rapida-v {
+          grid-template-columns: minmax(0, 1fr) 352px;
+        }
+        .plano {
+          padding: 16px;
+          gap: 14px;
+        }
+      }
+      @container marco (max-width: 900px) {
+        .app {
+          height: 900px;
+        }
+        .sala {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .plano {
+          display: none;
+        }
+        .rapida-v {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+        .barra .nom,
+        .barra .solo-ancho,
+        .cifra {
+          display: none;
+        }
+      }
+      @container marco (max-width: 640px) {
+        .rapida-v {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .cat {
+          display: none;
+        }
+        .sitios .t,
+        .barra .pild.quita,
+        .subbarra {
+          display: none;
+        }
+        .sitios > span {
+          padding: 8px 9px;
+        }
+        .total p {
+          font-size: 42px;
+        }
+        .billetes {
+          grid-template-columns: repeat(6, minmax(0, 1fr));
+        }
+        .billetes button {
+          grid-column: span 2;
+        }
+        .billetes button:nth-child(n + 4) {
+          grid-column: span 3;
+        }
+        .otro-dia {
+          flex-wrap: wrap;
+        }
+        .otro-dia .b {
+          flex: 1;
+        }
+        .otro-dia .que {
+          flex: 1 0 calc(100% - 70px) !important;
+        }
+        .filtro button .ico {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-campana" viewBox="0 0 24 24">
+        <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" />
+        <path d="M10 21h4" />
+      </symbol>
+      <symbol id="i-ajustes" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" />
+        <path
+          d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 15.1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9.7 4.5V4a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"
+        />
+      </symbol>
+      <symbol id="i-candado" viewBox="0 0 24 24">
+        <rect x="5" y="11" width="14" height="10" rx="2" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      </symbol>
+      <symbol id="i-reloj" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
+      <symbol id="i-flecha" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="i-abajo" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+      <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></symbol>
+      <symbol id="i-rejilla" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="2" />
+        <rect x="14" y="3" width="7" height="7" rx="2" />
+        <rect x="3" y="14" width="7" height="7" rx="2" />
+        <rect x="14" y="14" width="7" height="7" rx="2" />
+      </symbol>
+      <symbol id="i-rayo" viewBox="0 0 24 24">
+        <path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="i-bolsa" viewBox="0 0 24 24">
+        <path d="M5 8h14l-1 12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1z" />
+        <path d="M9 10V6a3 3 0 0 1 6 0v4" />
+      </symbol>
+      <symbol id="i-ticket" viewBox="0 0 24 24">
+        <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
+        <path d="M9 8h6M9 12h6" />
+      </symbol>
+      <symbol id="i-calendario" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M3 10h18M8 3v4M16 3v4" />
+      </symbol>
+      <symbol id="i-moto" viewBox="0 0 24 24">
+        <circle cx="5.5" cy="17" r="3" />
+        <circle cx="18.5" cy="17" r="3" />
+        <path d="M8.5 17h5l3-6h-4M14 6h3l1.5 5M5.5 17l3-6h5" />
+      </symbol>
+      <symbol id="i-fuego" viewBox="0 0 24 24">
+        <path
+          d="M12 22c4 0 7-2.7 7-6.8 0-3.2-2-5.6-3.6-7.2-.3 1.8-1.3 3-2.4 3.3.4-3.6-1.4-6.8-4-8.3.2 3-1.6 4.9-3.2 6.7C4.6 11.4 5 13.3 5 15.2 5 19.3 8 22 12 22z"
+        />
+      </symbol>
+      <symbol id="i-entra" viewBox="0 0 24 24">
+        <path d="M12 3v12M7 10l5 5 5-5" />
+        <path d="M5 21h14" />
+      </symbol>
+      <symbol id="i-impr" viewBox="0 0 24 24">
+        <path d="M7 9V3h10v6" />
+        <rect x="3" y="9" width="18" height="8" rx="2" />
+        <path d="M7 14h10v7H7z" />
+      </symbol>
+      <symbol id="i-enchufe" viewBox="0 0 24 24">
+        <path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5" />
+      </symbol>
+      <symbol id="i-aviso" viewBox="0 0 24 24">
+        <path d="M12 3 2 20h20z" />
+        <path d="M12 10v4M12 17h.01" />
+      </symbol>
+      <symbol id="i-chincheta" viewBox="0 0 24 24">
+        <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+        <circle cx="12" cy="9.5" r="2.5" />
+      </symbol>
+      <symbol id="i-plato" viewBox="0 0 24 24">
+        <circle cx="12" cy="13" r="7" />
+        <path d="M3 13h1M20 13h1M12 4V3" />
+      </symbol>
+      <symbol id="i-cocina" viewBox="0 0 24 24">
+        <path d="M6 13h12v7H6zM4 13h16" />
+        <path d="M8 13V9a4 4 0 0 1 8 0v4" />
+      </symbol>
+      <symbol id="i-cajon" viewBox="0 0 24 24">
+        <path d="M3 10h18v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+        <path d="M5 10 7 5h10l2 5" />
+        <path d="M9 15h6" />
+      </symbol>
+      <symbol id="i-tarjeta" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="M3 10h18" />
+      </symbol>
+      <symbol id="i-movil" viewBox="0 0 24 24">
+        <rect x="7" y="2" width="10" height="20" rx="2" />
+        <path d="M11 18h2" />
+      </symbol>
+      <symbol id="i-telefono" viewBox="0 0 24 24">
+        <path
+          d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"
+        />
+      </symbol>
+      <symbol id="i-editar" viewBox="0 0 24 24">
+        <path d="M4 20h4L19 9l-4-4L4 16z" />
+        <path d="m13.5 6.5 4 4" />
+      </symbol>
+      <symbol id="i-gorro" viewBox="0 0 24 24">
+        <path
+          d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"
+        />
+        <path d="M6 17h12" />
+      </symbol>
+      <symbol id="i-paquete" viewBox="0 0 24 24">
+        <path d="m16 16 2 2 4-4" />
+        <path
+          d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"
+        />
+        <path d="m7.5 4.27 9 5.15" />
+        <path d="M3.29 7 12 12l8.71-5M12 22V12" />
+      </symbol>
+      <symbol id="i-ir" viewBox="0 0 24 24"><path d="M3.5 11 20.5 3.5 13 20.5l-2-7.5z" /></symbol>
+      <symbol id="i-nfc" viewBox="0 0 24 24">
+        <path d="M6 8.5a8 8 0 0 1 0 7M10 6.500a12 12 0 0 1 0 11M14 4.500a16 16 0 0 1 0 15" />
+      </symbol>
+      <symbol id="i-atras" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></symbol>
+      <symbol id="i-volver" viewBox="0 0 24 24">
+        <path d="M9 14 4 9l5-5" />
+        <path d="M4 9h11a5 5 0 0 1 0 10h-4" />
+      </symbol>
+      <symbol id="i-nevera" viewBox="0 0 24 24">
+        <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+        <path d="M6 9.5h12M9.5 5.5v1.5M9.5 13v3" />
+      </symbol>
+      <symbol id="i-sinred" viewBox="0 0 24 24">
+        <path d="M3 3l18 18" />
+        <path
+          d="M5 12.5a10 10 0 0 1 4-2.4M8.5 16a5 5 0 0 1 6 -.6M2 8.8A15 15 0 0 1 6 6.300M10.500 5.100A15 15 0 0 1 22 8.800M15 10.600a10 10 0 0 1 4 1.900"
+        />
+        <path d="M12 19.500h.01" />
+      </symbol>
+    </svg>
+    <main class="band">
+      <h1>Un solo cobro y las ventas rápidas</h1>
+      <nav class="mando" id="mando" aria-label="Pantallas"></nav>
+      <p class="dice" id="dice"></p>
+      <div class="marco" id="mCaja"><div class="app" id="app"></div></div>
+      <div class="escena" id="mMovil" hidden></div>
+      <div class="escena" id="mPapel" hidden></div>
+      <p class="ejemplo">Los pedidos, las personas y los precios son de ejemplo.</p>
+    </main>
+
+    <script>
+      {
+        const $ = (id) => document.getElementById(id);
+        const ico = (n) => `<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+        const eur = (c) => (c / 100).toFixed(2).replace('.', ',') + '\u00a0€';
+        const corto = (c) => (c % 100 === 0 ? `${c / 100}\u00a0€` : eur(c));
+        const b = (clase, a, texto, n = '', mas = '') =>
+          `<button class="b ${clase}" data-a="${a}" data-n="${n}" ${mas}>${texto}</button>`;
+
+        const L = {
+          m1: [
+            [2, 'Caña', 250],
+            [1, 'Bravas', 690],
+            [1, 'Croquetas de jamón', 830],
+          ],
+          m3: [
+            [2, 'Menú del día', 1650],
+            [2, 'Copa de Ribera', 390],
+            [1, 'Tarta de queso', 570],
+          ],
+          m6: [
+            [1, 'Ensalada César', 1150],
+            [2, 'Entrecot', 1980],
+            [2, 'Agua', 180],
+          ],
+          m8: [
+            [2, 'Croquetas de jamón', 830],
+            [1, 'Pulpo a la brasa', 1890],
+            [2, 'Caña', 250],
+          ],
+          r23: [
+            [1, 'Hamburguesa', 1290],
+            [1, 'Patatas fritas', 450],
+            [1, 'Caña', 250],
+          ],
+          r24: [
+            [2, 'Bocadillo de calamares', 750],
+            [1, 'Agua', 180],
+          ],
+          v4: [
+            [1, 'Chuletón a la brasa', 3200],
+            [1, 'Parmentier de patata', 690],
+            [6, 'Refrescos', 303],
+          ],
+          v2: [
+            [1, 'Pincho de tortilla', 380],
+            [2, 'Bocadillo de calamares', 750],
+          ],
+        };
+        const suma = (k) => L[k].reduce((s, [c, , p]) => s + c * p, 0);
+        const TOT = Object.fromEntries(Object.keys(L).map((k) => [k, suma(k)]));
+        TOT.v4 = 5710;
+
+        const nuevo = () => ({
+          filtro: 'todo',
+          abierto: null,
+          cobro: null,
+          otros: false,
+          entregada: false,
+          m3: 'cuenta',
+          marchada: false,
+          efectivo: { como: 'espera', da: 2500 },
+          viejas: { v4: true, v2: true },
+          movil: { paso: 'como', da: null },
+          ticket: [
+            ['Caña', 250],
+            ['Caña', 250],
+            ['Bravas', 690],
+          ],
+          siguiente: 25,
+          enCocina: [],
+        });
+        let s = nuevo();
+        let sitio = 'caja';
+
+        // ── Los que piden algo, cada uno una sola vez ───────────────────────────
+        const ficha = (k, clase) =>
+          k.startsWith('m')
+            ? `<span class="ficha ${clase}">${k.slice(1)}</span>`
+            : `<span class="ficha rap${k.startsWith('v') ? ' vieja' : ''}">${k.slice(1)}${ico('rayo')}</span>`;
+        const nombre = (k) => (k.startsWith('m') ? `Mesa ${k.slice(1)}` : `Rápida ${k.slice(1)}`);
+
+        let enMovil = false;
+        const tareas = () => {
+          const t = [];
+          const e = s.efectivo;
+          if (e.como === 'espera' && enMovil)
+            t.push({
+              k: 'm1',
+              g: 'Por hacer',
+              c: 'e-efectivo',
+              col: 't-verde',
+              que: `Lleva ${corto(e.da ?? TOT.m1)} a la caja`,
+              det: `Efectivo · ${eur(TOT.m1)}`,
+            });
+          else if (e.como === 'espera')
+            t.push({
+              k: 'm1',
+              g: 'Por hacer',
+              c: 'e-efectivo',
+              col: 't-verde',
+              que: `Efectivo · ${eur(TOT.m1)}`,
+              det: `Ricardo trae ${corto(e.da ?? TOT.m1)}`,
+              bot: b('verde', 'cobrar', 'Cobrar', 'm1'),
+            });
+          if (!s.entregada)
+            t.push({
+              k: 'r23',
+              g: 'Por hacer',
+              col: 't-verde',
+              que: 'Lista para entregar',
+              det: 'Laura · 6\u00a0min',
+              bot: b('verde', 'entregar', 'Entregado', 'r23'),
+            });
+          if (!s.marchada)
+            t.push({
+              k: 'm6',
+              g: 'Por hacer',
+              c: 'e-marchar',
+              col: 't-vio',
+              que: 'Marchar los segundos',
+              det: 'Primeros listos, 10\u00a0min',
+              bot: b('or', 'marchar', 'Marchar', 'm6'),
+            });
+          if (s.m3 === 'cuenta')
+            t.push({
+              k: 'm3',
+              g: 'Por hacer',
+              c: 'e-cobro',
+              col: 't-rosa',
+              que: `Cuenta pedida · ${eur(TOT.m3)}`,
+              det: 'Hace 3 min',
+              bot: b('gris', 'cobrar', 'Cobrar', 'm3'),
+            });
+          t.push({
+            k: 'r24',
+            g: 'En cocina',
+            col: 't-nar',
+            que: '0 de 2 listos · 4 min',
+            det: 'Pagada',
+          });
+          for (const n of s.enCocina)
+            t.push({
+              k: `r${n}`,
+              g: 'En cocina',
+              col: 't-nar',
+              que: 'Acaba de entrar',
+              det: 'Pagada',
+            });
+          t.push({
+            k: 'm8',
+            g: 'En cocina',
+            c: 'e-cocina',
+            col: 't-nar',
+            que: '2 de 5 listos · 8 min',
+            det: '',
+          });
+          if (s.marchada)
+            t.push({
+              k: 'm6',
+              g: 'En cocina',
+              c: 'e-cocina',
+              col: 't-nar',
+              que: '0 de 2 listos · ahora',
+              det: '',
+            });
+          return t;
+        };
+        const laTarea = (t) =>
+          `<li class="tarea"><button class="abre" data-a="abrir" data-n="${t.k}" aria-label="Ver ${nombre(t.k)}">${ficha(t.k, t.c ?? '')}
+          <span class="que"><b>${nombre(t.k)}</b><em class="${t.col}">${t.que}</em>${t.det ? `<small>${t.det}</small>` : ''}</span></button>${t.bot ?? `<span class="ico-f">${ico('flecha')}</span>`}</li>`;
+
+        const elFiltro = () => {
+          const t = tareas();
+          const mesas = t.filter((x) => x.k.startsWith('m')).length;
+          const una = (id, dibujo, texto, n) =>
+            `<button class="${id === 'rapidas' ? 'fr' : ''}" data-a="filtro" data-n="${id}" aria-pressed="${s.filtro === id}">${dibujo}${texto} <b>${n}</b></button>`;
+          return `<div class="filtro" role="group" aria-label="Qué se ve">${una('todo', '', 'Todo', t.length)}${una('mesas', ico('rejilla'), 'Mesas', mesas)}${una('rapidas', ico('rayo'), 'Rápidas', t.length - mesas)}</div>`;
+        };
+        const laLista = () => {
+          const t = tareas().filter(
+            (x) => s.filtro === 'todo' || (s.filtro === 'mesas') === x.k.startsWith('m'),
+          );
+          return ['Por hacer', 'En cocina']
+            .map((g) => [g, t.filter((x) => x.g === g)])
+            .filter(([, l]) => l.length)
+            .map(
+              ([g, l]) =>
+                `<section><h3><span>${g}</span><span>${l.length}</span></h3><ul>${l.map(laTarea).join('')}</ul></section>`,
+            )
+            .join('');
+        };
+        const viejas = () => Object.keys(s.viejas).filter((k) => s.viejas[k]);
+        const elAviso = () => {
+          const n = viejas().length;
+          return n === 0
+            ? ''
+            : `<button class="otrodia" data-a="otros">${ico('reloj')}<span>${n === 1 ? '1 pedido sin cerrar' : `${n} pedidos sin cerrar`} de otro día</span>${ico('flecha')}</button>`;
+        };
+        const cuantas = () => tareas().filter((t) => t.g === 'Por hacer').length;
+
+        const ahora = () =>
+          `<aside class="ahora vidrio" aria-label="Ahora"><div class="ahcab"><h2>Ahora</h2>${cuantas() ? `<span class="cuantas">${cuantas()} por hacer</span>` : ''}</div>
+          ${elFiltro()}<div class="ahlista">${laLista()}</div>${viejas().length ? `<div class="ahpie">${elAviso()}</div>` : ''}</aside>`;
+
+        // ── Al tocar uno: qué es, qué lleva y su botón ──────────────────────────
+        const lineas = (k, comoVa) =>
+          `<ul class="cuentas">${L[k].map(([c, n, p], i) => `<li><b>${c}</b><span>${n}</span>${comoVa ? comoVa(i) : ''}<b>${eur(c * p)}</b></li>`).join('')}</ul>`;
+        const listo = `<span class="como t-verde">${ico('check')}Listo</span>`;
+        const haciendo = `<span class="como t-nar">${ico('fuego')}En cocina</span>`;
+        const DET = {
+          r23: ['Laura · 14:05 · la tomó Ricardo', 3, () => listo],
+          r24: ['14:07 · la tomó Lucía', 2, (i) => (i === 0 ? haciendo : listo)],
+          m1: ['2 personas · Ricardo · 1 h 10', 0, null],
+          m3: ['4 personas · Lucía · 1 h 25', 0, null],
+          m6: ['3 personas · Ricardo · 35 min', 0, null],
+          m8: ['2 personas · Lucía · 20 min', 0, null],
+        };
+        const detalle = (k) => {
+          const [sub, paso, comoVa] = DET[k] ?? ['Ahora · la tomó Ricardo', 2, () => haciendo];
+          const lo = L[k] ? k : 'r24';
+          const esR = k.startsWith('r');
+          const color =
+            { m1: 'e-efectivo', m3: 'e-cobro', m6: 'e-marchar', m8: 'e-cocina' }[k] ?? '';
+          const camino = esR
+            ? `<ol class="camino">${['Pagada', 'En cocina', 'Lista', 'Entregada'].map((x, i) => `<li class="${i < (k === 'r23' ? 3 : paso) ? 'si' : ''}">${x}</li>`).join('')}</ol>`
+            : '';
+          const pie = esR
+            ? `${k === 'r23' ? b('verde ancho', 'entregar', `${ico('check')}Entregado`, k) : ''}<div class="debajo">${b('gris', 'nada', `${ico('impr')}Ticket`)}${b('gris', 'nada', 'Más opciones')}</div>`
+            : k === 'm1' && s.efectivo.como === 'espera'
+              ? `${b('verde ancho', 'cobrar', `Cobrar ${eur(TOT.m1)} en efectivo`, k)}<div class="debajo">${b('gris', 'nada', `${ico('mas')}Pedir`)}${b('gris', 'nada', `${ico('impr')}Cuenta`)}</div>`
+              : `${b('or ancho', 'cobrar', `Cobrar ${eur(TOT[lo])}`, k)}<div class="debajo">${b('gris', 'nada', `${ico('mas')}Pedir`)}${b('gris', 'nada', `${ico('impr')}Cuenta`)}</div>`;
+          return `<aside class="ahora vidrio" aria-label="${nombre(k)}"><div class="detcab">${ficha(k, color)}<h2>${nombre(k)}<small>${sub}</small></h2><button class="cerrar" data-a="cerrar" aria-label="Cerrar">${ico('x')}</button></div>
+          <div class="detalle">${camino}${k === 'm1' && s.efectivo.como === 'espera' ? `<div class="trae"><span class="avatar">RI</span><span>Ricardo trae ${corto(s.efectivo.da ?? TOT.m1)}<small>Pagan en efectivo</small></span></div>` : ''}${lineas(lo, comoVa)}
+          <div class="linea gr"><span>${esR ? 'Pagado con tarjeta' : 'Total'}</span><b>${eur(TOT[lo])}</b></div></div><div class="detpie">${pie}</div></aside>`;
+        };
+
+        // ── Cobrar: la misma ventana venga de donde venga ───────────────────────
+        const billetes = (total) => {
+          const l = [];
+          for (const x of [500, 1000, 2000, 5000]) {
+            const r = Math.ceil(total / x) * x;
+            if (r > total && !l.includes(r)) l.push(r);
+          }
+          return l.sort((a, z) => a - z).slice(0, 3);
+        };
+        const losBilletes = (total, da, accion) =>
+          `<div class="billetes" role="group" aria-label="Con cuánto paga"><button data-a="${accion}" data-n="${total}" aria-pressed="${da === total}">Justo</button>${billetes(
+            total,
+          )
+            .map(
+              (x) =>
+                `<button data-a="${accion}" data-n="${x}" aria-pressed="${da === x}">${corto(x)}</button>`,
+            )
+            .join('')}<button data-a="nada">Otro</button></div>`;
+        const elCambio = (total, da) =>
+          da === null
+            ? `<div class="cambio no">El cambio sale al tocar un billete</div>`
+            : da === total
+              ? `<div class="cambio no">Justo, sin cambio</div>`
+              : `<div class="cambio"><span>Cambio</span><b>${eur(da - total)}</b></div>`;
+
+        const ventana = () => {
+          const c = s.cobro;
+          if (!c) return '';
+          const cab = (t, sub) =>
+            `<header class="hcab"><h3>${t}${sub ? `<small>${sub}</small>` : ''}</h3><button class="cerrar" data-a="noCobrar" aria-label="Volver">${ico('x')}</button></header>`;
+          let dentro;
+          if (c.paso === 'hecho') {
+            const cambio = c.forma === 'efectivo' ? c.da - c.total : 0;
+            dentro = `<div class="hcuerpo"><div class="hecho"><span class="visto">${ico('check')}</span><h4>${c.nombre} · cobrada</h4>
+              ${cambio > 0 ? `<div class="cambio"><span>Cambio</span><b>${eur(cambio)}</b></div>` : ''}
+              <p>${c.forma === 'efectivo' ? 'El cajón está abierto y el ticket sale solo.' : 'El ticket sale solo.'}</p>${c.nuevo ? '<p>El pedido ya está en cocina.</p>' : ''}</div>${b('or cobrar', 'hecho', 'Listo')}</div>`;
+          } else if (c.forma === null) {
+            dentro = `${cab(`Cobrar · ${c.nombre}`)}<div class="hcuerpo"><div class="total"><p>${eur(c.total)}</p></div>
+              <div><p class="pregunta">¿Cómo paga?</p><div class="formas cuatro">${b('verde', 'forma', `${ico('cajon')}Efectivo`, 'efectivo')}${b('tarj', 'forma', `${ico('tarjeta')}Tarjeta`, 'tarjeta')}${b('bizum', 'nada', `${ico('movil')}Bizum`)}${b('gris', 'nada', `${ico('mas')}Dividir`)}</div></div>
+              ${plegado(c)}</div>`;
+          } else if (c.forma === 'efectivo') {
+            const listoya = c.da !== null;
+            dentro = `${cab(`Cobrar · ${c.nombre}`)}<div class="hcuerpo"><div class="total"><p>${eur(c.total)}</p><span class="conque">${ico('cajon')}Efectivo</span></div>
+              ${c.trae ? `<div class="trae"><span class="avatar">RI</span><span>Ricardo trae ${corto(c.trae)}<small>Lo ha apuntado en su móvil</small></span></div>` : ''}
+              <div><p class="pregunta">¿Con cuánto paga?</p>${losBilletes(c.total, c.da, 'da')}</div>${elCambio(c.total, c.da)}
+              ${b('or cobrar', 'yaCobrado', listoya && c.da > c.total ? `Cobrar y dar ${eur(c.da - c.total)}` : `Cobrar ${eur(c.total)}`, '', listoya ? '' : 'disabled')}
+              <div class="debajo">${b('gris', 'forma', `${ico('tarjeta')}Paga con tarjeta`, 'tarjeta')}${b('gris', 'nada', 'Más opciones')}</div>
+              <div class="quien"><span class="avatar">RI</span><span>Cobra Ricardo</span><button class="enlace" data-a="nada">Cobra otra persona</button></div></div>`;
+          } else {
+            dentro = `${cab(`Cobrar · ${c.nombre}`)}<div class="hcuerpo"><div class="total"><p>${eur(c.total)}</p><span class="conque tar">${ico('tarjeta')}Tarjeta</span></div>
+              <div class="datafono">Pásala por el datáfono</div>${b('or cobrar', 'yaCobrado', 'Cobrado con tarjeta')}
+              <div class="debajo">${b('gris', 'forma', `${ico('cajon')}Paga en efectivo`, 'efectivo')}${b('gris', 'nada', 'Más opciones')}</div>
+              <div class="quien"><span class="avatar">RI</span><span>Cobra Ricardo</span><button class="enlace" data-a="nada">Cobra otra persona</button></div></div>`;
+          }
+          return `<div class="velo"><section class="hoja cobro" role="dialog" aria-label="Cobrar ${c.nombre}">${dentro}</section></div>`;
+        };
+        const plegado = (c) =>
+          `<div class="plegado"><button data-a="verCuenta">${ico('ticket')}<span>La cuenta</span>${ico(c.ver ? 'menos' : 'abajo')}</button>${c.ver && L[c.k] ? lineas(c.k) : ''}</div>`;
+
+        const DIA = { v4: ['jueves 24', 'Sin cobrar'], v2: ['lunes 28', 'Sin cobrar'] };
+        const losOtros = () =>
+          !s.otros
+            ? ''
+            : `<div class="velo"><section class="hoja" style="max-width:600px" role="dialog" aria-label="Pedidos de otro día"><header class="hcab"><h3>Sin cerrar de otro día</h3><button class="cerrar" data-a="noOtros" aria-label="Cerrar">${ico('x')}</button></header>
+            <div class="hcuerpo"><ul class="cuentas" style="font-weight:600">${viejas()
+              .map(
+                (k) =>
+                  `<li class="otro-dia" style="align-items:center;gap:12px">${ficha(k, '')}<span class="que"><b>${nombre(k)}</b><em class="t-gris">${eur(TOT[k])} sin cobrar</em><small>Del ${DIA[k][0]}</small></span>${b('gris', 'anular', 'Anular', k)}${b('or', 'cobrar', 'Cobrar', k)}</li>`,
+              )
+              .join('')}</ul></div></section></div>`;
+
+        // ── La caja ─────────────────────────────────────────────────────────────
+        const barra = (si) =>
+          `<header class="barra vidrio"><span class="marca"><span class="simbolo">E</span><span class="nom">IKATZ<small>Caja 1</small></span></span>
+          <nav class="sitios">${[
+            ['rejilla', 'Sala'],
+            ['rayo', 'Rápida'],
+            ['bolsa', 'Para llevar'],
+            ['ticket', 'Tickets'],
+            ['calendario', 'Reservas'],
+          ]
+            .map(
+              ([i, t]) =>
+                `<span class="${t === si ? 'si' : ''}">${ico(i)}<span class="t">${t}</span></span>`,
+            )
+            .join('')}</nav>
+          <span class="pild quita solo-ancho">Cerrar caja</span><span class="pild quita">${ico('campana')}</span><span class="pild quita solo-ancho">${ico('ajustes')}</span><span class="pild"><span class="avatar" style="width:26px;height:26px;font-size:10.5px">RI</span><span class="solo-ancho">Ricardo</span></span></header>`;
+        const elPlano = () => {
+          const e = {
+            1: s.efectivo.como === 'espera' ? ['e-efectivo', 'Efectivo'] : null,
+            3: s.m3 === 'cuenta' ? ['e-cobro', 'Cuenta pedida'] : null,
+            6: s.marchada ? ['e-cocina', 'En cocina'] : ['e-marchar', 'Marchar'],
+            8: ['e-cocina', 'En cocina'],
+          };
+          return `<div class="plano vidrio">${Array.from({ length: 12 }, (_, i) => i + 1)
+            .map(
+              (n) =>
+                `<button class="mesa ${n > 8 ? 'red' : ''} ${e[n] ? `est ${e[n][0]}` : ''}" data-a="${e[n] ? 'abrir' : 'nada'}" data-n="m${n}"><b>${n}</b>${e[n] ? e[n][1] : 'Libre'}</button>`,
+            )
+            .join('')}</div>`;
+        };
+        const laCaja = () =>
+          `${barra('Sala')}<div class="vista"><div class="subbarra"><span class="pild">Salón</span><span class="pild">${ico('rejilla')}Mesas</span><span class="cifra">4 de 12<small>Abiertas</small></span><span class="cifra">11<small>Personas</small></span><span class="pild verde" style="margin-left:auto"><i class="punto"></i>En línea</span></div>
+          <div class="sala">${elPlano()}${s.abierto ? detalle(s.abierto) : ahora()}</div></div>${losOtros()}${ventana()}`;
+
+        const PROD = [
+          ['Caña', 250, 1],
+          ['Copa de Ribera', 390, 1],
+          ['Refresco', 250, 3],
+          ['Agua', 180, 3],
+          ['Bravas', 690, 2],
+          ['Croquetas de jamón', 830, 2],
+          ['Bocadillo de calamares', 750, 2],
+          ['Pincho de tortilla', 380, 2],
+          ['Hamburguesa', 1290, 2],
+          ['Ensalada César', 1150, 4],
+          ['Patatas fritas', 450, 2],
+          ['Tarta de queso', 570, 4],
+        ];
+        const laRapida = () => {
+          const total = s.ticket.reduce((x, [, p]) => x + p, 0);
+          const junto = [...new Set(s.ticket.map(([n]) => n))].map((n) => {
+            const son = s.ticket.filter(([x]) => x === n);
+            return [son.length, n, son.length * son[0][1]];
+          });
+          return `${barra('Rápida')}<div class="vista"><div class="rapida-v"><section class="cat vidrio"><div class="secs"><span class="si">Lo más pedido</span><span>Bebidas</span><span>Raciones</span><span>Postres</span></div>
+          <div class="prods">${PROD.map(([n, p, c], i) => `<button class="prod p${c}" data-a="pide" data-n="${i}">${n}<small>${eur(p)}</small></button>`).join('')}</div></section>
+          <aside class="ahora vidrio" aria-label="El pedido"><div class="detcab"><span class="ficha rap">${s.siguiente}${ico('rayo')}</span><h2>Rápida ${s.siguiente}<small>Ricardo</small></h2><button class="pild" data-a="nada">Nombre</button></div>
+          <div class="detalle">${junto.length ? `<ul class="cuentas">${junto.map(([c, n, p]) => `<li><b>${c}</b><span>${n}</span><b>${eur(p)}</b></li>`).join('')}</ul>` : '<p class="nada">Toca lo que piden.</p>'}</div>
+          <div class="detpie"><div class="linea gr"><span>Total</span><b>${eur(total)}</b></div><div class="formas">${b('verde', 'rapidaPaga', `${ico('cajon')}Efectivo`, 'efectivo', total ? '' : 'disabled')}${b('tarj', 'rapidaPaga', `${ico('tarjeta')}Tarjeta`, 'tarjeta', total ? '' : 'disabled')}${b('bizum', 'nada', `${ico('movil')}Bizum`, '', total ? '' : 'disabled')}</div></div></aside></div></div>${ventana()}`;
+        };
+
+        // ── El móvil del camarero ───────────────────────────────────────────────
+        const marcoMovil = (cab, cuerpo, pie) =>
+          `<div class="movil"><div class="reloj-movil"><span>14:11</span><span>IKATZ</span></div><div class="mcab"><span class="cerrar" aria-hidden="true">${ico('atras')}</span><b>${cab}</b></div><div class="mcuerpo">${cuerpo}</div>${pie ? `<div class="mpie">${pie}</div>` : ''}</div>`;
+        // Las barras del comandero de verdad: arriba, los avisos y quién está; abajo, los sitios.
+        const conSusBarras = (cuerpo) =>
+          `<div class="movil"><div class="reloj-movil"><span>14:11</span><span>IKATZ</span></div><div class="mtop"><span class="simbolo">E</span><span>Sala</span><span class="pild">${ico('campana')}</span><span class="pild">${ico('ticket')}</span><span class="avatar">RI</span></div><div class="mcuerpo">${cuerpo}</div><nav class="abajo" aria-label="Sitios"><span class="si">${ico('rejilla')}Sala</span><span>${ico('rayo')}Rápida</span><span>${ico('bolsa')}Llevar</span><span>${ico('calendario')}Reservas</span></nav></div>`;
+        const losMoviles = () => {
+          enMovil = true;
+          const m = s.movil;
+          const t = TOT.m1;
+          const uno =
+            m.paso === 'como'
+              ? marcoMovil(
+                  'Cobrar · Mesa 1',
+                  `<div class="total"><p>${eur(t)}</p></div><p class="pregunta" style="margin-bottom:0">¿Cómo paga?</p><div class="formas cuatro">${b('tarj', 'mPaga', `${ico('tarjeta')}Tarjeta`, 'tarjeta')}${b('verde', 'mPaga', `${ico('cajon')}Efectivo`, 'efectivo')}${b('bizum', 'nada', `${ico('movil')}Bizum`)}${b('gris', 'nada', `${ico('mas')}Dividir`)}</div><div class="caja">${lineas('m1')}</div>`,
+                )
+              : m.paso === 'tarjeta'
+                ? marcoMovil(
+                    'Cobrar · Mesa 1',
+                    `<div class="total"><p>${eur(t)}</p><span class="conque tar">${ico('tarjeta')}Tarjeta</span></div><div class="datafono">Pásala por el datáfono</div>`,
+                    `${b('or ancho', 'mReinicia', 'Cobrado con tarjeta')}${b('gris ancho', 'mPaga', `${ico('cajon')}Paga en efectivo`, 'efectivo')}`,
+                  )
+                : marcoMovil(
+                    'Cobrar · Mesa 1',
+                    `<div class="total"><p>${eur(t)}</p><span class="conque">${ico('cajon')}Efectivo</span></div><div><p class="pregunta">¿Con cuánto paga?</p>${losBilletes(t, m.da, 'mDa')}</div>${elCambio(t, m.da)}`,
+                    `${b('or ancho', 'mLleva', 'Llevar a la caja', '', '')}${b('gris ancho', 'mPaga', `${ico('tarjeta')}Paga con tarjeta`, 'tarjeta')}`,
+                  );
+          const da = m.da ?? 2500;
+          const dos =
+            s.efectivo.como === 'cobrado'
+              ? marcoMovil(
+                  'Mesa 1',
+                  `<div class="hecho" style="padding-top:70px"><span class="visto">${ico('check')}</span><h4>Mesa 1 · cobrada</h4><div class="cambio"><span>Cambio</span><b>${eur((s.efectivo.da ?? t) - t)}</b></div><p>Llévalo a la mesa con el ticket.</p></div>`,
+                  b('or ancho', 'nada', 'Listo'),
+                )
+              : marcoMovil(
+                  'Mesa 1',
+                  `<div class="hecho" style="padding-top:70px"><span class="visto">${ico('entra')}</span><h4>Lleva ${corto(da)} a la caja</h4>${da > t ? `<div class="cambio"><span>Cambio</span><b>${eur(da - t)}</b></div>` : ''}<p>En la caja ya sale la Mesa 1, con su cambio.</p></div>`,
+                  `${b('or ancho', 'nada', 'Listo')}${b('gris ancho', 'mPaga', `${ico('tarjeta')}Al final paga con tarjeta`, 'tarjeta')}`,
+                );
+          const tres = conSusBarras(
+            `<div class="salaahora"><div><span>Sala</span><span class="si">Ahora ${cuantas()}</span></div><span class="pild">Mías</span></div>${laLista().replaceAll('<section>', '<section class="ahlista" style="padding:0;overflow:visible;display:block">')}`,
+          );
+          enMovil = false;
+          return `<div class="paso"><h2>1 · Cobrar la mesa</h2>${uno}</div><div class="paso"><h2>2 · Llevar el efectivo</h2>${dos}</div><div class="paso"><h2>3 · Lo pendiente</h2>${tres}</div>`;
+        };
+
+        const elPapel = () =>
+          `<div><p class="rotulo">En cocina</p><article class="comanda"><header>${ico('rayo')}<b>Rápida 24<small>14:07 · Lucía</small></b></header><ul><li>2 × Bocadillo de calamares</li></ul></article></div>
+          <div><p class="rotulo">Con nombre</p><article class="comanda"><header>${ico('rayo')}<b>Rápida 23<small>Laura · 14:05 · Ricardo</small></b></header><ul><li>1 × Hamburguesa</li><li>1 × Patatas fritas</li></ul></article></div>
+          <div><p class="rotulo">Una mesa</p><article class="comanda"><header class="m">${ico('rejilla')}<b>Mesa 8<small>14:03 · Lucía</small></b></header><ul><li>2 × Croquetas de jamón</li><li>1 × Pulpo a la brasa</li></ul></article></div>
+          <div><p class="rotulo">El ticket del cliente</p><article class="papel"><h3>IKATZ</h3><p>Ticket de ejemplo</p><div class="gordo"><small>Tu pedido</small>Rápida 23</div>${L.r23.map(([c, n, p]) => `<div class="l"><span>${c} ${n}</span><span>${eur(c * p)}</span></div>`).join('')}<div class="l" style="margin-top:10px;font-weight:800;font-size:17px"><span>Total</span><span>${eur(TOT.r23)}</span></div><div class="l"><span>Tarjeta</span><span>${eur(TOT.r23)}</span></div><p style="margin-top:14px">IVA incluido</p></article></div>`;
+
+        // ── La página ───────────────────────────────────────────────────────────
+        const SITIOS = {
+          caja: [
+            'La caja',
+            'Toca «Cobrar» en la Mesa 1: Ricardo ya apuntó en su móvil que trae 25 €. Toca una rápida para ver qué lleva.',
+          ],
+          movil: [
+            'El móvil del camarero',
+            'Toca «Efectivo» en el primer móvil y elige un billete. Los otros dos cambian con él.',
+          ],
+          rapida: ['Venta rápida', 'Toca «Efectivo»: ya no vuelve a preguntar cómo paga.'],
+          papel: [
+            'Cocina y ticket',
+            'El mismo número en la pantalla, en cocina y en el ticket. En cocina solo cambia el nombre.',
+          ],
+        };
+        const abrirCobro = (k, forma = null) => {
+          const trae = k === 'm1' && s.efectivo.como === 'espera' ? s.efectivo.da : null;
+          s.cobro = {
+            k,
+            nombre: nombre(k),
+            total: TOT[k],
+            forma: trae ? 'efectivo' : forma,
+            trae,
+            da: trae,
+            paso: 'cobrar',
+            ver: false,
+          };
+        };
+        const HACE = {
+          filtro: (n) => (s.filtro = n),
+          abrir: (n) => (s.abierto = n),
+          cerrar: () => (s.abierto = null),
+          entregar: () => {
+            s.entregada = true;
+            s.abierto = null;
+          },
+          marchar: () => (s.marchada = true),
+          cobrar: (n) => {
+            s.otros = false;
+            abrirCobro(n);
+          },
+          forma: (n) => {
+            s.cobro.forma = n;
+            s.cobro.da = n === 'efectivo' ? s.cobro.trae : null;
+          },
+          da: (n) => (s.cobro.da = Number(n)),
+          yaCobrado: () => (s.cobro.paso = 'hecho'),
+          noCobrar: () => (s.cobro = null),
+          verCuenta: () => (s.cobro.ver = !s.cobro.ver),
+          hecho: () => {
+            const c = s.cobro;
+            if (c.k === 'm1') s.efectivo = { como: 'cobrado', da: c.da ?? TOT.m1 };
+            if (c.k === 'm3') s.m3 = 'cobrada';
+            if (c.k in s.viejas) s.viejas[c.k] = false;
+            if (c.nuevo) {
+              s.enCocina.push(s.siguiente);
+              s.siguiente++;
+              s.ticket = [];
+            }
+            s.cobro = null;
+            s.abierto = null;
+          },
+          otros: () => (s.otros = true),
+          noOtros: () => (s.otros = false),
+          anular: (n) => {
+            s.viejas[n] = false;
+            if (!viejas().length) s.otros = false;
+          },
+          pide: (n) => s.ticket.push([PROD[n][0], PROD[n][1]]),
+          rapidaPaga: (n) => {
+            s.cobro = {
+              k: 'x',
+              nombre: `Rápida ${s.siguiente}`,
+              total: s.ticket.reduce((x, [, p]) => x + p, 0),
+              forma: n,
+              trae: null,
+              da: null,
+              paso: 'cobrar',
+              ver: false,
+              nuevo: true,
+            };
+          },
+          mPaga: (n) => {
+            s.movil = { paso: n, da: null };
+            s.efectivo = { como: 'espera', da: 2500 };
+          },
+          mDa: (n) => {
+            s.movil.da = Number(n);
+            s.efectivo = { como: 'espera', da: Number(n) };
+          },
+          mLleva: () => (s.efectivo = { como: 'espera', da: s.movil.da ?? 2500 }),
+          mReinicia: () => (s.movil = { paso: 'como', da: null }),
+          nada: () => {},
+        };
+        const pinta = () => {
+          $('mando').innerHTML =
+            Object.entries(SITIOS)
+              .map(
+                ([k, [t]]) =>
+                  `<button data-sitio="${k}" aria-pressed="${k === sitio}">${t}</button>`,
+              )
+              .join('') + '<button data-reinicia>Empezar de nuevo</button>';
+          $('dice').textContent = SITIOS[sitio][1];
+          $('mCaja').hidden = sitio !== 'caja' && sitio !== 'rapida';
+          $('mMovil').hidden = sitio !== 'movil';
+          $('mPapel').hidden = sitio !== 'papel';
+          const antes = document.querySelector('.ahlista')?.scrollTop ?? 0;
+          if (sitio === 'caja') $('app').innerHTML = laCaja();
+          if (sitio === 'rapida') $('app').innerHTML = laRapida();
+          if (sitio === 'movil') $('mMovil').innerHTML = losMoviles();
+          if (sitio === 'papel') $('mPapel').innerHTML = elPapel();
+          const lista = document.querySelector('.ahlista');
+          if (lista) lista.scrollTop = antes;
+        };
+        document.addEventListener('click', (ev) => {
+          const boton = ev.target.closest('button');
+          if (!boton) return;
+          if (boton.dataset.sitio) {
+            sitio = boton.dataset.sitio;
+            s.cobro = null;
+            s.abierto = null;
+            s.otros = false;
+          } else if ('reinicia' in boton.dataset) s = nuevo();
+          else HACE[boton.dataset.a]?.(boton.dataset.n);
+          pinta();
+        });
+        pinta();
+      }
+    </script>
+  </body>
+</html>

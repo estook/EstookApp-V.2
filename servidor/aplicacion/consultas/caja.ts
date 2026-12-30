@@ -1030,7 +1030,7 @@ export const losCobros = consulta<
         .string()
         .regex(/^\d{4}-\d{2}-\d{2}$/)
         .optional(),
-      turno_id: z.string().uuid().optional(),
+      turno_id: z.guid().optional(),
       // El mismo selector que las demás de Negocio (0242). Un año de cobros uno a uno no se lee: hasta el mes.
       periodo: z.enum(['dia', 'semana', 'mes']).optional(),
       del: z
@@ -1249,7 +1249,7 @@ function elDiaLargo(fecha: string): string {
  */
 export const elZEnPdf = consulta<{ turno_id: string }, UnPdf>({
   nombre: 'el_z_en_pdf',
-  entrada: z.object({ turno_id: z.string().uuid() }).strict(),
+  entrada: z.object({ turno_id: z.guid() }).strict(),
   exige: 'dato.ventas',
 
   async ejecutar(contexto, entrada) {

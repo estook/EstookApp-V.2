@@ -378,7 +378,7 @@ export interface LoQueSeVaAPagar {
  */
 export const quePasaAlCerrar = consulta<{ local_id: string }, QuePasaAlCerrar>({
   nombre: 'que_pasa_al_cerrar',
-  entrada: z.object({ local_id: z.string().uuid() }).strict(),
+  entrada: z.object({ local_id: z.guid() }).strict(),
   exige: 'dato.facturacion',
   sinPagar: true,
 

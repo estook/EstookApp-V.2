@@ -50,7 +50,7 @@ import { crearProducto } from './productos.ts';
  * Escriben en la carta y en Escandallos: piden los dos permisos.
  */
 
-const id = z.string().uuid();
+const id = z.guid();
 const centimos = z.number().int().min(0).max(100_000_000);
 const nombreDeBebida = z.string().trim().min(1).max(120);
 const dosisMl = z.number().int().min(TOPES_DE_LA_DOSIS.minimoMl).max(TOPES_DE_LA_DOSIS.maximoMl);

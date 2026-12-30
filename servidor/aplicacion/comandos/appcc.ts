@@ -60,7 +60,7 @@ import { devolverAlProveedor } from './recibir.ts';
  * hizo con él.
  */
 
-const uuid = z.string().uuid();
+const uuid = z.guid();
 const grados = z.number().min(-60).max(120);
 const texto = z.string().trim().min(1).max(400);
 const dosGrados = (g: number) => Number(g.toFixed(1));

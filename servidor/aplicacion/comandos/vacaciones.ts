@@ -131,7 +131,7 @@ export const entradaPedirVacaciones = z
     hasta: fecha,
     nota: z.string().trim().min(1).max(300).optional(),
     /** Para ponérselas a alguien de tu gente: quedan aprobadas. Sin esto, las pides tú. */
-    persona_id: z.string().uuid().optional(),
+    persona_id: z.guid().optional(),
     /**
      * En laborables, los días que suele librar (1 = lunes … 7 = domingo), si se escriben o se
      * corrigen al pedir. Sin esto, los que sabe Estook de su horario. En naturales no se usa.
@@ -231,7 +231,7 @@ export const pedirVacaciones = comando<
 
 export const entradaResponderVacaciones = z
   .object({
-    solicitud_id: z.string().uuid(),
+    solicitud_id: z.guid(),
     respuesta: z.enum(['aprobar', 'proponer', 'rechazar']),
     motivo: z.string().trim().min(1).max(300).optional(),
     /** Las fechas que se proponen, con «proponer». */
@@ -332,7 +332,7 @@ export const responderVacaciones = comando<EntradaResponderVacaciones, { estado:
 
 export const entradaContestarLaPropuesta = z
   .object({
-    solicitud_id: z.string().uuid(),
+    solicitud_id: z.guid(),
     /** «otras»: le contesta con otras fechas, y la petición vuelve a estar por contestar (0204). */
     respuesta: z.enum(['aceptar', 'rechazar', 'otras']),
     desde: fecha.optional(),
@@ -611,7 +611,7 @@ async function contestarElCambio(
 
 export const entradaCambiarVacaciones = z
   .object({
-    solicitud_id: z.string().uuid(),
+    solicitud_id: z.guid(),
     /**
      * «dejarlo» retira lo que se le había propuesto y no ha contestado. Todo lo demás es sobre unas ya
      * aprobadas que no han terminado.
@@ -755,7 +755,7 @@ export const cambiarVacaciones = comando<
 
 export const retirarVacaciones = comando<{ solicitud_id: string }, { estado: string }>({
   nombre: 'retirar_vacaciones',
-  entrada: z.object({ solicitud_id: z.string().uuid() }).strict(),
+  entrada: z.object({ solicitud_id: z.guid() }).strict(),
 
   async ejecutar(contexto, entrada) {
     if (!contexto.personaId) throw new FalloDeAplicacion('sin_sesion');

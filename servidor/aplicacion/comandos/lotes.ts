@@ -44,7 +44,7 @@ import { apuntar, elProductoBloqueado, loQueHay } from '../almacen.ts';
 
 export const entradaQuitarLote = z
   .object({
-    lote_id: z.string().uuid(),
+    lote_id: z.guid(),
     como: z.enum(['gastado', 'tirado']),
     /** Lo que se tira, en unidades de uso. Solo al tirarlo. */
     cuanto: z.number().positive().max(10_000_000).optional(),
@@ -192,9 +192,9 @@ export const quitarLote = comando<EntradaQuitarLote, SalidaQuitarLote>({
 
 export const entradaCongelar = z
   .object({
-    producto_id: z.string().uuid(),
+    producto_id: z.guid(),
     /** Un lote que ya había: se congela ese. Sin él, se apunta uno nuevo, congelado hoy. */
-    lote_id: z.string().uuid().optional(),
+    lote_id: z.guid().optional(),
     codigo: z.string().trim().max(64).nullable().optional(),
     /**
      * **Cuánto** se congela, en la unidad de uso del producto (0035).
@@ -336,7 +336,7 @@ export const congelar = comando<EntradaCongelar, { loteId: string }>({
 
 export const entradaDescongelar = z
   .object({
-    lote_id: z.string().uuid(),
+    lote_id: z.guid(),
     /** Hasta cuándo se puede gastar ya descongelado: de hoy a una semana. */
     caduca_el: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha se escribe así: 2026-10-11.'),
   })

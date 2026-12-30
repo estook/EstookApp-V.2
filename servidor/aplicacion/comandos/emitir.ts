@@ -145,7 +145,7 @@ export const reimprimirElDocumento = comando<
   { readonly impreso: boolean }
 >({
   nombre: 'reimprimir_el_documento',
-  entrada: z.object({ documento_id: z.string().uuid() }).strict(),
+  entrada: z.object({ documento_id: z.guid() }).strict(),
   exige: 'accion.factura_de_un_ticket',
   enElTpv: 'tambien',
 
@@ -411,7 +411,7 @@ function loQueFallaDe(linea: UnoDeLaLista, h: LaHistoria, edadMs: number): LoQue
 
 /** El local de la sesión, con su zona: lo de cada día va en la hora del local. */
 // `date()` rechaza también las que no existen, como el 31 de febrero: no llegan a la base.
-const unaFecha = z.string().date().optional();
+const unaFecha = z.iso.date().optional();
 
 /** Los documentos de la lista, ya leídos y en orden. */
 async function leerLosDocumentos(contexto: Contexto, ids: readonly string[]) {
@@ -450,7 +450,7 @@ export const ticketsYFacturas = consulta<
         .optional(),
       buscar: z.string().trim().max(60).optional(),
       /** De quién era la mesa: su persona, o «mios» (0156). */
-      camarero: z.union([z.literal('mios'), z.string().uuid()]).optional(),
+      camarero: z.union([z.literal('mios'), z.guid()]).optional(),
       pago: z.enum(FORMAS_DE_PAGO).optional(),
     })
     .strict(),
@@ -954,7 +954,7 @@ const DE_DONDE_VIENE = {
 export const unDocumento = consulta<{ documento_id: string }, UnDocumento>({
   nombre: 'un_documento',
   deUnaVentaHecha: true,
-  entrada: z.object({ documento_id: z.string().uuid() }).strict(),
+  entrada: z.object({ documento_id: z.guid() }).strict(),
   enElTpv: 'tambien',
 
   async ejecutar(contexto, entrada) {

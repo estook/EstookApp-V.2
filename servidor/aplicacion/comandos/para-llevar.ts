@@ -60,7 +60,7 @@ import { apuntarElListo, decirLosListos, mandarElTiempoAUber } from '../uber-eat
  * siempre (0144), que lo cierra; y si ya estaba pagado, «Pedido entregado» es `entregar_el_pedido`.
  */
 
-const id = z.string().uuid();
+const id = z.guid();
 
 /**
  * Un pedido del local, listo: sale de la cocina y de la barra. Lo usan «Listo» y quien se lo lleva a repartir
@@ -310,7 +310,7 @@ const entradaCambiarLaEntrega = z
     nombre: z.string().trim().min(1).max(40),
     entrega: entradaDeLaEntrega,
     /** A qué hora sale: sin ella, la que tuviera; nula, lo antes posible. */
-    para_las: z.string().datetime().nullable().optional(),
+    para_las: z.iso.datetime().nullable().optional(),
   })
   .strict();
 export type EntradaCambiarLaEntrega = z.infer<typeof entradaCambiarLaEntrega>;

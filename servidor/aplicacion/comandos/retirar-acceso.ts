@@ -28,9 +28,9 @@ import { exigirQueMandeMas } from '../jerarquia.ts';
  */
 export const entradaRetirarAcceso = z
   .object({
-    persona_id: z.string().uuid(),
+    persona_id: z.guid(),
     /** El local o la organizacion de la que se le retira. */
-    membresia_id: z.string().uuid(),
+    membresia_id: z.guid(),
     motivo: z.string().trim().max(500).optional(),
   })
   .strict();

@@ -75,7 +75,7 @@ function susMinutos(
 export const entradaPonerTramo = z
   .object({
     lunes: unLunes,
-    persona_id: z.string().uuid(),
+    persona_id: z.guid(),
     dia: fecha,
     tipo: z.enum(TIPOS_DE_TURNO),
     entra: hora.nullable().optional(),
@@ -83,7 +83,7 @@ export const entradaPonerTramo = z
     descanso_minutos: z.number().int().min(0).max(240).optional(),
     nota: z.string().trim().max(200).nullable().optional(),
     /** Para cambiar uno que ya está puesto. */
-    turno_id: z.string().uuid().optional(),
+    turno_id: z.guid().optional(),
   })
   .strict()
   .refine((e) => e.tipo !== 'trabajo' || (e.entra != null && e.sale != null), {
@@ -192,7 +192,7 @@ export const ponerTramo = comando<EntradaPonerTramo, { turnoId: string }>({
 
 export const quitarTramo = comando<{ turno_id: string }, { quitado: boolean }>({
   nombre: 'quitar_tramo',
-  entrada: z.object({ turno_id: z.string().uuid() }).strict(),
+  entrada: z.object({ turno_id: z.guid() }).strict(),
   exige: 'accion.publicar_cuadrante',
 
   async ejecutar(contexto, entrada) {

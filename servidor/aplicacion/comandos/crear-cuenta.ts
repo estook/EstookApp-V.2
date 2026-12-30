@@ -171,7 +171,7 @@ export const entradaPedirCodigoDeRegistro = z
   .object({
     nombre: z.string().trim().min(1).max(120),
     negocio: z.string().trim().min(2).max(120),
-    correo: z.string().trim().toLowerCase().email().max(320),
+    correo: z.string().trim().toLowerCase().check(z.email()).max(320),
     contrasena: z.string().min(1).max(512),
     // Sin aceptar las condiciones no se crea nada: no es un casilla decorativa.
     aceptaCondiciones: z.literal(true),
@@ -288,7 +288,7 @@ export const pedirCodigoDeRegistro = comando<
 
 export const entradaConfirmarRegistro = z
   .object({
-    correo: z.string().trim().toLowerCase().email().max(320),
+    correo: z.string().trim().toLowerCase().check(z.email()).max(320),
     codigo: z.string().trim().min(1).max(12),
     /**
      * La que puso al pedir el código (0209): si otra persona pide el alta con ese mismo correo, el

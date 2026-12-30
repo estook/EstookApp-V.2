@@ -82,8 +82,8 @@ export const entradaCrearLocal = z
   .object({
     nombre: z.string().trim().min(1).max(120),
     /** El local del que se copia la configuración. Nulo = uno nuevo y vacío. */
-    duplicar_de: z.string().uuid().nullable().optional(),
-    area_id: z.string().uuid().nullable().optional(),
+    duplicar_de: z.guid().nullable().optional(),
+    area_id: z.guid().nullable().optional(),
   })
   .strict();
 

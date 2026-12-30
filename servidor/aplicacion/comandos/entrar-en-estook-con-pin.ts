@@ -69,7 +69,7 @@ export const pedirCodigoParaEntrar = comando<
   { readonly peticion: string; readonly minutos: number }
 >({
   nombre: 'pedir_codigo_para_entrar',
-  entrada: z.object({ correo: z.string().trim().toLowerCase().email().max(320) }).strict(),
+  entrada: z.object({ correo: z.string().trim().toLowerCase().check(z.email()).max(320) }).strict(),
   sinSesion: true,
   // Devuelve la petición, que hace falta para gastar el código: no se recuerda.
   conSecreto: true,

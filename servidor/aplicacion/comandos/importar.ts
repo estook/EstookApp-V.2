@@ -162,7 +162,7 @@ export const proponerImportacion = comando<EntradaProponer, SalidaProponer>({
 
 export const entradaConfirmar = z
   .object({
-    importacion_id: z.string().uuid(),
+    importacion_id: z.guid(),
     /**
      * El mapeo tal y como lo dejó la persona. Puede no ser el propuesto: la
      * propuesta es una propuesta, y corregirla es el motivo de que haya pantalla.
@@ -519,7 +519,7 @@ async function aplicarAlEquipo(
 
 export const descartarImportacion = comando<{ importacion_id: string }, { descartada: boolean }>({
   nombre: 'descartar_importacion',
-  entrada: z.object({ importacion_id: z.string().uuid() }).strict(),
+  entrada: z.object({ importacion_id: z.guid() }).strict(),
   exige: 'accion.invitar_personas',
 
   async ejecutar(contexto, entrada) {

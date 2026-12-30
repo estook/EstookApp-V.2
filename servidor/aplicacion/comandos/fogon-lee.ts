@@ -227,8 +227,8 @@ export interface AlbaranLeido {
 
 export const entradaLeerAlbaran = z
   .object({
-    pedido_id: z.string().uuid().optional(),
-    proveedor_id: z.string().uuid().optional(),
+    pedido_id: z.guid().optional(),
+    proveedor_id: z.guid().optional(),
     /** Una hoja. */
     foto: foto.optional(),
     /** Varias hojas del mismo papel, en orden. */

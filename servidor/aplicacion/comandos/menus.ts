@@ -44,7 +44,7 @@ import {
  * otros días no se mueven. Cada cambio, en el historial del menú.
  */
 
-const idDe = z.string().uuid();
+const idDe = z.guid();
 const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const nombreDeMenu = z.string().trim().min(1).max(80);
 const nombreDeSeccion = z.string().trim().min(1).max(60);

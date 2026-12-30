@@ -43,7 +43,7 @@ const base64QueCabe = (tope: number) =>
 
 export const entradaPonerFoto = z
   .object({
-    producto_id: z.string().uuid(),
+    producto_id: z.guid(),
     tipo: z.string().refine((t) => t in TIPOS_DE_FOTO, {
       message: 'Solo se admiten fotos en WebP o JPG.',
     }),
@@ -186,7 +186,7 @@ export const quitarFotoDeProducto = comando<
   { productoId: string; quitada: boolean }
 >({
   nombre: 'quitar_foto_de_producto',
-  entrada: z.object({ producto_id: z.string().uuid() }).strict(),
+  entrada: z.object({ producto_id: z.guid() }).strict(),
   exige: 'app.almacen',
 
   async ejecutar(contexto, entrada) {

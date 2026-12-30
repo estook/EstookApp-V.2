@@ -397,7 +397,7 @@ export const appccLoDeDentro = consulta<
   { readonly productos: readonly LoDeDentro[] }
 >({
   nombre: 'appcc_lo_de_dentro',
-  entrada: z.object({ equipo_id: z.string().uuid().optional() }).strict(),
+  entrada: z.object({ equipo_id: z.guid().optional() }).strict(),
   exige: 'accion.apuntar_appcc',
 
   async ejecutar(contexto, entrada) {
@@ -477,7 +477,7 @@ export const appccDelPedido = consulta<
   { readonly revision: LaRevision | null }
 >({
   nombre: 'appcc_del_pedido',
-  entrada: z.object({ albaran_id: z.string().uuid() }).strict(),
+  entrada: z.object({ albaran_id: z.guid() }).strict(),
 
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaSesion(contexto);

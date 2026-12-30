@@ -338,7 +338,7 @@ async function quienTrabajaAhora(
 
 export const ayudaConElPedido = consulta<{ pedido_id: string }, SalidaAyudaConElPedido>({
   nombre: 'ayuda_con_el_pedido',
-  entrada: z.object({ pedido_id: z.string().uuid() }).strict(),
+  entrada: z.object({ pedido_id: z.guid() }).strict(),
   exige: 'app.almacen',
 
   async ejecutar(contexto, entrada) {

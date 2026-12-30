@@ -71,7 +71,7 @@ export const pedidosDeLasPlataformas = consulta<
     .object({
       fecha,
       // El último que ya se tiene: se pide por la dirección, así que va en dos campos, los dos o ninguno.
-      despues_hora: z.string().datetime({ offset: true }).optional(),
+      despues_hora: z.iso.datetime({ offset: true }).optional(),
       despues_id: z.string().min(1).max(200).optional(),
     })
     .strict()

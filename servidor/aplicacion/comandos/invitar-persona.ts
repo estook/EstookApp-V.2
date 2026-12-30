@@ -42,15 +42,15 @@ export const entradaInvitar = z
      * alta con su nombre y su PIN. Sin correo solo entra en el aparato del local, así
      * que su rol tiene que ser de un local.
      */
-    correo: z.string().trim().toLowerCase().email().max(320).optional(),
+    correo: z.string().trim().toLowerCase().check(z.email()).max(320).optional(),
     nombre: z.string().trim().min(1).max(120),
     apellidos: z.string().trim().max(160).optional(),
     rol: z.enum(ROLES),
     /** Obligatorio para los roles de local. */
-    local_id: z.string().uuid().optional(),
+    local_id: z.guid().optional(),
     /** Obligatorio para los de area. */
-    area_id: z.string().uuid().optional(),
-    organizacion_id: z.string().uuid(),
+    area_id: z.guid().optional(),
+    organizacion_id: z.guid(),
   })
   .strict();
 
@@ -234,8 +234,8 @@ export const invitarPersona = comando<EntradaInvitar, SalidaInvitar>({
 
 export const entradaPonerCorreo = z
   .object({
-    persona_id: z.string().uuid(),
-    correo: z.string().trim().toLowerCase().email().max(320),
+    persona_id: z.guid(),
+    correo: z.string().trim().toLowerCase().check(z.email()).max(320),
   })
   .strict();
 

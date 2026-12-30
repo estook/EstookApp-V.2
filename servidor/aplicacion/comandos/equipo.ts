@@ -39,9 +39,9 @@ import { laJornadaDeHoy } from '../sala.ts';
 
 export const entradaPonerRetribucion = z
   .object({
-    persona_id: z.string().uuid(),
+    persona_id: z.guid(),
     /** Nulo = para toda la organización, que es lo normal. */
-    local_id: z.string().uuid().nullable().optional(),
+    local_id: z.guid().nullable().optional(),
     forma: z.enum(['por_hora', 'mensual']),
     /** Por hora o al mes según `forma`, en céntimos enteros. */
     importe_centimos: z.number().int().min(0).max(100_000_000),
@@ -206,10 +206,10 @@ export const ponerRetribucion = comando<
 
 export const entradaJustificarIncidencia = z
   .object({
-    persona_id: z.string().uuid(),
+    persona_id: z.guid(),
     tipo: z.enum(['falta', 'retraso']),
     /** Cuándo empezaba el tramo publicado: es lo que lo reconoce. */
-    empieza: z.string().datetime(),
+    empieza: z.iso.datetime(),
     motivo: z.enum(MOTIVOS_DE_JUSTIFICACION),
     nota: z.string().trim().max(200).optional(),
   })
@@ -300,9 +300,9 @@ export const justificarIncidencia = comando<
 
 export const entradaQuitarJustificacion = z
   .object({
-    persona_id: z.string().uuid(),
+    persona_id: z.guid(),
     tipo: z.enum(['falta', 'retraso']),
-    empieza: z.string().datetime(),
+    empieza: z.iso.datetime(),
   })
   .strict();
 

@@ -69,7 +69,7 @@ const VISTAS = [
 export const entradaMisFacturas = z
   .object({
     vista: z.enum(VISTAS).optional(),
-    proveedor_id: z.string().uuid().optional(),
+    proveedor_id: z.guid().optional(),
     limite: z.coerce.number().int().min(1).max(200).optional(),
     salto: z.coerce.number().int().min(0).max(100_000).optional(),
   })
@@ -367,7 +367,7 @@ export interface SalidaUnaFactura {
 
 export const unaFactura = consulta<{ factura_id: string }, SalidaUnaFactura>({
   nombre: 'una_factura',
-  entrada: z.object({ factura_id: z.string().uuid() }).strict(),
+  entrada: z.object({ factura_id: z.guid() }).strict(),
   exige: 'dato.precio_de_compra',
 
   async ejecutar(contexto, entrada) {
@@ -509,9 +509,7 @@ export const paraConciliar = consulta<
   SalidaParaConciliar
 >({
   nombre: 'para_conciliar',
-  entrada: z
-    .object({ proveedor_id: z.string().uuid(), factura_id: z.string().uuid().optional() })
-    .strict(),
+  entrada: z.object({ proveedor_id: z.guid(), factura_id: z.guid().optional() }).strict(),
   exige: 'dato.precio_de_compra',
 
   async ejecutar(contexto, entrada) {
@@ -575,7 +573,7 @@ const NOMBRE_DEL_PAPEL = { albaran: 'Albarán', factura: 'Factura', tique: 'Tiqu
  */
 export const compraEnPdf = consulta<{ albaran_id: string }, UnPdf>({
   nombre: 'compra_en_pdf',
-  entrada: z.object({ albaran_id: z.string().uuid() }).strict(),
+  entrada: z.object({ albaran_id: z.guid() }).strict(),
   exige: 'dato.precio_de_compra',
 
   async ejecutar(contexto, entrada) {

@@ -37,7 +37,7 @@ import { avisarSiFalta } from '../desviacion.ts';
 
 const lineaContada = z
   .object({
-    producto_id: z.string().uuid(),
+    producto_id: z.guid(),
     hay: z.number().min(0).max(10_000_000),
     formatos: z.number().min(0).max(1_000_000).nullable().optional(),
     sueltas: z.number().min(0).max(10_000_000).nullable().optional(),
@@ -142,7 +142,7 @@ export const enviarLoContado = comando<EntradaEnviarLoContado, SalidaEnviarLoCon
 
 export const entradaCerrarInventario = z
   .object({
-    inventario_id: z.string().uuid(),
+    inventario_id: z.guid(),
     /** Lo que quien cierra ha mirado y corrige: se cuenta con el libro de ahora. */
     correcciones: z.array(lineaContada).max(200).optional(),
     lo_que_falta: z.enum(QUE_HAGO_CON_LO_QUE_FALTA).optional(),
@@ -183,8 +183,8 @@ export const cerrarInventario = comando<EntradaCerrarInventario, SalidaCerrarInv
 
 export const entradaPedirQueLoRecuenten = z
   .object({
-    inventario_id: z.string().uuid(),
-    producto_ids: z.array(z.string().uuid()).min(1).max(200),
+    inventario_id: z.guid(),
+    producto_ids: z.array(z.guid()).min(1).max(200),
   })
   .strict();
 
@@ -248,7 +248,7 @@ export const pedirQueLoRecuenten = comando<
 
 export const entradaRecontar = z
   .object({
-    inventario_id: z.string().uuid(),
+    inventario_id: z.guid(),
     lineas: z.array(lineaContada).min(1).max(200),
   })
   .strict();
@@ -316,7 +316,7 @@ export const recontar = comando<EntradaRecontar, { readonly recontados: number }
 
 export const entradaDescartarInventario = z
   .object({
-    inventario_id: z.string().uuid(),
+    inventario_id: z.guid(),
     motivo: z.string().trim().min(1).max(400),
   })
   .strict();
@@ -355,7 +355,7 @@ export const descartarInventario = comando<
 // ── El mínimo que propone Estook (3A) ───────────────────────────────────────
 
 export const entradaUsarElMinimoCalculado = z
-  .object({ producto_ids: z.array(z.string().uuid()).min(1).max(500) })
+  .object({ producto_ids: z.array(z.guid()).min(1).max(500) })
   .strict();
 
 export type EntradaUsarElMinimoCalculado = z.infer<typeof entradaUsarElMinimoCalculado>;

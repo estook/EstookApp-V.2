@@ -89,7 +89,7 @@ const lineaQueLlega = z
   .object({
     /** Contra qué línea del pedido llega, si llega contra alguna. */
     linea_de_pedido_id: z.string().regex(/^\d+$/).optional(),
-    producto_id: z.string().uuid(),
+    producto_id: z.guid(),
     /** Cuántos formatos. Para lo que no es peso variable. */
     formatos: z.number().min(0).max(100_000).nullable().optional(),
     /**
@@ -128,9 +128,9 @@ type LineaQueLlega = z.infer<typeof lineaQueLlega>;
 
 export const entradaRecibirAlbaran = z
   .object({
-    pedido_id: z.string().uuid().optional(),
+    pedido_id: z.guid().optional(),
     /** Sin pedido: el de la fruta, que llega todas las mañanas sin que nadie pida. */
-    proveedor_id: z.string().uuid().optional(),
+    proveedor_id: z.guid().optional(),
     /** «Ha llegado entero»: lo del pedido, tal cual. Dos toques. */
     entero: z.boolean().optional(),
     numero: z.string().trim().max(60).nullable().optional(),
@@ -142,7 +142,7 @@ export const entradaRecibirAlbaran = z
     /** Ya hay una igual apuntada, y una persona dice que es otra. */
     repetido: z.boolean().optional(),
     /** Las hojas leídas de este papel: se guardan 3 meses con la compra (0176). */
-    lectura_id: z.string().uuid().optional(),
+    lectura_id: z.guid().optional(),
     /** Si el papel es la factura: lo que cobra. Se guarda sola en Facturas (0177). */
     factura: z
       .object({
@@ -153,10 +153,10 @@ export const entradaRecibirAlbaran = z
       .strict()
       .optional(),
     /** Su PDF o sus fotos, ya subidos con `guardar_papel_de_factura`: 6 años. */
-    envio_id: z.string().uuid().optional(),
+    envio_id: z.guid().optional(),
     /** Se registra desde una factura a la que le faltaba este albarán: se une a ella. */
     de_la_factura: z
-      .object({ factura_id: z.string().uuid(), numero: z.string().trim().min(1).max(60) })
+      .object({ factura_id: z.guid(), numero: z.string().trim().min(1).max(60) })
       .strict()
       .optional(),
     lineas: z.array(lineaQueLlega).max(300).optional(),
@@ -164,7 +164,7 @@ export const entradaRecibirAlbaran = z
      * Lo que ya estaba cuando se contó (0199, 27): la compra, su factura y su precio se guardan
      * igual, y el almacén no sube, porque lo contado ya lo tenía.
      */
-    ya_estaban: z.array(z.string().uuid()).max(300).optional(),
+    ya_estaban: z.array(z.guid()).max(300).optional(),
   })
   .strict()
   .refine((e) => e.pedido_id !== undefined || e.proveedor_id !== undefined, {
@@ -811,13 +811,13 @@ export const recibirAlbaran = comando<EntradaRecibirAlbaran, SalidaRecibirAlbara
 
 const lineaQueSeDevuelve = z
   .object({
-    producto_id: z.string().uuid(),
+    producto_id: z.guid(),
     /** Cuántos formatos, o… */
     formatos: z.number().positive().max(100_000).optional(),
     /** …cuánto en unidad de uso. Uno de los dos. */
     cantidad: z.number().positive().max(10_000_000).optional(),
     /** De qué lote sale: al retirar un producto (0239) es ese y no el que antes caduca. */
-    lote_id: z.string().uuid().optional(),
+    lote_id: z.guid().optional(),
     /** Lo que se espera que abonen por esto, sin impuestos. */
     importe_centimos: z.number().int().min(0).max(100_000_000).nullable().optional(),
   })
@@ -828,7 +828,7 @@ const lineaQueSeDevuelve = z
 
 export const entradaDevolverAlProveedor = z
   .object({
-    proveedor_id: z.string().uuid(),
+    proveedor_id: z.guid(),
     motivo: z.string().trim().min(1).max(400),
     numero: z.string().trim().max(60).nullable().optional(),
     lineas: z.array(lineaQueSeDevuelve).min(1).max(100),

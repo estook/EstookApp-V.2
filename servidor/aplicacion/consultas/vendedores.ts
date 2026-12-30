@@ -338,7 +338,7 @@ export interface LasDeUnVendedor extends EsteMesDeUnVendedor {
 
 export const adminUnVendedor = consulta<{ vendedor_id: string }, FichaDeVendedor>({
   nombre: 'admin_un_vendedor',
-  entrada: z.object({ vendedor_id: z.string().uuid() }).strict(),
+  entrada: z.object({ vendedor_id: z.guid() }).strict(),
   soloAdmin: true,
 
   async ejecutar(contexto, entrada) {
@@ -401,7 +401,7 @@ async function lasSuyas(
 /** Abrir un contrato: un enlace que caduca a los cinco minutos, y queda apuntado quién lo miró (0249). */
 export const adminAbrirElContrato = consulta<{ contrato_id: string }, { enlace: string }>({
   nombre: 'admin_abrir_el_contrato',
-  entrada: z.object({ contrato_id: z.string().uuid() }).strict(),
+  entrada: z.object({ contrato_id: z.guid() }).strict(),
   soloAdmin: true,
 
   async ejecutar(contexto, e) {
@@ -439,7 +439,7 @@ export const adminAbrirElContrato = consulta<{ contrato_id: string }, { enlace: 
 
 const entradaDeUnMes = z
   .object({
-    vendedor_id: z.string().uuid(),
+    vendedor_id: z.guid(),
     mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
   })
   .strict();

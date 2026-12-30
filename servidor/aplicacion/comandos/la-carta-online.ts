@@ -173,7 +173,7 @@ export const entradaGuardarLaCartaOnline = z
   .object({
     diseno: z.enum(DISENOS_DE_LA_CARTA),
     abre: z.enum(['estook', 'subida']),
-    ocultas: z.array(z.string().uuid()).max(300),
+    ocultas: z.array(z.guid()).max(300),
     menu_del_dia: z.boolean(),
     alergenos: z.boolean(),
     agotados: z.boolean(),
@@ -282,7 +282,7 @@ export const entradaCorregirElIngles = z
         z
           .object({
             entidad: z.enum(['plato', 'seccion_de_carta', 'seccion_de_menu', 'menu']),
-            entidad_id: z.string().uuid(),
+            entidad_id: z.guid(),
             campo: z.enum(['nombre', 'descripcion']),
             en: z.string().trim().min(1).max(600),
           })

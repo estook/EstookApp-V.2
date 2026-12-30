@@ -44,7 +44,7 @@ export interface AlbaranEnLista {
 export const entradaMisAlbaranes = z
   .object({
     vista: z.enum(['todos', 'sin_factura', 'con_incidencias', 'devoluciones']).optional(),
-    proveedor_id: z.string().uuid().optional(),
+    proveedor_id: z.guid().optional(),
     limite: z.coerce.number().int().min(1).max(200).optional(),
     salto: z.coerce.number().int().min(0).max(100_000).optional(),
     /** «2026-12»: solo lo de ese mes, entero, para la lista por días (0199, 22). */
@@ -344,7 +344,7 @@ export interface SalidaUnAlbaran {
 
 export const unAlbaran = consulta<{ albaran_id: string }, SalidaUnAlbaran>({
   nombre: 'un_albaran',
-  entrada: z.object({ albaran_id: z.string().uuid() }).strict(),
+  entrada: z.object({ albaran_id: z.guid() }).strict(),
   exige: 'accion.enviar_pedidos',
 
   async ejecutar(contexto, entrada) {

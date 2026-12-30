@@ -93,7 +93,7 @@ function aUnidadesDeUso(
 
 export const entradaApuntarEntrada = z
   .object({
-    producto_id: z.string().uuid(),
+    producto_id: z.guid(),
     cuanto: z.number().positive().max(10_000_000),
     como: comoSeCuenta.optional(),
     /**
@@ -248,7 +248,7 @@ const PORQUES_QUE_NO_SON_MERMA = MOTIVOS_DE_SALIDA.filter((motivo) => !esMerma(m
 
 export const entradaApuntarSalida = z
   .object({
-    producto_id: z.string().uuid(),
+    producto_id: z.guid(),
     cuanto: z.number().positive().max(10_000_000),
     como: comoSeCuenta.optional(),
     /**
@@ -542,7 +542,7 @@ export const anularMovimiento = comando<EntradaAnularMovimiento, SalidaDeMovimie
 
 export const entradaAjustarStock = z
   .object({
-    producto_id: z.string().uuid(),
+    producto_id: z.guid(),
     /** Lo que hay **de verdad**, no la diferencia. En unidades de uso. */
     hay: z.number().min(-10_000_000).max(10_000_000),
     motivo: z.string().trim().min(1).max(400),
@@ -655,7 +655,7 @@ export const entradaCerrarRecuento = z
       .array(
         z
           .object({
-            producto_id: z.string().uuid(),
+            producto_id: z.guid(),
             /** Lo que hay **de verdad**, no la diferencia. Cero vale. */
             hay: z.number().min(0).max(10_000_000),
             /** Si se contó en cajas y sueltas, cómo (M8 · 0078). Solo para leerlo. */

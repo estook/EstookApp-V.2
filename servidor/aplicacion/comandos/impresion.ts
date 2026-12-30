@@ -64,7 +64,7 @@ import { enNombreDelSistema } from '../pago.ts';
  *   apuntar_la_direccion_nueva  la encontró en otra dirección por su huella (0179)
  */
 
-const id = z.string().uuid();
+const id = z.guid();
 const llave = z.string().trim().min(20).max(200);
 const IMPRIME = ['cocina', 'barra', 'caja', 'etiquetas'] as const;
 const ESTADOS = ['lista', 'poco_papel', 'sin_papel', 'no_responde'] as const;

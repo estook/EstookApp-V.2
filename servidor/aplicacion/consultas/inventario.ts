@@ -259,7 +259,7 @@ export interface SalidaUnInventario {
 
 export const unInventario = consulta<{ inventario_id: string }, SalidaUnInventario>({
   nombre: 'un_inventario',
-  entrada: z.object({ inventario_id: z.string().uuid() }).strict(),
+  entrada: z.object({ inventario_id: z.guid() }).strict(),
   exige: 'app.almacen',
 
   async ejecutar(contexto, entrada) {

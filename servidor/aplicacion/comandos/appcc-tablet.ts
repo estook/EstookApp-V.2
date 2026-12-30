@@ -56,7 +56,7 @@ import {
  */
 
 const llave = z.string().trim().min(20).max(200);
-const uuid = z.string().uuid();
+const uuid = z.guid();
 
 async function laTablet(contexto: Contexto, laLlave: string): Promise<AparatoDelTpv> {
   const aparato = await elAparatoDeLaLlave(contexto, laLlave, false, true);
@@ -314,7 +314,7 @@ export const hacerEnLaTabletDelAppcc = comando<
       llave,
       persona_id: uuid,
       operacion: z.enum(OPERACIONES_DE_LA_TABLET),
-      entrada: z.unknown(),
+      entrada: z.unknown().optional(),
       pin: z.string().max(12).optional(),
     })
     .strict(),
@@ -354,7 +354,7 @@ export const verEnLaTabletDelAppcc = comando<
       llave,
       persona_id: uuid,
       consulta: z.enum(CONSULTAS_DE_LA_TABLET),
-      entrada: z.unknown(),
+      entrada: z.unknown().optional(),
     })
     .strict(),
   sinSesion: true,

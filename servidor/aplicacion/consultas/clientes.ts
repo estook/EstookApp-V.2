@@ -289,7 +289,7 @@ export const entradaLosClientes = z
     /** Por tramos: la última vez que entró alguien de su gente. */
     acceso: z.enum(['hoy', '7', '30', 'mas', 'nunca']).optional(),
     /** Con qué vendedor vino (A3); «alguno», los de vendedores, y «ninguno», los de la web (0247). */
-    vendedor: z.union([z.string().uuid(), z.enum(['ninguno', 'alguno'])]).optional(),
+    vendedor: z.union([z.guid(), z.enum(['ninguno', 'alguno'])]).optional(),
     orden: z.enum(ORDENES).optional(),
     sentido: z.enum(['asc', 'desc']).optional(),
     desde: z.coerce.number().int().min(0).max(100_000).optional(),
@@ -644,7 +644,7 @@ async function loQueHaPedido(contexto: Contexto, c: ClienteEnLista): Promise<str
 
 export const adminUnCliente = consulta<{ organizacion_id: string }, FichaDeCliente>({
   nombre: 'admin_un_cliente',
-  entrada: z.object({ organizacion_id: z.string().uuid() }).strict(),
+  entrada: z.object({ organizacion_id: z.guid() }).strict(),
   soloAdmin: true,
 
   async ejecutar(contexto, entrada) {

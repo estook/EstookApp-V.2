@@ -36,7 +36,7 @@ const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha se escribe así:
 
 const lineaDePedido = z
   .object({
-    producto_id: z.string().uuid(),
+    producto_id: z.guid(),
     /** En formatos: cajas, garrafas, sacos. Se pide como se compra. */
     cantidad: z.number().positive().max(100_000),
     /** Por formato, sin impuestos. Solo quien ve precios lo manda. */
@@ -197,7 +197,7 @@ async function anadirSiNoEstan(
 
 export const entradaCrearPedido = z
   .object({
-    proveedor_id: z.string().uuid(),
+    proveedor_id: z.guid(),
     lineas: z.array(lineaDePedido).max(200).optional(),
     /**
      * Empezar por lo que sugiere Estook: lo de este proveedor que no llega al
@@ -343,7 +343,7 @@ export const crearPedido = comando<
 
 export const entradaCambiarPedido = z
   .object({
-    pedido_id: z.string().uuid(),
+    pedido_id: z.guid(),
     /** Las líneas enteras: lo que no venga, se quita. */
     lineas: z.array(lineaDePedido).max(200),
     llega_el: fecha.nullable().optional(),
@@ -504,7 +504,7 @@ async function sigueLaMismaPersona(contexto: Contexto, pedidoId: string): Promis
 
 export const entradaEnviarPedido = z
   .object({
-    pedido_id: z.string().uuid(),
+    pedido_id: z.guid(),
     /** Por dónde ha salido. Estook no lo manda solo: abre WhatsApp o el correo. */
     canal: z.enum(CANALES_DE_PEDIDO),
     llega_el: fecha.nullable().optional(),
@@ -606,7 +606,7 @@ export const enviarPedido = comando<
 
 export const entradaCancelarPedido = z
   .object({
-    pedido_id: z.string().uuid(),
+    pedido_id: z.guid(),
     motivo: z.string().trim().min(1).max(400),
   })
   .strict();

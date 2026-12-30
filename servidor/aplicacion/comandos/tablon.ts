@@ -102,7 +102,7 @@ export const escribirEnElTablon = comando<EntradaEscribirEnElTablon, { notaId: s
   },
 });
 
-export const entradaDeUnaNota = z.object({ nota_id: z.string().uuid() }).strict();
+export const entradaDeUnaNota = z.object({ nota_id: z.guid() }).strict();
 export type EntradaDeUnaNota = z.infer<typeof entradaDeUnaNota>;
 
 /** «Leída», una vez por persona: marcarla dos veces no hace nada. */

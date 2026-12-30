@@ -37,7 +37,7 @@ const ficha = {
   correo: z
     .string()
     .trim()
-    .email('Ese correo no tiene forma de correo.')
+    .check(z.email('Ese correo no tiene forma de correo.'))
     .max(200)
     .nullable()
     .optional(),
@@ -262,7 +262,7 @@ export const crearProveedor = comando<
 
 export const entradaCambiarProveedor = z
   .object({
-    proveedor_id: z.string().uuid(),
+    proveedor_id: z.guid(),
     nombre: z.string().trim().min(1).max(160),
     notas: z.string().trim().max(2000).nullable(),
     activo: z.boolean(),

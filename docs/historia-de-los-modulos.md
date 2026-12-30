@@ -4221,3 +4221,7 @@ _30 de diciembre de 2026._ **Un aparato para quien nada más reparte** ([0256](d
 ### El reparto del local, entrega 4 · Lo que ahorra teclear
 
 _30 de diciembre de 2026._ **La calle, el envío y el pedido mínimo, solos** ([0257](decisiones/0257-lo-que-ahorra-teclear.md), sin migración). Al escribir «mayor 12» salen las calles del municipio, y un toque la pone; si el callejero no contesta, se escribe a mano. El envío de Tu carta online se suma a lo de a domicilio y se quita si al final lo recoge; el mínimo avisa y deja seguir. El envío no es un plato: ni cocina, ni almacén, ni coste. Su IVA, el de lo que se envía. Probando el callejero de verdad salió que con las respuestas de mentira todo iba bien, y en Palma y en La Coruña no encontraba nada (lección 431).
+
+### Las librerías, al día
+
+_30 de diciembre de 2026._ **De 81 avisos de seguridad en las piezas de otros, a ninguno** ([0258](decisiones/0258-las-librerias-al-dia.md), sin migración, con la caja 1.19.0). Lo pidió Richi. No cambia nada de lo que se ve: se comparó lo que contesta la API con las piezas de antes y con las nuevas, orden a orden, y así salió que la tablet del APPCC habría dejado de apuntar.

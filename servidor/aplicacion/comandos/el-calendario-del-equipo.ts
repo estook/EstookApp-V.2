@@ -67,7 +67,7 @@ async function apuntarSiTocaYa(contexto: Contexto, id: string): Promise<void> {
 export const entradaPonerRecordatorio = z
   .object({
     /** Para cambiar uno que ya está. Sin esto, se pone uno nuevo. */
-    id: z.string().uuid().optional(),
+    id: z.guid().optional(),
     titulo: z.string().trim().min(1).max(80),
     tipo: z.enum(TIPOS_DE_RECORDATORIO),
     para: z.enum(PARA_QUIEN),
@@ -159,7 +159,7 @@ export const moverRecordatorio = comando<
   { dia: string; hastaEl: string | null }
 >({
   nombre: 'mover_recordatorio',
-  entrada: z.object({ id: z.string().uuid(), dia: fecha }).strict(),
+  entrada: z.object({ id: z.guid(), dia: fecha }).strict(),
   exige: 'app.calendario',
 
   async ejecutar(contexto, entrada) {
@@ -195,7 +195,7 @@ export const moverRecordatorio = comando<
 
 export const quitarRecordatorio = comando<{ id: string }, { quitado: true }>({
   nombre: 'quitar_recordatorio',
-  entrada: z.object({ id: z.string().uuid() }).strict(),
+  entrada: z.object({ id: z.guid() }).strict(),
   exige: 'app.calendario',
 
   async ejecutar(contexto, entrada) {
@@ -216,7 +216,7 @@ export const quitarRecordatorio = comando<{ id: string }, { quitado: true }>({
 
 export const entradaPonerNota = z
   .object({
-    id: z.string().uuid().optional(),
+    id: z.guid().optional(),
     texto: z.string().trim().min(1).max(200),
     dia: fecha,
     /** A qué hora avisa ese día. Sin esto, no avisa. */
@@ -269,7 +269,7 @@ export const ponerMiNota = comando<EntradaPonerNota, { id: string }>({
 
 export const quitarMiNota = comando<{ id: string }, { quitada: true }>({
   nombre: 'quitar_mi_nota',
-  entrada: z.object({ id: z.string().uuid() }).strict(),
+  entrada: z.object({ id: z.guid() }).strict(),
 
   async ejecutar(contexto, entrada) {
     if (!contexto.personaId) throw new FalloDeAplicacion('sin_sesion');

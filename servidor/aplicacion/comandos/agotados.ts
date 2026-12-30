@@ -28,7 +28,7 @@ import { apuntarLoAgotadoParaUber, mandarLoAgotadoAUber } from '../la-carta-en-u
  * veces. Cada cosa queda en el historial del plato.
  */
 
-const elPlato = z.string().uuid();
+const elPlato = z.guid();
 
 async function elPlatoDelLocal(
   contexto: Contexto,

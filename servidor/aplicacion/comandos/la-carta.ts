@@ -181,7 +181,7 @@ export const crearSeccion = comando<
 
 export const entradaCambiarSeccion = z
   .object({
-    seccion_id: z.string().uuid(),
+    seccion_id: z.guid(),
     nombre: nombreDeSeccion.optional(),
     color: colorDeSeccion.optional(),
     icono: iconoDeSeccion.optional(),
@@ -244,7 +244,7 @@ export const cambiarSeccion = comando<EntradaCambiarSeccion, { seccionId: string
 
 export const ordenarSecciones = comando<{ secciones: string[] }, { ordenadas: number }>({
   nombre: 'ordenar_secciones',
-  entrada: z.object({ secciones: z.array(z.string().uuid()).min(1).max(100) }).strict(),
+  entrada: z.object({ secciones: z.array(z.guid()).min(1).max(100) }).strict(),
   exige: 'app.carta',
 
   async ejecutar(contexto, entrada) {
@@ -264,7 +264,7 @@ export const ordenarSecciones = comando<{ secciones: string[] }, { ordenadas: nu
 
 export const quitarSeccion = comando<{ seccion_id: string }, { platosSinSeccion: number }>({
   nombre: 'quitar_seccion',
-  entrada: z.object({ seccion_id: z.string().uuid() }).strict(),
+  entrada: z.object({ seccion_id: z.guid() }).strict(),
   exige: 'app.carta',
 
   async ejecutar(contexto, entrada) {
@@ -302,7 +302,7 @@ const unoNuevo = z
     descripcion: z.string().trim().max(500).nullable().optional(),
     // Desde el Almacén (0087): el plato **es** ese producto, vendido tal cual, y lo que
     // lleva la ración si no va por unidades (el entrecot, 300 g).
-    producto_id: z.string().uuid().nullable().optional(),
+    producto_id: z.guid().nullable().optional(),
     ...queSeVincula,
     /** Lo que es para Hacienda, si se dijo al crearlo (0185). Sin él, lo propone Estook. */
     categoria_fiscal: z.enum(CATEGORIAS_FISCALES).optional(),
@@ -311,7 +311,7 @@ const unoNuevo = z
 
 export const entradaCrearPlatos = z
   .object({
-    seccion_id: z.string().uuid().nullable(),
+    seccion_id: z.guid().nullable(),
     // De uno en uno o de golpe, fila a fila, como se pasa una carta de papel (0086).
     platos: z.array(unoNuevo).min(1).max(60),
   })
@@ -456,11 +456,11 @@ export const crearPlatos = comando<
 
 export const entradaCambiarPlato = z
   .object({
-    plato_id: z.string().uuid(),
+    plato_id: z.guid(),
     version: z.number().int().min(1),
     nombre: nombreDePlato.optional(),
     descripcion: z.string().trim().max(500).nullable().optional(),
-    seccion_id: z.string().uuid().nullable().optional(),
+    seccion_id: z.guid().nullable().optional(),
     precio_centimos: centimos.nullable().optional(),
     // El precio a mano de cada canal; nulo lo quita y vuelve a valer el de sala.
     precios: z.record(z.string(), centimos.nullable()).optional(),
@@ -655,7 +655,7 @@ export const decirQueEsElPlato = comando<
   nombre: 'decir_que_es_el_plato',
   entrada: z
     .object({
-      plato_id: z.string().uuid(),
+      plato_id: z.guid(),
       categoria_fiscal: z.enum(CATEGORIAS_FISCALES),
     })
     .strict(),
@@ -703,8 +703,8 @@ export const ordenarPlatos = comando<
   nombre: 'ordenar_platos',
   entrada: z
     .object({
-      seccion_id: z.string().uuid().nullable(),
-      platos: z.array(z.string().uuid()).min(1).max(300),
+      seccion_id: z.guid().nullable(),
+      platos: z.array(z.guid()).min(1).max(300),
     })
     .strict(),
   exige: 'app.carta',
@@ -731,7 +731,7 @@ function archivarORecuperar(nombre: 'archivar_plato' | 'recuperar_plato') {
   const activo = nombre === 'recuperar_plato';
   return comando<{ plato_id: string }, { platoId: string; activo: boolean }>({
     nombre,
-    entrada: z.object({ plato_id: z.string().uuid() }).strict(),
+    entrada: z.object({ plato_id: z.guid() }).strict(),
     exige: 'app.carta',
 
     async ejecutar(contexto, entrada) {
@@ -771,7 +771,7 @@ export const recuperarPlato = archivarORecuperar('recuperar_plato');
  */
 export const borrarPlato = comando<{ plato_id: string }, { platoId: string; nombre: string }>({
   nombre: 'borrar_plato',
-  entrada: z.object({ plato_id: z.string().uuid() }).strict(),
+  entrada: z.object({ plato_id: z.guid() }).strict(),
   exige: 'app.carta',
 
   async ejecutar(contexto, entrada) {
@@ -840,7 +840,7 @@ const base64QueCabe = (tope: number) =>
 
 export const entradaPonerFotoDePlato = z
   .object({
-    plato_id: z.string().uuid(),
+    plato_id: z.guid(),
     tipo: z.string().refine((t) => t in TIPOS_DE_FOTO, {
       message: 'Solo se admiten fotos en WebP o JPG.',
     }),
@@ -948,7 +948,7 @@ export const quitarFotoDePlato = comando<
   { platoId: string; quitada: boolean }
 >({
   nombre: 'quitar_foto_de_plato',
-  entrada: z.object({ plato_id: z.string().uuid() }).strict(),
+  entrada: z.object({ plato_id: z.guid() }).strict(),
   exige: 'app.carta',
 
   async ejecutar(contexto, entrada) {

@@ -318,7 +318,7 @@ export const hacerFacturaDeTickets = comando<
   deUnaVentaHecha: true,
   entrada: z
     .object({
-      ticket_ids: z.array(z.string().uuid()).min(1).max(200),
+      ticket_ids: z.array(z.guid()).min(1).max(200),
       cliente: elCliente,
     })
     .strict(),
@@ -416,11 +416,11 @@ export const hacerFacturaAMano = comando<
       cliente: elCliente,
       lineas: z.array(unConcepto).min(1).max(200),
       // `date()` rechaza también las que no existen, como el 31 de febrero.
-      fecha_operacion: z.string().date().optional(),
+      fecha_operacion: z.iso.date().optional(),
       cobrada: z.boolean(),
-      vencimiento: z.string().date().optional(),
+      vencimiento: z.iso.date().optional(),
       // Las señales que descuenta (maqueta de T6 · 2 · 2, 4): lo vuelve a mirar la base.
-      senales: z.array(z.string().uuid()).min(1).max(20).optional(),
+      senales: z.array(z.guid()).min(1).max(20).optional(),
     })
     .strict(),
   exige: 'accion.factura_a_mano',
@@ -504,7 +504,7 @@ export const hacerFacturaAMano = comando<
 export const marcarCobrada = comando<{ documento_id: string }, { readonly cobrada: true }>({
   nombre: 'marcar_cobrada',
   deUnaVentaHecha: true,
-  entrada: z.object({ documento_id: z.string().uuid() }).strict(),
+  entrada: z.object({ documento_id: z.guid() }).strict(),
   exige: 'accion.factura_a_mano',
   enElTpv: 'tambien',
 
@@ -590,7 +590,7 @@ export async function elPdfDeEsteDocumento(
 /** Descargar: quien puede mirarlo. La gestoría, también. */
 export const elDocumentoEnPdf = consulta<{ documento_id: string }, UnPdf>({
   nombre: 'el_documento_en_pdf',
-  entrada: z.object({ documento_id: z.string().uuid() }).strict(),
+  entrada: z.object({ documento_id: z.guid() }).strict(),
   enElTpv: 'tambien',
 
   async ejecutar(contexto, entrada) {
@@ -609,7 +609,7 @@ export const mandarElDocumento = comando<
   nombre: 'mandar_el_documento',
   deUnaVentaHecha: true,
   entrada: z
-    .object({ documento_id: z.string().uuid(), para: z.string().trim().email().max(254) })
+    .object({ documento_id: z.guid(), para: z.string().trim().check(z.email()).max(254) })
     .strict(),
   exige: 'accion.factura_de_un_ticket',
   enElTpv: 'tambien',
@@ -726,7 +726,7 @@ export const darUnPermiso = comando<
   deEstookTpv: true,
   entrada: z
     .object({
-      persona_id: z.string().uuid(),
+      persona_id: z.guid(),
       permiso: z.enum([
         'accion.factura_de_un_ticket',
         'accion.factura_a_mano',

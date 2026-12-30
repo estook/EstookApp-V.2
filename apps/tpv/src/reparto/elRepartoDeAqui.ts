@@ -96,6 +96,13 @@ export function empezarAqui(
   });
 }
 
+/** La llave ya no vale: fuera las calles y los teléfonos, y queda lo que no llegó a mandarse (0256). */
+export function acabarAqui(turno: string): void {
+  cambiarElReparto((antes) =>
+    antes.turno === turno ? { acabado: true, leido: null, elegidos: [], orden: [] } : {},
+  );
+}
+
 /** Se acabó: no queda nada suyo en el aparato, ni las calles de los clientes. */
 export function olvidarElReparto(): void {
   poner(null);

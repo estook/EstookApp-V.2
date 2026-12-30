@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { MiReparto, PedidoParaLlevar } from '../datos/tipos.ts';
 import { tocar } from '../cocina/sonidos.ts';
 import {
+  acabarAqui,
   cambiarElReparto,
   clienteDelReparto,
   elRepartoDeAqui,
@@ -37,7 +38,7 @@ export function usarMiReparto(aqui: RepartoDeAqui) {
   const cliente = useMemo(
     () =>
       clienteDelReparto(turno, () => {
-        cambiarElReparto((antes) => (antes.turno === turno ? { acabado: true } : {}));
+        acabarAqui(turno);
       }),
     [turno],
   );

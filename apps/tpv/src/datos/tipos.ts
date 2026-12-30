@@ -493,7 +493,8 @@ export interface LaBotonera {
 
 // ── T1 · La puerta (0107): el aparato y quién lo usa (`comandos/aparatos.ts`) ──
 
-export type FuncionDelAparato = 'caja' | 'comandero' | 'cocina' | 'barra' | 'fichar' | 'appcc';
+export type FuncionDelAparato =
+  'caja' | 'comandero' | 'cocina' | 'barra' | 'reparto' | 'fichar' | 'appcc';
 
 export interface AjustesDelBloqueo {
   readonly minutos: number;
@@ -665,6 +666,8 @@ export interface LosAparatos {
   readonly aparatos: readonly UnAparato[];
   readonly cajones: readonly { readonly id: string; readonly nombre: string }[];
   readonly personas: readonly { readonly id: string; readonly nombre: string }[];
+  /** De quién puede ser un móvil de reparto (0256). Nulo, o una API de antes: todavía no se ofrece. */
+  readonly reparten?: readonly { readonly id: string; readonly nombre: string }[] | null;
   /** Las impresoras del local (0145). Una API de antes no lo dice. */
   readonly impresoras?: readonly { readonly id: string; readonly nombre: string }[];
 }
@@ -683,6 +686,8 @@ export interface DondeSePuedeVincular {
       readonly vistoEn: string | null;
     }[];
     readonly personas: readonly { readonly id: string; readonly nombre: string }[];
+    /** De quién puede ser un móvil de reparto (0256). Nulo, o una API de antes: todavía no se ofrece. */
+    readonly reparten?: readonly { readonly id: string; readonly nombre: string }[] | null;
   }[];
 }
 
@@ -1060,6 +1065,8 @@ export interface QuienLoPuedeLlevar {
   readonly enLaCalle: number;
   /** Lo que ya lleva de la caja, para saber si le llega el cambio. */
   readonly lleva: number;
+  /** Tiene un móvil que solo reparte (0256). Una API de antes no lo dice. */
+  readonly conSuMovil?: boolean;
 }
 
 /** Un plato tal como lo manda Uber (0183): sin enlazar con la carta hasta M29 · 2. */

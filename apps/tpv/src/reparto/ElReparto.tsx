@@ -50,7 +50,8 @@ import { cambiarElReparto, olvidarElReparto, type RepartoDeAqui } from './elRepa
 import { BotonDelReparto, ElCambio, HojaDelReparto, LaCuentaDelReparto } from './piezas.tsx';
 
 /**
- * **El móvil de quien reparte** (0253 y 0255; maqueta aprobada el 30-dic). Dos pantallas:
+ * **El móvil de quien reparte** (0253 y 0255; maqueta aprobada el 30-dic): el comandero de un camarero que
+ * sale, o el móvil que solo reparte (0256), sin la flecha de volver. Dos pantallas:
  *
  *   en el local     lo que está para salir; se marca, se dice con cuánto cambio se sale, y «Salir»
  *   en la calle     una entrega cada vez: a dónde, «Ir», «Llamar», qué cobrar y cuánto devolver
@@ -107,7 +108,14 @@ function tel(telefono: string): string {
   return `tel:${telefono.replace(/[^\d+]/g, '')}`;
 }
 
-export function ElReparto({ aqui }: { readonly aqui: RepartoDeAqui }) {
+export function ElReparto({
+  aqui,
+  soloReparte = false,
+}: {
+  readonly aqui: RepartoDeAqui;
+  /** El móvil que solo reparte (0256): no hay comandero al que volver. */
+  readonly soloReparte?: boolean;
+}) {
   const { cliente, leido, datos, mio, dice, marcar, deshacer } = usarMiReparto(aqui);
   const hayInternet = usarSiHayInternet();
   const reloj = usarElReloj(10_000);
@@ -150,7 +158,7 @@ export function ElReparto({ aqui }: { readonly aqui: RepartoDeAqui }) {
     cambiarElReparto(() => ({ abierto: false }));
   };
 
-  if (aqui.acabado) return <YaEstaEntregado aqui={aqui} />;
+  if (aqui.acabado) return <YaEstaEntregado aqui={aqui} soloReparte={soloReparte} />;
   if (datos === undefined || mio === null) {
     const error = leido.error;
     return (
@@ -159,9 +167,13 @@ export function ElReparto({ aqui }: { readonly aqui: RepartoDeAqui }) {
         debajo={aqui.nombre}
         nombre={aqui.nombre}
         hayInternet={hayInternet}
-        alVolver={() => {
-          cambiarElReparto(() => ({ abierto: false }));
-        }}
+        alVolver={
+          soloReparte
+            ? null
+            : () => {
+                cambiarElReparto(() => ({ abierto: false }));
+              }
+        }
       >
         <CargandoOFallo
           que="tu reparto"
@@ -253,7 +265,7 @@ export function ElReparto({ aqui }: { readonly aqui: RepartoDeAqui }) {
   const comun = {
     nombre: datos.nombre,
     hayInternet,
-    alVolver: () => void volver(),
+    alVolver: soloReparte ? null : () => void volver(),
   };
   const elAviso = (
     <>
@@ -555,7 +567,8 @@ function Pantalla({
   readonly debajo: string;
   readonly nombre: string;
   readonly hayInternet: boolean;
-  readonly alVolver: () => void;
+  /** Nulo: no hay a dónde volver. */
+  readonly alVolver: (() => void) | null;
   readonly pie?: React.ReactNode;
   readonly children: React.ReactNode;
 }) {
@@ -563,14 +576,16 @@ function Pantalla({
     <main className="fondo-con-luz h-pantalla text-texto">
       <div className="fase pantalla-del-reparto">
         <header className="flex shrink-0 items-center gap-[10px] px-4 pb-[10px] pt-3">
-          <button
-            type="button"
-            aria-label="Volver al comandero"
-            onClick={alVolver}
-            className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-[var(--relieve-fuerte)]"
-          >
-            <IconoAtras size={20} aria-hidden />
-          </button>
+          {alVolver !== null && (
+            <button
+              type="button"
+              aria-label="Volver al comandero"
+              onClick={alVolver}
+              className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-[var(--relieve-fuerte)]"
+            >
+              <IconoAtras size={20} aria-hidden />
+            </button>
+          )}
           <h1 className="min-w-0 flex-1 letra-[21px] font-extrabold leading-[1.15]">
             {titulo}
             <small className="block truncate letra-de-la-calle font-semibold text-texto-tenue">
@@ -789,8 +804,14 @@ function LoDeAbajoEnLaPuerta({
   );
 }
 
-/** La caja ha recibido el dinero, o la llave ha caducado: se dice, y se vuelve al comandero. */
-function YaEstaEntregado({ aqui }: { readonly aqui: RepartoDeAqui }) {
+/** La caja ha recibido el dinero, o la llave ha caducado: se dice, y se vuelve al comandero o al PIN. */
+function YaEstaEntregado({
+  aqui,
+  soloReparte,
+}: {
+  readonly aqui: RepartoDeAqui;
+  readonly soloReparte: boolean;
+}) {
   const sinMandar = aqui.cola;
   return (
     <main className="fondo-con-luz flex h-pantalla items-center justify-center p-e5 text-texto">
@@ -801,7 +822,9 @@ function YaEstaEntregado({ aqui }: { readonly aqui: RepartoDeAqui }) {
         <h1 className="letra-[24px] font-extrabold leading-[1.15]">Reparto acabado</h1>
         {sinMandar.length === 0 ? (
           <p className="font-semibold text-texto-suave">
-            La caja lo ha cerrado. Para llevar más pedidos, entra otra vez con tu PIN.
+            {soloReparte
+              ? 'Para llevar más pedidos, entra otra vez con tu PIN.'
+              : 'La caja lo ha cerrado. Para llevar más pedidos, entra otra vez con tu PIN.'}
           </p>
         ) : (
           <div className="rounded-[16px] bg-atencion-suave p-e4 text-left font-bold text-atencion">
@@ -821,7 +844,7 @@ function YaEstaEntregado({ aqui }: { readonly aqui: RepartoDeAqui }) {
           </div>
         )}
         <BotonDelReparto tono="naranja" alPulsar={olvidarElReparto}>
-          Volver al comandero
+          {soloReparte ? 'Entrar con mi PIN' : 'Volver al comandero'}
         </BotonDelReparto>
       </div>
     </main>

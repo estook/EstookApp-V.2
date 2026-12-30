@@ -150,6 +150,8 @@ export function ElPin({
   useSyncExternalStore(escucharLaCaja, llegamosALaCaja);
   const porLaCaja = sinInternet && hayCaja() && llegamosALaCaja() !== false;
   const enLaCaja = aparato.funcion === 'caja';
+  // El móvil que solo reparte (0256): sin cobertura no hay pedidos que ver, y no se guarda quién entró.
+  const soloReparte = aparato.funcion === 'reparto';
   // **La caja bloqueada se entera al momento** (0145): el camarero deja un cobro y va a la caja, que
   // no puede esperar al latido de cada minuto para enseñarlo. Con el toque de la sala, se vuelve a latir.
   const cache = useQueryClient();
@@ -201,6 +203,13 @@ export function ElPin({
     async (elPin: string) => {
       const clave = aparato.clavePublica ?? null;
       const esDeOtro = (id: string) => aparato.dueno !== null && aparato.dueno.id !== id;
+      if (soloReparte) {
+        setNoSePuedeSinInternet({
+          titulo: segunLoQueFalla('Sin cobertura no se puede entrar.'),
+          frase: 'Prueba otra vez en cuanto vuelva.',
+        });
+        return;
+      }
       if (clave === null) {
         setNoSePuedeSinInternet(porQueNoEntra('sin_caja'));
         return;
@@ -246,7 +255,7 @@ export function ElPin({
       }
       await entrarPorLaCaja(elPin, dice, clave);
     },
-    [aparato, llave, alEntrar, enLaCaja, entrarPorLaCaja],
+    [aparato, llave, alEntrar, enLaCaja, soloReparte, entrarPorLaCaja],
   );
 
   /** En la caja, sin internet: «Fichar la entrada y entrar», con la caja comprobando el PIN. */
@@ -287,7 +296,7 @@ export function ElPin({
       setPin('');
       if (respuesta.ok) {
         // Para que pueda volver a entrar sin internet en este aparato (T5 · 2 · 1).
-        void apuntarQuienEntro(elPin, respuesta.datos);
+        if (!soloReparte) void apuntarQuienEntro(elPin, respuesta.datos);
         if (respuesta.datos.fichaje === 'fuera') {
           setSinFichar({
             pin: elPin,
@@ -316,7 +325,7 @@ export function ElPin({
       }
       setError(respuesta.error);
     },
-    [cliente, llave, alEntrar, alDesvincularse, antesDeEntrar, entrarSinInternet],
+    [cliente, llave, soloReparte, alEntrar, alDesvincularse, antesDeEntrar, entrarSinInternet],
   );
 
   const teclear = useCallback(
@@ -855,7 +864,9 @@ export function ElPin({
                     {porLaCaja
                       ? segunLoQueFalla('Sin internet: el PIN lo mira la caja', falla)
                       : segunLoQueFalla(
-                          'Sin conexión: entra quien ya entró hoy en este aparato.',
+                          soloReparte
+                            ? 'Sin cobertura: hace falta para entrar.'
+                            : 'Sin conexión: entra quien ya entró hoy en este aparato.',
                           falla,
                         )}
                   </p>

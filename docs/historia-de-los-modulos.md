@@ -4213,3 +4213,7 @@ _30 de diciembre de 2026._ **Cada pedido, de un vistazo** ([0254](decisiones/025
 ### El reparto del local, entrega 2 · Quién lo lleva y su dinero
 
 _30 de diciembre de 2026._ **A domicilio se paga en la puerta, y la caja sabe quién trae qué** ([0255](decisiones/0255-quien-lo-lleva-y-su-dinero.md), migración 0212, apagada de fábrica). Un camarero o un repartidor coge los pedidos con su móvil, su ticket sale para la bolsa, cobra en la puerta aunque no haya cobertura, y al volver la caja lo recibe todo de un toque. Lo que no se entrega se vuelve a enviar o se anula con su rectificativa. El método es de Richi: «¿cómo vas a pagarlo tú en tu caja si el cliente está en su casa?». De paso, un camarero ya puede decir «Listo» en Para llevar, y la hoja de un pedido cancelado vuelve a abrirse.
+
+### El reparto del local, entrega 3 · El móvil que solo reparte
+
+_30 de diciembre de 2026._ **Un aparato para quien nada más reparte** ([0256](decisiones/0256-el-movil-que-solo-reparte.md), migración 0213). Se añade como los demás, se dice de quién es, y ese móvil entra con su PIN en los pedidos listos y en nada más: ni sala, ni caja, ni tickets. Un camarero sigue repartiendo con su comandero. De paso, cambiar el nombre de un aparato ya no corta el reparto de quien está en la calle.

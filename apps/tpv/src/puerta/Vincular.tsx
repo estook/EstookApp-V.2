@@ -803,6 +803,7 @@ function ConMiCorreo({
           <ElegirQueSera
             cajones={paso.local.cajones}
             personas={paso.local.personas}
+            reparten={paso.local.reparten}
             losQueHay={paso.local.aparatos}
             textoDelBoton="Listo"
             ocupado={ocupado}

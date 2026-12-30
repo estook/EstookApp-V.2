@@ -2,7 +2,7 @@
  * Los aparatos de Estook TPV y quién los usa (T1 · La puerta, decisión 0107; Anexo
  * 11.3 y 11.4).
  *
- * Lo que tienen que decir igual la API y la pantalla: las cinco funciones, cómo se
+ * Lo que tienen que decir igual la API y la pantalla: las funciones, cómo se
  * escribe el token de un aparato con su operador, qué PIN es demasiado fácil, cuándo se
  * bloquea cada aparato y dónde cae quien entra. Cálculo puro: se prueba sin levantar
  * nada.
@@ -19,6 +19,8 @@ export const FUNCIONES_DEL_APARATO = [
   'comandero',
   'cocina',
   'barra',
+  // El móvil de quien solo reparte (0256): siempre de alguien, y no enseña nada más.
+  'reparto',
   'fichar',
   // La tablet de cocina con el APPCC (0238). Se pone desde Estook, y va en todos los planes.
   'appcc',
@@ -26,11 +28,24 @@ export const FUNCIONES_DEL_APARATO = [
 export type FuncionDelAparato = (typeof FUNCIONES_DEL_APARATO)[number];
 
 /**
- * Lo que es de Estook TPV y habla con la caja. El de fichar y la tablet del APPCC van a lo suyo: ni cuentan
- * para seguir sin internet, ni se vuelven a vincular con un código.
+ * Lo que es de Estook TPV, y se vuelve a vincular con un código. El de fichar y la tablet del APPCC van a lo
+ * suyo.
  */
 export function esDeEstookTpv(funcion: FuncionDelAparato): boolean {
   return funcion !== 'fichar' && funcion !== 'appcc';
+}
+
+/**
+ * Lo que habla con la caja por el wifi del local, y cuenta para seguir sin internet. **El móvil de reparto
+ * no** (0256): está en la calle, y guarda él solo lo que hace hasta que vuelve la cobertura.
+ */
+export function hablaConLaCaja(funcion: FuncionDelAparato): boolean {
+  return esDeEstookTpv(funcion) && funcion !== 'reparto';
+}
+
+/** Los que pueden ser el móvil de alguien: solo entra su PIN. El de reparto lo es siempre. */
+export function puedeSerDeAlguien(funcion: FuncionDelAparato): boolean {
+  return funcion === 'comandero' || funcion === 'reparto';
 }
 
 export const NOMBRE_DE_LA_FUNCION: Readonly<Record<FuncionDelAparato, string>> = {
@@ -38,6 +53,7 @@ export const NOMBRE_DE_LA_FUNCION: Readonly<Record<FuncionDelAparato, string>> =
   comandero: 'Comandero',
   cocina: 'Pantalla de cocina',
   barra: 'Pantalla de barra',
+  reparto: 'Reparto',
   fichar: 'Fichar',
   appcc: 'Tablet de cocina',
 };
@@ -49,12 +65,15 @@ export const NOMBRE_DE_LA_FUNCION: Readonly<Record<FuncionDelAparato, string>> =
  * **El aparato para fichar ya no se elige** (0115; Richi, 25-oct): se ficha en la caja,
  * que la abre el gerente al llegar, o en Estook con la ubicación. Los que ya estaban
  * vinculados así lo dicen, y se vinculan otra vez como otra cosa.
+ *
+ * **El móvil que solo reparte**, desde la entrega 3 del reparto (0256).
  */
 export const FUNCIONES_QUE_SE_ELIGEN = [
   'caja',
   'comandero',
   'cocina',
   'barra',
+  'reparto',
 ] as const satisfies readonly FuncionDelAparato[];
 
 /**
@@ -94,7 +113,10 @@ export function nombrePropuesto(
   if (funcion === 'comandero' && delDueno === '') return conNumero('Comandero', 1);
 
   // El móvil de alguien, Fichar y las pantallas: su nombre, y un número si se repite.
-  const base = funcion === 'comandero' ? `Móvil de ${delDueno}` : NOMBRE_DE_LA_FUNCION[funcion];
+  const base =
+    puedeSerDeAlguien(funcion) && delDueno !== ''
+      ? `Móvil de ${delDueno}`
+      : NOMBRE_DE_LA_FUNCION[funcion];
   return libre(base) ? base : conNumero(base, 2);
 }
 
@@ -211,7 +233,8 @@ export const LIMITES_DEL_BLOQUEO = {
 /**
  * A los cuántos minutos sin tocar se bloquea un aparato, o nulo si no se bloquea nunca:
  * las pantallas de cocina y de barra y la tablet del APPCC no tienen operador. El aparato para fichar vuelve
- * al teclado después de cada fichaje, que es otra cosa.
+ * al teclado después de cada fichaje, que es otra cosa. Y **el móvil de reparto no pide el PIN en la calle**
+ * (0255): lo suyo es una llave que solo abre sus entregas.
  */
 export function minutosDelBloqueo(
   funcion: FuncionDelAparato,

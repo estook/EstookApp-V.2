@@ -2,6 +2,7 @@ import {
   IconoCalendario,
   IconoAgotado,
   IconoAjustes,
+  IconoCoctel,
   IconoColor,
   IconoAparatos,
   IconoAyuda,
@@ -45,6 +46,8 @@ export type Dibujo =
   | 'agotado'
   | 'producto'
   | 'cocina'
+  // La pantalla de la barra (0256).
+  | 'barra'
   | 'aparatos'
   | 'candado'
   | 'caja'
@@ -80,6 +83,7 @@ const DE_LUCIDE: Readonly<Record<Dibujo, IconoDeLucide>> = {
   agotado: IconoAgotado,
   producto: IconoEtiqueta,
   cocina: IconoFogon,
+  barra: IconoCoctel,
   aparatos: IconoAparatos,
   candado: IconoCandado,
   caja: IconoCaja,
@@ -138,6 +142,21 @@ export function IconoEnSuColor({
       style={{ width: lado, height: lado }}
     >
       <Icono dibujo={dibujo} lado={Math.floor(lado * 0.55)} />
+    </span>
+  );
+}
+
+/** Qué es cada aparato, de un vistazo: su dibujo en blanco sobre su color (0256). */
+export function IconoDelAparato({
+  dibujo,
+  color,
+}: {
+  readonly dibujo: Dibujo;
+  readonly color: string;
+}) {
+  return (
+    <span aria-hidden="true" className={`icono-de-color ${color}`}>
+      <Icono dibujo={dibujo} lado={20} />
     </span>
   );
 }

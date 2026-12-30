@@ -124,7 +124,7 @@ test('la puerta: vincular la caja con el correo, la tablet con su código, el PI
   await expect(
     page.getByRole('img', { name: 'El QR para vincular el aparato nuevo' }),
   ).toBeVisible();
-  await expect(page.getByText(/Caduca en \d+:\d\d · sirve una vez/)).toBeVisible();
+  await expect(page.getByText('Vale diez minutos, una vez.')).toBeVisible();
   const enLetra = (await page.getByLabel(/^Código \d/).getAttribute('aria-label')) ?? '';
   const codigo = enLetra.replace(/\D/g, '');
   expect(codigo).toMatch(/^\d{6}$/);

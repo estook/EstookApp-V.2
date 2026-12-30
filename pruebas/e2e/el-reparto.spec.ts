@@ -10,7 +10,7 @@ import {
 
 /**
  * **Quién lo lleva y su dinero** (el reparto del local, entrega 2; decisión 0255), con sus dos pantallas a la
- * vez: la caja en el ordenador y el comandero en un móvil.
+ * vez: la caja en el ordenador y el comandero en un móvil. Y **el móvil que solo reparte** (entrega 3; 0256).
  *
  *   · en Ajustes › Reparto se enciende, y «Cobrar» pasa a ser «¿Quién lo lleva?»
  *   · **«Lo llevo yo»** en el comandero: dos pedidos, con cuánto cambio se sale, y una entrega cada vez
@@ -355,4 +355,143 @@ test('el reparto: lo lleva un camarero con su móvil, cobra en la puerta, y la c
     timeout: 15_000,
   });
   await otro.close();
+});
+
+test('el móvil que solo reparte: se añade en Ajustes, entra solo su dueño, y no enseña nada más', async ({
+  page,
+  browser,
+}, info) => {
+  test.setTimeout(240_000);
+  test.skip(info.project.name !== 'escritorio', 'La caja va en el ordenador');
+  const foto = async (de: Page, paso: string) => {
+    if (process.env['CAPTURAS_DEL_REPARTO'] === undefined) return;
+    await de.screenshot({ path: info.outputPath(`${paso}.png`) });
+  };
+  const { llave, pin } = await unLocalQueReparte(page, info);
+  await entrar(page, llave, pin);
+
+  // ── Ajustes › Reparto: con el reparto apagado no se ofrece ──
+  await page.evaluate(() => {
+    window.location.hash = '#/ajustes/reparto';
+  });
+  const interruptor = page.getByRole('switch', { name: 'Apuntar quién lleva cada pedido' });
+  await expect(interruptor).toHaveAttribute('aria-checked', 'false', { timeout: 15_000 });
+  const anadir = page.getByRole('button', { name: 'Añadir un móvil que solo reparte' });
+  await expect(anadir).toHaveCount(0);
+  await interruptor.click();
+  await foto(page, '20-ajustes');
+  await anadir.click();
+
+  // ── La hoja, ya en Reparto: hay que decir de quién es ──
+  const hoja = page.getByRole('dialog', { name: 'Añadir un aparato' });
+  await expect(hoja.getByRole('radio', { name: 'Reparto' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(hoja.getByRole('button', { name: 'Sacar el código' })).toBeDisabled();
+  await foto(page, '21-anadir');
+  await hoja.getByRole('radio', { name: /^Lucía/ }).click();
+  await expect(hoja.getByLabel('Cómo se llama')).toHaveValue(/^Móvil de Lucía/);
+  await foto(page, '22-de-quien');
+  await hoja.getByRole('button', { name: 'Sacar el código' }).click();
+  const elCodigo = page.getByRole('dialog', { name: /^Móvil de Lucía/ });
+  await expect(elCodigo.getByText('Vale diez minutos, una vez.')).toBeVisible({ timeout: 15_000 });
+  await expect(elCodigo.getByRole('img', { name: /^El QR/ })).toBeVisible();
+  await foto(page, '23-el-codigo');
+  const codigo = (
+    (await elCodigo.getByLabel(/^Código \d/).getAttribute('aria-label')) ?? ''
+  ).replace(/\D/g, '');
+  await elCodigo.getByRole('button', { name: 'Hecho' }).click();
+
+  // ── Su móvil: el código, su PIN y el reparto ──
+  const otro = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const movil = await otro.newPage();
+  await abrirSinQueSeCaiga(movil, TPV);
+  await expect(movil.getByText('El código de vinculación')).toBeVisible({ timeout: 15_000 });
+  await movil.keyboard.type(codigo);
+  await expect(movil.getByText(/tu PIN/i).first()).toBeVisible({ timeout: 15_000 });
+  await foto(movil, '24-su-pin');
+  expect(await loQueSeSale(movil)).toEqual([]);
+  // Sin cobertura no hay pedidos que ver: lo dice, y no promete entrar con lo de otro día.
+  await otro.setOffline(true);
+  await movil.keyboard.type(pin);
+  await expect(movil.getByText('Prueba otra vez en cuanto vuelva.')).toBeVisible({
+    timeout: 30_000,
+  });
+  await foto(movil, '25-sin-cobertura');
+  await otro.setOffline(false);
+  await recargarSinQueSeCaiga(movil);
+  await expect(movil.getByText(/tu PIN/i).first()).toBeVisible({ timeout: 15_000 });
+  await movil.keyboard.type(pin);
+  await expect(movil.getByRole('heading', { level: 1, name: /^Reparto/ })).toBeVisible({
+    timeout: 15_000,
+  });
+  await foto(movil, '26-elige');
+  // Ni la sala, ni los tickets, ni una flecha para volver: ni escribiendo la dirección.
+  await movil.evaluate(() => {
+    window.location.hash = '#/tickets';
+  });
+  await expect(movil.getByRole('heading', { level: 1, name: /^Reparto/ })).toBeVisible();
+  await expect(movil.getByRole('button', { name: /^Volver/ })).toHaveCount(0);
+  await expect(movil.getByRole('navigation')).toHaveCount(0);
+
+  await movil.getByRole('button', { name: /Avenida de la Paz, 31/ }).click();
+  await movil.getByRole('button', { name: /^Salir con / }).click();
+  await movil
+    .getByRole('dialog', { name: '¿Con cuánto cambio sales?' })
+    .getByRole('button', { name: 'Sin cambio' })
+    .click();
+  const parada = movil.getByRole('region', { name: 'La entrega' });
+  await expect(parada).toContainText('Avenida de la Paz, 31', { timeout: 15_000 });
+  await foto(movil, '27-la-parada');
+  expect(await loQueSeSale(movil)).toEqual([]);
+
+  // ── En la caja, a quién se le da: con su móvil ──
+  await page.evaluate(() => {
+    window.location.hash = '#/llevar';
+  });
+  const acabados = page.getByRole('region', { name: 'Acabados' });
+  await expect(acabados.getByRole('button', { name: /: 1 en la calle$/ })).toBeVisible({
+    timeout: 30_000,
+  });
+  // La lista se acaba de mover, y un toque en ese momento no cuenta (0187).
+  await page.waitForTimeout(700);
+  await acabados
+    .getByRole('article', { name: /Jon Ruiz/ })
+    .getByRole('button', { name: '¿Quién lo lleva?' })
+    .click();
+  await expect(page.getByRole('dialog', { name: '¿Quién lo lleva?' })).toContainText(
+    'Con su móvil de reparto',
+  );
+  await foto(page, '28-quien-lo-lleva');
+  await page.keyboard.press('Escape');
+
+  await movil.waitForTimeout(700);
+  await movil.getByRole('button', { name: 'Cobrado y entregado' }).click();
+  const trae = acabados.getByRole('button', { name: /: Trae 21,00 €$/ });
+  await expect(trae).toBeVisible({ timeout: 30_000 });
+  await trae.click();
+  await page
+    .getByRole('dialog', { name: /^El dinero de / })
+    .getByRole('button', { name: 'Está bien, 21,00 €' })
+    .click();
+
+  // ── Acabado: vuelve a su PIN, y no al comandero ──
+  await expect(movil.getByRole('heading', { name: 'Reparto acabado' })).toBeVisible({
+    timeout: 30_000,
+  });
+  await foto(movil, '29-acabado');
+  await movil.getByRole('button', { name: 'Entrar con mi PIN' }).click();
+  await expect(movil.getByText(/tu PIN/i).first()).toBeVisible({ timeout: 15_000 });
+  await otro.close();
+
+  // ── En la lista de aparatos, de quién es ──
+  await page.evaluate(() => {
+    window.location.hash = '#/ajustes/aparatos';
+  });
+  await expect(page.getByRole('button', { name: /Móvil de Lucía/ })).toContainText(
+    /Reparto · solo entra Lucía/,
+    { timeout: 15_000 },
+  );
+  await foto(page, '30-aparatos');
 });

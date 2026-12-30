@@ -10,11 +10,13 @@ import {
   cuantoPideLaSala,
   esDeEstookTpv,
   esDireccionDelLocal,
+  hablaConLaCaja,
   horaDeCorte,
   inicialesDe,
   jornadaDe,
   laClaveConLaCaja,
   laHoraDeLoHecho,
+  puedeSerDeAlguien,
   SISTEMAS_DEL_APARATO,
   type AjustesDelBloqueo,
   type CaminoAlCentro,
@@ -395,7 +397,7 @@ async function elCentroPara(
   contexto: Contexto,
   aparato: AparatoDelTpv,
 ): Promise<ElCentroParaElAparato | null> {
-  if (aparato.funcion === 'fichar') return null;
+  if (!hablaConLaCaja(aparato.funcion)) return null;
   const filas = await enNombreDelSistema(
     contexto,
     () =>
@@ -490,11 +492,15 @@ async function elAparatoPorDentro(
     local: { id: aparato.localId, nombre: aparato.nombreDelLocal },
     bloqueo,
     comoSaleLaCocina: comoSale,
-    fichados: fichados.map((f) => ({
-      nombre: f.nombre,
-      iniciales: inicialesDe(f.nombre),
-      desde: new Date(f.desde).toISOString(),
-    })),
+    // El móvil de reparto sale a la calle: no lleva quién está trabajando (0256).
+    fichados:
+      aparato.funcion === 'reparto'
+        ? []
+        : fichados.map((f) => ({
+            nombre: f.nombre,
+            iniciales: inicialesDe(f.nombre),
+            desde: new Date(f.desde).toISOString(),
+          })),
     temaAlSegundo: aparato.temaAlSegundo,
     hayMesas: mesas[0]?.hay === true,
     // La pone el latido, que es lo primero que hace el aparato al encenderse.
@@ -588,7 +594,9 @@ async function deUnVistazo(
           select count(*) filter (where ultimo_latido_en > ${haceUnRato}::timestamptz)::int as estan,
                  count(*)::int as de
             from estook.terminal
-           where local_id = ${localId}::uuid and retirado_en is null and funcion <> 'appcc'
+           where local_id = ${localId}::uuid and retirado_en is null
+             -- El de reparto es el móvil de alguien, y está en la calle o en su casa: no falta (0256).
+             and funcion not in ('appcc', 'reparto')
         `;
         const impresoras = await aparte.sql<{ nombre: string; estado: string }[]>`
           select nombre, estado from estook.impresora
@@ -671,12 +679,38 @@ async function quienesTomanNota(
   `;
 }
 
+/**
+ * **De quién puede ser un móvil de reparto** (0256): quien puede cobrar, que es lo que hace en la puerta.
+ * Nulo si la base aún no conoce ese aparato: la API puede desplegarse antes que la 0213, y entonces la
+ * pantalla no lo ofrece (lección 225).
+ */
+async function quienesReparten(
+  contexto: Contexto,
+  localId: string,
+): Promise<{ id: string; nombre: string }[] | null> {
+  const conoce = await contexto.sql<{ si: boolean }[]>`
+    select exists (
+      select 1 from pg_catalog.pg_constraint
+       where conrelid = 'estook.terminal'::regclass and conname = 'terminal_el_de_reparto_es_de_alguien'
+    ) as si
+  `;
+  if (conoce[0]?.si !== true) return null;
+  return contexto.sql<{ id: string; nombre: string }[]>`
+    select p.id::text as id, p.nombre
+      from estook.persona p
+     where p.id in (select estook.quien_lleva_el_servicio(${localId}::uuid))
+       and p.activa
+       and estook.nivel_de_permiso(p.id, ${localId}::uuid, 'accion.cobrar') = 'ver_y_editar'
+     order by p.nombre
+  `;
+}
+
 // ═══ Lo que será el aparato: la función, el nombre, de quién y su cajón ═══════
 
 const queSera = {
   funcion,
   nombre: z.string().trim().min(1).max(60),
-  /** De quién es, si es el móvil de un camarero (comandero personal). */
+  /** De quién es, si es el móvil de un camarero (comandero personal) o el de quien reparte. */
   persona_id: id.optional(),
   /** El cajón de una caja: uno que ya hay, o uno nuevo con este nombre. */
   cajon_id: id.optional(),
@@ -693,20 +727,39 @@ interface QueSera {
 
 /**
  * Comprueba lo elegido y deja el cajón hecho: **una caja siempre tiene el suyo** y un
- * comandero nunca; y el móvil personal es de alguien que toma nota en ese local.
+ * comandero nunca; el móvil personal es de alguien que toma nota en ese local; y **el de reparto es siempre
+ * de alguien**, que puede cobrar (0256).
  */
 async function prepararLoQueSera(
   contexto: Contexto,
   localId: string,
   que: QueSera,
 ): Promise<{ personaId: string | null; cajonId: string | null }> {
-  if (que.funcion !== 'comandero' && que.persona_id !== undefined) {
+  if (!puedeSerDeAlguien(que.funcion) && que.persona_id !== undefined) {
     throw new FalloDeAplicacion('faltan_datos', {
-      porque: 'Solo un comandero puede ser el móvil de alguien.',
+      porque: 'Solo un comandero o un móvil de reparto puede ser de alguien.',
     });
   }
   let personaId: string | null = null;
-  if (que.persona_id !== undefined) {
+  if (que.funcion === 'reparto') {
+    const reparten = await quienesReparten(contexto, localId);
+    if (reparten === null) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'Estook se está actualizando: el móvil de reparto se podrá añadir en un rato.',
+      });
+    }
+    if (que.persona_id === undefined) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'Elige de quién es: en un móvil de reparto solo entra su dueño.',
+      });
+    }
+    if (!reparten.some((p) => p.id === que.persona_id)) {
+      throw new FalloDeAplicacion('no_existe', {
+        porque: 'Esa persona no puede cobrar en este local, y quien reparte cobra en la puerta.',
+      });
+    }
+    personaId = que.persona_id;
+  } else if (que.persona_id !== undefined) {
     const toman = await quienesTomanNota(contexto, localId);
     if (!toman.some((p) => p.id === que.persona_id)) {
       throw new FalloDeAplicacion('no_existe', {
@@ -719,7 +772,7 @@ async function prepararLoQueSera(
   if (que.funcion !== 'caja') {
     if (que.cajon_id !== undefined || que.cajon_nuevo !== undefined) {
       throw new FalloDeAplicacion('faltan_datos', {
-        porque: 'Solo una caja tiene cajón: un comandero nunca lo abre.',
+        porque: 'Solo una caja tiene cajón: los demás nunca lo abren.',
       });
     }
     return { personaId, cajonId: null };
@@ -869,6 +922,8 @@ export interface DondeSePuedeVincular {
     /** Los que ya hay, para «Es uno que ya tenía» (28-oct): volver a vincularlo, sin duplicarlo. */
     readonly deAntes: readonly AparatoDeAntes[];
     readonly personas: readonly { readonly id: string; readonly nombre: string }[];
+    /** De quién puede ser un móvil de reparto (0256). Nulo: todavía no se puede. */
+    readonly reparten: readonly { readonly id: string; readonly nombre: string }[] | null;
   }[];
 }
 
@@ -888,7 +943,7 @@ export const dondePuedoVincular = consulta<Record<string, never>, DondeSePuedeVi
     return {
       locales: await Promise.all(
         locales.map(async (l) => {
-          const [cajones, aparatos, personas] = await Promise.all([
+          const [cajones, aparatos, personas, reparten] = await Promise.all([
             contexto.sql<{ id: string; nombre: string }[]>`
               select id::text as id, nombre from estook.cajon
                where local_id = ${l.id}::uuid and retirado_en is null order by nombre
@@ -901,6 +956,7 @@ export const dondePuedoVincular = consulta<Record<string, never>, DondeSePuedeVi
                where local_id = ${l.id}::uuid and retirado_en is null order by nombre
             `,
             quienesTomanNota(contexto, l.id),
+            quienesReparten(contexto, l.id),
           ]);
           return {
             ...l,
@@ -909,6 +965,7 @@ export const dondePuedoVincular = consulta<Record<string, never>, DondeSePuedeVi
             // Los de fichar de antes (0115) ya no se vinculan, y la tablet del APPCC se pone desde Estook.
             deAntes: aparatos.filter((a) => esDeEstookTpv(a.funcion)),
             personas,
+            reparten,
           };
         }),
       ),
@@ -1413,7 +1470,7 @@ export const latirElAparato = comando<z.infer<typeof entradaLatir>, ElAparatoPor
                llega_al_centro_en = case when ${entrada.llega_al_centro === true}
                                          then ${ahora}::timestamptz else llega_al_centro_en end,
                sistema = coalesce(${entrada.sistema ?? null}, sistema),
-               camino_al_centro = ${aparato.funcion === 'caja' ? null : (entrada.camino_al_centro ?? null)},
+               camino_al_centro = ${aparato.funcion === 'caja' || !hablaConLaCaja(aparato.funcion) ? null : (entrada.camino_al_centro ?? null)},
                centro_por = case when funcion = 'caja' and ${centro !== null}
                                  then ${entrada.centro_por ?? null} else centro_por end
          where id = ${aparato.terminalId}::uuid
@@ -1476,9 +1533,16 @@ export const entrarConPin = comando<z.infer<typeof entradaEntrarConPin>, DentroD
 
   async ejecutar(contexto, entrada) {
     const aparato = await elAparatoDeLaLlave(contexto, entrada.llave);
-    if (aparato.funcion !== 'caja' && aparato.funcion !== 'comandero') {
+    // **En el móvil que solo reparte** (0256), el PIN da la llave del reparto y ninguna otra.
+    const soloReparte = aparato.funcion === 'reparto';
+    if (aparato.funcion !== 'caja' && aparato.funcion !== 'comandero' && !soloReparte) {
       throw new FalloDeAplicacion('sin_permiso', {
         porque: 'En este aparato no se entra con el PIN: es para fichar o una pantalla.',
+      });
+    }
+    if (entrada.pin_cifrado !== undefined && soloReparte) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'En el móvil de reparto se entra con cobertura: sin ella no hay pedidos que ver.',
       });
     }
     if (entrada.pin_cifrado !== undefined) {
@@ -1545,9 +1609,19 @@ export const entrarConPin = comando<z.infer<typeof entradaEntrarConPin>, DentroD
         update estook.turno_del_operador
            set hasta = now(), por_que_acabo = 'otro_operador'
          where terminal_id = ${aparato.terminalId}::uuid and hasta is null
-           -- Quien está repartiendo con este móvil sigue con sus entregas (0255).
-           and coalesce(to_jsonb(turno_del_operador) ->> 'solo_reparto', 'false') <> 'true'
+           -- Quien está repartiendo con este comandero sigue con sus entregas (0255). En el móvil que solo
+           -- reparte no hay otra llave: la nueva deja sin valer la de antes (0256).
+           and (${soloReparte}::boolean
+                or coalesce(to_jsonb(turno_del_operador) ->> 'solo_reparto', 'false') <> 'true')
       `;
+      if (soloReparte) {
+        await contexto.sql`
+          insert into estook.turno_del_operador (terminal_id, persona_id, local_id, huella, solo_reparto)
+          values (${aparato.terminalId}::uuid, ${personaId}::uuid, ${aparato.localId}::uuid,
+                  ${await huellaDeToken(turno)}, true)
+        `;
+        return;
+      }
       await contexto.sql`
         insert into estook.turno_del_operador (terminal_id, persona_id, local_id, huella)
         values (${aparato.terminalId}::uuid, ${personaId}::uuid, ${aparato.localId}::uuid,
@@ -2001,6 +2075,8 @@ export interface LosAparatos {
   readonly aparatos: readonly UnAparato[];
   readonly cajones: readonly { readonly id: string; readonly nombre: string }[];
   readonly personas: readonly { readonly id: string; readonly nombre: string }[];
+  /** De quién puede ser un móvil de reparto (0256). Nulo: todavía no se puede. */
+  readonly reparten: readonly { readonly id: string; readonly nombre: string }[] | null;
   /** Las impresoras del local, para elegir dónde saca sus tickets cada aparato (0145). */
   readonly impresoras: readonly { readonly id: string; readonly nombre: string }[];
 }
@@ -2017,7 +2093,7 @@ export const losAparatos = consulta<Record<string, never>, LosAparatos>({
     const aparato = await elAparatoDeLaSesion(contexto);
     const hace2 = new Date(contexto.ahora.getTime() - 2 * 60_000).toISOString();
     const seOlvida = new Date(contexto.ahora.getTime() - EL_CENTRO_SE_OLVIDA_MS).toISOString();
-    const [filas, cajones, personas, impresoras] = await Promise.all([
+    const [filas, cajones, personas, reparten, impresoras] = await Promise.all([
       contexto.sql<
         {
           id: string;
@@ -2058,7 +2134,11 @@ export const losAparatos = consulta<Record<string, never>, LosAparatos>({
                t.version_de_la_app as version,
                coalesce(t.ultimo_latido_en > ${hace2}::timestamptz, false) as en_linea,
                (t.persona_id is null
-                or (d.activa and estook.nivel_de_permiso(t.persona_id, t.local_id, 'accion.tomar_nota') <> 'sin_acceso')
+                -- Lo mismo que mira su llave (aparato_por_llave).
+                or (d.activa and estook.nivel_de_permiso(
+                      t.persona_id, t.local_id,
+                      case when t.funcion = 'reparto' then 'accion.cobrar' else 'accion.tomar_nota' end
+                    ) <> 'sin_acceso')
                ) as vale,
                t.sistema, t.camino_al_centro as camino,
                exists (select 1 from el_centro e where e.id = t.id) as es_el_centro,
@@ -2080,7 +2160,7 @@ export const losAparatos = consulta<Record<string, never>, LosAparatos>({
           left join estook.cajon c on c.id = t.cajon_id
          where t.local_id = ${aparato.localId}::uuid and t.retirado_en is null
          order by (t.id = ${aparato.terminalId}::uuid) desc,
-                  array_position(array['caja', 'comandero', 'cocina', 'barra', 'fichar', 'appcc'], t.funcion),
+                  array_position(array['caja', 'comandero', 'cocina', 'barra', 'reparto', 'fichar', 'appcc'], t.funcion),
                   t.nombre
       `,
       contexto.sql<{ id: string; nombre: string }[]>`
@@ -2088,6 +2168,7 @@ export const losAparatos = consulta<Record<string, never>, LosAparatos>({
          where local_id = ${aparato.localId}::uuid and retirado_en is null order by nombre
       `,
       quienesTomanNota(contexto, aparato.localId),
+      quienesReparten(contexto, aparato.localId),
       contexto.sql<{ id: string; nombre: string }[]>`
         select id::text as id, nombre from estook.impresora
          where local_id = ${aparato.localId}::uuid and retirada_en is null order by nombre
@@ -2118,6 +2199,7 @@ export const losAparatos = consulta<Record<string, never>, LosAparatos>({
       })),
       cajones,
       personas,
+      reparten,
       impresoras,
     };
   },
@@ -2139,6 +2221,15 @@ export const cambiarAparato = comando<
     soloEnLaCaja(contexto);
     const aparato = await elAparatoDeLaSesion(contexto);
     const preparado = await prepararLoQueSera(contexto, aparato.localId, entrada);
+    const deAntes = await contexto.sql<{ funcion: string; persona_id: string | null }[]>`
+      select funcion, persona_id::text as persona_id from estook.terminal
+       where id = ${entrada.terminal_id}::uuid and local_id = ${aparato.localId}::uuid
+         and retirado_en is null for update
+    `;
+    // **Cambiarle el nombre no acaba el reparto de quien está en la calle** (0256): su llave sigue si el
+    // aparato es lo mismo y de la misma persona.
+    const sigueSiendoLoMismo =
+      deAntes[0]?.funcion === entrada.funcion && deAntes[0].persona_id === preparado.personaId;
     const filas = await contexto.sql<{ id: string }[]>`
       update estook.terminal
          set nombre = ${entrada.nombre}, funcion = ${entrada.funcion},
@@ -2162,6 +2253,9 @@ export const cambiarAparato = comando<
            set hasta = now(), por_que_acabo = 'otro_operador'
          where terminal_id = ${entrada.terminal_id}::uuid and hasta is null
            and id <> ${contexto.sesion?.id ?? null}::uuid
+           -- Con to_jsonb: la API puede desplegarse antes que la 0212.
+           and not (${sigueSiendoLoMismo}::boolean
+                    and coalesce(to_jsonb(turno_del_operador) ->> 'solo_reparto', 'false') = 'true')
       `,
     );
     await apuntar(

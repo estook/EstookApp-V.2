@@ -1,15 +1,23 @@
-import { useEffect, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { CODIGO_PARA_VINCULAR, esDeEstookTpv, NOMBRE_DE_LA_FUNCION } from '@estook/dominio';
+import {
+  CODIGO_PARA_VINCULAR,
+  esDeEstookTpv,
+  hablaConLaCaja,
+  NOMBRE_DE_LA_FUNCION,
+} from '@estook/dominio';
 import { Boton, Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { FalloDeLaSala } from '../ganchos/usarLaSala.ts';
+import { usarLosAparatos } from '../ganchos/usarLosAparatos.ts';
 import { irA } from '../navegar.ts';
 import { ElegirQueSera } from '../puerta/ElegirQueSera.tsx';
-import { IconoEnSuColor } from '../iconos.tsx';
+import { IconoDelAparato } from '../iconos.tsx';
 import { COMO_SE_VE_LA_FUNCION } from '../logica/comoSeVeElAparato.ts';
 import { DONDE_SE_DESCARGA, laCajaParaWindows } from '../datos/laCajaParaWindows.ts';
+import { AnadirUnAparato, ElQrDelCodigo } from './AnadirUnAparato.tsx';
+import { usarElCodigo } from '../ganchos/usarElCodigo.ts';
 import {
   ComoDarlo,
   ElCortafuegos,
@@ -39,20 +47,10 @@ import type {
  * «En línea» o «Visto hace 2 días»; **Añadir aparato**, que pide primero qué será y de
  * quién, y saca el código de 6 cifras con su QR; y en cada uno, **qué es y cómo se
  * llama**, que se cambia sin volver a vincularlo, y **Desvincular**, que lo deja sin valer
- * en su petición siguiente. **Cada uno con su dibujo y su color** (la entrada nueva): la caja,
- * naranja; el comandero, azul; la pantalla de cocina, verde; la de barra, ámbar.
+ * en su petición siguiente. **Cada uno con su dibujo y su color** (`comoSeVeElAparato.ts`).
  */
 export function LosAparatos({ resto }: { readonly resto: string }) {
-  const { cliente } = usarSesion();
-  const aparatos = useQuery({
-    queryKey: ['los_aparatos'],
-    queryFn: async () => {
-      const respuesta = await cliente.consultar<LosAparatosDeLaApi>('los_aparatos');
-      if (!respuesta.ok) throw new FalloDeLaSala(respuesta.error);
-      return respuesta.datos;
-    },
-    refetchInterval: 30_000,
-  });
+  const aparatos = usarLosAparatos();
 
   if (aparatos.isLoading) return <Cargando que="los aparatos" />;
   if (aparatos.data === undefined) {
@@ -61,13 +59,24 @@ export function LosAparatos({ resto }: { readonly resto: string }) {
     ) : null;
   }
   const datos = aparatos.data;
-  if (resto === 'anadir') return <AnadirAparato datos={datos} />;
   const uno = datos.aparatos.find((a) => a.id === resto);
   if (uno !== undefined) {
     return <ElAparato aparato={uno} esEste={uno.id === datos.este} datos={datos} />;
   }
 
-  return <LaLista datos={datos} />;
+  return (
+    <>
+      <LaLista datos={datos} />
+      {resto === 'anadir' && (
+        <AnadirUnAparato
+          datos={datos}
+          alCerrar={() => {
+            irA('ajustes/aparatos');
+          }}
+        />
+      )}
+    </>
+  );
 }
 
 /**
@@ -122,7 +131,7 @@ function LaLista({ datos }: { readonly datos: LosAparatosDeLaApi }) {
           const sinEscuchar = esEste && windowsNoLaDeja(estaCaja);
           const estado = conCentro && a.vale ? elEstado(a) : null;
           const enSuLinea =
-            conCentro && esDeEstookTpv(a.funcion) && (sinEscuchar || estado !== null);
+            conCentro && hablaConLaCaja(a.funcion) && (sinEscuchar || estado !== null);
           const esElCentro = esLaCajaDeCentro(a);
           const linea = sinEscuchar
             ? 'Este · Windows no la deja escuchar en el wifi'
@@ -143,10 +152,7 @@ function LaLista({ datos }: { readonly datos: LosAparatosDeLaApi }) {
                   esEste ? 'border-2 border-borde-fuerte' : '',
                 ].join(' ')}
               >
-                <IconoEnSuColor
-                  dibujo={COMO_SE_VE_LA_FUNCION[a.funcion].dibujo}
-                  tono={COMO_SE_VE_LA_FUNCION[a.funcion].tono}
-                />
+                <IconoDelAparato {...COMO_SE_VE_LA_FUNCION[a.funcion]} />
                 <span className="flex min-w-[11em] flex-1 flex-col">
                   <span className="text-seccion font-bold [overflow-wrap:break-word]">
                     {a.nombre}
@@ -246,9 +252,17 @@ function loQueEs(a: UnAparato): string {
         ? 'Comandero para todos'
         : `Comandero personal · solo entra ${a.dueno.nombre}`,
     );
+  else if (a.funcion === 'reparto' && a.dueno !== null)
+    partes.push(`Reparto · solo entra ${a.dueno.nombre}`);
   else partes.push(NOMBRE_DE_LA_FUNCION[a.funcion]);
   if (a.cajon !== null) partes.push(a.cajon.nombre);
-  if (!a.vale && a.dueno !== null) partes.push(`${a.dueno.nombre} ya no toma nota en el local`);
+  if (!a.vale && a.dueno !== null) {
+    partes.push(
+      a.funcion === 'reparto'
+        ? `${a.dueno.nombre} ya no puede cobrar en el local`
+        : `${a.dueno.nombre} ya no toma nota en el local`,
+    );
+  }
   return partes.join(' · ');
 }
 
@@ -262,152 +276,51 @@ function vistoHace(cuando: string | null): string {
   return `Visto hace ${String(dias)} ${dias === 1 ? 'día' : 'días'}`;
 }
 
-// ── Añadir: qué será, y el código ────────────────────────────────────────────
+// ── El código ────────────────────────────────────────────────────────────────
 
-function AnadirAparato({ datos }: { readonly datos: LosAparatosDeLaApi }) {
-  const { cliente } = usarSesion();
-  const cache = useQueryClient();
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState<ErrorDeLaApi | null>(null);
-  const [codigo, setCodigo] = useState<(CodigoParaVincular & { readonly nombre: string }) | null>(
-    null,
-  );
-
-  if (codigo !== null) {
-    return (
-      <ElCodigo
-        codigo={codigo}
-        alAcabar={() => {
-          void cache.invalidateQueries({ queryKey: ['los_aparatos'] });
-          irA('ajustes/aparatos');
-        }}
-      />
-    );
-  }
-  return (
-    <div className="flex max-w-[56rem] flex-col gap-e4">
-      <div className="flex flex-col">
-        <span className="text-secundario text-texto-tenue">Aparatos › Añadir · paso 1 de 2</span>
-        <h1 className="text-cifra-media font-bold">¿Qué va a ser el aparato nuevo?</h1>
-      </div>
-      {error !== null && <ErrorEnCristiano error={error} />}
-      <ElegirQueSera
-        cajones={datos.cajones}
-        personas={datos.personas}
-        losQueHay={datos.aparatos.map((a) => a.nombre)}
-        textoDelBoton="Sacar el código"
-        ocupado={ocupado}
-        alElegir={(que) => {
-          void (async () => {
-            setOcupado(true);
-            setError(null);
-            const respuesta = await cliente.ejecutar<CodigoParaVincular>(
-              'sacar_codigo_para_vincular',
-              que,
-            );
-            setOcupado(false);
-            if (!respuesta.ok) {
-              setError(respuesta.error);
-              return;
-            }
-            setCodigo({ ...respuesta.datos, nombre: que.nombre });
-          })();
-        }}
-      />
-      <p className="text-secundario text-texto-tenue">
-        El código que sale ya lleva todo esto: en el aparato nuevo no hay que elegir nada.
-      </p>
-    </div>
-  );
-}
-
-/** El código, una sola vez, con su QR y lo que le queda de vida. */
+/**
+ * El código de un aparato que ya existe: «Pasar a la app» o «Volver a vincular» (28-oct), en el móvil que
+ * borró la app. El de uno nuevo sale en su hoja (`AnadirUnAparato`). Una sola vez, con su QR y lo que le queda
+ * de vida.
+ */
 function ElCodigo({
   codigo,
   alAcabar,
   paraLaApp = false,
-  vuelve = false,
 }: {
   readonly codigo: CodigoParaVincular & { readonly nombre: string };
   readonly alAcabar: () => void;
   /** «Pasar a la app» (0119): en el mismo PC, sin QR. */
   readonly paraLaApp?: boolean;
-  /** «Volver a vincular» (28-oct): el mismo aparato, en el móvil que borró la app. */
-  readonly vuelve?: boolean;
 }) {
-  const direccion = `${window.location.origin}${import.meta.env.BASE_URL}vincular/#${codigo.codigo}`;
-  const [camino, setCamino] = useState<{ d: string; lado: number } | null>(null);
-  const [ahora, setAhora] = useState(() => Date.now());
-
-  useEffect(() => {
-    const estado = { vivo: true };
-    void (async () => {
-      const { laMatriz, elCaminoDelQr, MARGEN } = await import('@estook/ui/qr');
-      const matriz = await laMatriz(direccion);
-      if (estado.vivo)
-        setCamino({ d: elCaminoDelQr(matriz, MARGEN), lado: matriz.length + MARGEN * 2 });
-    })().catch(() => {
-      // Sin el QR, el código de seis cifras sigue valiendo.
-    });
-    const cada = window.setInterval(() => {
-      setAhora(Date.now());
-    }, 1_000);
-    return () => {
-      estado.vivo = false;
-      window.clearInterval(cada);
-    };
-  }, [direccion]);
-
-  const quedan = Math.max(0, Math.ceil((new Date(codigo.caducaEn).getTime() - ahora) / 1_000));
+  const { camino, quedan } = usarElCodigo(codigo);
   const minutos = Math.floor(quedan / 60);
   const segundos = String(quedan % 60).padStart(2, '0');
 
   return (
     <div className="flex max-w-[40rem] flex-col gap-e5">
       <div className="flex flex-col">
-        <span className="text-secundario text-texto-tenue">
-          {paraLaApp || vuelve ? `Aparatos › ${codigo.nombre}` : 'Aparatos › Añadir · paso 2 de 2'}
-        </span>
+        <span className="text-secundario text-texto-tenue">Aparatos › {codigo.nombre}</span>
         <h1 className="text-cifra-media font-bold">
-          {paraLaApp
-            ? `Pasa «${codigo.nombre}» a la app`
-            : vuelve
-              ? `Vuelve a vincular «${codigo.nombre}»`
-              : `Vincula «${codigo.nombre}»`}
+          {paraLaApp ? `Pasa «${codigo.nombre}» a la app` : `Vuelve a vincular «${codigo.nombre}»`}
         </h1>
       </div>
       <p className="text-cuerpo text-texto-suave">
-        {vuelve ? (
+        {!paraLaApp ? (
           <>
             En ese aparato abre <b className="text-texto">estook.com/tpv</b> y escribe el código, o
             lee el QR con su cámara. Vuelve el mismo, con su nombre y lo suyo; donde estuviera
             antes, deja de valer.
           </>
-        ) : paraLaApp ? (
+        ) : (
           <>
             Abre <b className="text-texto">la caja para Windows</b> y escribe este código: llega con
             su nombre, su cajón y sus impresoras. Esta, la del navegador, deja de valer al momento.
           </>
-        ) : (
-          <>
-            En el aparato nuevo abre <b className="text-texto">estook.com/tpv</b> y escribe el
-            código, o lee el QR con su cámara.
-          </>
         )}
       </p>
       <div className="flex flex-wrap items-center gap-e6 rounded-mayor bg-superficie p-e5">
-        {camino !== null && !paraLaApp && (
-          <svg
-            role="img"
-            aria-label="El QR para vincular el aparato nuevo"
-            viewBox={`0 0 ${String(camino.lado)} ${String(camino.lado)}`}
-            className="size-40 rounded-grande"
-          >
-            {/* Negro sobre blanco en cualquier tema, como el QR de la carta: es lo que lee una cámara. */}
-            <rect width={camino.lado} height={camino.lado} fill="#fff" />
-            <path d={camino.d} fill="#000" />
-          </svg>
-        )}
+        {camino !== null && !paraLaApp && <ElQrDelCodigo camino={camino} />}
         <div className="flex flex-col gap-e2">
           <span
             className="text-[2.75rem] font-bold tracking-[0.12em] tabular-nums"
@@ -508,7 +421,6 @@ function ElAparato({
   if (paraVolver !== null) {
     return (
       <ElCodigo
-        vuelve
         codigo={{ ...paraVolver, nombre: aparato.nombre }}
         alAcabar={() => {
           setParaVolver(null);

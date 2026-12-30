@@ -4,10 +4,12 @@ import {
   dondeCae,
   elCodigoDeLaDireccion,
   esPinFacil,
+  hablaConLaCaja,
   inicialesDe,
   leerElTokenDelAparato,
   minutosDelBloqueo,
   nombrePropuesto,
+  puedeSerDeAlguien,
   tokenDelAparato,
 } from './aparatos.ts';
 
@@ -47,6 +49,8 @@ describe('los aparatos de Estook TPV', () => {
     expect(nombrePropuesto('comandero', [], 'Sara')).toBe('Móvil de Sara');
     expect(nombrePropuesto('comandero', ['móvil de sara'], 'Sara')).toBe('Móvil de Sara 2');
     expect(nombrePropuesto('fichar', [])).toBe('Fichar');
+    expect(nombrePropuesto('reparto', [])).toBe('Reparto');
+    expect(nombrePropuesto('reparto', ['Móvil de Leire'], 'Leire')).toBe('Móvil de Leire 2');
     expect(nombrePropuesto('cocina', ['Pantalla de cocina'])).toBe('Pantalla de cocina 2');
   });
 
@@ -56,6 +60,19 @@ describe('los aparatos de Estook TPV', () => {
     expect(minutosDelBloqueo('comandero', true, BLOQUEO_DE_FABRICA)).toBe(10);
     expect(minutosDelBloqueo('cocina', false, BLOQUEO_DE_FABRICA)).toBeNull();
     expect(minutosDelBloqueo('barra', false, BLOQUEO_DE_FABRICA)).toBeNull();
+    // En la calle no se pide el PIN (0255).
+    expect(minutosDelBloqueo('reparto', true, BLOQUEO_DE_FABRICA)).toBeNull();
+  });
+
+  it('el de reparto es de alguien, y no habla con la caja (0256)', () => {
+    expect(
+      ['caja', 'comandero', 'cocina', 'reparto'].map((f) => puedeSerDeAlguien(f as never)),
+    ).toEqual([false, true, false, true]);
+    expect(
+      ['caja', 'comandero', 'barra', 'reparto', 'fichar', 'appcc'].map((f) =>
+        hablaConLaCaja(f as never),
+      ),
+    ).toEqual([true, true, true, false, false, false]);
   });
 
   it('todos caen en la sala, también el primero del día y sin mesas (la entrada nueva)', () => {

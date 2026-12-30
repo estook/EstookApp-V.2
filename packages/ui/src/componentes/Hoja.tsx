@@ -48,6 +48,8 @@ interface DeLaHoja extends Comunes {
   readonly todaLaPantalla?: boolean;
   /** Unos pocos botones en fila (enviar un pedido, 0199): en el ordenador, 520 px y no 640. */
   readonly estrecha?: boolean;
+  /** 760 px en el ordenador: «Añadir un aparato» del TPV, con los cinco en fila (0256). */
+  readonly mediana?: boolean;
   /** Lo que va junto al título, antes de la «X»: los iconos de la mesa del TPV (0131). */
   readonly acciones?: ReactNode;
   /**
@@ -143,6 +145,7 @@ export function Hoja({
   amplia = false,
   ajustada = false,
   estrecha = false,
+  mediana = false,
   todaLaPantalla = false,
   entera = todaLaPantalla,
   acciones,
@@ -216,9 +219,11 @@ export function Hoja({
                   : 'md:max-w-[30rem]'
                 : amplia
                   ? 'md:max-w-[58rem]'
-                  : estrecha
-                    ? 'md:max-w-[32.5rem]'
-                    : 'md:max-w-[40rem]',
+                  : mediana
+                    ? 'md:max-w-[47.5rem]'
+                    : estrecha
+                      ? 'md:max-w-[32.5rem]'
+                      : 'md:max-w-[40rem]',
             'anima-sube',
             // Con su cabecera: la foto se recorta en las esquinas, y el fondo puede llevar su luz.
             cabecera !== undefined && 'overflow-hidden bg-[image:var(--fondo-de-la-hoja,none)]',

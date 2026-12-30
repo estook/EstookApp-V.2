@@ -1,4 +1,4 @@
-import { esDeEstookTpv } from '@estook/dominio';
+import { hablaConLaCaja, puedeSerDeAlguien } from '@estook/dominio';
 import type { ComoEstaElCentro } from '@estook/impresion';
 import type { UnAparato } from '../datos/tipos.ts';
 
@@ -23,9 +23,9 @@ function sigue(a: UnAparato): boolean {
   return a.camino === 'guarda_lo_suyo' && a.funcion !== 'cocina' && a.funcion !== 'barra';
 }
 
-/** «4 de 5 siguen sin internet»: sin contar el de fichar ni la tablet del APPCC, que van a lo suyo. */
+/** «4 de 5 siguen sin internet»: sin contar los que van a lo suyo (fichar, el APPCC y el de reparto). */
 export function cuantosSiguen(aparatos: readonly UnAparato[]): string {
-  const cuentan = aparatos.filter((a) => esDeEstookTpv(a.funcion) && a.vale);
+  const cuentan = aparatos.filter((a) => hablaConLaCaja(a.funcion) && a.vale);
   return `${String(cuentan.filter(sigue).length)} de ${String(cuentan.length)} siguen sin internet`;
 }
 
@@ -34,7 +34,7 @@ function elSistema(a: UnAparato): string | null {
     case 'android':
       return a.funcion === 'cocina' || a.funcion === 'barra' ? 'Tablet Android' : 'Android';
     case 'ios':
-      return a.funcion === 'comandero' ? 'iPhone' : 'iPad';
+      return puedeSerDeAlguien(a.funcion) ? 'iPhone' : 'iPad';
     case 'windows':
       return 'Windows';
     default:

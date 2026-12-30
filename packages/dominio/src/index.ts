@@ -1453,6 +1453,8 @@ export {
   elCodigoDeLaDireccion,
   esCodigoConForma,
   esDeEstookTpv,
+  hablaConLaCaja,
+  puedeSerDeAlguien,
   esFuncionDelAparato,
   esPinFacil,
   inicialesDe,

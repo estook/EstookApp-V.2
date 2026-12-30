@@ -474,11 +474,12 @@ function QuienLoLleva({
       <Avatar nombre={x.nombre} lado={38} />
       <span className="de-que">
         {x.nombre}
-        {(x.enLaCalle > 0 || x.lleva > 0) && (
+        {(x.enLaCalle > 0 || x.lleva > 0 || x.conSuMovil === true) && (
           <small>
             {[
               x.enLaCalle > 0 ? `En la calle con ${String(x.enLaCalle)}` : null,
               x.lleva > 0 ? `Lleva ${eurosConSimbolo(x.lleva)}` : null,
+              x.conSuMovil === true ? 'Con su móvil de reparto' : null,
             ]
               .filter((y) => y !== null)
               .join(' · ')}

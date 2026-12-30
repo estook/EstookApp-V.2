@@ -20,7 +20,7 @@ git pull
 ```
 
 ```powershell
-pnpm install
+.\estook.cmd install
 ```
 
 - **Qué debe salir en el último:** acaba en «Done». Hace falta esta vez porque cambian las piezas.

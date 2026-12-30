@@ -33,12 +33,17 @@ let marcos: string;
 let sara: string;
 let luis: string;
 
-const hoy = fechaEnElLocal(new Date(Date.now()), 'Europe/Madrid');
+/**
+ * **Una sola hora para todo el fichero**, la de la prueba y la de la API. El 31-dic empezó a las 23:59 y
+ * acabó a las 0:00: la API decía «mañana, el 1», y la prueba, «mañana, el 31».
+ */
+const AHORA = new Date(Date.now());
+const hoy = fechaEnElLocal(AHORA, 'Europe/Madrid');
 const manana = masDias(hoy, 1);
 
 beforeAll(async () => {
   base = await levantarBase();
-  api = montarLaApi(base.bd, { pdf: elPdf });
+  api = montarLaApi(base.bd, { pdf: elPdf, ahora: () => AHORA });
   rosa = await api.entrar(ROSA);
   marcos = await api.entrar(MARCOS);
   sara = await api.entrar(SARA);

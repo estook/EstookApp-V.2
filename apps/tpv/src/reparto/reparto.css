@@ -99,7 +99,7 @@
   display: block;
   margin-top: 2px;
   color: var(--color-texto-tenue);
-  font-size: calc(13px * var(--escala));
+  font-size: max(12px, calc(13px * var(--escala)));
   font-weight: 600;
 }
 .fila-que-se-elige[aria-pressed='true'] {
@@ -215,13 +215,13 @@
   padding: 0 11px 0 6px;
   border-radius: 99px;
   background-color: var(--relieve);
-  font-size: calc(14px * var(--escala));
+  font-size: max(12px, calc(14px * var(--escala)));
   font-weight: 700;
   white-space: nowrap;
 }
 .la-gente small {
   color: var(--color-texto-tenue);
-  font-size: calc(13px * var(--escala));
+  font-size: max(12px, calc(13px * var(--escala)));
   font-weight: 600;
 }
 .la-gente > .trae {
@@ -320,7 +320,7 @@ button.fila-entregada {
   border-radius: 11px;
   background-color: var(--color-atencion-suave);
   color: var(--color-atencion);
-  font-size: calc(14.5px * var(--escala));
+  font-size: max(12px, calc(14.5px * var(--escala)));
   font-style: normal;
   font-weight: 700;
 }
@@ -336,7 +336,7 @@ button.fila-entregada {
 }
 .lo-que-cobra small {
   display: block;
-  font-size: calc(14px * var(--escala));
+  font-size: max(12px, calc(14px * var(--escala)));
   font-weight: 700;
 }
 .lo-que-cobra b {
@@ -387,7 +387,7 @@ button.fila-entregada {
 .abajo-del-reparto .enlaces button {
   min-height: 44px;
   color: var(--color-texto-suave);
-  font-size: calc(14.5px * var(--escala));
+  font-size: max(12px, calc(14.5px * var(--escala)));
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -402,7 +402,7 @@ button.fila-entregada {
   border-radius: 16px;
   background-color: #14212a;
   color: #fff;
-  font-size: calc(14.5px * var(--escala));
+  font-size: max(12px, calc(14.5px * var(--escala)));
   font-weight: 700;
 }
 .aviso-del-reparto > span {
@@ -423,4 +423,12 @@ button.fila-entregada {
   .pie-del-reparto :is(.de-naranja, .de-verde) {
     flex: 1 1 100%;
   }
+}
+
+/* La letra pequeña de quien reparte no baja de 12 px: se lee en la calle, de noche y andando. */
+.letra-de-la-calle {
+  font-size: max(12px, calc(13px * var(--escala)));
+}
+button.resguardo .cuando small {
+  font-size: max(12px, calc(12.5px * var(--escala)));
 }

@@ -102,7 +102,8 @@ export function BotonDelReparto({
 }
 
 function sinCeros(centimos: number): string {
-  return `${euros(centimos).replace(/,00$/, '')} €`;
+  // Con un espacio que no se parte: «50 €» no se queda con el € en la línea de abajo.
+  return `${euros(centimos).replace(/,00$/, '')}\u00a0€`;
 }
 
 /**

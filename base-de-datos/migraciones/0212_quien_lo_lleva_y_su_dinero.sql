@@ -145,7 +145,6 @@ begin
   loop
     execute format('alter table estook.%I enable row level security', la_tabla);
     execute format('revoke all on estook.%I from public', la_tabla);
-    execute format('grant select, insert, update on estook.%I to estook_api', la_tabla);
     -- Lo ven quienes llevan el servicio de su local, como el pedido. Lo escribe solo el servidor, en sus
     -- comandos: la caja apunta lo de otra persona, y lo de cada uno no se cambia por fuera.
     execute format(
@@ -163,6 +162,11 @@ begin
   end loop;
 end;
 $$;
+
+-- Los permisos, tabla a tabla y con su nombre: así los lee la prueba que los compara (0089).
+grant select, insert, update on estook.salida_de_reparto to estook_api;
+grant select, insert, update on estook.cambio_del_reparto to estook_api;
+grant select, insert, update on estook.pedido_en_reparto to estook_api;
 
 -- ═══ 5 · El ticket de la bolsa ══════════════════════════════════════════════════
 

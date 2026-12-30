@@ -99,7 +99,8 @@ type HojaAbierta =
     };
 
 function sinCeros(centimos: number): string {
-  return `${euros(centimos).replace(/,00$/, '')} €`;
+  // Con un espacio que no se parte: «50 €» no se queda con el € en la línea de abajo.
+  return `${euros(centimos).replace(/,00$/, '')}\u00a0€`;
 }
 
 function tel(telefono: string): string {
@@ -572,14 +573,14 @@ function Pantalla({
           </button>
           <h1 className="min-w-0 flex-1 letra-[21px] font-extrabold leading-[1.15]">
             {titulo}
-            <small className="block truncate letra-[13px] font-semibold text-texto-tenue">
+            <small className="block truncate letra-de-la-calle font-semibold text-texto-tenue">
               {debajo}
             </small>
           </h1>
           <Avatar nombre={nombre} lado={32} />
         </header>
         {!hayInternet && (
-          <p className="mx-4 mb-[10px] flex shrink-0 items-center gap-[9px] rounded-[13px] bg-atencion-suave px-3 py-[9px] letra-[13.5px] font-bold leading-[1.25] text-atencion">
+          <p className="mx-4 mb-[10px] flex shrink-0 items-center gap-[9px] rounded-[13px] bg-atencion-suave px-3 py-[9px] letra-de-la-calle font-bold leading-[1.25] text-atencion">
             <IconoSinConexion size={20} aria-hidden className="shrink-0" />
             Sin cobertura. Sigue repartiendo: se manda solo al volver.
           </p>
@@ -673,7 +674,7 @@ function LaParada({
         <ElNumero tipo="domicilio" numero={p.numero} clase="numero-suelto" />
         <span className="min-w-0 flex-1 leading-[1.2]">
           <b className="block letra-[17px] font-extrabold">{p.nombre}</b>
-          <small className="block letra-[13px] font-semibold text-texto-tenue">
+          <small className="block letra-de-la-calle font-semibold text-texto-tenue">
             {p.platos.map((x) => `${String(x.cantidad)} ${x.nombre}`).join(', ')}
           </small>
         </span>

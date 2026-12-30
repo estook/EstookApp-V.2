@@ -6,7 +6,7 @@
 
 ## 1 · Fusionar
 
-- **Dónde:** en GitHub, primero la **#376** con [sus pasos](pasos-del-reparto-3.md), y después la **#PR4**.
+- **Dónde:** en GitHub, primero la **#376** con [sus pasos](pasos-del-reparto-3.md), y después la **#377**.
 - **Qué debe salir antes:** las tres comprobaciones obligatorias en verde. Si alguna está en rojo, no fusiones y dime cuál.
 
 ## 2 · Traerlo a tu ordenador

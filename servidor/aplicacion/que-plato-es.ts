@@ -1,6 +1,7 @@
 import {
   centimos,
   esDeBebidas,
+  esElEnvio,
   porFraccion,
   repartirElTotalDelPedido,
   sinAcentos,
@@ -161,12 +162,16 @@ export function ponerSuPlato(
   });
 }
 
-/** Lo vendido en un local, cada venta con su plato. Si todas lo dicen ya, no se lee nada más. */
+/**
+ * Lo vendido en un local, cada venta con su plato. Si todas lo dicen ya, no se lee nada más. **Sin el envío a
+ * domicilio** (0257): es una venta y suma en las ventas, pero no es un plato de la carta.
+ */
 export async function conSuPlato(
   contexto: Contexto,
   localId: string,
-  vendidas: readonly LineaVendida[],
+  todas: readonly LineaVendida[],
 ): Promise<VentaDeUnPlato[]> {
+  const vendidas = todas.filter((l) => !esElEnvio(l));
   const sinPlato = vendidas.filter((l) => l.platoId === null && l.menuId === null);
   if (sinPlato.length === 0) return vendidas.map((l) => ({ ...l, importeDelPedido: null }));
   const [carta, filas] = await Promise.all([

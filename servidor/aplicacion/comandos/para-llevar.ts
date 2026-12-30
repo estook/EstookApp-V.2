@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import {
+  LETRAS_PARA_BUSCAR_LA_CALLE,
   TOPES_DE_LOS_MINUTOS_DEL_AMBAR,
   TOPES_DE_LOS_MINUTOS_DE_PREPARACION,
   TOPES_DE_LOS_MINUTOS_DE_REPARTO,
   enEuros,
   sePuedeEntregar,
+  type CalleQueSePropone,
   type Centimos,
 } from '@estook/dominio';
 import { tocarElServicio } from '../al-segundo.ts';
@@ -23,6 +25,8 @@ import { loCobradoDeUna, loQueQuedaDe } from '../lo-cobrado.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { hayNumeroDeLlevar } from '../el-numero-de-llevar.ts';
 import { elRepartoDe, elTicketDeLaBolsa, hayReparto } from '../el-reparto.ts';
+import { esLaLineaDelEnvio, quitarElEnvio, sumarElEnvio } from '../el-envio.ts';
+import { centimosDeLlevar, ponerElEnvioYElMinimo } from './la-carta-online.ts';
 import {
   entradaDeLaEntrega,
   guardarLaEntrega,
@@ -49,7 +53,8 @@ import { apuntarElListo, decirLosListos, mandarElTiempoAUber } from '../uber-eat
  *   volver_sin_cobrar          La rápida que no se cobra vuelve al ticket sin ir a cocina (0187)
  *   cambiar_la_entrega         «Cambiar los datos» de un pedido: la calle, el teléfono, cómo paga (0253)
  *   guardar_las_integraciones  Ajustes › Integraciones: el tiempo de preparación y el ámbar
- *   guardar_el_reparto         Ajustes › Reparto: lo que se tarda en llegar (0253)
+ *   buscar_la_calle            Las calles que se parecen a lo escrito, en el municipio del local (0257)
+ *   guardar_el_reparto         Ajustes › Reparto: lo que se tarda en llegar, el envío y el mínimo (0253)
  *
  * Abrir un pedido para llevar con su cliente es `abrir_mesa` con su entrega; cobrarlo, el cobro de
  * siempre (0144), que lo cierra; y si ya estaba pagado, «Pedido entregado» es `entregar_el_pedido`.
@@ -357,7 +362,16 @@ export const cambiarLaEntrega = comando<EntradaCambiarLaEntrega, { cuentaId: str
     if (entrada.entrega.como === 'recoge' || paraLas !== undefined) {
       await ponerLaHoraDeLlegar(contexto, cuenta.id, { como: 'recoge' });
     }
+    // **El envío va con cómo se lo lleva** (0257): se suma al pasar a domicilio y se quita al pasar a «Lo
+    // recoge». Si no cambia, no se toca: a quien no se le cobró, no se le vuelve a sumar.
+    const [antes] = await contexto.sql<{ como: string }[]>`
+      select como from estook.entrega_de_la_cuenta where cuenta_id = ${cuenta.id}::uuid
+    `;
     await guardarLaEntrega(contexto, localId, cuenta.id, entrada.entrega);
+    if ((antes?.como ?? 'recoge') !== entrada.entrega.como) {
+      if (entrada.entrega.como === 'domicilio') await sumarElEnvio(contexto, localId, cuenta.id);
+      else await quitarElEnvio(contexto, cuenta.id);
+    }
     if (entrada.entrega.llega_a_las !== undefined) {
       await ponerLaHoraDeLlegar(contexto, cuenta.id, entrada.entrega);
     }
@@ -377,6 +391,41 @@ export const cambiarLaEntrega = comando<EntradaCambiarLaEntrega, { cuentaId: str
   },
 });
 
+// ═══ La calle, sola (0257) ══════════════════════════════════════════════════════
+
+/**
+ * **Las calles que se parecen a lo escrito**, en el municipio del local. Una ayuda y nada más: vacía si no hay,
+ * si el local no dice de dónde es o si el callejero no contesta, y entonces se escribe a mano como siempre.
+ *
+ * Es un comando para que la calle de un cliente vaya en el cuerpo y no en la dirección, que se queda en los
+ * registros (la Auditoría 3, 6.3), y no se recuerda en ningún sitio.
+ */
+export const buscarLaCalle = comando<{ texto: string }, readonly CalleQueSePropone[]>({
+  nombre: 'buscar_la_calle',
+  entrada: z
+    .object({ texto: z.string().trim().min(LETRAS_PARA_BUSCAR_LA_CALLE).max(120) })
+    .strict(),
+  exige: 'accion.tomar_nota',
+  enElTpv: 'solo',
+  sinRecordar: true,
+
+  async ejecutar(contexto, entrada) {
+    const callejero = contexto.callejero ?? null;
+    if (callejero === null) return [];
+    const [local] = await contexto.sql<
+      { poblacion: string | null; codigo_postal: string | null }[]
+    >`
+      select poblacion, codigo_postal from estook.local
+       where id = ${elLocalDelServicio(contexto)}::uuid
+    `;
+    if (local === undefined) return [];
+    return callejero.buscar(entrada.texto, {
+      poblacion: local.poblacion,
+      codigoPostal: local.codigo_postal,
+    });
+  },
+});
+
 const entradaDelReparto = z
   .object({
     minutos_de_reparto: z
@@ -386,10 +435,15 @@ const entradaDelReparto = z
       .max(TOPES_DE_LOS_MINUTOS_DE_REPARTO.maximo),
     /** «Apuntar quién lleva cada pedido» (0255). Un TPV de antes no lo manda: se queda como esté. */
     apuntar_el_reparto: z.boolean().optional(),
+    /** El envío y el pedido mínimo, los de la carta online (0257). Sin decirlos, como estén. */
+    envio: z
+      .object({ envio_centimos: centimosDeLlevar, pedido_minimo_centimos: centimosDeLlevar })
+      .strict()
+      .optional(),
   })
   .strict();
 
-/** **Ajustes › Reparto** (0253, 0255): lo que se tarda en llegar, y si se apunta quién lo lleva. */
+/** **Ajustes › Reparto** (0253, 0255, 0257): lo que se tarda, quién lo lleva, el envío y el mínimo. */
 export const guardarElReparto = comando<z.infer<typeof entradaDelReparto>, ElReparto>({
   nombre: 'guardar_el_reparto',
   entrada: entradaDelReparto,
@@ -417,6 +471,12 @@ export const guardarElReparto = comando<z.infer<typeof entradaDelReparto>, ElRep
         update estook.ajustes_del_tpv set apuntar_el_reparto = ${entrada.apuntar_el_reparto}::boolean
          where local_id = ${localId}::uuid
       `;
+    }
+    if (entrada.envio !== undefined) {
+      await ponerElEnvioYElMinimo(contexto, localId, {
+        envioCentimos: entrada.envio.envio_centimos,
+        pedidoMinimoCentimos: entrada.envio.pedido_minimo_centimos,
+      });
     }
     await tocarElServicio(contexto, localId);
     return elRepartoDelLocal(contexto, localId);
@@ -499,7 +559,7 @@ export const entregarElPedido = comando<EntradaEntregarElPedido, { cuentaId: str
       });
     }
     const vivos = platos.filter((l) => l.quitada_en === null);
-    if (vivos.some((l) => l.mandada_en === null)) {
+    if (vivos.some((l) => l.mandada_en === null && !esLaLineaDelEnvio(l))) {
       throw new FalloDeAplicacion('faltan_datos', {
         porque: 'Hay algo sin mandar a la cocina: mándalo antes de entregarlo.',
       });

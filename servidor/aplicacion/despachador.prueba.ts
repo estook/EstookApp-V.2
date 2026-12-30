@@ -905,6 +905,7 @@ describe('los secretos no se guardan para repetirlos', () => {
     // La Auditoría 3 (6.3) · buscar al cliente por su teléfono y buscar en el chat, en el cuerpo:
     // preguntarlo dos veces es lo mismo, y no hay por qué guardar lo buscado en ningún sitio.
     // 0255 · acabar el reparto: acabarlo dos veces es lo mismo, y con dinero encima no se acaba.
+    // 0257 · la calle que se busca sola: es una lectura, y la calle de un cliente no se guarda.
     // 0238 · la tablet de cocina del APPCC: el día y lo que se lee en ella, que no cambian nada.
     expect(sinRecordar).toEqual([
       'abrir_pide_tu_factura',
@@ -913,6 +914,7 @@ describe('los secretos no se guardan para repetirlos', () => {
       'apuntar_lo_impreso',
       'avisame_si_se_libera',
       'bloquear',
+      'buscar_la_calle',
       'cancelar_mi_reserva',
       'comprobar_al_cliente',
       'comprobar_en_pide_tu_factura',
@@ -1331,6 +1333,8 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'listo_para_llevar',
         // «Cambiar los datos» de un pedido y Ajustes › Reparto (0253).
         'cambiar_la_entrega',
+        // La calle, sola, en la hoja del cliente (0257).
+        'buscar_la_calle',
         'el_reparto',
         'guardar_el_reparto',
         // Quién lo lleva y su dinero (0255).

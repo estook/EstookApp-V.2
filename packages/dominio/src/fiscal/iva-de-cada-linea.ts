@@ -137,6 +137,8 @@ export interface PlatoQueSeCobra {
   readonly categoria: CategoriaFiscal | null;
   /** Lo que vale una unidad en la carta: con él se reparte el menú para llevar (art. 79.Dos). */
   readonly precioDeCarta: number | null;
+  /** El envío a domicilio (0257): no tiene tipo propio, va con lo que se envía. */
+  readonly esElEnvio?: boolean;
 }
 
 /** Una parte de un menú repartido, para el papel: el menú arriba y sus platos debajo, con su letra. */
@@ -167,11 +169,17 @@ export interface LineaConSuTipo {
  * céntimo; cada plato, con su suplemento si lo tiene. **Si alguno no tiene precio de carta, no se puede
  * repartir**: el menú entero va al tipo más alto de lo que lleva, que si Estook se equivoca, sea a favor
  * de Hacienda (0185, apartado 3.3). En el local, el menú sigue siendo una línea, como siempre.
+ *
+ * **El envío va con lo que se envía** (0257; art. 78.Dos.1.º de la Ley del IVA: los portes son parte de la
+ * base de lo que se entrega): si el pedido va todo a un tipo, a ese; si lleva comida y refrescos, repartido
+ * entre los dos en proporción a lo que vale cada uno. Se mira **la cuenta entera** (`deLaCuenta`) y no solo
+ * lo que cubre este cobro: pagado aparte, el envío sigue siendo el de todo el pedido.
  */
 export function lasLineasConSuTipo(
   platos: readonly PlatoQueSeCobra[],
   como: ComoSeVende,
   tipos: LosTiposDelLocal,
+  deLaCuenta: readonly PlatoQueSeCobra[] = platos,
 ): LineaConSuTipo[] {
   const tipoDe = (p: PlatoQueSeCobra) => elTipoDeLaLinea(tipos, como, p.categoria);
   const ids = new Set(platos.map((p) => p.id));
@@ -220,6 +228,17 @@ export function lasLineasConSuTipo(
       continue;
     }
     if (p.importe <= 0) continue;
+    if (p.esElEnvio === true) {
+      const loQueSeEnvia = deLaCuenta.filter((x) => x.esElEnvio !== true);
+      for (const parte of repartirPorTipo(
+        p.importe,
+        lasLineasConSuTipo(loQueSeEnvia, como, tipos),
+        tipos.restauracion,
+      )) {
+        lineas.push({ nombre: p.nombre, cantidad: p.cantidad, ...parte, lineaId: p.id });
+      }
+      continue;
+    }
     lineas.push({
       nombre: p.nombre,
       cantidad: p.cantidad,

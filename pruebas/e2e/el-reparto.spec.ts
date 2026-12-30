@@ -495,3 +495,159 @@ test('el móvil que solo reparte: se añade en Ajustes, entra solo su dueño, y 
   );
   await foto(page, '30-aparatos');
 });
+
+/** La ventana de un pedido, desde su tarjeta. Tras moverse la lista, los toques no cuentan un momento. */
+async function laVentanaDe(page: Page, nombre: string, como: string) {
+  const tarjeta = page.getByRole('article', { name: new RegExp(`${como}, ${nombre}$`) });
+  await expect(tarjeta).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(700);
+  await tarjeta.getByRole('button').first().click();
+  const ventana = page.getByRole('dialog', { name: nombre });
+  await expect(ventana).toBeVisible({ timeout: 15_000 });
+  return ventana;
+}
+
+test('el envío, el pedido mínimo y la calle que se busca sola', async ({ page }, info) => {
+  test.setTimeout(240_000);
+  test.skip(info.project.name !== 'escritorio', 'La caja va en el ordenador');
+  const foto = async (paso: string) => {
+    if (process.env['CAPTURAS_DEL_REPARTO'] === undefined) return;
+    await page.screenshot({ path: info.outputPath(`${paso}.png`) });
+  };
+  const { llave, pin } = await unLocalQueReparte(page, info);
+  await entrar(page, llave, pin);
+
+  // ── Ajustes › Reparto: los mismos de la carta online ──
+  await page.evaluate(() => {
+    window.location.hash = '#/ajustes/reparto';
+  });
+  await expect(page.getByText('Sin envío')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Envío a domicilio: más' }).click();
+  await expect(page.getByText(/^2,00\s€$/)).toBeVisible();
+  // Tocado deprisa, llega a su sitio y se guarda una vez.
+  for (let i = 0; i < 6; i += 1) {
+    await page.getByRole('button', { name: 'Pedido mínimo: más' }).click();
+  }
+  await expect(page.getByText(/^15,00\s€$/)).toBeVisible();
+  await expect(page.getByRole('status').getByText(/^Guardado/)).toBeVisible({ timeout: 15_000 });
+  expect(await loQueSeSale(page)).toEqual([]);
+  await foto('01-ajustes');
+
+  // ── La hoja del cliente: la calle sale al escribirla, y un toque la pone ──
+  const apuntar = async (nombre: string) => {
+    await page.evaluate(() => {
+      window.location.hash = '#/llevar/nuevo';
+    });
+    const hoja = page.getByRole('dialog', { name: 'Para llevar del local' });
+    await expect(hoja).toBeVisible({ timeout: 15_000 });
+    await expect(hoja.getByText('Pedido mínimo')).toHaveCount(0);
+    await hoja.getByRole('button', { name: /^A domicilio/ }).click();
+    await expect(hoja.getByText('Se suma solo al pedido')).toBeVisible();
+    await expect(hoja.getByText('Si no llega, avisa y deja seguir')).toBeVisible();
+    await hoja.getByRole('textbox', { name: 'Teléfono' }).fill('600 000 020');
+    await hoja.getByRole('textbox', { name: 'Nombre' }).fill(nombre);
+    return hoja;
+  };
+  const hoja = await apuntar('Laura');
+  const calle = hoja.getByRole('textbox', { name: 'Calle y número' });
+  await calle.pressSequentially('mayor 12');
+  const calles = hoja.getByRole('list', { name: 'Calles que se parecen' });
+  await expect(calles.getByRole('button')).toHaveCount(3, { timeout: 15_000 });
+  // El callejero oficial pide que se diga de quién es el dato.
+  await expect(hoja.getByText(/CC BY 4\.0 scne\.es/)).toBeVisible();
+  expect(await loQueSeSale(page)).toEqual([]);
+  await foto('02-la-calle');
+  await calles.getByRole('button', { name: /^Calle Mayor, 12/ }).click();
+  await expect(calle).toHaveValue('Calle Mayor, 12');
+  await expect(calles).toHaveCount(0);
+  await foto('03-la-calle-puesta');
+  await hoja.getByRole('button', { name: 'Seguir con el pedido' }).click();
+
+  // ── La venta: el envío sumado, y lo que falta para el mínimo, que deja seguir ──
+  const venta = page.getByRole('complementary', { name: 'La venta rápida' });
+  await page.getByRole('button', { name: 'Pizzas', exact: true }).click();
+  await page.getByRole('button', { name: /^Margarita, 10,50 €/ }).click();
+  await expect(venta.getByText('Envío a domicilio')).toBeVisible();
+  await expect(venta.getByText(/^12,50\s€$/)).toBeVisible();
+  await expect(venta.getByRole('status')).toHaveText(
+    /^Pedido mínimo a domicilio: 15,00\s€\. Faltan 4,50\s€\.$/,
+  );
+  await foto('04-la-venta');
+  await page.getByRole('button', { name: /^Margarita, 10,50 €/ }).click();
+  await expect(venta.getByRole('status')).toHaveCount(0);
+  await venta.getByRole('button', { name: 'Mandar a cocina' }).click();
+
+  // ── En su ventana, con lo que lleva ──
+  const ventana = await laVentanaDe(page, 'Laura', 'A domicilio');
+  await expect(ventana).toContainText(/Envío a domicilio2,00\s€Total23,00\s€/, { timeout: 15_000 });
+  await foto('05-la-ventana');
+
+  // ── Al final lo recoge: el envío se quita solo ──
+  await ventana.getByRole('button', { name: 'Cambiar los datos' }).click();
+  const datos = page.getByRole('dialog', { name: 'Cambiar los datos' });
+  await expect(datos.getByText('Se suma solo al pedido')).toHaveCount(0);
+  await datos.getByRole('button', { name: /^Lo recoge/ }).click();
+  await datos.getByRole('button', { name: 'Guardar' }).click();
+  const recoge = await laVentanaDe(page, 'Laura', 'Lo recoge');
+  await expect(recoge).toContainText(/Total21,00\s€/, { timeout: 15_000 });
+  await expect(recoge.getByText('Envío a domicilio')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // ── En la cuenta de otro: va aparte, y se quita con un toque si se le invita ──
+  const segunda = await apuntar('Nerea');
+  await segunda.getByRole('textbox', { name: 'Calle y número' }).fill('Avenida de la Paz, 3');
+  await segunda.getByRole('button', { name: 'Seguir con el pedido' }).click();
+  await page.getByRole('button', { name: 'Pizzas', exact: true }).click();
+  await page.getByRole('button', { name: /^Margarita, 10,50 €/ }).click();
+  await venta.getByRole('button', { name: 'Mandar a cocina' }).click();
+  const deNerea = await laVentanaDe(page, 'Nerea', 'A domicilio');
+  await deNerea.getByRole('button', { name: 'Abrir la cuenta' }).click();
+  const envio = page.getByRole('region', { name: 'Envío', exact: true });
+  await expect(envio).toContainText('Envío a domicilio', { timeout: 15_000 });
+  await foto('06-la-cuenta');
+  await envio.getByRole('button', { name: /Envío a domicilio/ }).click();
+  const quitar = page.getByRole('dialog', { name: '1 Envío a domicilio' });
+  await expect(quitar).toContainText('Se cobra con el pedido');
+  await expect(quitar.getByRole('tab')).toHaveCount(0);
+  await foto('07-quitarlo');
+  await quitar.getByRole('button', { name: 'Quitar', exact: true }).click();
+  await expect(envio).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByText(/^10,50\s€$/).first()).toBeVisible();
+});
+
+test('sin internet, lo de a domicilio se apunta con su envío, y al volver sube una vez', async ({
+  page,
+}, info) => {
+  test.setTimeout(240_000);
+  test.skip(info.project.name !== 'escritorio', 'La caja va en el ordenador');
+  const { llave, pin, enLaCaja } = await unLocalQueReparte(page, info);
+  await ejecutarEnLaApi(page.request, enLaCaja, 'guardar_el_reparto', {
+    minutos_de_reparto: 10,
+    envio: { envio_centimos: 200, pedido_minimo_centimos: null },
+  });
+  await entrar(page, llave, pin);
+  await page.evaluate(() => {
+    window.location.hash = '#/llevar/nuevo';
+  });
+  const hoja = page.getByRole('dialog', { name: 'Para llevar del local' });
+  await hoja.getByRole('button', { name: /^A domicilio/ }).click();
+  await expect(hoja.getByText('Se suma solo al pedido')).toBeVisible({ timeout: 15_000 });
+  await page.context().setOffline(true);
+  await hoja.getByRole('textbox', { name: 'Teléfono' }).fill('600 000 021');
+  await hoja.getByRole('textbox', { name: 'Nombre' }).fill('Iker');
+  // Sin internet no hay calles que proponer: se escribe, y se sigue.
+  await hoja.getByRole('textbox', { name: 'Calle y número' }).pressSequentially('mayor 12');
+  await hoja.getByRole('button', { name: 'Seguir con el pedido' }).click();
+  await page.getByRole('button', { name: 'Pizzas', exact: true }).click();
+  await page.getByRole('button', { name: /^Margarita, 10,50 €/ }).click();
+  const venta = page.getByRole('complementary', { name: 'La venta rápida' });
+  await expect(venta.getByText(/^12,50\s€$/)).toBeVisible();
+  await venta.getByRole('button', { name: 'Mandar a cocina' }).click();
+  await expect(page).toHaveURL(/#\/llevar$/, { timeout: 45_000 });
+  await page.context().setOffline(false);
+  const iker = page.getByRole('article', { name: /A domicilio, Iker$/ });
+  await expect(iker).toHaveCount(1, { timeout: 60_000 });
+  await expect(await laVentanaDe(page, 'Iker', 'A domicilio')).toContainText(
+    /Envío a domicilio2,00\s€Total12,50\s€/,
+  );
+});

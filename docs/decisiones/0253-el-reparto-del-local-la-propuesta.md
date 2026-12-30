@@ -1,6 +1,6 @@
 # 0253 · El reparto del local: la propuesta
 
-**30 de diciembre de 2026.** Lo pidió Richi, y con prioridad: que el envío a domicilio se vea bien, que al tocar un pedido salga una ventana con todo, y un aparato para el repartidor. **Richi aprobó la maqueta el 30-dic** («por mí puedes comenzar»), y con ella los apartados 3 y 3 bis. **Construidas la 1** ([0254](0254-para-llevar-claro-y-en-orden.md)), **la 2** ([0255](0255-quien-lo-lleva-y-su-dinero.md)) **y la 3** ([0256](0256-el-movil-que-solo-reparte.md)), cada una en su pull request, y las dos primeras en producción desde el 30-dic. **Lo que hay que saber para la 4 y la 5, en el apartado 13.**
+**30 de diciembre de 2026.** Lo pidió Richi, y con prioridad: que el envío a domicilio se vea bien, que al tocar un pedido salga una ventana con todo, y un aparato para el repartidor. **Richi aprobó la maqueta el 30-dic** («por mí puedes comenzar»), y con ella los apartados 3 y 3 bis. **Construidas las cuatro primeras**, cada una en su pull request: [0254](0254-para-llevar-claro-y-en-orden.md), [0255](0255-quien-lo-lleva-y-su-dinero.md), [0256](0256-el-movil-que-solo-reparte.md) y [0257](0257-lo-que-ahorra-teclear.md); las dos primeras, en producción desde el 30-dic. **Solo queda la 5, que espera a Tapaya: lo que hay que saber, en el apartado 13.**
 
 La maqueta: [`el-reparto-del-local.html`](../maquetas/el-reparto-del-local.html), nueve pantallas, en claro y oscuro. Se toca: lo que hace el móvil de quien reparte se ve a la vez en la caja, también sin cobertura. **Auditada el mismo día** de la llamada al cajón, contra el código que ya funciona (apartado 5).
 
@@ -295,7 +295,7 @@ Lo preguntó Richi el 30-dic. **Lo principal no**: con un pedido, quien reparte 
 - **CartoCiudad**, el buscador oficial del Instituto Geográfico Nacional: probado el 30-dic, funciona sin clave y contesta en 0,3 a 1,3 segundos. Acertó en Madrid, Logroño, Málaga, Barcelona, Santiago y Pamplona, y **falló en Bilbao y San Sebastián** con los nombres en castellano. Por eso se busca solo en el municipio del local y nunca se obliga a elegir.
 - **Google Maps**, para «Ir»: sus enlaces no necesitan clave ni cuestan. Si no está instalado, abre el navegador.
 
-**[VERIFICAR] antes de programar cada cosa:** los límites de uso y la licencia exacta de CartoCiudad, y **el tipo de IVA del envío**. La ley mete los portes en la base imponible (Ley 37/1992, artículo 78), pero falta leer en la Dirección General de Tributos si va al 10 %, como la comida, o al 21 %. Candidatas, sin leer: V0264-24, V4630-16 y V3064-16. **Lo del ticket ya está mirado** (el momento de expedirlo, lo no entregado y el límite de 400 €): en la [0255](0255-quien-lo-lleva-y-su-dinero.md), apartado 3.
+**Mirado al construirlo** (30-dic): la licencia de CartoCiudad y el IVA del envío, en [lo investigado](../legal/lo-investigado.md), A35 y A36, y en la [0257](0257-lo-que-ahorra-teclear.md). Bilbao y San Sebastián ya salen. **Lo del ticket ya está mirado** (el momento de expedirlo, lo no entregado y el límite de 400 €): en la [0255](0255-quien-lo-lleva-y-su-dinero.md), apartado 3.
 
 ## 9 · El efecto rebote: lo que hay que mirar al construirlo
 
@@ -351,7 +351,7 @@ Lo decidió Richi el 30-dic: ahora, solo el reparto. Queda apuntado en [el camin
 - **Pedir desde la carta online**, y desde la mesa con el móvil. La idea de partida: cada local elige una de tres. **Pagar antes de mandar** (cafeterías, barras), **pagar al final** (restaurantes) o **mesa abierta por un camarero** (bufés: se piden rondas sin pagar cada una). Cuando el camarero cierra la mesa, el código deja de valer.
 - **Recibir pedidos de una tienda online ya hecha** (WooCommerce): cuando un cliente la tenga.
 
-## 13 · Para arrancar la 4 y la 5
+## 13 · Para arrancar la 5
 
 Escrito el 30-dic, con la 1 y la 2 en producción, mirando el código. Richi: «haz la 3 y la 4, y deja la 5 preparada y apuntada cuando tengamos cotización de Tapaya». **La 3 y la 4, en dos pull requests seguidos**, la 4 desde la rama de la 3, como la 1 y la 2. No hay maqueta que hacer: están en [la aprobada](../maquetas/el-reparto-del-local.html), en «Vincular» y en «Ajustes».
 
@@ -361,10 +361,7 @@ Hecha: la [0256](0256-el-movil-que-solo-reparte.md).
 
 ### La 4 · Lo que ahorra teclear
 
-- **La calle que se busca sola**, con CartoCiudad, solo en el municipio del local. Si no contesta o no hay internet, se escribe a mano. **Antes de programar**: sus límites de uso y su licencia (apartado 8).
-- **El envío y el pedido mínimo, solos**: ya existen en la carta online (`envioCentimos` y `pedidoMinimoCentimos`, en `la-carta-online.ts`). **Son los mismos, no otros**: se leen de ahí y se enseñan en Ajustes › Reparto. El envío se suma solo al pasar a domicilio y se quita al pasar a «Lo recoge». El mínimo avisa y deja seguir.
-- **Antes de programar, el IVA del envío**, en la Dirección General de Tributos (candidatas, sin leer: V0264-24, V4630-16 y V3064-16). Si no queda claro, se le pregunta a Richi con sus dos opciones. **Sin eso no se cobra ningún envío**: va en el ticket.
-- **El efecto rebote**: el envío no es un plato. No baja del almacén, no va a la cocina ni a su comanda, y no sale en «lo que más se vende», en el food cost ni en las propuestas. Sí está en el ticket, en la gestoría y en las ventas. Y partir la cuenta, los descuentos y devolver.
+Hecha: la [0257](0257-lo-que-ahorra-teclear.md).
 
 ### La 5 · Cobrar con el propio móvil, preparada
 

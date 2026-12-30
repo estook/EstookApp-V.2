@@ -1,6 +1,7 @@
 import {
   elPaseHaSalido,
   enSuOrden,
+  esElEnvio,
   horaDeCorte,
   jornadaDe,
   loQueQuedaPorServir,
@@ -258,13 +259,21 @@ export async function laJornadaDeHoy(contexto: Contexto, localId: string): Promi
   return jornadaDe(contexto.ahora, local.zona_horaria, horaDeCorte(local.hora_de_corte));
 }
 
-/** Un plato de la base, como lo entiende el dominio. */
+/**
+ * Un plato de la base, como lo entiende el dominio. **El envío a domicilio no espera a nadie** (0257): no se
+ * manda ni sale de ningún sitio, así que nunca queda «por mandar» ni «por servir».
+ */
 export function comoPlatoDeLaMesa(linea: FilaDeLinea): PlatoDeLaMesa {
+  const envio = esElEnvio({
+    platoId: linea.plato_id,
+    menuId: linea.menu_id,
+    nombre: linea.nombre,
+  });
   return {
     destino: linea.destino,
     pase: linea.pase,
-    mandado: linea.mandada_en !== null,
-    salio: linea.salio_en !== null,
+    mandado: envio || linea.mandada_en !== null,
+    salio: envio || linea.salio_en !== null,
     quitado: linea.quitada_en !== null,
     cantidad: linea.cantidad,
   };

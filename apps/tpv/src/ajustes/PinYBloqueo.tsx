@@ -122,11 +122,11 @@ export function Minutos({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-e4">
-      <span className="flex min-w-[12rem] flex-1 flex-col">
+      <span className="flex min-w-[min(12rem,100%)] flex-1 flex-col">
         <span className="font-bold">{titulo}</span>
         <span className="text-secundario text-texto-tenue">{frase}</span>
       </span>
-      <span className="flex items-center gap-e2">
+      <span className="paso-a-paso flex items-center gap-e2">
         <button
           type="button"
           aria-label={`${titulo}: menos minutos`}

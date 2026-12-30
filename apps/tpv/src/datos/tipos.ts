@@ -1000,6 +1000,8 @@ export interface PedidoParaLlevar {
     readonly deLaBarra?: boolean;
   }[];
   readonly unidades: number;
+  /** El envío que lleva sumado (0257). Nulo: no lleva. Una API de antes no lo dice. */
+  readonly envioCentimos?: number | null;
   readonly totalCentimos: number;
   readonly pendienteCentimos: number;
   readonly pagada: boolean;
@@ -1171,6 +1173,9 @@ export interface LoDeLlevar {
   readonly reimprime?: boolean;
   /** Lo que se tarda en llegar a casa del cliente (0253). Nulo o sin él: aún no se guarda. */
   readonly minutosDeReparto?: number | null;
+  /** El envío y el pedido mínimo de la carta online (0257). Nulo: no se cobra, o no hay. Sin él, una API de antes. */
+  readonly envioCentimos?: number | null;
+  readonly pedidoMinimoCentimos?: number | null;
   /** Si la API sabe cambiar los datos de un pedido (0253). Una de antes no, y el botón no sale. */
   readonly cambiaLosDatos?: boolean;
   /** Si el local apunta quién lleva cada pedido (0255), y qué lleva cada persona. */
@@ -1201,6 +1206,14 @@ export interface ElReparto {
   readonly minutosDeReparto: number | null;
   /** «Apuntar quién lleva cada pedido» (0255). Nulo o sin él: aún no se guarda. */
   readonly apuntarElReparto?: boolean | null;
+  /** El envío y el pedido mínimo (0257). Nulo o sin él: aún no se guardan; los de dentro, sin poner. */
+  readonly envio?: ElEnvioDeLlevar | null;
+}
+
+/** Lo que se suma a lo que va a domicilio, y lo menos que se lleva. Los mismos de la carta online. */
+export interface ElEnvioDeLlevar {
+  readonly envioCentimos: number | null;
+  readonly pedidoMinimoCentimos: number | null;
 }
 
 export interface ElClienteDeLlevar {

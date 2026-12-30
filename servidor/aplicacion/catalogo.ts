@@ -373,6 +373,7 @@ import {
 } from './comandos/sala.ts';
 import { destachar, recuperar, tachar, todoFuera, vistoElCancelado } from './comandos/cocina.ts';
 import {
+  buscarLaCalle,
   cambiarLaEntrega,
   entregarElPedido,
   guardarElReparto,
@@ -1469,6 +1470,7 @@ export const catalogo = {
     // Para llevar (0181): «Listo» en el tablero, y el tiempo y el ámbar en Ajustes › Integraciones.
     [listoParaLlevar.nombre]: listoParaLlevar,
     // «Cambiar los datos» de un pedido y Ajustes › Reparto (0253).
+    [buscarLaCalle.nombre]: buscarLaCalle,
     [cambiarLaEntrega.nombre]: cambiarLaEntrega,
     [guardarElReparto.nombre]: guardarElReparto,
     [empezarElReparto.nombre]: empezarElReparto,

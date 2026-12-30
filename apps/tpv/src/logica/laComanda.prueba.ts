@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PASE_DEL_POSTRE } from '@estook/dominio';
 import type { LaMesa, PlatoDeLaCuenta } from '../datos/tipos.ts';
 import type { LineaNueva } from './comanda.ts';
+import { losGruposDeLaCuenta } from './laCuenta.ts';
 import { lasUnidades, laNotaDelPase, losPasesDeLaComanda } from './laComanda.ts';
 
 /** La comanda de la maqueta de cristal (0162, entrega 2 · 2): por pases, con lo nuevo dentro. */
@@ -187,5 +188,35 @@ describe('lo que dice debajo de los pases', () => {
     expect(laNotaDelPase(LA_MESA_2, 2)).toBe('Se suma al P2, que espera a que lo marches');
     expect(laNotaDelPase(LA_MESA_2, 3)).toBe('Lo que toques va al P3');
     expect(laNotaDelPase(LA_MESA_2, PASE_DEL_POSTRE)).toBe('El postre espera hasta que lo marches');
+  });
+});
+
+describe('el envío a domicilio (0257)', () => {
+  const mesa = {
+    ...unaMesa([
+      { nombre: 'Margarita', precioCentimos: 1050 },
+      {
+        nombre: 'Envío a domicilio',
+        platoId: null,
+        destino: 'ninguno',
+        pase: null,
+        estado: 'salio',
+        precioCentimos: 200,
+      },
+    ]),
+    tipo: 'para_llevar' as const,
+    porPases: false,
+  };
+
+  it('va aparte y el último, sin decir cómo va, y no cuenta como una unidad', () => {
+    const grupos = losPasesDeLaComanda(mesa, [nueva({ destino: 'barra', pase: null })]);
+    expect(grupos.map((g) => g.nombre)).toEqual(['Bebidas', 'Cocina', 'Envío']);
+    expect(grupos.at(-1)).toMatchObject({ como: null, marchar: null, sumaCentimos: 200 });
+    expect(lasUnidades(grupos)).toBe(2);
+  });
+
+  it('en la cuenta también sale, y se quita sin pedir permiso', () => {
+    const envio = losGruposDeLaCuenta(mesa, []).find((g) => g.clave === 'envio');
+    expect(envio?.lineas).toMatchObject([{ nombre: 'Envío a domicilio', guardada: true }]);
   });
 });

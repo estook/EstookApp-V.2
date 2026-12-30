@@ -33,6 +33,8 @@ import {
   type LaConexionAMedias,
 } from '../uber-eats.ts';
 import { esLaLineaDelTotal as esElTotalDelPedido } from '../que-plato-es.ts';
+import { elEnvioDelLocal, esLaLineaDelEnvio, type ElEnvioDelLocal } from '../el-envio.ts';
+import { hayCartaOnlineEnLaBase } from '../la-carta-online.ts';
 
 /**
  * **Para llevar** (M29 · 1 · 1; decisiones 0180 y 0181): el tablero de lo que sale del local.
@@ -162,6 +164,8 @@ export interface PedidoParaLlevar {
   readonly listoEn: string | null;
   readonly platos: readonly PlatoDelPedido[];
   readonly unidades: number;
+  /** El envío que lleva sumado (0257). Nulo: no lleva, o es gratis. */
+  readonly envioCentimos: number | null;
   readonly totalCentimos: number;
   readonly pendienteCentimos: number;
   readonly pagada: boolean;
@@ -242,6 +246,9 @@ export interface SalidaLoDeLlevar {
   readonly minutosDelAmbar: number;
   /** Lo que se tarda en llegar (0253). Nulo: la base aún no lo guarda. */
   readonly minutosDeReparto: number | null;
+  /** El envío y el pedido mínimo, los de la carta online (0257). Nulos: el local no los ha puesto. */
+  readonly envioCentimos: number | null;
+  readonly pedidoMinimoCentimos: number | null;
   /** Uber Eats (0183): si está abierto en Estook, la tienda del local y lo que entra. */
   readonly uber: {
     readonly abierto: boolean;
@@ -548,6 +555,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
 
   async ejecutar(contexto) {
     const localId = elLocalDelServicio(contexto);
+    const envio = await elEnvioDelLocal(contexto, localId);
     const [{ enPlano, platos }, minutos, jornada] = await Promise.all([
       lasCuentasAbiertasEnElPlano(contexto, localId),
       losMinutosDeLlevar(contexto, localId),
@@ -589,7 +597,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
       const reparto = fila.tipo === 'reparto';
       // De una plataforma, la línea de lo que pagó el cliente no es un plato (0183).
       const vivos = suyos.filter(
-        (l) => l.quitada_en === null && !(reparto && esLaLineaDelTotal(l)),
+        (l) => l.quitada_en === null && !(reparto && esLaLineaDelTotal(l)) && !esLaLineaDelEnvio(l),
       );
       const entrega = entregas.get(fila.id);
       const mandadoEn = lasHorasMasAntigua(vivos.map((l) => l.mandada_en));
@@ -654,6 +662,8 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
             ),
           })),
         unidades: vivos.filter((l) => l.parte_de === null).reduce((n, l) => n + l.cantidad, 0),
+        envioCentimos:
+          suyos.find((l) => l.quitada_en === null && esLaLineaDelEnvio(l))?.precio_centimos ?? null,
         totalCentimos: cuenta.totalCentimos,
         // Lo de una plataforma lo pagó el cliente allí: aquí no se cobra.
         pendienteCentimos: reparto ? 0 : cuenta.pendienteCentimos,
@@ -757,6 +767,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
       minutosDePreparacion: minutos.preparacion,
       minutosDelAmbar: minutos.ambar,
       minutosDeReparto: minutos.reparto,
+      ...envio,
       uber,
       glovo: deGlovo.enElTablero,
       suenaEn: minutos.suenaEn,
@@ -847,6 +858,8 @@ export interface ElReparto {
   readonly minutosDeReparto: number | null;
   /** «Apuntar quién lleva cada pedido» (0255). Nulo: la base aún no lo guarda. */
   readonly apuntarElReparto: boolean | null;
+  /** Nulo: la base aún no lo guarda. Lo de dentro, nulo: el local no lo ha puesto (0257). */
+  readonly envio: ElEnvioDelLocal | null;
 }
 
 export async function elRepartoDelLocal(contexto: Contexto, localId: string): Promise<ElReparto> {
@@ -854,6 +867,9 @@ export async function elRepartoDelLocal(contexto: Contexto, localId: string): Pr
   return {
     minutosDeReparto: lo.reparto,
     apuntarElReparto: (await hayReparto(contexto)) ? lo.apuntarElReparto : null,
+    envio: (await hayCartaOnlineEnLaBase(contexto))
+      ? await elEnvioDelLocal(contexto, localId)
+      : null,
   };
 }
 

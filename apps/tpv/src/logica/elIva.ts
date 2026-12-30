@@ -10,6 +10,7 @@ import {
   conSusLetras,
   elDesglose,
   elTipoDeLaLinea,
+  esElEnvio,
   lasLetrasDelLocal,
   lasLineasConSuTipo,
   loQueProponeEstook,
@@ -93,23 +94,29 @@ export function comoSeCobra(
     importe: l.precioCentimos * l.cantidad,
     categoria,
     precioDeCarta: l.precioDeCartaCentimos ?? suyo?.precioDeCartaCentimos ?? null,
+    esElEnvio: esElEnvio(l),
   };
 }
 
 export type LineaConSuIva = LineaConSuTipo & { readonly letra?: string };
 
-/** **Las líneas con su IVA y su letra**, como saldrán en el ticket. */
+/**
+ * **Las líneas con su IVA y su letra**, como saldrán en el ticket. El envío va con lo que lleva la cuenta
+ * entera (0257): si se cobra solo una parte, hay que decir cuál es toda (`deLaCuenta`).
+ */
 export function lasLineasConSuIva(
   tipoDeCuenta: string,
   lineas: readonly LineaQueSeCobra[],
   tipos: LosTiposDelLocal,
   deLaCarta?: ReadonlyMap<string, LoQueEsParaHacienda>,
+  deLaCuenta: readonly LineaQueSeCobra[] = lineas,
 ): LineaConSuIva[] {
   return conSusLetras(
     lasLineasConSuTipo(
       lineas.map((l) => comoSeCobra(l, deLaCarta)),
       comoSeVende(tipoDeCuenta),
       tipos,
+      deLaCuenta.map((l) => comoSeCobra(l, deLaCarta)),
     ),
     lasLetrasDelLocal(tipos),
   );

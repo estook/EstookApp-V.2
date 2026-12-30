@@ -1,6 +1,7 @@
 import {
   comoSeVende,
   conSusLetras,
+  esElEnvio,
   lasLetrasDelLocal,
   lasLineasConSuTipo,
   repartirPorTipo,
@@ -103,8 +104,10 @@ export async function lasLineasDelTicket(
       importe: l.precio_centimos * unidades,
       categoria: laCategoriaDeLaLinea(l, sonLos),
       precioDeCarta: suyo?.precioDeCarta ?? null,
+      esElEnvio: esElEnvio({ platoId: l.plato_id, menuId: l.menu_id, nombre: l.nombre }),
     };
   };
+  const todaLaCuenta = a.deLaCuenta.map((l) => comoPlato(l, l.cantidad));
   const letras = lasLetrasDelLocal(a.tipos);
   const regimen = a.tipos.regimen;
 
@@ -113,6 +116,7 @@ export async function lasLineasDelTicket(
       a.platos.map((p) => comoPlato(p.linea, p.unidades)),
       como,
       a.tipos,
+      todaLaCuenta,
     );
     return {
       lineas: conSusLetras(conTipo, letras).map((l) => ({
@@ -130,11 +134,7 @@ export async function lasLineasDelTicket(
   }
 
   // Una parte, a cuenta o el resto: entre los tipos de lo que lleva la cuenta, en proporción.
-  const deLaCuenta = lasLineasConSuTipo(
-    a.deLaCuenta.map((l) => comoPlato(l, l.cantidad)),
-    como,
-    a.tipos,
-  );
+  const deLaCuenta = lasLineasConSuTipo(todaLaCuenta, como, a.tipos);
   const partes = repartirPorTipo(a.sinPlatos.importe, deLaCuenta, a.tipos.restauracion);
   return {
     lineas: conSusLetras(partes, letras).map((p) => ({

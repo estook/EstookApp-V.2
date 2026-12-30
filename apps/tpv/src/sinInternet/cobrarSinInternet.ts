@@ -279,11 +279,15 @@ export type LoQueSeCobraSinInternet =
   | { readonly que: 'parte'; readonly parte: number; readonly de: number }
   | { readonly que: 'platos'; readonly lineas: readonly string[] };
 
-function enElTicket(mesa: LaMesa, platos: readonly PlatoDeLaCuenta[]): LineaDelTicket[] {
+function enElTicket(
+  mesa: LaMesa,
+  platos: readonly PlatoDeLaCuenta[],
+  deLaCuenta: readonly PlatoDeLaCuenta[],
+): LineaDelTicket[] {
   // **Con los tipos del local** (0185, 1 · 2), cada línea con su IVA y su letra, y el menú para llevar
   // repartido, como lo hará Estook. Una API de antes no los dice: el del local, como siempre.
   if (mesa.iva != null) {
-    return lasLineasConSuIva(mesa.tipo, platos, mesa.iva).map((l) => ({
+    return lasLineasConSuIva(mesa.tipo, platos, mesa.iva, undefined, deLaCuenta).map((l) => ({
       cantidad: l.cantidad,
       nombre: l.nombre,
       importeCentimos: l.importe,
@@ -380,10 +384,14 @@ export function lasLineasDelCobro(
   let lineas: LineaDelTicket[];
   if (lo.que === 'platos') {
     const elegidas = new Set(lo.lineas);
-    lineas = enElTicket(mesa, [
-      ...sinCobrar.filter((p) => elegidas.has(p.id)),
-      ...sinCobrar.filter((p) => p.parteDe !== null && elegidas.has(p.parteDe)),
-    ]);
+    lineas = enElTicket(
+      mesa,
+      [
+        ...sinCobrar.filter((p) => elegidas.has(p.id)),
+        ...sinCobrar.filter((p) => p.parteDe !== null && elegidas.has(p.parteDe)),
+      ],
+      vivas,
+    );
   } else if (lo.que === 'parte') {
     return sinPlatos(mesa, vivas, laLineaDeUnaParte(mesa.titulo, lo.parte, lo.de), importe);
   } else {
@@ -392,7 +400,7 @@ export function lasLineasDelCobro(
       cobrado.partes !== null ||
       cobrado.ronda?.como === 'partes' ||
       cobrado.ronda?.como === 'importe';
-    lineas = aPartes ? [] : enElTicket(mesa, sinCobrar);
+    lineas = aPartes ? [] : enElTicket(mesa, sinCobrar, vivas);
   }
   if (lineas.length > 0) return lineas;
   return sinPlatos(mesa, vivas, laLineaSinPlatos(mesa.titulo, 'el resto'), importe);

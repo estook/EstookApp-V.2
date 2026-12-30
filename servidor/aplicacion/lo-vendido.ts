@@ -1,5 +1,6 @@
 import {
   enMilesimasEnteras,
+  esElEnvio,
   esUnidadDeUso,
   horaDeCorte,
   jornadaDe,
@@ -313,14 +314,18 @@ async function restarUnCobro(contexto: Contexto, localId: string, cobroId: strin
        )
      order by x.pedida_en, x.id
   `;
-  if (lineas.length === 0) return;
+  // El envío no es un plato: no baja nada ni sale en «Por producto» (0257).
+  const deLaCarta = lineas.filter(
+    (l) => !esElEnvio({ platoId: l.plato_id, menuId: l.menu_id, nombre: l.nombre }),
+  );
+  if (deLaCarta.length === 0) return;
 
   const titulo = elTituloDeLaCuenta({ tipo: cobro.tipo, mesa: cobro.mesa, nombre: cobro.nombre });
   const cuando = new Date(cobro.cobrado_en);
   await bajarLasLineas(
     contexto,
     localId,
-    lineas.map((l) => ({ ...l, importe: l.precio_centimos * l.cantidad })),
+    deLaCarta.map((l) => ({ ...l, importe: l.precio_centimos * l.cantidad })),
     {
       cobroId,
       cuentaId: cobro.cuenta_id,

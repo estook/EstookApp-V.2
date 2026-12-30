@@ -467,6 +467,8 @@ describe('para llevar, claro y en orden (0253)', () => {
     expect(losDatos(await api.consultar(await enLaCaja(), 'el_reparto', {}))).toEqual({
       minutosDeReparto: 25,
       apuntarElReparto: false,
+      // Sin poner en la carta online (0257).
+      envio: { envioCentimos: null, pedidoMinimoCentimos: null },
     });
     expect(await tarda()).toBe(25);
     expect(

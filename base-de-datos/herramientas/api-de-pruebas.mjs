@@ -47,6 +47,7 @@ import { fileURLToPath } from 'node:url';
 import { crearApi } from '../../servidor/api/index.ts';
 import { crearDespachador } from '../../servidor/aplicacion/index.ts';
 import { almacenEnMemoria } from '../../servidor/infraestructura/almacen.ts';
+import { callejeroDeMentira } from '../../servidor/infraestructura/cartociudad.ts';
 import { lugaresDeMentira } from '../../servidor/infraestructura/google.ts';
 import { correoEnMemoria } from '../../servidor/infraestructura/correo.ts';
 import { identidadDeMentira } from '../../servidor/infraestructura/identidad-de-google.ts';
@@ -149,6 +150,8 @@ const almacen = almacenEnMemoria();
 // esto no se podría probar desde la pantalla buscar y elegir el local. Contesta
 // siempre lo mismo y no sale a internet.
 const google = lugaresDeMentira();
+/** El callejero de las pruebas (0257): las calles de la maqueta, sin preguntar a nadie de fuera. */
+const callejero = callejeroDeMentira();
 
 // 0042 · el correo, en memoria, para que las pruebas de pantalla lean el código;
 // y un Google de mentira, cuyo código dice quién es.
@@ -247,6 +250,7 @@ async function unaTransaccion(quien, hacer) {
       // Supabase, y sin puerto no se podria probar el alta con su logo.
       almacen,
       google,
+      callejero,
       correo,
       identidadDeGoogle,
       pagos,

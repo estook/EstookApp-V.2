@@ -1,4 +1,4 @@
-import { PASE_DEL_POSTRE } from '@estook/dominio';
+import { PASE_DEL_POSTRE, esElEnvio } from '@estook/dominio';
 import type { LaMesa } from '../datos/tipos.ts';
 import type { Borrador } from './comanda.ts';
 import {
@@ -23,6 +23,7 @@ import { elNombreDeLaPestana, type PestanaDelPase } from './losPases.ts';
  * - **Los cafés, las copas y los licores, en «Cafés y copas», siempre el último** (0185, 5.4): se tocan
  *   como cualquier bebida, van a la barra en cuanto se mandan y no esperan al postre.
  * - Los menús, en **Menús**: la línea que se cobra. Sus platos van a su pase, sin precio.
+ * - **El envío** a domicilio, el último de todos (0257): no es de ningún pase.
  * - Lo quitado sale tachado en su sitio, con su motivo, y no suma.
  */
 
@@ -47,7 +48,7 @@ function elOrden(numero: number): number {
   return numero <= 2 ? numero : numero + 1;
 }
 
-type DeDonde = 'bebidas' | 'menus' | 'al_final' | number;
+type DeDonde = 'bebidas' | 'menus' | 'al_final' | 'envio' | number;
 
 function aDondeVa(
   l: {
@@ -56,9 +57,11 @@ function aDondeVa(
     readonly parteDe: string | null;
     readonly destino: 'cocina' | 'barra' | 'ninguno';
     readonly pase: number | null;
+    readonly nombre: string;
   },
   alFinal: ReadonlySet<string>,
 ): DeDonde {
+  if (esElEnvio(l)) return 'envio';
   if (l.menuId !== null && l.parteDe === null) return 'menus';
   if (l.destino !== 'cocina') return esDelFinal(l, alFinal) ? 'al_final' : 'bebidas';
   return l.pase ?? 1;
@@ -70,7 +73,7 @@ function comoVaElGrupo(
   hayNuevas: boolean,
   mesa: LaMesa | undefined,
 ): ComoVaElGrupo | null {
-  if (donde === 'menus') return null;
+  if (donde === 'menus' || donde === 'envio') return null;
   if (mandadas.length === 0) return hayNuevas ? 'nuevo' : null;
   if (donde === 'bebidas' || donde === 'al_final') {
     return mandadas.every((l) => l.salio || l.servida) ? 'servido' : 'marcha';
@@ -130,7 +133,8 @@ export function losPasesDeLaComanda(
             ? elNombreDeLaPestana(donde)
             : 'Cocina'
           : EL_NOMBRE[donde],
-      pestana: donde === 'menus' ? null : donde === 'al_final' ? 'bebidas' : donde,
+      pestana:
+        donde === 'menus' || donde === 'envio' ? null : donde === 'al_final' ? 'bebidas' : donde,
       como,
       marchar: typeof donde === 'number' && porPases && como === 'espera' ? donde : null,
       sumaCentimos: vivas.reduce((suma, l) => suma + (l.importeCentimos ?? 0), 0),
@@ -139,20 +143,26 @@ export function losPasesDeLaComanda(
   });
 }
 
-const EL_NOMBRE = { bebidas: 'Bebidas', menus: 'Menús', al_final: CAFES_Y_COPAS } as const;
+const EL_NOMBRE = {
+  bebidas: 'Bebidas',
+  menus: 'Menús',
+  al_final: CAFES_Y_COPAS,
+  envio: 'Envío',
+} as const;
 
 function peso(donde: DeDonde): number {
   if (donde === 'bebidas') return 0;
   if (donde === 'menus') return 0.5;
-  if (donde === 'al_final') return Number.MAX_SAFE_INTEGER;
+  if (donde === 'al_final') return Number.MAX_SAFE_INTEGER - 1;
+  if (donde === 'envio') return Number.MAX_SAFE_INTEGER;
   return elOrden(donde);
 }
 
-/** Cuántas unidades lleva la mesa, para «· 7 unidades»: sin lo quitado; un menú cuenta una vez. */
+/** Cuántas unidades lleva la mesa, para «· 7 unidades»: sin lo quitado ni el envío; un menú cuenta una vez. */
 export function lasUnidades(grupos: readonly PaseDeLaComanda[]): number {
   return grupos
     .flatMap((g) => g.lineas)
-    .filter((l) => l.quitada === null && !l.delMenu)
+    .filter((l) => l.quitada === null && !l.delMenu && l.esEnvio !== true)
     .reduce((suma, l) => suma + l.cantidad, 0);
 }
 

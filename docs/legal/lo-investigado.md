@@ -72,6 +72,26 @@ Leído el 20-dic-2026, para la [0199](../decisiones/0199-la-lista-del-19-dic.md)
 - **RESUELTO.** La trazabilidad de los alimentos no tiene un plazo fijo en la ley: la guía de la AESAN orienta entre la vida útil más 6 meses y 5 años, según el producto. Los datos del albarán, 6 años, lo cubren.
   | **A34** | El ticket identifica el «tipo de bienes entregados o de servicios prestados» ([RD 1619/2012, art. 7.1.e](https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696)); «Servicio de restauración» lo hace. **Consumo es de cada comunidad**: Galicia pide los conceptos con sus precios o la nota de pedido con el desglose ([Decreto 179/2011, art. 10.3](https://www.xunta.gal/dog/Publicados/2011/20110922/AnuncioCA03-140911-6334_es.html), sin confirmar que siga igual); Andalucía, la [descripción y el importe](https://www.juntadeandalucia.es/organismos/sanidadpresidenciayemergencias/servicios/actualidad/noticias/detalle/408301.html) | **INTERPRETACIÓN**: para Hacienda vale. Para Consumo, mejor con los platos debajo (25-dic-2026) |
 
+### A35 · El IVA del envío a domicilio
+
+Leído el 30-dic-2026, para la [0257](../decisiones/0257-lo-que-ahorra-teclear.md).
+
+- **CITADO.** Lo que se cobra por llevar un pedido **no es un servicio aparte**: la base imponible incluye «los gastos de comisiones, portes y transporte» de lo que se vende ([Ley 37/1992, art. 78.Dos.1.º](https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740#a78)). Va, por tanto, al mismo tipo que lo que se envía: la comida, al 10 %.
+- **CITADO.** Cuando en una misma operación y por un precio único van cosas distintas, la base de cada una se fija en proporción a su valor de mercado ([art. 79.Dos](https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740#a79)). **INTERPRETACIÓN**, y así lo hace Estook: con la hamburguesa al 10 % y la cerveza al 21 %, el envío se reparte entre los dos tipos según lo que vale cada una, al céntimo.
+- **LEÍDO A MEDIAS.** La Dirección General de Tributos tiene una consulta que pregunta justo esto, la **V1156-17**, de 16 de mayo de 2017: qué tipo llevan los gastos de envío, con un artículo o con varios. En [su base de consultas](https://petete.tributos.hacienda.gob.es/consultas/) se han leído los hechos y la pregunta. **La contestación no se ha podido abrir** (la base no respondía). Según el resumen de un buscador jurídico, dice lo mismo que la ley: el tipo del artículo, y repartido si hay varios. La V2218-18 iría en el mismo sentido.
+- Las tres que se habían apuntado como candidatas (V0264-24, V4630-16 y V3064-16) no se han encontrado.
+- **INTERPRETACIÓN.** En Canarias, el envío va al tipo del servicio, como todo lo de llevar en Estook.
+- Vale para lo que lleva **el propio local**. Lo de Uber Eats y Glovo lo cobran ellos y no pasa por aquí.
+
+### A36 · CartoCiudad, el callejero que propone la calle
+
+Leído el 30-dic-2026, para la [0257](../decisiones/0257-lo-que-ahorra-teclear.md).
+
+- **CITADO.** Es del Instituto Geográfico Nacional. Su uso es libre y gratuito, también en un programa que se vende, con una sola obligación: **decir de quién es el dato** ([Servicios web de CartoCiudad, apartado 4](https://www.idee.es/resources/documentos/Cartociudad/CartoCiudad_ServiciosWeb.pdf), 9-dic-2026). La cita va junto a los datos y puede ser la corta, «CC BY 4.0 scne.es» ([condiciones de la licencia](https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf)).
+- **CITADO.** No pide clave y su documentación **no pone un límite de peticiones**. Tampoco promete que esté siempre: por eso Estook espera dos segundos como mucho y la calle se puede escribir a mano.
+- **CITADO.** Sus datos son «meramente informativos».
+- **Lo que se le manda**: lo escrito en «Calle y número» y el municipio o el código postal del local. Ni el nombre, ni el teléfono, ni el piso, ni qué local pregunta.
+
 ## B · Pagos
 
 | N.º    | Lo que dice la fuente                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Etiqueta                                                                         |

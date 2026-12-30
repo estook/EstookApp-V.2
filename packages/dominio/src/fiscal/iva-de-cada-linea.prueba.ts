@@ -300,3 +300,56 @@ describe('lo que no son platos, por tipos', () => {
     expect(repartirPorTipo(500, [], 0.1)).toEqual([{ tipo: 0.1, importe: 500 }]);
   });
 });
+
+describe('el envío a domicilio (0257): va con lo que se envía', () => {
+  const envio = (importe = 200) =>
+    plato('Envío a domicilio', importe, null, { esElEnvio: true, precioDeCarta: null });
+
+  it('con todo al mismo tipo, a ese tipo y en una línea', () => {
+    const lineas = lasLineasConSuTipo(
+      [plato('Margarita', 1050, 'alimento'), envio()],
+      'para_llevar',
+      PENINSULA,
+    );
+    expect(lineas.filter((l) => l.nombre === 'Envío a domicilio')).toMatchObject([
+      { importe: 200, tipo: 0.1 },
+    ]);
+  });
+
+  it('con comida y refrescos, repartido en proporción y sin perder un céntimo', () => {
+    const lineas = lasLineasConSuTipo(
+      [
+        plato('Margarita', 1050, 'alimento'),
+        plato('Refresco', 350, 'bebida_refrescante_azucarada'),
+        envio(),
+      ],
+      'para_llevar',
+      PENINSULA,
+    ).filter((l) => l.nombre === 'Envío a domicilio');
+    expect(new Map(lineas.map((l) => [l.tipo, l.importe]))).toEqual(
+      new Map([
+        [0.1, 150],
+        [0.21, 50],
+      ]),
+    );
+  });
+
+  it('cobrado aparte, sigue siendo el de todo el pedido', () => {
+    const solo = envio();
+    const lineas = lasLineasConSuTipo([solo], 'para_llevar', PENINSULA, [
+      plato('Botella', 1000, 'bebida_alcoholica'),
+      solo,
+    ]);
+    expect(lineas).toMatchObject([{ importe: 200, tipo: 0.21 }]);
+  });
+
+  it('en Canarias, el del servicio, como todo lo de llevar', () => {
+    expect(
+      lasLineasConSuTipo(
+        [plato('Margarita', 1050, 'alimento'), envio()],
+        'para_llevar',
+        CANARIAS,
+      ).map((l) => l.tipo),
+    ).toEqual([0.07, 0.07]);
+  });
+});

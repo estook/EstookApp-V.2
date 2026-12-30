@@ -1,9 +1,23 @@
-import { useQuery } from '@tanstack/react-query';
-import { esUnTelefonoEntero, lasCifrasDelTelefono, MINUTOS_DE_PREPARACION } from '@estook/dominio';
+import { useEffect, useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  esUnTelefonoEntero,
+  lasCifrasDelTelefono,
+  LETRAS_PARA_BUSCAR_LA_CALLE,
+  MINUTOS_DE_PREPARACION,
+  type CalleQueSePropone,
+} from '@estook/dominio';
 import { laDiferenciaConElServidor, usarElReloj } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import type { ElClienteDeLlevar, ElReparto, LasIntegraciones, LoDeLlevar } from '../datos/tipos.ts';
+import type {
+  ElClienteDeLlevar,
+  ElEnvioDeLlevar,
+  ElReparto,
+  LasIntegraciones,
+  LoDeLlevar,
+} from '../datos/tipos.ts';
 import { guardarLaCopia, leerLaCopia } from '../sinInternet/laCopia.ts';
+import { estamosSinInternet } from '../sinInternet/laConexion.ts';
 import type { LosMinutosDeLlevar } from '../llevar/logica.ts';
 import { FalloDeLaSala, usarAlSegundo } from './usarLaSala.ts';
 
@@ -60,6 +74,54 @@ export function usarLosMinutosDeLlevar(activo: boolean): LosMinutosDeLlevar {
     preparacion: leido.data?.minutosDePreparacion ?? MINUTOS_DE_PREPARACION,
     reparto: leido.data?.minutosDeReparto ?? null,
   };
+}
+
+/** El envío y el pedido mínimo del local (0257). Sin leerlos, o con una API de antes, no hay. */
+export function usarElEnvioDeLlevar(activo: boolean): ElEnvioDeLlevar {
+  const { cliente } = usarSesion();
+  const leido = useQuery({
+    queryKey: ['sala', 'lo_de_llevar'],
+    queryFn: () => leerLoDeLlevar(cliente),
+    enabled: activo,
+  });
+  return {
+    envioCentimos: leido.data?.envioCentimos ?? null,
+    pedidoMinimoCentimos: leido.data?.pedidoMinimoCentimos ?? null,
+  };
+}
+
+const ESPERA_AL_ESCRIBIR = 300;
+
+/**
+ * **Las calles que se parecen a lo escrito** (0257), del callejero oficial y en el municipio del local. Es una
+ * ayuda: si tarda, si no hay o si no hay internet, no sale nada y se escribe a mano, como siempre.
+ */
+export function usarLasCalles(texto: string, activo: boolean): readonly CalleQueSePropone[] {
+  const { cliente } = usarSesion();
+  const [buscado, setBuscado] = useState('');
+  useEffect(() => {
+    const reloj = window.setTimeout(() => {
+      setBuscado(texto.trim());
+    }, ESPERA_AL_ESCRIBIR);
+    return () => {
+      window.clearTimeout(reloj);
+    };
+  }, [texto]);
+  const leido = useQuery({
+    queryKey: ['las_calles', buscado.toLowerCase()],
+    enabled: activo && buscado.length >= LETRAS_PARA_BUSCAR_LA_CALLE && !estamosSinInternet(),
+    queryFn: async () => {
+      const respuesta = await cliente.ejecutar<readonly CalleQueSePropone[]>('buscar_la_calle', {
+        texto: buscado,
+      });
+      return respuesta.ok ? respuesta.datos : [];
+    },
+    // Lo de antes sigue mientras llega lo nuevo: la lista no parpadea a cada letra.
+    placeholderData: keepPreviousData,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  return activo && texto.trim().length >= LETRAS_PARA_BUSCAR_LA_CALLE ? (leido.data ?? []) : [];
 }
 
 /** Quién es ese teléfono en el local: con nueve cifras, se busca solo. */

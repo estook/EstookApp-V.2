@@ -3,6 +3,7 @@ import type { CodigoDeError, FuncionDelAparato } from '@estook/dominio';
 import type { Permiso } from '@estook/permisos';
 import type { AlmacenDeFicheros } from '../infraestructura/almacen.ts';
 import type { CorreoSaliente } from '../infraestructura/correo.ts';
+import type { Callejero } from '../infraestructura/cartociudad.ts';
 import type { LugaresDeGoogle } from '../infraestructura/google.ts';
 import type { IdentidadDeGoogle } from '../infraestructura/identidad-de-google.ts';
 import type { MovilSaliente } from '../infraestructura/movil.ts';
@@ -60,6 +61,11 @@ export interface Contexto {
    * **dice que Google no está conectado** en vez de romperse (0022, 0040).
    */
   readonly google: LugaresDeGoogle | null;
+  /**
+   * El callejero oficial, para proponer la calle en lo de llevar (0257). Opcional: sin él, se escribe a mano
+   * como siempre.
+   */
+  readonly callejero?: Callejero | null;
   /**
    * El correo que sale (0042). Nulo sin `RESEND_API_KEY`, y entonces crear cuenta
    * con correo **dice que todavía no se puede** en vez de romperse.

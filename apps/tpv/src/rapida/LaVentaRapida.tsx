@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import type { FormaDePago } from '@estook/dominio';
+import { loQueFaltaParaElMinimo, type FormaDePago } from '@estook/dominio';
 import { Aviso, ErrorEnCristiano, Hoja, usarMedia } from '@estook/ui';
 import {
   IconoCobrar,
@@ -49,10 +49,11 @@ import { estamosSinInternet } from '../sinInternet/laConexion.ts';
 import { laCola, loQueEspera } from '../sinInternet/laCola.ts';
 import { laHoraDeAhora, loMandadoParaLaCaja } from '../sinInternet/paraLaCaja.ts';
 import { irA, irALaMesa, irAlPlano } from '../navegar.ts';
-import { usarLosMinutosDeLlevar } from '../ganchos/usarLoDeLlevar.ts';
+import { usarElEnvioDeLlevar, usarLosMinutosDeLlevar } from '../ganchos/usarLoDeLlevar.ts';
 import { LaHojaDelCliente } from '../llevar/LaHojaDelCliente.tsx';
 import {
   cuandoYComoPaga,
+  elEnvioDeLaCuenta,
   laEntrega,
   laHoraDeSalir,
   UN_CLIENTE_NUEVO,
@@ -180,6 +181,8 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
   const [cliente, setCliente] = useState<ElClienteDelPedido | null>(null);
   const [conLaHoja, setConLaHoja] = useState(llevar);
   const minutosDeLlevar = usarLosMinutosDeLlevar(llevar);
+  /** El envío y el pedido mínimo del local (0257): solo cuentan en lo que va a domicilio. */
+  const envioDelLocal = usarElEnvioDeLlevar(llevar);
   const [nombre, setNombre] = useState('');
   const [poniendoNombre, setPoniendoNombre] = useState(false);
   const [pasando, setPasando] = useState(false);
@@ -282,7 +285,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
     if (!llevar || cliente === null) return {};
     const sale = laHoraDeSalir(cliente, minutosDeLlevar, Date.now());
     return {
-      entrega: laEntrega(cliente, minutosDeLlevar),
+      entrega: laEntrega(cliente, minutosDeLlevar, envioDelLocal.envioCentimos),
       ...(sale === null ? {} : { para_las: sale.toISOString() }),
     };
   };
@@ -290,14 +293,33 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
   const mesa = laVentaSinMesa(tipo);
   const grupos = losPasesDeLaComanda(mesa, borrador, losDelFinal(carta.data));
   const unidades = lasUnidades(grupos);
-  const total = loQueVale(borrador);
   const vacia = borrador.length === 0;
+  const loPedido = loQueVale(borrador);
+  // A domicilio, el envío se suma solo (0257): la misma línea que pondrá Estook en la cuenta.
+  const envio =
+    llevar && cliente?.como === 'domicilio' && !vacia
+      ? elEnvioDeLaCuenta('', envioDelLocal.envioCentimos)
+      : null;
+  const total = loPedido + (envio?.precioCentimos ?? 0);
+  const faltaParaElMinimo = loQueFaltaParaElMinimo(
+    loPedido,
+    llevar ? envioDelLocal.pedidoMinimoCentimos : null,
+    cliente?.como ?? 'recoge',
+  );
   // El IVA del pedido, como lo pondrá Estook en el ticket. Sin los tipos (una API de antes), no se ve.
   const tipos = carta.data?.iva ?? null;
   const elIva =
     tipos === null || vacia
       ? null
-      : elIvaPlegado(lasLineasConSuIva(tipo, borrador, tipos, loQueEsCadaPlato(carta.data)), tipos);
+      : elIvaPlegado(
+          lasLineasConSuIva(
+            tipo,
+            envio === null ? borrador : [...borrador, envio],
+            tipos,
+            loQueEsCadaPlato(carta.data),
+          ),
+          tipos,
+        );
   const formas = (caja.data?.formas ?? ['efectivo', 'tarjeta']).filter((f) =>
     LOS_METODOS_DE_LA_RAPIDA.includes(f),
   );
@@ -457,7 +479,12 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
       setFallo(abierta.error);
       return null;
     }
-    const lineas = loTicado
+    // El envío lo suma Estook al subir: aquí va para que la cuenta y su cobro cuadren entretanto (0257).
+    const suEnvio =
+      llevar && cliente?.como === 'domicilio'
+        ? elEnvioDeLaCuenta(cuentaId, envioDelLocal.envioCentimos)
+        : null;
+    const lineas = [...loTicado, ...(suEnvio === null ? [] : [suEnvio])]
       .filter((l) => l.parteDe === null)
       .map((l) => ({ nombre: l.nombre, cantidad: l.cantidad, precioCentimos: l.precioCentimos }));
     const pedido = await ejecutar(
@@ -465,11 +492,14 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
       { cuenta_id: cuentaId, platos: comoPedido(loTicado, carta.data?.subeLoVendido) },
       undefined,
       {
-        que: `${titulo} · ${String(lineas.reduce((s, l) => s + l.cantidad, 0))} pedidos`,
+        que: `${titulo} · ${String(loTicado.filter((l) => l.parteDe === null).reduce((s, l) => s + l.cantidad, 0))} pedidos`,
         cuentaId,
         lineas,
         // Con lo que es para Hacienda: el IVA de cada línea en el justificante (0185, 1 · 2).
-        platos: loTicado.map((l) => comoSeGuarda(l, loQueEsCadaPlato(carta.data))),
+        platos: [
+          ...loTicado.map((l) => comoSeGuarda(l, loQueEsCadaPlato(carta.data))),
+          ...(suEnvio === null ? [] : [suEnvio]),
+        ],
         respuesta: { pedidos: loTicado.length, yaEstaban: 0 },
       },
     );
@@ -880,6 +910,22 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
             />
           </div>
         )}
+        {/* Lo de a domicilio (0257): el envío, y si no llega al mínimo, se dice y se sigue igual. */}
+        {envio !== null && (
+          <p className="flex items-baseline justify-between px-1 letra-[14px] font-semibold text-texto-suave">
+            <span>{envio.nombre}</span>
+            <b className="tabular-nums text-texto">{eurosConSimbolo(envio.precioCentimos)}</b>
+          </p>
+        )}
+        {faltaParaElMinimo > 0 && (
+          <p
+            role="status"
+            className="rounded-[12px] bg-atencion-suave px-3 py-2 letra-[13.5px] font-bold leading-[1.3] text-atencion"
+          >
+            Pedido mínimo a domicilio: {eurosConSimbolo(envioDelLocal.pedidoMinimoCentimos ?? 0)}.
+            Faltan {eurosConSimbolo(faltaParaElMinimo)}.
+          </p>
+        )}
         {/* El IVA, plegado encima del total (0185, 1 · 2): se abre con «Ver el IVA». */}
         {elIva !== null && tipos !== null && verElIva && <ElIvaPlegado iva={elIva} tipos={tipos} />}
         <div className="flex items-end justify-between px-1">
@@ -1155,6 +1201,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
         <LaHojaDelCliente
           inicial={cliente ?? UN_CLIENTE_NUEVO}
           minutos={minutosDeLlevar}
+          envio={envioDelLocal}
           alSeguir={(c) => {
             setCliente(c);
             setConLaHoja(false);

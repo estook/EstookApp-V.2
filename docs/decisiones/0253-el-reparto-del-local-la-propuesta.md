@@ -26,11 +26,39 @@ La maqueta: [`el-reparto-del-local.html`](../maquetas/el-reparto-del-local.html)
 4. **La calle se busca sola** mientras se escribe. Si no sale, tarda o no hay internet, se escribe a mano y se sigue: nunca obliga a elegir.
 5. **El papel de la bolsa** sale solo al dar «Pedido listo»: el número enorme, la dirección, lo que lleva, las bebidas aparte, y cuánto cobrar y devolver. No es un ticket.
 6. **«Acabados»** se divide en Listos, En reparto y Entregados. Lo no entregado sale arriba y en rojo.
-7. **El aparato Reparto**: el móvil del repartidor, por la web, sin instalar nada. Elige qué se lleva, y ve lo que tiene que coger (bebidas, cambio, datáfono). En la calle, una entrega cada vez, con «Ir», «Llamar» y un solo botón grande, «Cobrado y entregado». Se puede deshacer.
+7. **La pantalla de reparto**: se elige qué se lleva y se ve lo que hay que coger (bebidas, cambio, datáfono). En la calle, una entrega cada vez, con «Ir», «Llamar» y un solo botón grande, «Cobrado y entregado». Se puede deshacer.
 8. **Si no se entrega**: qué ha pasado, y «Lo intento luego» o «Lo llevo de vuelta». La caja lo ve al momento y lo vuelve a enviar o lo anula.
-9. **La caja también manda**: da un pedido a un repartidor, lo cambia por otro o lo cierra ella. Sirve para quien reparte **sin móvil**, y si a alguien se le acaba la batería.
-10. **El dinero**: el repartidor sale con su cambio y al volver lo entrega todo de una vez. La caja pulsa «Está bien», o escribe lo que trae si no cuadra.
-11. **Ajustes › Reparto**: lo que se tarda en llegar, el envío, el pedido mínimo, el cambio, el papel y quién reparte. **Un local sin repartidores no ve ningún paso nuevo.**
+9. **La caja también manda**: con «¿Quién lo lleva?» da un pedido a quien ha fichado, lo cambia por otro o lo cierra ella. Sirve para quien reparte **sin móvil**, y si a alguien se le acaba la batería.
+10. **El dinero**: sale con cambio **solo si algún pedido se paga en efectivo**, y al volver lo entrega todo de una vez. La caja pulsa «Está bien», o escribe lo que trae si no cuadra.
+11. **Ajustes › Reparto**: «Apuntar quién lleva cada pedido» (apagado, Para llevar sigue como hasta ahora), lo que se tarda en llegar, el envío, el pedido mínimo, el cambio, el papel y los móviles que solo reparten.
+
+### Quién lo lleva: una persona, no un aparato
+
+Lo preguntó Richi el 30-dic: unas veces va un repartidor y otras un camarero con su comandero. **La pantalla de reparto es la misma para los dos**:
+
+| Quién va              | Qué lleva encima                                                                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Un repartidor**     | Un móvil vinculado como Reparto, que solo sirve para eso                                                                                             |
+| **Un camarero**       | **Su comandero.** En Para llevar pulsa «Lo llevo yo» y su pantalla pasa a ser la de reparto. Al acabar vuelve sola, y mientras tanto puede volver él |
+| **Alguien sin móvil** | El papel de la bolsa. Sus pedidos se cierran en la caja                                                                                              |
+
+Así lo hace Toast: el pedido se le da a un empleado que ha fichado, no a un aparato ([Delivery Mode](https://support.toasttab.com/article/Delivery-Mode-1493048871021), leído el 30-dic).
+
+### Con qué se cobra en la puerta: el sitio para ir con un solo aparato
+
+**Quien reparte ve siempre un solo botón.** Con qué cobra lo sabe Estook, porque se elige una vez al vincular el aparato.
+
+| Cómo paga el cliente      | Qué hace quien reparte                                                                                                     | Cuándo                            |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| **Efectivo**              | Cobra, devuelve lo que dice la pantalla, y lo entrega en la caja al volver. **También el camarero**                        | Entrega 2                         |
+| **Bizum o pagado**        | Entrega y listo                                                                                                            | Entrega 2                         |
+| **Tarjeta**               | Con el datáfono del local, que Estook le recuerda al salir                                                                 | Entrega 2                         |
+| **Tarjeta, sin datáfono** | **Con el mismo móvil, Tap to Pay**: «Cobrar 23,50 €» y se acerca la tarjeta. Vale en el móvil de reparto y en el comandero | Entrega 3, con Estook Pay · 2 · 2 |
+
+- **Es posible, y ya se hace**: los repartidores de Grupo Pascual cobran con el mismo móvil Android en el que llevan los pedidos, sin datáfono ni impresora; antes llevaban hasta cuatro aparatos ([nota de Getnet, septiembre de 2025](https://www.santander.com/es/sala-de-comunicacion/notas-de-prensa/2025/09/getnet-convierte-el-movil-de-los-repartidores-de-grupo-pascual-en-un-tpv-para-aceptar-pagos-con-tarjeta)).
+- **Lo que pide**: el plan Pay, la app de Estook TPV para Android (sin construir: por la web no se puede leer una tarjeta), un Android 11 o más con NFC, y cobertura. **En iPhone, no** (0160 y 0161).
+- **Lo cobrado con tarjeta no se deshace con un toque**: se devuelve desde la caja.
+- **Cambia la [0145](0145-cobrar-en-la-mesa-y-negocio-ventas.md) solo en el reparto**: hoy un comandero no cobra efectivo, lo deja para la caja. En la mesa sigue igual; en la calle sí lo cobra, a su nombre, y lo entrega.
 
 ## 3 · El ticket: lo que tiene que decidir Richi
 
@@ -108,6 +136,8 @@ Cada una sirve sola, con su pull request y sus pasos para probar.
 3. **«Reparto», no «Repartidores»**, para el aparato: los demás se llaman por el sitio (Caja, Cocina, Barra).
 4. **La propina en efectivo es del repartidor** y no se apunta.
 5. **El pedido mínimo avisa y deja seguir**: si es un cliente de siempre, decide el local.
+6. **No hay lista de repartidores que mantener**: lo puede llevar cualquiera que haya fichado. En Toast hace falta tener el puesto de repartidor; aquí no, porque en un bar va quien puede.
+7. **Quien ya cobró con la tarjeta no ve «Deshacer»**, y el cambio solo sale si hay un pedido en efectivo.
 
 ## 10 · Lo que se aparca
 

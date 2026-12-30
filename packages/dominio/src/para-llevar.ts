@@ -13,6 +13,10 @@ export const TOPES_DE_LOS_MINUTOS_DE_PREPARACION = { minimo: 5, maximo: 120 } as
 export const MINUTOS_DEL_AMBAR_PARA_LLEVAR = 5;
 export const TOPES_DE_LOS_MINUTOS_DEL_AMBAR = { minimo: 1, maximo: 30 } as const;
 
+/** Lo que se tarda en llegar a casa del cliente, de fábrica (0253): se suma a la hora de salir. */
+export const MINUTOS_DE_REPARTO = 10;
+export const TOPES_DE_LOS_MINUTOS_DE_REPARTO = { minimo: 0, maximo: 90 } as const;
+
 /** «¿Con cuánto paga?»: los billetes de un toque, en céntimos. «Justo» es no decir nada. */
 export const BILLETES_PARA_PAGAR = [2000, 5000, 10000] as const;
 
@@ -35,6 +39,35 @@ export function laHoraDeSalida(
 ): number {
   if (pedido.paraLas !== null) return Date.parse(pedido.paraLas);
   return Date.parse(pedido.mandadoEn ?? pedido.abiertoEn) + minutosDePreparacion * MINUTO;
+}
+
+/**
+ * **A qué hora llega a casa del cliente** (0253): la que se le dijo al programarlo; si no, la de salir más
+ * lo que se tarda. Lo que se recoge está a la hora de salir. En milisegundos.
+ */
+export function laHoraDeLlegada(
+  pedido: {
+    readonly como: ComoSeLleva;
+    readonly saleALas: number;
+    readonly llegaALas: string | null;
+  },
+  minutosDeReparto: number,
+): number {
+  if (pedido.como !== 'domicilio') return pedido.saleALas;
+  if (pedido.llegaALas !== null) return Date.parse(pedido.llegaALas);
+  return pedido.saleALas + minutosDeReparto * MINUTO;
+}
+
+/**
+ * **A qué hora tiene que salir lo que se programa a domicilio** (0253): lo que se tarda en llegar, antes de
+ * la hora que quiere el cliente. Nunca antes de `ahora`: si ya no da tiempo, sale ya.
+ */
+export function laHoraDeSalirParaLlegar(
+  llegaALasMs: number,
+  minutosDeReparto: number,
+  ahoraMs: number,
+): number {
+  return Math.min(llegaALasMs, Math.max(ahoraMs, llegaALasMs - minutosDeReparto * MINUTO));
 }
 
 /**

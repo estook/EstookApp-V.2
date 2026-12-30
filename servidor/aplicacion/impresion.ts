@@ -15,7 +15,14 @@ import type { Contexto } from './contrato.ts';
 import { lasQueSeCobran, loCobradoDeUna, loQueFaltaDe } from './lo-cobrado.ts';
 import { enNombreDelSistema } from './pago.ts';
 import { enUnPuntoDeGuardado } from './punto-de-guardado.ts';
-import { elTituloDeLaCuenta, lasCuentas, losPases, losPlatos, type FilaDeLinea } from './sala.ts';
+import {
+  elTituloDeLaCuenta,
+  elTituloEnLaCocina,
+  lasCuentas,
+  losPases,
+  losPlatos,
+  type FilaDeLinea,
+} from './sala.ts';
 
 /**
  * **Lo que la sala deja en la cola de impresión** (T5 · 1, decisión 0119; Anexo 6.5).
@@ -243,7 +250,7 @@ export async function laComandaALaCola(
       sitio,
       que: lo.que,
       copia: lo.copia === true,
-      mesa: elTituloDeLaCuenta(cuenta),
+      mesa: elTituloEnLaCocina(cuenta),
       personas: cuenta.personas,
       camarero: cuenta.camarero,
       hora: horaEnElLocal(contexto.ahora, local.zonaHoraria),

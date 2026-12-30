@@ -66,6 +66,14 @@ import {
   type FilaDeCuenta,
   type FilaDeLinea,
 } from '../sala.ts';
+import { ponerElNumeroDeLlevar } from '../el-numero-de-llevar.ts';
+import {
+  entradaDeLaEntrega,
+  guardarLaEntrega,
+  mirarLaEntrega,
+  mirarLaHoraProgramada,
+  ponerLaHoraDeLlegar,
+} from '../la-entrega.ts';
 
 /**
  * Lo que hace la sala (M20A · 1, decisión 0106; Roles 1.12, `accion.tomar_nota`).
@@ -221,18 +229,7 @@ export const entradaAbrirMesa = z
      * **Para llevar del local** (M29 · 1 · 1, 0181): si lo recoge o va a domicilio, su teléfono y su
      * dirección, y cómo pagará. Con el teléfono, la base recuerda al cliente en este local.
      */
-    entrega: z
-      .object({
-        como: z.enum(['recoge', 'domicilio']),
-        telefono: z.string().trim().min(6).max(20).optional(),
-        direccion: z.string().trim().min(3).max(120).optional(),
-        piso: z.string().trim().min(1).max(40).optional(),
-        nota: z.string().trim().min(1).max(120).optional(),
-        forma_prevista: z.enum(['efectivo', 'tarjeta', 'bizum']).optional(),
-        paga_con: z.number().int().min(1).max(100000).optional(),
-      })
-      .strict()
-      .optional(),
+    entrega: entradaDeLaEntrega.optional(),
   })
   .strict();
 export type EntradaAbrirMesa = z.infer<typeof entradaAbrirMesa>;
@@ -266,12 +263,7 @@ export const abrirMesa = comando<EntradaAbrirMesa, { cuentaId: string; yaEstaba:
           porque: 'Solo lo de llevar se programa: una mesa y la barra comen ahora.',
         });
       }
-      const minutos = (paraLas.getTime() - contexto.ahora.getTime()) / 60_000;
-      if (minutos < 0 || minutos > 24 * 60) {
-        throw new FalloDeAplicacion('faltan_datos', {
-          porque: 'La hora de recogida es de ahora a 24 horas vista.',
-        });
-      }
+      mirarLaHoraProgramada(contexto, paraLas);
     }
     const entrega = entrada.entrega;
     if (entrega !== undefined) {
@@ -280,24 +272,7 @@ export const abrirMesa = comando<EntradaAbrirMesa, { cuentaId: string; yaEstaba:
           porque: 'Solo lo de llevar se recoge o va a domicilio.',
         });
       }
-      if (entrada.nombre === undefined) {
-        throw new FalloDeAplicacion('faltan_datos', {
-          porque: 'Pon su nombre, para saber de quién es al salir.',
-        });
-      }
-      if (
-        entrega.como === 'domicilio' &&
-        (entrega.telefono === undefined || entrega.direccion === undefined)
-      ) {
-        throw new FalloDeAplicacion('faltan_datos', {
-          porque: 'A domicilio hace falta su teléfono y su dirección, para el repartidor.',
-        });
-      }
-      if (entrega.paga_con !== undefined && entrega.forma_prevista !== 'efectivo') {
-        throw new FalloDeAplicacion('faltan_datos', {
-          porque: '«Con cuánto paga» es para el efectivo: así el repartidor lleva el cambio.',
-        });
-      }
+      mirarLaEntrega(entrega, entrada.nombre);
     }
     // Dos que abren la misma mesa a la vez: el segundo espera y se le dice que ya está abierta.
     await bloquearLaMesaDelPlano(contexto, entrada.mesa_id ?? entrada.cuenta_id);
@@ -392,19 +367,14 @@ export const abrirMesa = comando<EntradaAbrirMesa, { cuentaId: string; yaEstaba:
       )
     `;
     if (entrega !== undefined) {
-      // La base crea o encuentra al cliente por su teléfono (0160), solo en este local.
-      await contexto.sql`
-        insert into estook.entrega_de_la_cuenta
-          (cuenta_id, local_id, como, telefono, direccion, piso, nota, forma_prevista, paga_con, creada_en)
-        values (
-          ${entrada.cuenta_id}::uuid, ${localId}::uuid, ${entrega.como}, ${entrega.telefono ?? null},
-          ${entrega.como === 'domicilio' ? (entrega.direccion ?? null) : null},
-          ${entrega.como === 'domicilio' ? (entrega.piso ?? null) : null},
-          ${entrega.como === 'domicilio' ? (entrega.nota ?? null) : null},
-          ${entrega.forma_prevista ?? null}, ${entrega.paga_con ?? null},
-          ${contexto.ahora.toISOString()}::timestamptz
-        )
-      `;
+      await guardarLaEntrega(contexto, localId, entrada.cuenta_id, entrega);
+      if (entrega.llega_a_las !== undefined) {
+        await ponerLaHoraDeLlegar(contexto, entrada.cuenta_id, entrega);
+      }
+    }
+    // Sin entrega es la venta rápida: el cliente está delante (0253).
+    if (tipo === 'para_llevar') {
+      await ponerElNumeroDeLlevar(contexto, localId, entrada.cuenta_id, entrega === undefined);
     }
     if (entrada.reserva_id !== undefined) {
       await contexto.sql`

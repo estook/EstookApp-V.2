@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   TOPES_DE_LOS_MINUTOS_DEL_AMBAR,
   TOPES_DE_LOS_MINUTOS_DE_PREPARACION,
+  TOPES_DE_LOS_MINUTOS_DE_REPARTO,
   enEuros,
   sePuedeEntregar,
   type Centimos,
@@ -20,7 +21,20 @@ import {
 } from '../sala.ts';
 import { loCobradoDeUna, loQueQuedaDe } from '../lo-cobrado.ts';
 import { enNombreDelSistema } from '../pago.ts';
-import { lasIntegracionesDelLocal, type LasIntegraciones } from '../consultas/para-llevar.ts';
+import { hayNumeroDeLlevar } from '../el-numero-de-llevar.ts';
+import {
+  entradaDeLaEntrega,
+  guardarLaEntrega,
+  mirarLaEntrega,
+  mirarLaHoraProgramada,
+  ponerLaHoraDeLlegar,
+} from '../la-entrega.ts';
+import {
+  elRepartoDelLocal,
+  lasIntegracionesDelLocal,
+  type ElReparto,
+  type LasIntegraciones,
+} from '../consultas/para-llevar.ts';
 import { apuntarElListoDeGlovo, decirloAGlovo } from '../glovo.ts';
 import { apuntarElListo, decirLosListos, mandarElTiempoAUber } from '../uber-eats.ts';
 
@@ -32,7 +46,9 @@ import { apuntarElListo, decirLosListos, mandarElTiempoAUber } from '../uber-eat
  *   imprimir_el_ticket_de_la_mesa  El botón de imprimir de una mesa ya pagada: su ticket (0214)
  *   entregar_el_pedido         «Pedido entregado» y «Entregado»: la rápida pagada sale (0187)
  *   volver_sin_cobrar          La rápida que no se cobra vuelve al ticket sin ir a cocina (0187)
+ *   cambiar_la_entrega         «Cambiar los datos» de un pedido: la calle, el teléfono, cómo paga (0253)
  *   guardar_las_integraciones  Ajustes › Integraciones: el tiempo de preparación y el ámbar
+ *   guardar_el_reparto         Ajustes › Reparto: lo que se tarda en llegar (0253)
  *
  * Abrir un pedido para llevar con su cliente es `abrir_mesa` con su entrega; cobrarlo, el cobro de
  * siempre (0144), que lo cierra; y si ya estaba pagado, «Pedido entregado» es `entregar_el_pedido`.
@@ -255,6 +271,112 @@ export const guardarLasIntegraciones = comando<
     // nada: se le manda la próxima vez.
     await mandarElTiempoAUber(contexto, localId, entrada.minutos_de_preparacion);
     return lasIntegracionesDelLocal(contexto, localId);
+  },
+});
+
+const entradaCambiarLaEntrega = z
+  .object({
+    cuenta_id: id,
+    nombre: z.string().trim().min(1).max(40),
+    entrega: entradaDeLaEntrega,
+    /** A qué hora sale: sin ella, la que tuviera; nula, lo antes posible. */
+    para_las: z.string().datetime().nullable().optional(),
+  })
+  .strict();
+export type EntradaCambiarLaEntrega = z.infer<typeof entradaCambiarLaEntrega>;
+
+/**
+ * **«Cambiar los datos» de un pedido para llevar** (Richi, 30-dic, 0253): la calle mal apuntada, otro
+ * teléfono, que al final lo recoge o que paga con tarjeta. Antes, una vez mandado, no se podía. No toca lo
+ * que lleva ni lo que vale: eso, en su cuenta.
+ */
+export const cambiarLaEntrega = comando<EntradaCambiarLaEntrega, { cuentaId: string }>({
+  nombre: 'cambiar_la_entrega',
+  entrada: entradaCambiarLaEntrega,
+  exige: 'accion.tomar_nota',
+  enElTpv: 'solo',
+
+  async ejecutar(contexto, entrada) {
+    const localId = elLocalDelServicio(contexto);
+    const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
+    if (cuenta.tipo !== 'para_llevar') {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque:
+          cuenta.tipo === 'reparto'
+            ? 'Los datos de un pedido de Uber Eats o de Glovo los lleva su plataforma.'
+            : 'Una mesa no se recoge ni va a domicilio.',
+      });
+    }
+    mirarLaEntrega(entrada.entrega, entrada.nombre);
+    const paraLas = entrada.para_las;
+    if (typeof paraLas === 'string') mirarLaHoraProgramada(contexto, new Date(paraLas));
+    await contexto.sql`
+      update estook.cuenta
+         set nombre = ${entrada.nombre},
+             para_las = case when ${paraLas === undefined}::boolean then para_las
+                             else ${paraLas ?? null}::timestamptz end
+       where id = ${cuenta.id}::uuid
+    `;
+    // La base no deja una hora de llegar en lo que se recoge: se quita antes de cambiarlo. Y con otra hora
+    // de salir, la de llegar es la nueva o ninguna.
+    if (entrada.entrega.como === 'recoge' || paraLas !== undefined) {
+      await ponerLaHoraDeLlegar(contexto, cuenta.id, { como: 'recoge' });
+    }
+    await guardarLaEntrega(contexto, localId, cuenta.id, entrada.entrega);
+    if (entrada.entrega.llega_a_las !== undefined) {
+      await ponerLaHoraDeLlegar(contexto, cuenta.id, entrada.entrega);
+    }
+    // Lo que se pidió en Rápida y al final va a su casa deja de ser de quien espera delante.
+    if (cuenta.de_la_rapida === true && entrada.entrega.como === 'domicilio') {
+      await contexto.sql`
+        update estook.cuenta set de_la_rapida = false where id = ${cuenta.id}::uuid
+      `;
+    }
+    // En la auditoría, cómo se lleva; el teléfono y la dirección, no (son de la persona).
+    await apuntarEnLaMesa(contexto, 'cambiar_la_entrega', cuenta.id, localId, {
+      entrega: entrada.entrega.como,
+      ...(paraLas === undefined ? {} : { para_las: paraLas }),
+    });
+    await tocarElServicio(contexto, localId);
+    return { cuentaId: cuenta.id };
+  },
+});
+
+const entradaDelReparto = z
+  .object({
+    minutos_de_reparto: z
+      .number()
+      .int()
+      .min(TOPES_DE_LOS_MINUTOS_DE_REPARTO.minimo)
+      .max(TOPES_DE_LOS_MINUTOS_DE_REPARTO.maximo),
+  })
+  .strict();
+
+/** **Ajustes › Reparto** (0253): lo que se tarda en llegar a casa del cliente. */
+export const guardarElReparto = comando<z.infer<typeof entradaDelReparto>, ElReparto>({
+  nombre: 'guardar_el_reparto',
+  entrada: entradaDelReparto,
+  exige: 'accion.ajustes_del_tpv',
+  enElTpv: 'solo',
+  enLosAparatos: ['caja'],
+
+  async ejecutar(contexto, entrada) {
+    const localId = elLocalDelServicio(contexto);
+    if (!(await hayNumeroDeLlevar(contexto))) {
+      throw new FalloDeAplicacion('faltan_datos', {
+        porque: 'Estook se está actualizando: prueba otra vez en un rato.',
+      });
+    }
+    await contexto.sql`
+      insert into estook.ajustes_del_tpv (local_id, minutos_de_reparto, cambiado_por, cambiado_en)
+      values (${localId}::uuid, ${entrada.minutos_de_reparto}::smallint, ${contexto.personaId}::uuid,
+              ${contexto.ahora.toISOString()}::timestamptz)
+      on conflict (local_id) do update
+        set minutos_de_reparto = excluded.minutos_de_reparto,
+            cambiado_por = excluded.cambiado_por, cambiado_en = excluded.cambiado_en
+    `;
+    await tocarElServicio(contexto, localId);
+    return elRepartoDelLocal(contexto, localId);
   },
 });
 

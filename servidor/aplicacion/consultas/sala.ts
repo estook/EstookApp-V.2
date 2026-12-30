@@ -69,6 +69,7 @@ import {
   comoPlatoDeLaMesa,
   elLocalDelServicio,
   elTituloDeLaCuenta,
+  elTituloEnLaCocina,
   laJornadaDeHoy,
   lasCuentas,
   losPases,
@@ -1048,7 +1049,7 @@ function laTarjeta(
   const numeros = [...new Set(deCocina.map((l) => l.pase as number))].sort((a, b) => a - b);
   return {
     cuentaId: cuenta.id,
-    titulo: elTituloDeLaCuenta(cuenta),
+    titulo: elTituloEnLaCocina(cuenta),
     tipo: cuenta.tipo,
     personas: cuenta.personas,
     camarero: cuenta.camarero,
@@ -1210,7 +1211,7 @@ function laTarjetaDeLaBarra(
   const fueraEn = !fuera ? null : laDeja !== null ? laDeja.en : ronda.fueraEn;
   return {
     cuentaId: cuenta.id,
-    titulo: elTituloDeLaCuenta(cuenta),
+    titulo: elTituloEnLaCocina(cuenta),
     tipo: cuenta.tipo,
     personas: cuenta.personas,
     camarero: cuenta.camarero,

@@ -2,7 +2,9 @@ import { z } from 'zod';
 import {
   MINUTOS_DEL_AMBAR_PARA_LLEVAR,
   MINUTOS_DE_PREPARACION,
+  MINUTOS_DE_REPARTO,
   lasCifrasDelTelefono,
+  laHoraDeLlegada,
   laHoraDeSalida,
   comoEsElCanal,
   type ComoSeLleva,
@@ -11,6 +13,7 @@ import { consulta, type Contexto } from '../contrato.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { elHorarioEnUber, type ElHorarioEnUber } from '../la-carta-en-uber.ts';
 import { elLocalDelServicio, laJornadaDeHoy, type FilaDeLinea } from '../sala.ts';
+import { hayNumeroDeLlevar } from '../el-numero-de-llevar.ts';
 import { lasCuentasAbiertasEnElPlano } from './sala.ts';
 import type { PlatoDeGlovo, QuienLoLlevaEnGlovo } from '../../infraestructura/glovo.ts';
 import type { PlatoDeUber } from '../../infraestructura/uber.ts';
@@ -39,6 +42,8 @@ import { esLaLineaDelTotal as esElTotalDelPedido } from '../que-plato-es.ts';
 export interface LosMinutosDeLlevar {
   readonly preparacion: number;
   readonly ambar: number;
+  /** Lo que se tarda en llegar a casa del cliente (0253). Nulo con la base de antes de la 0211. */
+  readonly reparto: number | null;
   /** Dónde suena el aviso de un pedido nuevo de una plataforma (0183). */
   readonly suenaEn: 'todos' | 'caja';
   /** Si se imprime en cocina al aceptarlo (0183). */
@@ -57,6 +62,7 @@ export async function losMinutosDeLlevar(
         fila: {
           minutos_de_preparacion?: number;
           minutos_del_ambar_para_llevar?: number;
+          minutos_de_reparto?: number;
           aviso_de_llevar_suena_en?: 'todos' | 'caja';
           imprimir_al_aceptar?: boolean;
         };
@@ -69,6 +75,8 @@ export async function losMinutosDeLlevar(
   return {
     preparacion: fila?.minutos_de_preparacion ?? MINUTOS_DE_PREPARACION,
     ambar: fila?.minutos_del_ambar_para_llevar ?? MINUTOS_DEL_AMBAR_PARA_LLEVAR,
+    reparto:
+      fila?.minutos_de_reparto ?? ((await hayNumeroDeLlevar(contexto)) ? MINUTOS_DE_REPARTO : null),
     suenaEn: fila?.aviso_de_llevar_suena_en ?? 'todos',
     imprimirAlAceptar: fila?.imprimir_al_aceptar ?? true,
   };
@@ -103,6 +111,8 @@ export interface LoDeGlovo {
 /** Un plato del pedido, y si la cocina lo tiene sin tachar (0187: «Pedido listo» lo pregunta). */
 export interface PlatoDelPedido extends PlatoParaLlevar {
   readonly sinTachar: boolean;
+  /** Lo que vale la línea entera, en céntimos, con los suplementos de su menú (0253: la ventana del pedido). */
+  readonly importeCentimos: number;
 }
 
 export interface PedidoParaLlevar {
@@ -112,6 +122,10 @@ export interface PedidoParaLlevar {
   /** Solo de Glovo: el código de recogida, la alergia y su hora. */
   readonly glovo: LoDeGlovo | null;
   readonly codigo: string | null;
+  /** El número del día (0253). Nulo en lo de una plataforma y en lo de antes. */
+  readonly numero: number | null;
+  /** Si salió de la venta rápida: el cliente está delante (0253). */
+  readonly deLaRapida: boolean;
   readonly nombre: string | null;
   readonly como: ComoSeLleva;
   readonly telefono: string | null;
@@ -128,6 +142,8 @@ export interface PedidoParaLlevar {
   readonly paraLas: string | null;
   /** A qué hora tiene que salir: la programada, o la de mandarlo más el tiempo de preparación. */
   readonly saleALas: string;
+  /** A qué hora llega a su casa, o a la que está para recogerlo (0253). */
+  readonly llegaALas: string;
   /** Listo: lo dio por listo la sala, o la cocina tachó todo lo suyo. */
   readonly listo: boolean;
   readonly listoEn: string | null;
@@ -142,6 +158,8 @@ export interface PedidoQueSalio {
   readonly cuentaId: string;
   readonly plataforma: Plataforma | null;
   readonly codigo: string | null;
+  readonly numero: number | null;
+  readonly deLaRapida: boolean;
   readonly nombre: string | null;
   readonly como: ComoSeLleva;
   readonly salioEn: string;
@@ -205,6 +223,8 @@ export interface LaTiendaDeGlovoEnElTablero {
 export interface SalidaLoDeLlevar {
   readonly minutosDePreparacion: number;
   readonly minutosDelAmbar: number;
+  /** Lo que se tarda en llegar (0253). Nulo: la base aún no lo guarda. */
+  readonly minutosDeReparto: number | null;
   /** Uber Eats (0183): si está abierto en Estook, la tienda del local y lo que entra. */
   readonly uber: {
     readonly abierto: boolean;
@@ -222,6 +242,8 @@ export interface SalidaLoDeLlevar {
   readonly suenaEn: 'todos' | 'caja';
   /** Esta API sabe volver a imprimir un pedido (0185, 7): con una de antes, el botón no sale. */
   readonly reimprime: true;
+  /** Esta API sabe cambiar los datos de un pedido (0253). */
+  readonly cambiaLosDatos: true;
   /** Lo que se hace, y lo programado que aún no le toca: el aparato los separa con su reloj. */
   readonly enMarcha: readonly PedidoParaLlevar[];
   /** Listo, esperando a que lo recojan o a que vuelva el repartidor para cobrarlo. */
@@ -243,6 +265,7 @@ interface FilaDeEntrega {
   forma_prevista: FormaPrevista | null;
   paga_con: number | null;
   lista_en: string | null;
+  llega_a_las: string | null;
 }
 
 async function lasEntregas(
@@ -253,8 +276,11 @@ async function lasEntregas(
   if (ids.length === 0) return new Map();
   const filas = await contexto.sql<FilaDeEntrega[]>`
     select cuenta_id::text as cuenta_id, como, telefono, direccion, piso, nota, forma_prevista, paga_con,
-           to_char(lista_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as lista_en
-      from estook.entrega_de_la_cuenta
+           to_char(lista_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as lista_en,
+           -- De la fila entera: con la API antes que la 0211 no hay columna (lección 225).
+           to_char((to_jsonb(e) ->> 'llega_a_las')::timestamptz at time zone 'UTC',
+                   'YYYY-MM-DD"T"HH24:MI:SS"Z"') as llega_a_las
+      from estook.entrega_de_la_cuenta e
      where local_id = ${localId}::uuid and cuenta_id = any (${`{${ids.join(',')}}`}::uuid[])
   `;
   return new Map(filas.map((f) => [f.cuenta_id, f]));
@@ -551,6 +577,8 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
         plataforma: glovo !== undefined ? 'glovo' : reparto ? 'uber_eats' : null,
         glovo: glovo === undefined ? null : laTarjetaDeGlovo(glovo),
         codigo: glovo?.codigo ?? deUber.codigos.get(fila.id) ?? null,
+        numero: reparto ? null : (fila.numero_de_llevar ?? null),
+        deLaRapida: fila.de_la_rapida === true,
         nombre: fila.nombre,
         como: entrega?.como ?? 'recoge',
         telefono: entrega?.telefono ?? null,
@@ -564,6 +592,16 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
         paraLas: fila.para_las,
         // Con Glovo sale cuando llega su repartidor (0184): esa hora la da Glovo, y «+5» la mueve.
         saleALas: glovo?.llega_en ?? new Date(saleALas).toISOString(),
+        llegaALas: new Date(
+          laHoraDeLlegada(
+            {
+              como: entrega?.como ?? 'recoge',
+              saleALas: glovo?.llega_en == null ? saleALas : Date.parse(glovo.llega_en),
+              llegaALas: entrega?.llega_a_las ?? null,
+            },
+            minutos.reparto ?? 0,
+          ),
+        ).toISOString(),
         listo:
           listoEn !== null ||
           listoPorLasPantallas(suyos) ||
@@ -578,6 +616,10 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
             cantidad: l.cantidad,
             opciones: l.opciones.map((o) => o.nombre),
             nota: l.nota,
+            importeCentimos: [l, ...vivos.filter((p) => p.parte_de === l.id)].reduce(
+              (suma, p) => suma + p.precio_centimos * p.cantidad,
+              0,
+            ),
             // El menú, por sus platos: la cocina tacha cada uno.
             sinTachar: [l, ...vivos.filter((p) => p.parte_de === l.id)].some(
               (p) => p.destino === 'cocina' && p.mandada_en !== null && p.salio_en === null,
@@ -600,12 +642,16 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
         nombre: string | null;
         como: ComoSeLleva | null;
         tipo: string;
+        numero: number | null;
+        de_la_rapida: boolean | null;
         salio_en: string;
         total: number;
         cuantas: number;
       }[]
     >`
       select c.id::text as cuenta_id, c.nombre, e.como, c.tipo,
+             (to_jsonb(c) ->> 'numero_de_llevar')::integer as numero,
+             (to_jsonb(c) ->> 'de_la_rapida')::boolean as de_la_rapida,
              to_char(c.liberada_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as salio_en,
              coalesce((select sum(l.precio_centimos * l.cantidad) from estook.linea_de_cuenta l
                         where l.cuenta_id = c.id and l.quitada_en is null), 0)::int as total,
@@ -655,10 +701,12 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
     return {
       minutosDePreparacion: minutos.preparacion,
       minutosDelAmbar: minutos.ambar,
+      minutosDeReparto: minutos.reparto,
       uber,
       glovo: deGlovo.enElTablero,
       suenaEn: minutos.suenaEn,
       reimprime: true,
+      cambiaLosDatos: true,
       enMarcha: pedidos.filter((p) => !p.listo).sort(porSuHora),
       listos: pedidos.filter((p) => p.listo).sort(porSuHora),
       salieron: salieron.map((s) => ({
@@ -669,6 +717,8 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
             ? ('uber_eats' as const)
             : null,
         codigo: null,
+        numero: s.tipo === 'reparto' ? null : s.numero,
+        deLaRapida: s.de_la_rapida === true,
         nombre: s.nombre,
         como: s.como ?? 'recoge',
         salioEn: s.salio_en,
@@ -726,6 +776,30 @@ export const elClienteDeLlevar = consulta<{ telefono: string }, ElClienteDeLleva
       nota: cliente.nota_de_entrega,
       veces: cliente.veces,
     };
+  },
+});
+
+// ═══ Ajustes › Reparto (0253) ═══════════════════════════════════════════════════
+
+/** Ajustes › Reparto: lo que lleva la gente del local a casa del cliente. */
+export interface ElReparto {
+  /** Nulo: la base aún no lo guarda, y el ajuste no sale. */
+  readonly minutosDeReparto: number | null;
+}
+
+export async function elRepartoDelLocal(contexto: Contexto, localId: string): Promise<ElReparto> {
+  return { minutosDeReparto: (await losMinutosDeLlevar(contexto, localId)).reparto };
+}
+
+export const elReparto = consulta<Record<string, never>, ElReparto>({
+  nombre: 'el_reparto',
+  entrada: z.object({}).strict(),
+  exige: 'accion.ajustes_del_tpv',
+  enElTpv: 'solo',
+  enLosAparatos: ['caja'],
+
+  async ejecutar(contexto) {
+    return elRepartoDelLocal(contexto, elLocalDelServicio(contexto));
   },
 });
 

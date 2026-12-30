@@ -373,7 +373,9 @@ import {
 } from './comandos/sala.ts';
 import { destachar, recuperar, tachar, todoFuera, vistoElCancelado } from './comandos/cocina.ts';
 import {
+  cambiarLaEntrega,
   entregarElPedido,
+  guardarElReparto,
   guardarLasIntegraciones,
   listoParaLlevar,
   imprimirElTicketDeLaMesa,
@@ -382,6 +384,7 @@ import {
 } from './comandos/para-llevar.ts';
 import {
   elClienteDeLlevar,
+  elReparto,
   lasIntegraciones,
   loDeLlevar,
   uberEatsDelLocal,
@@ -1013,6 +1016,8 @@ export const catalogo = {
     [loDeLlevar.nombre]: loDeLlevar,
     [elClienteDeLlevar.nombre]: elClienteDeLlevar,
     [lasIntegraciones.nombre]: lasIntegraciones,
+    // Ajustes › Reparto (0253): lo que se tarda en llegar a casa del cliente.
+    [elReparto.nombre]: elReparto,
     // M29 · 1 · 2 · Uber Eats (0183).
     [uberEatsDelLocal.nombre]: uberEatsDelLocal,
     // M29 · 2 · Carta online › Uber Eats (0190, 0192).
@@ -1447,6 +1452,9 @@ export const catalogo = {
     [abrirMesa.nombre]: abrirMesa,
     // Para llevar (0181): «Listo» en el tablero, y el tiempo y el ámbar en Ajustes › Integraciones.
     [listoParaLlevar.nombre]: listoParaLlevar,
+    // «Cambiar los datos» de un pedido y Ajustes › Reparto (0253).
+    [cambiarLaEntrega.nombre]: cambiarLaEntrega,
+    [guardarElReparto.nombre]: guardarElReparto,
     [reimprimirElPedido.nombre]: reimprimirElPedido,
     [imprimirElTicketDeLaMesa.nombre]: imprimirElTicketDeLaMesa,
     // La venta rápida (0187): entregarla sin marcar nada, y volver al ticket sin cobrar.

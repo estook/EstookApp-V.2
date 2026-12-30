@@ -15,6 +15,7 @@ La maqueta: [`el-reparto-del-local.html`](../maquetas/el-reparto-del-local.html)
 | **El ticket en la bolsa**              | El ticket solo sale al cobrar. Para meterlo en la bolsa hay que cobrar **antes de que el cliente pague**                                 |
 | **Los papeles**                        | Ni la comanda ni el ticket llevan la dirección                                                                                           |
 | **Distinguir las bolsas**              | Un pedido del local no tiene número                                                                                                      |
+| **Distinguir los tipos**               | Todo lo del local va en el mismo naranja, y lo de Rápida sale como «Lo recoge»                                                           |
 | **La hora**                            | Lo programado para las 21:00 **sale** a las 21:00: a casa del cliente llega tarde                                                        |
 | **El envío y el pedido mínimo**        | Están en la carta online, pero en el TPV no se suman ni avisan                                                                           |
 | **Quién lo lleva y con cuánto cambio** | No se sabe, y lo cobrado en la calle no es de nadie hasta que vuelve                                                                     |
@@ -70,7 +71,34 @@ Manda la hora: **arriba, lo que antes hay que entregar**. Cada tarjeta dice la s
 | **En curso** | Por hora de salida. Lo de a domicilio sale antes, porque hay que llegar                                                                                                                                                                                                                                                              |
 | **Acabados** | **No entregados**, en rojo, si hay. **Por recoger**: Rápida, lo que se recoge y las plataformas, porque hay alguien esperando en el mostrador. **Para repartir**: lo de a domicilio que nadie ha cogido. **En reparto**: una línea cada uno, que ya no hay nada que hacer. **Entregados**: el último, arriba. Un grupo vacío no sale |
 
-Arriba, junto al botón, **solo quien tiene pedidos en la calle o dinero de la caja**. Al tocarlo, sus pedidos con «Entregado» y lo que tiene que traer: así cierra la caja lo de quien va sin móvil, en una sola ventana.
+Encima de «Acabados», **solo quien tiene pedidos en la calle o dinero de la caja**. Al tocarlo, sus pedidos con «Entregado» y lo que tiene que traer: así cierra la caja lo de quien va sin móvil, en una sola ventana.
+
+### Cada tipo, su color, y un filtro
+
+Richi, 30-dic: Rápida y a domicilio «son casi iguales». Hoy todo lo del local va en el mismo naranja ([0180](0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md)); **eso cambia**:
+
+| Tipo                 | Color               | Icono             |
+| -------------------- | ------------------- | ----------------- |
+| **Rápida**           | Violeta             | El rayo           |
+| **Lo recoge**        | Azul                | La bolsa          |
+| **A domicilio**      | Naranja             | La moto           |
+| **Uber Eats, Glovo** | Los suyos, como hoy | Su logo, como hoy |
+
+**Y no era solo el color**: mirado en el código, el tablero **no sabe cuáles vienen de Rápida** y les pone «Lo recoge» (`como: entrega?.como ?? 'recoge'`). No basta con mirar si falta su ficha de entrega: «Pedido listo» se la crea. Hace falta un dato que lo diga (apartado 7).
+
+El color va en el número, en el nombre del tipo y en un tono suave arriba de la tarjeta. **Nunca solo el color**: también el icono y la palabra, para quien no los distingue.
+
+**El filtro: Todos, Se recogen y A domicilio.** Dos grupos y no cuatro, porque son dos trabajos: atender el mostrador, y preparar lo que sale a la calle. Un filtro puede hacer que se olvide un pedido, así que:
+
+1. **Lo nuevo por aceptar se ve siempre**, con cualquier filtro.
+2. **Si lo escondido va tarde o no se ha entregado, su número se pone en rojo.**
+3. **Puesto, se nota**: se rellena con el color de lo que enseña.
+4. **Se quita solo** al salir de Para llevar y al apuntar un pedido nuevo: si no, el que acabas de apuntar no aparecería.
+5. **Es de cada aparato**: el de la caja no cambia lo que ve el comandero.
+6. **Solo sale si ese día hay de los dos.** Un local que no lleva a domicilio no ve nada nuevo.
+7. Quien está en la calle o trae dinero se ve siempre.
+
+**En todos los aparatos**: la caja de lado, con las tres columnas; de pie y en el móvil, una columna con sus pestañas y debajo el filtro, en el mismo orden que el comandero.
 
 ### Quién lo lleva: una persona, no un aparato
 
@@ -163,7 +191,7 @@ Lo preguntó Richi el 30-dic. **Lo principal no**: con un pedido, quien reparte 
 | Avisos al fichar la salida y de si el móvil recibió un cambio de calle           | Fuera: la caja ya ve lo que falta por traer, y para lo otro se llama |
 | **Lo de Rápida, debajo de tres pedidos a domicilio**                             | «Por recoger» va primero: hay alguien esperando delante              |
 
-**Comprobado en la maqueta**: 24 combinaciones (repartidor o camarero, con y sin Tap to Pay, efectivo, tarjeta o Bizum, con y sin cobertura), más el cambio (justo, otra cantidad, ninguno, coger más, corregirlo y no preguntar dos veces) y el orden: 172 pantallas medidas en cinco anchos, sin fallos. Con la maqueta estropeada a propósito, la prueba saca 38. **Comprobado el dinero** con la cuenta de hoy (`loQueDeberiaHaber`): cuadra en ocho noches distintas, también cambiando de forma de pago, sin entregar, trayendo de menos, con dos personas a la vez y cerrando la caja con una en la calle.
+**Comprobado en la maqueta**: 24 combinaciones (repartidor o camarero, con y sin Tap to Pay, efectivo, tarjeta o Bizum, con y sin cobertura), más el cambio (justo, otra cantidad, ninguno, coger más, corregirlo y no preguntar dos veces) el orden, los colores y el filtro, y la caja entera en la tablet de pie y en el móvil: 233 pantallas medidas, de 360 a 1440 px, en claro y en oscuro, sin fallos. Estropeando la maqueta a propósito, la prueba lo caza. **Medido también el contraste** de los nombres sobre su color: 4,6 o más en los dos temas. **Comprobado el dinero** con la cuenta de hoy (`loQueDeberiaHaber`): cuadra en ocho noches distintas, también cambiando de forma de pago, sin entregar, trayendo de menos, con dos personas a la vez y cerrando la caja con una en la calle.
 
 ## 6 · Cómo se construye para que dure
 
@@ -183,6 +211,8 @@ Lo preguntó Richi el 30-dic. **Lo principal no**: con un pedido, quien reparte 
 - «Ir» abre el mapa del móvil **solo con la dirección**: ni el nombre ni el teléfono salen de Estook.
 - El buscador de calles recibe lo que se escribe en la casilla de la calle, nada más.
 
+**De dónde viene cada pedido**: `entrega_de_la_cuenta` guarda si salió de Rápida o de «Para llevar del local». Va en la entrega 1, con su migración. Los pedidos de antes, sin ese dato, siguen como «Lo recoge». Sin la migración puesta, el tablero sale como hoy.
+
 ## 8 · La calle, comprobado
 
 - **CartoCiudad**, el buscador oficial del Instituto Geográfico Nacional: probado el 30-dic, funciona sin clave y contesta en 0,3 a 1,3 segundos. Acertó en Madrid, Logroño, Málaga, Barcelona, Santiago y Pamplona, y **falló en Bilbao y San Sebastián** con los nombres en castellano. Por eso se busca solo en el municipio del local y nunca se obliga a elegir.
@@ -195,6 +225,7 @@ Lo preguntó Richi el 30-dic. **Lo principal no**: con un pedido, quien reparte 
 - **Un ticket que aún no está cobrado**: lo leen la gestoría, la desviación del almacén, Tickets y las devoluciones. Cuenta para el IVA el día que sale; para las ventas y el almacén, al cobrarse.
 - **El dinero del cajón**: el cambio se tiene que leer como «Cambio · Iker», y no como una compra.
 - **El aparato nuevo**: la lista de aparatos en la base, el bloqueo con PIN, el plan (solo con Estook TPV), cerrar un local, desvincular, y Roles.
+- **El cuadro naranja de «lo del local»** (`LogoDeLlevar`): sale en más sitios que el tablero, y todos cambian a la vez, para que el azul sea «lo recoge» en todas partes. El violeta es el de la app, no uno nuevo.
 - **La cocina**: lo programado a domicilio empieza antes, para llegar a su hora.
 - **El almacén**, que baja al cobrar, sigue igual. Lo que vuelve sin entregar, a merma.
 - **Servicio y Negocio**, que ya cuentan lo de a domicilio: el envío no puede salir como un plato.
@@ -206,13 +237,13 @@ Lo preguntó Richi el 30-dic. **Lo principal no**: con un pedido, quien reparte 
 
 Cada una sirve sola, con su pull request y sus pasos para probar.
 
-| N.º   | Qué                               | Qué deja hecho                                                                                                                                                                                              |
-| ----- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1** | **Para llevar, claro y en orden** | El número, la calle en grande, la ventana del pedido, cambiar los datos, la hora de llegada y el orden de «Acabados». **No toca ni el cobro ni la caja**, y sirve a todos los locales                       |
-| **2** | **Quién lo lleva y su dinero**    | «¿Quién lo lleva?» en la caja y «Lo llevo yo» en el comandero, el ticket en la bolsa, el cambio, cobrar en la puerta, No entregado y recibir el dinero. **Van juntos**: sin el dinero, la caja no cuadraría |
-| **3** | **El móvil que solo reparte**     | La misma pantalla de la 2, en un aparato que no enseña nada más                                                                                                                                             |
-| **4** | **Lo que ahorra teclear**         | La calle que se busca sola, y el envío y el pedido mínimo, solos. Aparte porque dependen de fuera: el buscador de calles y el IVA del envío (apartado 8)                                                    |
-| **5** | **Cobrar con el propio móvil**    | Tap to Pay, en Android, cuando esté Estook Pay · 2 · 2                                                                                                                                                      |
+| N.º   | Qué                               | Qué deja hecho                                                                                                                                                                                                                                                                       |
+| ----- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **1** | **Para llevar, claro y en orden** | El número, la calle en grande, la ventana del pedido, cambiar los datos, la hora de llegada, el orden de «Acabados», el color de cada tipo y el filtro. Lleva una migración pequeña, para saber qué viene de Rápida. **No toca ni el cobro ni la caja**, y sirve a todos los locales |
+| **2** | **Quién lo lleva y su dinero**    | «¿Quién lo lleva?» en la caja y «Lo llevo yo» en el comandero, el ticket en la bolsa, el cambio, cobrar en la puerta, No entregado y recibir el dinero. **Van juntos**: sin el dinero, la caja no cuadraría                                                                          |
+| **3** | **El móvil que solo reparte**     | La misma pantalla de la 2, en un aparato que no enseña nada más                                                                                                                                                                                                                      |
+| **4** | **Lo que ahorra teclear**         | La calle que se busca sola, y el envío y el pedido mínimo, solos. Aparte porque dependen de fuera: el buscador de calles y el IVA del envío (apartado 8)                                                                                                                             |
+| **5** | **Cobrar con el propio móvil**    | Tap to Pay, en Android, cuando esté Estook Pay · 2 · 2                                                                                                                                                                                                                               |
 
 ## 11 · Lo que decidió la IA, y se puede cambiar
 
@@ -223,7 +254,8 @@ Cada una sirve sola, con su pull request y sus pasos para probar.
 5. **El pedido mínimo avisa y deja seguir**: si es un cliente de siempre, decide el local.
 6. **No hay lista de repartidores que mantener**: lo puede llevar cualquiera que haya fichado, porque en un bar va quien puede.
 7. **Lo que diga quien sale es lo que se apunta**, sin que la caja tenga que confirmarlo: lo debe él, y si no es verdad se ve al contar.
-8. **El interruptor, apagado de fábrica**: a nadie le cambia Para llevar sin pedirlo.
+8. **El filtro, con dos grupos**: Rápida y lo que se recoge van juntos porque se dan en el mismo mostrador. El color ya los distingue.
+9. **El interruptor, apagado de fábrica**: a nadie le cambia Para llevar sin pedirlo.
 
 ## 12 · Lo que se aparca
 

@@ -439,7 +439,7 @@ function loQueVaEnMarcha(c: CuentaEnElPlano, enLaCaja: boolean): UnaTarea {
             : null,
       c.cuentaPedida === true && estado !== 'para_cobrar' && lleva === undefined && 'Cuenta pedida',
     ),
-    icono: como.icono ?? IconoFogon,
+    icono: como.icono,
     fondo: como.color ?? 'var(--mesa-libre-linea)',
     letra: 'var(--color-sobre-mesa-listo)',
     boton: null,

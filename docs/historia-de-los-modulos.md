@@ -4225,3 +4225,7 @@ _30 de diciembre de 2026._ **La calle, el envío y el pedido mínimo, solos** ([
 ### Las librerías, al día
 
 _30 de diciembre de 2026._ **De 81 avisos de seguridad en las piezas de otros, a ninguno** ([0258](decisiones/0258-las-librerias-al-dia.md), sin migración, con la caja 1.19.0). Lo pidió Richi. No cambia nada de lo que se ve: se comparó lo que contesta la API con las piezas de antes y con las nuevas, orden a orden, y así salió que la tablet del APPCC habría dejado de apuntar.
+
+### Un solo cobro, y la venta rápida con su número
+
+_30 de diciembre de 2026._ **Cobrar sin que se pregunte dos veces lo mismo** ([0260](decisiones/0260-un-solo-cobro-y-la-rapida-con-su-numero.md), migración 0214). Lo pidió Richi usando IKATZ: elegía «Efectivo» y le volvían a preguntar cómo pagaba, y en la caja salía que había un cobro pendiente mientras lo cobraba. Había dos ventanas y un botón que el servidor rechazaba siempre. Ahora hay una, que empieza por lo que falta por saber: con cuánto paga, el cambio y el PIN de quien cobra, que Richi no quiso quitar. El camarero dice en su móvil con cuánto pagan y en la caja ya sale hecho. La venta rápida deja de llamarse «Barra»: es «Rápida 23», con el mismo contador que lo de llevar. Y en «Ahora» cada cuenta sale una vez. Al auditarlo salió que cobrar por un lado quitaba en silencio el dinero que traía otra persona de la mesa: ya no.

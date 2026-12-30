@@ -299,7 +299,7 @@ async function loQueSeSale(page: Page): Promise<string[]> {
           const c = cosa.getBoundingClientRect();
           if (c.width === 0) continue;
           if (c.left < suya.left - 1 || c.right > suya.right + 1 || c.right > ancho + 1) {
-            fuera.push(`${nombre}: ${(cosa.textContent ?? '').slice(0, 30)}`);
+            fuera.push(`${nombre}: ${cosa.textContent.slice(0, 30)}`);
           }
         }
       }

@@ -939,8 +939,8 @@ describe('cobrar en la mesa, y el efectivo pendiente en la caja (0145)', () => {
     expect(vistazo).not.toBeNull();
     expect(vistazo?.caja?.por).toMatch(/\S/);
     expect(vistazo?.sala.mesas).toBeGreaterThanOrEqual(1);
-    // El efectivo que dejó Sara: la mesa pide su cobro y la caja lo tiene por cobrar.
-    expect(vistazo?.sala.porHacer).toBeGreaterThanOrEqual(2);
+    // El efectivo que dejó Sara: **una cosa por hacer**, no dos, aunque la mesa también pida su cobro (0260).
+    expect(vistazo?.sala.porHacer).toBe(1);
     expect(vistazo?.conectados.estan).toBeGreaterThanOrEqual(1);
     expect(vistazo?.conectados.de).toBeGreaterThanOrEqual(vistazo?.conectados.estan ?? 0);
 

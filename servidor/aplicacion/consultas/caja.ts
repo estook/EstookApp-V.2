@@ -921,7 +921,7 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
 export interface UnCobroEnEstook {
   readonly cobroId: string;
   readonly en: string;
-  /** «Mesa 4», «Barra · Laura». */
+  /** «Mesa 4», «Rápida 23 · Laura». */
   readonly titulo: string;
   /** Lo que pagó el cliente: con descuento, ya descontado (0173). */
   readonly importe: number;

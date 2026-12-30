@@ -127,6 +127,11 @@ const NO_LAS_LLAMA_NADIE: Readonly<Record<string, string>> = {
   // cajón se abre con «Abrir el cajón», que pide el PIN y va por `mover_dinero`. Esta, sin PIN, se
   // queda por el contrato de la API: un TPV en caché de antes de la 1.10.0 todavía la llama.
   abrir_el_cajon: 'Ahora va por mover_dinero con el PIN (0179); se queda por el contrato de la API',
+
+  // Un solo cobro (0260): el PIN de quien cobra va con el propio cobro, y ya no se pregunta antes quién es.
+  // La llama la caja de antes, que primero pide el PIN y después cobra lo que dejó un camarero.
+  quien_cobra_con_este_pin:
+    'El PIN va ahora en el cobro (0260); se queda por el contrato de la API, para las cajas de antes',
 };
 
 /**

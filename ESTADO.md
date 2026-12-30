@@ -10,7 +10,7 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **Un solo cobro y la venta rápida con su nombre** ([0259](docs/decisiones/0259-un-solo-cobro-y-las-rapidas-la-propuesta.md)): lo pidió Richi el 30-dic usando IKATZ. Hecha la propuesta con [su maqueta](docs/maquetas/un-solo-cobro-y-las-rapidas.html). **Sin aprobar: no se programa hasta su sí**, y faltan sus tres respuestas (apartado 3).
+- **Un solo cobro y la venta rápida con su número** ([0260](docs/decisiones/0260-un-solo-cobro-y-la-rapida-con-su-numero.md), aprobada por Richi con [su maqueta](docs/maquetas/un-solo-cobro-y-las-rapidas.html)): construida en la rama `un-solo-cobro-y-las-rapidas`, **sin fusionar**. Lleva la migración 0214 y la API. Sale de la rama de las librerías: **primero se fusiona la #378**.
 - **Las librerías, al día** ([0258](docs/decisiones/0258-las-librerias-al-dia.md)): hechas, en la #378, **sin fusionar**. Llevan la API y la caja 1.19.0, sin migración.
 - **El reparto del local** ([0253](docs/decisiones/0253-el-reparto-del-local-la-propuesta.md)). **En producción, las cuatro primeras** (#373 a #377; [0254](docs/decisiones/0254-para-llevar-claro-y-en-orden.md), [0255](docs/decisiones/0255-quien-lo-lleva-y-su-dinero.md), [0256](docs/decisiones/0256-el-movil-que-solo-reparte.md) y [0257](docs/decisiones/0257-lo-que-ahorra-teclear.md)), por probar. **La 5 no se empieza**: espera a Tapaya, y la reunión se ha aplazado a hacia el 8 de enero (0253, apartado 13).
 - **Servicio y Negocio** ([0240](docs/decisiones/0240-servicio-y-negocio-la-propuesta.md), aprobada por Richi con [su maqueta](docs/maquetas/servicio-y-negocio.html)), en cuatro entregas. **En producción, la 1, la 2 ([0242](docs/decisiones/0242-el-resumen-el-dinero-y-los-platos.md)) y la 3** ([0243](docs/decisiones/0243-la-gestoria.md)) (#360 a #362). Falta que Richi las pruebe.
@@ -52,7 +52,7 @@
 
 **Ahora:**
 
-0. **Contestar la propuesta del cobro** (0259, apartado 3), y **fusionar las librerías, desplegar la API y publicar la caja 1.19.0**, con [sus pasos](docs/pasos/pasos-de-las-librerias-al-dia.md) (la 139). Y **probar el reparto**, ya desplegado y por orden: [la 1](docs/pasos/pasos-del-reparto-1.md) (la 135), [la 2](docs/pasos/pasos-del-reparto-2.md) (la 136), [la 3](docs/pasos/pasos-del-reparto-3.md) (la 137) y [la 4](docs/pasos/pasos-del-reparto-4.md) (la 138). La 2 viene apagada: se enciende en Ajustes › Reparto.
+0. **Fusionar las librerías (la #378), desplegar la API y publicar la caja 1.19.0**, con [sus pasos](docs/pasos/pasos-de-las-librerias-al-dia.md) (la 139). **Después, un solo cobro**: fusionar, poner la 0214, desplegar y probarlo, con [los suyos](docs/pasos/pasos-de-un-solo-cobro.md) (la 140). Y **probar el reparto**, ya desplegado y por orden: [la 1](docs/pasos/pasos-del-reparto-1.md) (la 135), [la 2](docs/pasos/pasos-del-reparto-2.md) (la 136), [la 3](docs/pasos/pasos-del-reparto-3.md) (la 137) y [la 4](docs/pasos/pasos-del-reparto-4.md) (la 138). La 2 viene apagada: se enciende en Ajustes › Reparto.
 1. **Probar Servicio y Negocio**, ya desplegado y por orden: [la 1](docs/pasos/pasos-de-servicio-y-negocio-1.md) (la 124), [la 2](docs/pasos/pasos-de-servicio-y-negocio-2.md) (la 125) y [la 3](docs/pasos/pasos-de-servicio-y-negocio-3.md) (la 126). Y **pedir a Google las reseñas**, con [estos](docs/pasos/pasos-de-servicio-y-negocio-4.md) (la 127).
 2. **Probar el APPCC**, ya puesto y por orden: [el día a día](docs/pasos/pasos-del-appcc-el-dia-a-dia.md) (la 121), [la cocina](docs/pasos/pasos-del-appcc-la-cocina.md) (la 122) y [Sanidad](docs/pasos/pasos-del-appcc-para-sanidad.md) (la 123).
 3. **Probar lo del 27-dic**, ya desplegado y por este orden: [el PIN de un gerente](docs/pasos/pasos-del-pin-de-quien-lleva-un-local.md) (la 114), [Stripe con dinero de mentira](docs/pasos/pasos-de-stripe-de-verdad.md) (la 111, desde B2; si la página no pide el NIF, no se enciende el de verdad), [subir y bajar de plan](docs/pasos/pasos-de-subir-y-bajar-de-plan.md) (la 115), [el Centro de control](docs/pasos/pasos-del-centro-de-control.md) (la 116), [que la caja sigue igual](docs/pasos/pasos-de-gestion-por-dentro.md) (la 117) y [contratar Gestión](docs/pasos/pasos-del-plan-de-gestion.md) (la 118).
@@ -89,10 +89,10 @@
 
 ## 3 · El siguiente paso
 
-**Un solo cobro y la venta rápida** (0259), en cuanto Richi apruebe su maqueta. Después, **los menús** (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta.
+**Los menús** (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta.
 
-**La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin, el contrato, el cliente que vuelve, la rentabilidad y las cuatro del reparto son trece. No se hace hasta que él la pida.
+**La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin, el contrato, el cliente que vuelve, la rentabilidad, las cuatro del reparto y la del cobro son catorce. No se hace hasta que él la pida.
 
-Las reseñas se construyen cuando Google conteste. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 139), va antes.
+Las reseñas se construyen cuando Google conteste. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 140), va antes.
 
-**Lo que decidió la IA por su cuenta**: en las librerías, en la 0258, apartado 3; en el reparto, en la 0257 y la 0256, apartado 4, y en la 0255, apartado 5; en Para llevar, en la 0254, apartado 4; en el admin, de la 0246 a la 0252; en Servicio y Negocio, en la 0243, la 0242 y la 0241, apartado 4; en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en el cobro, en la 0260, apartados 4 y 5; en las librerías, en la 0258, apartado 3; en el reparto, en la 0257 y la 0256, apartado 4, y en la 0255, apartado 5; en Para llevar, en la 0254, apartado 4; en el admin, de la 0246 a la 0252; en Servicio y Negocio, en la 0243, la 0242 y la 0241, apartado 4; en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

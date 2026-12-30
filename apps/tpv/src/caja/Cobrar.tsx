@@ -1458,7 +1458,16 @@ export function Cobrar({
     // En el móvil no obliga a decirlo: se lleva a la caja y allí se pregunta.
     const daAhora = cuentas.entregado ?? (enLaMesa ? null : suEfectivo);
     return (
-      <Marco titulo={mesa.titulo} alVolver={elEfectivo === null ? alVolver : () => cambiarA(forma)}>
+      <Marco
+        titulo={mesa.titulo}
+        alVolver={
+          elEfectivo === null
+            ? alVolver
+            : () => {
+                cambiarA(forma);
+              }
+        }
+      >
         <section className="flex flex-col gap-4" aria-label="Cobrar">
           <ElTotalDelCobro importe={suEfectivo} forma="efectivo">
             <LoDebajoDelTotal>

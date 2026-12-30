@@ -2,8 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { esUnTelefonoEntero, lasCifrasDelTelefono, MINUTOS_DE_PREPARACION } from '@estook/dominio';
 import { laDiferenciaConElServidor, usarElReloj } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import type { ElClienteDeLlevar, LasIntegraciones, LoDeLlevar } from '../datos/tipos.ts';
+import type { ElClienteDeLlevar, ElReparto, LasIntegraciones, LoDeLlevar } from '../datos/tipos.ts';
 import { guardarLaCopia, leerLaCopia } from '../sinInternet/laCopia.ts';
+import type { LosMinutosDeLlevar } from '../llevar/logica.ts';
 import { FalloDeLaSala, usarAlSegundo } from './usarLaSala.ts';
 
 /**
@@ -44,17 +45,21 @@ export function usarLoDeLlevar() {
 }
 
 /**
- * **El tiempo de preparación**, para «Lo antes posible · sobre las 21:49» en la hoja del cliente: de lo
- * que ya leyó el tablero; si no lo leyó, se lee una vez. Sin leerlo, el de fábrica.
+ * **Los minutos del local**, para «Lo antes posible · sobre las 21:49» en la hoja del cliente: lo que tarda
+ * la cocina y lo que se tarda en llegar (0253). De lo que ya leyó el tablero; si no lo leyó, se lee una
+ * vez. Sin leerlo, el de fábrica.
  */
-export function usarLosMinutosDePreparacion(activo: boolean): number {
+export function usarLosMinutosDeLlevar(activo: boolean): LosMinutosDeLlevar {
   const { cliente } = usarSesion();
   const leido = useQuery({
     queryKey: ['sala', 'lo_de_llevar'],
     queryFn: () => leerLoDeLlevar(cliente),
     enabled: activo,
   });
-  return leido.data?.minutosDePreparacion ?? MINUTOS_DE_PREPARACION;
+  return {
+    preparacion: leido.data?.minutosDePreparacion ?? MINUTOS_DE_PREPARACION,
+    reparto: leido.data?.minutosDeReparto ?? null,
+  };
 }
 
 /** Quién es ese teléfono en el local: con nueve cifras, se busca solo. */
@@ -84,6 +89,19 @@ export function usarLasIntegraciones() {
     queryKey: ['sala', 'las_integraciones'],
     queryFn: async () => {
       const respuesta = await cliente.consultar<LasIntegraciones>('las_integraciones', {});
+      if (respuesta.ok) return respuesta.datos;
+      throw new FalloDeLaSala(respuesta.error);
+    },
+  });
+}
+
+/** Ajustes › Reparto (0253): lo que se tarda en llegar a casa del cliente. */
+export function usarElReparto() {
+  const { cliente } = usarSesion();
+  return useQuery({
+    queryKey: ['sala', 'el_reparto'],
+    queryFn: async () => {
+      const respuesta = await cliente.consultar<ElReparto>('el_reparto', {});
       if (respuesta.ok) return respuesta.datos;
       throw new FalloDeLaSala(respuesta.error);
     },

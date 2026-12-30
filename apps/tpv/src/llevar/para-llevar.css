@@ -1,0 +1,818 @@
+/*
+ * **Para llevar, claro y en orden** (0253; maqueta aprobada el 30-dic). Cada pedido es un resguardo: su
+ * talón de color con el número, y al lado lo justo. Lo que se estrecha es la columna, no la pantalla: por
+ * eso se mide con `@container`. Lo que se mueve solo cambia `transform` y `opacity` (0206).
+ */
+:root[data-tema='tpv'] {
+  --resguardo: rgba(36, 51, 58, 0.82);
+  --boton-de-cocina: #34474f;
+  --boton-de-cocina-linea: rgba(255, 255, 255, 0.1);
+  --gorro: #ffb35c;
+  --menu-opaco: #1b282e;
+  --cuenta: rgba(255, 255, 255, 0.14);
+  --riel: rgba(255, 255, 255, 0.06);
+  --numero-de-abajo: #3d4d54;
+}
+:root[data-tema='tpv-claro'] {
+  --resguardo: rgba(255, 255, 255, 0.92);
+  --boton-de-cocina: #e2eaee;
+  --boton-de-cocina-linea: rgba(17, 40, 50, 0.12);
+  --gorro: #b85300;
+  --menu-opaco: #ffffff;
+  --cuenta: rgba(17, 40, 50, 0.1);
+  --riel: rgba(17, 40, 50, 0.07);
+  --numero-de-abajo: #d5dcdf;
+}
+
+/* ── Los números: gris, cuántos hay; naranja, ha entrado algo; rojo, hay algo que hacer ya ── */
+.cuenta {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background-color: var(--cuenta);
+  color: var(--color-texto);
+  font-size: calc(12.5px * var(--escala));
+  font-weight: 800;
+  line-height: 1;
+}
+.cuenta.mal {
+  background-color: #d93a2b;
+  color: #fff;
+}
+.cuenta-que-entra {
+  background-color: #ff7a00 !important;
+  color: #1a0d00 !important;
+}
+.cuenta-que-entra::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: 2px solid #ff7a00;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  animation: aro-de-lo-que-entra 1.1s ease-out 3;
+}
+@keyframes aro-de-lo-que-entra {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+/* ── Las fases ── */
+.fase {
+  container: fase / inline-size;
+}
+.fase-cabeza {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px 9px;
+  min-height: 52px;
+  padding: 4px 10px 4px 16px;
+  font-size: calc(16px * var(--escala));
+}
+.fase-cabeza .pie {
+  margin: 0 6px 0 auto;
+  color: var(--color-texto-tenue);
+  font-size: calc(13px * var(--escala));
+  font-weight: 600;
+  white-space: nowrap;
+}
+.fase-lista {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 10px 14px;
+  scrollbar-width: thin;
+}
+.fase-lista > .a-lo-ancho {
+  grid-column: 1 / -1;
+}
+.fase-sub {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 4px 0;
+  color: var(--color-texto-suave);
+  font-size: calc(13.5px * var(--escala));
+  font-weight: 800;
+}
+.fase-sub > b {
+  color: var(--color-texto-tenue);
+  font-weight: 800;
+}
+.fase-nada {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background-color: var(--relieve);
+  color: var(--color-texto-tenue);
+  font-size: calc(13.5px * var(--escala));
+  font-weight: 600;
+}
+
+/* «Acabados»: una pestaña por cada cosa que haya. Con una sola, su nombre ocupa el mismo sitio. */
+.mitades {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  min-height: 52px;
+  margin: 0 10px 10px;
+  padding: 4px;
+  border-radius: 16px;
+  background-color: var(--riel);
+}
+.mitades.de-una {
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  background: none;
+  font-size: calc(14.5px * var(--escala));
+}
+.mitades button {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 12px;
+  color: var(--color-texto-suave);
+  font-size: calc(14.5px * var(--escala));
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mitades .corto {
+  display: none;
+}
+.mitades .recoger svg {
+  color: var(--color-info);
+}
+.mitades .repartir svg {
+  color: var(--naranja-letra);
+}
+.mitades button[aria-selected='true'] {
+  color: #fff;
+  font-weight: 800;
+}
+.mitades button[aria-selected='true'] svg {
+  color: inherit;
+}
+.mitades button[aria-selected='true'] .cuenta:not(.mal, .cuenta-que-entra) {
+  background-color: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+/* El rojo de «hay uno que va tarde», con su borde blanco: sobre el naranja no se veía. */
+.mitades button[aria-selected='true'] .cuenta.mal {
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.mitades .recoger[aria-selected='true'] {
+  background-color: #1d62a6;
+}
+.mitades .repartir[aria-selected='true'] {
+  background-color: #c24e00;
+}
+
+/* En el móvil y la tablet de pie, las fases en pestañas, subrayadas. */
+.pestanas-de-llevar {
+  display: flex;
+  flex: 1;
+  gap: 13px;
+  min-width: 0;
+}
+.pestanas-de-llevar button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  color: var(--color-texto-tenue);
+  font-size: calc(14.5px * var(--escala));
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pestanas-de-llevar button[aria-selected='true'] {
+  color: var(--color-texto);
+  font-weight: 800;
+}
+.pestanas-de-llevar button[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 3px;
+  height: 3px;
+  border-radius: 3px;
+  background-color: #ff7a00;
+}
+.pestanas-de-llevar .recoger[aria-selected='true']::after {
+  background-color: #3f97dc;
+}
+
+/* ── Un pedido es un resguardo: el talón con el número, y al lado lo justo ── */
+.resguardo {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: 56px minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 16px;
+  background-color: var(--resguardo);
+  box-shadow:
+    inset 0 0 0 1px var(--linea-vidrio),
+    0 8px 22px -14px rgb(0 0 0 / 0.6);
+  cursor: pointer;
+}
+.talon {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  color: #fff;
+  font-size: calc(24px * var(--escala));
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.talon::after {
+  content: '';
+  position: absolute;
+  inset: 7px -1px 7px auto;
+  border-right: 2px dashed var(--color-fondo);
+  opacity: 0.55;
+}
+.talon svg {
+  opacity: 0.92;
+}
+.de-rapida {
+  background-image: linear-gradient(140deg, #9470ee, #5f3dcb);
+}
+.de-recoge {
+  background-image: linear-gradient(140deg, #3f97dc, #1d62a6);
+}
+.de-domicilio {
+  background-image: linear-gradient(140deg, #fb8324, #dd5600);
+}
+.talon.de-uber_eats,
+.talon.de-glovo {
+  gap: 3px;
+  font-size: calc(13px * var(--escala));
+}
+.talon.de-uber_eats {
+  background-color: #000;
+}
+.talon.de-glovo {
+  background-color: #ffc244;
+  color: #1a1300;
+  font-size: calc(19px * var(--escala));
+}
+.talon .marca {
+  font-size: 12px;
+  line-height: 0.95;
+  text-align: center;
+}
+.talon .marca i {
+  display: block;
+  color: #06c167;
+  font-style: normal;
+}
+.talon.de-glovo .marca {
+  color: #007a63;
+}
+.talon .nuevecito {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 18px;
+  background-color: #fff;
+  color: #1a0d00;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 18px;
+  text-align: center;
+}
+.talon:has(.nuevecito) {
+  padding-top: 18px;
+}
+.numero-peq {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  color: #fff;
+  font-size: calc(17px * var(--escala));
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.resguardo-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 9px 9px 13px;
+  line-height: 1.25;
+}
+.linea-1 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.quien {
+  min-width: 0;
+  font-size: calc(16.5px * var(--escala));
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-align: left;
+}
+.quien.nombre {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.linea-1 .tipo {
+  flex: none;
+  font-size: calc(13px * var(--escala));
+  font-weight: 700;
+}
+.tipo.es-rapida {
+  color: var(--violeta-letra);
+}
+.tipo.es-recoge {
+  color: var(--color-info);
+}
+.linea-2 {
+  min-width: 0;
+  color: var(--color-texto-suave);
+  font-size: calc(13.5px * var(--escala));
+  font-weight: 600;
+}
+.linea-3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 5px;
+}
+.linea-3 .boton-del-resguardo {
+  min-width: 122px;
+}
+.cuando {
+  flex: none;
+  margin-left: auto;
+  font-size: calc(15px * var(--escala));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cuando small {
+  color: var(--color-texto-tenue);
+  font-size: calc(12.5px * var(--escala));
+  font-weight: 600;
+}
+.cuando.aprieta,
+.cuando.aprieta small {
+  color: var(--color-atencion);
+}
+.cuando.tarde {
+  padding: 1px 8px;
+  border-radius: 99px;
+  background-color: #d93a2b;
+  color: #fff;
+}
+.cuando.tarde small {
+  color: inherit;
+}
+.resguardo.es-domicilio .linea-1 .cuando:not(.tarde) small {
+  display: none;
+}
+.vale {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+}
+.vale > b {
+  display: block;
+  font-size: calc(15px * var(--escala));
+  font-weight: 800;
+}
+.vale > small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 1px;
+  color: var(--color-texto-tenue);
+  font-size: calc(13px * var(--escala));
+  font-weight: 600;
+  white-space: nowrap;
+}
+.vale.pagado > small {
+  color: var(--color-bien);
+  font-weight: 700;
+}
+.vale.platos > b {
+  overflow: hidden;
+  font-size: calc(14px * var(--escala));
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vale.platos > b > i {
+  margin-right: 6px;
+  color: var(--naranja-letra);
+  font-style: normal;
+  font-weight: 800;
+}
+.vale > em {
+  display: block;
+  color: var(--color-atencion);
+  font-size: calc(13px * var(--escala));
+  font-style: normal;
+  font-weight: 800;
+}
+.vale > em.alergia,
+.resguardo.fino em.alergia {
+  color: var(--color-mal);
+}
+.boton-del-resguardo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 12px;
+  font-size: calc(14.5px * var(--escala));
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+/* En la ventana del pedido, el doble de ancho que los otros; en el móvil, su propia fila. */
+.boton-del-resguardo.en-la-ventana {
+  flex: 2 1 0;
+  min-height: 46px;
+  border-radius: 14px;
+  font-size: calc(16px * var(--escala));
+}
+.boton-del-resguardo:disabled {
+  opacity: 0.55;
+}
+/* La cocina lo da por hecho: su gorro, y sin verde. El verde es de lo entregado y lo cobrado. */
+.boton-del-resguardo.de-cocina {
+  background-color: var(--boton-de-cocina);
+  box-shadow: inset 0 0 0 1px var(--boton-de-cocina-linea);
+}
+.boton-del-resguardo.de-cocina svg {
+  color: var(--gorro);
+}
+.boton-del-resguardo.de-cobrar {
+  background-image: linear-gradient(180deg, #ff8c1f, #ff7a00);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+  color: #1a0d00;
+}
+.boton-del-resguardo.de-entregar {
+  border: 1px solid color-mix(in srgb, var(--color-bien) 30%, transparent);
+  background-color: var(--bien-tinte);
+  color: var(--color-bien);
+}
+.boton-del-resguardo.de-mas-tiempo {
+  min-width: 0;
+  background-color: var(--relieve-fuerte);
+  font-weight: 700;
+}
+/* «+5 min» de Glovo va debajo, junto a «Listo». */
+.linea-3:has(.de-mas-tiempo) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 8px;
+}
+.linea-3:has(.de-mas-tiempo) .vale {
+  flex: 1 1 100%;
+}
+
+/* En una línea: el número, quién o dónde, cuánto queda, y el mismo botón de la cocina. */
+.resguardo.fino {
+  border-radius: 13px;
+}
+.resguardo.fino .talon {
+  flex-direction: row;
+  font-size: calc(17px * var(--escala));
+}
+.resguardo.fino .talon.de-uber_eats,
+.resguardo.fino .talon.de-glovo {
+  flex-direction: column;
+  gap: 2px;
+  font-size: calc(12.5px * var(--escala));
+}
+.resguardo.fino .talon.de-glovo {
+  font-size: calc(15px * var(--escala));
+}
+.resguardo.fino .resguardo-cuerpo {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 4px 12px;
+}
+.resguardo.fino .a-quien {
+  flex: 1 1 0;
+  min-width: 0;
+  line-height: 1.2;
+}
+.resguardo.fino .quien {
+  display: block;
+  font-size: calc(14.5px * var(--escala));
+  line-height: 1.15;
+}
+.resguardo.fino .a-quien small {
+  color: var(--color-texto-tenue);
+  font-size: calc(13px * var(--escala));
+  font-weight: 600;
+}
+.resguardo.fino em {
+  display: block;
+  color: var(--color-atencion);
+  font-size: calc(13px * var(--escala));
+  font-style: normal;
+  font-weight: 800;
+}
+.resguardo.fino .cuando {
+  margin: 0;
+  font-size: calc(14.5px * var(--escala));
+}
+.resguardo.fino .boton-del-resguardo {
+  width: 46px;
+  min-width: 46px;
+  padding: 0;
+  border-radius: 11px;
+}
+
+/* Lo recién llegado: tres latidos al verlo. */
+.resguardo.recien::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid #ff7a00;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  animation: brilla-lo-nuevo 1.1s ease-in-out 3;
+}
+@keyframes brilla-lo-nuevo {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+/* Lo entregado, en una fila. */
+.fila-entregada {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  overflow: hidden;
+  padding-right: 12px;
+  border-radius: 13px;
+  background-color: var(--relieve);
+  color: var(--color-texto-suave);
+  font-size: calc(13.5px * var(--escala));
+  font-weight: 600;
+  line-height: 1.25;
+}
+.fila-entregada > .numero-peq,
+.fila-entregada > .logo-en-la-fila {
+  display: grid;
+  align-self: stretch;
+  place-items: center;
+  width: 56px;
+}
+.fila-entregada > .de-quien {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+}
+.fila-entregada > .de-quien b {
+  display: block;
+  overflow: hidden;
+  color: var(--color-texto);
+  font-size: calc(14.5px * var(--escala));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── La ventana del pedido: el camino que lleva ── */
+.camino-del-pedido {
+  display: flex;
+  color: var(--color-texto-tenue);
+  font-size: calc(13px * var(--escala));
+  font-weight: 700;
+}
+.camino-del-pedido li {
+  position: relative;
+  flex: 1;
+  padding-top: 22px;
+  line-height: 1.25;
+  text-align: center;
+}
+.camino-del-pedido li::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: calc(50% - 7px);
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: var(--linea-vidrio-fuerte);
+}
+.camino-del-pedido li + li::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: calc(-50% + 11px);
+  width: calc(100% - 22px);
+  height: 2px;
+  background-color: var(--linea-vidrio-fuerte);
+}
+.camino-del-pedido .si {
+  color: var(--color-texto);
+}
+.camino-del-pedido .si::before,
+.camino-del-pedido .si + .si::after {
+  background-color: var(--color-bien);
+}
+.camino-del-pedido b {
+  display: block;
+  font-weight: 800;
+}
+
+/* ── Los anchos ── */
+@container fase (max-width: 385px) {
+  .mitades .largo {
+    display: none;
+  }
+  .mitades .corto {
+    display: inline;
+  }
+}
+@container fase (max-width: 340px) {
+  .fase-cabeza .pie {
+    display: none;
+  }
+}
+/* La palabra del tipo se va cuando el nombre necesita su sitio: el color y el icono ya lo dicen. */
+@container fase (max-width: 412px) {
+  .linea-1 .tipo {
+    display: none;
+  }
+}
+/* Una columna estrecha (la tablet tumbada): lo que se lee manda, y lo que ya dice el talón se va. */
+@container fase (max-width: 362px) {
+  .resguardo {
+    grid-template-columns: 46px minmax(0, 1fr);
+  }
+  .fila-entregada > .numero-peq,
+  .fila-entregada > .logo-en-la-fila {
+    width: 46px;
+  }
+  .talon {
+    font-size: calc(21px * var(--escala));
+  }
+  .talon.de-uber_eats {
+    font-size: 11px;
+    letter-spacing: -0.03em;
+  }
+  .resguardo-cuerpo {
+    padding-left: 11px;
+  }
+  .linea-1 .quien {
+    font-size: calc(16px * var(--escala));
+  }
+  .cuando:not(.tarde) small {
+    display: none;
+  }
+  .linea-3 {
+    gap: 8px;
+  }
+  .linea-3 .boton-del-resguardo {
+    min-width: 0;
+    padding: 0 11px;
+  }
+  .vale.platos > b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+}
+/* De dos en dos y justos: el plato en dos líneas antes que cortado. */
+@container fase (min-width: 660px) and (max-width: 840px) {
+  .linea-1 .tipo {
+    display: none;
+  }
+  .linea-3 .boton-del-resguardo {
+    min-width: 0;
+    padding: 0 12px;
+  }
+  .vale.platos > b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+}
+@media (max-width: 1023px) {
+  .fase-lista {
+    padding: 0 0 14px;
+  }
+}
+@media (max-width: 767px) {
+  .boton-del-resguardo.en-la-ventana {
+    flex-basis: 100%;
+    min-height: 50px;
+  }
+  .pestanas-de-llevar {
+    justify-content: space-between;
+    gap: 10px;
+  }
+}
+@media (max-width: 420px) {
+  .pestanas-de-llevar {
+    gap: 6px;
+  }
+  .pestanas-de-llevar button {
+    gap: 4px;
+    font-size: calc(14px * var(--escala));
+  }
+  .pestanas-de-llevar .cuenta {
+    min-width: 19px;
+    height: 19px;
+    padding: 0 4px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 392px) {
+  .pestanas-de-llevar {
+    gap: 4px;
+  }
+  .pestanas-de-llevar button {
+    gap: 3px;
+    font-size: calc(13px * var(--escala));
+    letter-spacing: -0.02em;
+  }
+  .pestanas-de-llevar .cuenta {
+    min-width: 17px;
+    height: 18px;
+    padding: 0 3px;
+  }
+}
+
+/* Quien pide menos movimiento en su aparato lo ve quieto. */
+@media (prefers-reduced-motion: reduce) {
+  .cuenta-que-entra::after,
+  .resguardo.recien::after {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* El menú de cada tienda, opaco (0253): los pedidos de detrás no se leen a través de sus botones. */
+.menu-de-la-tienda {
+  border: 1px solid var(--linea-vidrio-fuerte);
+  background-color: var(--menu-opaco);
+  max-width: calc(100vw - 24px);
+}
+/* En el móvil, debajo de las dos y desde el borde: así no se sale, quepan en una fila o en dos. */
+.las-tiendas-en-el-movil {
+  position: relative;
+}
+.las-tiendas-en-el-movil > * {
+  position: static;
+}
+.las-tiendas-en-el-movil .menu-de-la-tienda {
+  top: calc(100% + 6px);
+  left: 0;
+}

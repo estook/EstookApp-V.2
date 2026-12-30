@@ -16,6 +16,7 @@ import {
   IconoEtiqueta,
   IconoFogon,
   IconoImprimir,
+  IconoMoto,
   IconoMovil,
   IconoMover,
   IconoPersona,
@@ -68,7 +69,9 @@ export type Dibujo =
   // La caja de centro, con permiso (0211): una deja de serlo y pasa a otra.
   | 'cambio'
   // Para llevar (M29 · 1 · 1, 0181): Ajustes › Integraciones.
-  | 'integraciones';
+  | 'integraciones'
+  // El reparto del local (0253): Ajustes › Reparto.
+  | 'reparto';
 
 const DE_LUCIDE: Readonly<Record<Dibujo, IconoDeLucide>> = {
   ajustes: IconoAjustes,
@@ -98,6 +101,7 @@ const DE_LUCIDE: Readonly<Record<Dibujo, IconoDeLucide>> = {
   ayuda: IconoAyuda,
   cambio: IconoMover,
   integraciones: IconoEnchufe,
+  reparto: IconoMoto,
 };
 
 export function Icono({ dibujo, lado = 24 }: { readonly dibujo: Dibujo; readonly lado?: number }) {

@@ -20,8 +20,9 @@ import { PinYBloqueo } from './PinYBloqueo.tsx';
 import { LasReservasEnAjustes } from './LasReservasEnAjustes.tsx';
 import { usarLasReservas } from '../ganchos/usarLasReservas.ts';
 import { CocinaYBarra } from './CocinaYBarra.tsx';
+import { ElRepartoEnAjustes } from './ElRepartoEnAjustes.tsx';
 import { LasIntegracionesEnAjustes } from './LasIntegracionesEnAjustes.tsx';
-import { usarLasIntegraciones } from '../ganchos/usarLoDeLlevar.ts';
+import { usarElReparto, usarLasIntegraciones } from '../ganchos/usarLoDeLlevar.ts';
 import { ImpresorasYCajon } from './ImpresorasYCajon.tsx';
 import { LaCajaEnAjustes, LosCobrosEnAjustes } from './LaCajaEnAjustes.tsx';
 import { Productos } from '../productos/Productos.tsx';
@@ -80,6 +81,7 @@ const DE_AQUI_DENTRO: readonly string[] = [
   'cocina',
   'reservas',
   'integraciones',
+  'reparto',
   'aparatos',
   'impresoras',
   'caja',
@@ -151,6 +153,16 @@ function losApartados(permisos: Parameters<typeof puedeEditar>[0]): Apartado[] {
       tono: 'verde',
       grupo: 'El servicio',
       ir: 'ajustes/integraciones',
+      puede: ajusta,
+    },
+    // El reparto del local (0253): lo que se tarda en llegar a casa del cliente.
+    {
+      id: 'reparto',
+      nombre: 'Reparto',
+      dibujo: 'reparto',
+      tono: 'naranja',
+      grupo: 'El servicio',
+      ir: 'ajustes/reparto',
       puede: ajusta,
     },
     // El dinero. La caja (R3 · 1, 0144): quién abre, el recuento, a ciegas, el fondo, las propinas
@@ -375,6 +387,8 @@ export function AjustesDelTpv({ direccion }: { readonly direccion: string }) {
             <LasReservasEnAjustes />
           ) : loElegido === 'integraciones' ? (
             <LasIntegracionesEnAjustes />
+          ) : loElegido === 'reparto' ? (
+            <ElRepartoEnAjustes />
           ) : loElegido === 'impresoras' ? (
             <ImpresorasYCajon />
           ) : loElegido === 'caja' ? (
@@ -538,6 +552,7 @@ function ComoEsta({ id }: { readonly id: string }) {
   if (id === 'productos') return <LosProductos />;
   if (id === 'reservas') return <ComoVanLasReservas />;
   if (id === 'integraciones') return <ElTiempoDePreparacion />;
+  if (id === 'reparto') return <LoQueSeTardaEnLlegar />;
   if (id === 'aparatos') return <LosAparatosDelLocal />;
   if (id === 'impresoras') return <LasImpresorasDelLocal />;
   if (id === 'facturacion') return <ComoFacturaEnCorto />;
@@ -550,6 +565,13 @@ function ComoEsta({ id }: { readonly id: string }) {
 function ElTiempoDePreparacion() {
   const minutos = usarLasIntegraciones().data?.minutosDePreparacion;
   if (minutos === undefined) return null;
+  return <>{minutos} min</>;
+}
+
+/** Lo que se tarda en llegar a casa del cliente (0253). */
+function LoQueSeTardaEnLlegar() {
+  const minutos = usarElReparto().data?.minutosDeReparto;
+  if (minutos == null) return null;
   return <>{minutos} min</>;
 }
 

@@ -972,6 +972,12 @@ export interface PedidoParaLlevar {
   readonly paraLas: string | null;
   /** A qué hora tiene que salir. */
   readonly saleALas: string;
+  /** A qué hora llega a su casa, o a la que está para recogerlo (0253). Una API de antes no lo dice. */
+  readonly llegaALas?: string;
+  /** El número del día (0253). Nulo en lo de una plataforma, en lo de antes y sin internet. */
+  readonly numero?: number | null;
+  /** Si salió de la venta rápida: el cliente está delante (0253). */
+  readonly deLaRapida?: boolean;
   readonly listo: boolean;
   readonly listoEn: string | null;
   readonly platos: readonly {
@@ -981,6 +987,8 @@ export interface PedidoParaLlevar {
     readonly nota: string | null;
     /** La cocina lo tiene sin tachar (0187): «Pedido listo» y «Entregado» lo preguntan. Sin él, una API de antes. */
     readonly sinTachar?: boolean;
+    /** Lo que vale la línea entera (0253). Una API de antes no lo dice. */
+    readonly importeCentimos?: number;
   }[];
   readonly unidades: number;
   readonly totalCentimos: number;
@@ -1088,18 +1096,30 @@ export interface LoDeLlevar {
   readonly suenaEn?: 'todos' | 'caja';
   /** Si la API sabe volver a imprimir un pedido (0185, 7). Una de antes no, y el botón no sale. */
   readonly reimprime?: boolean;
+  /** Lo que se tarda en llegar a casa del cliente (0253). Nulo o sin él: aún no se guarda. */
+  readonly minutosDeReparto?: number | null;
+  /** Si la API sabe cambiar los datos de un pedido (0253). Una de antes no, y el botón no sale. */
+  readonly cambiaLosDatos?: boolean;
   readonly enMarcha: readonly PedidoParaLlevar[];
   readonly listos: readonly PedidoParaLlevar[];
   readonly salieron: readonly {
     readonly cuentaId: string;
     readonly plataforma?: PlataformaDeLlevar | null;
     readonly nombre: string | null;
+    readonly numero?: number | null;
+    readonly deLaRapida?: boolean;
     readonly como: ComoSeLlevaElPedido;
     readonly salioEn: string;
     readonly totalCentimos: number;
   }[];
   readonly salieronHoy: number;
   readonly leidoEn: string;
+}
+
+/** Ajustes › Reparto (0253). */
+export interface ElReparto {
+  /** Nulo: la base aún no lo guarda. */
+  readonly minutosDeReparto: number | null;
 }
 
 export interface ElClienteDeLlevar {

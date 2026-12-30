@@ -49,14 +49,16 @@ import { estamosSinInternet } from '../sinInternet/laConexion.ts';
 import { laCola, loQueEspera } from '../sinInternet/laCola.ts';
 import { laHoraDeAhora, loMandadoParaLaCaja } from '../sinInternet/paraLaCaja.ts';
 import { irA, irALaMesa, irAlPlano } from '../navegar.ts';
-import { usarLosMinutosDePreparacion } from '../ganchos/usarLoDeLlevar.ts';
+import { usarLosMinutosDeLlevar } from '../ganchos/usarLoDeLlevar.ts';
 import { LaHojaDelCliente } from '../llevar/LaHojaDelCliente.tsx';
 import {
   cuandoYComoPaga,
   laEntrega,
+  laHoraDeSalir,
   UN_CLIENTE_NUEVO,
   type ElClienteDelPedido,
 } from '../llevar/logica.ts';
+import { esDeEsteAparato } from '../llevar/loNuevo.ts';
 import {
   conNumerosNuevos,
   esUnaVacia,
@@ -177,7 +179,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
   /** Para llevar del local (0181): el cliente de la hoja; nulo hasta «Seguir con el pedido». */
   const [cliente, setCliente] = useState<ElClienteDelPedido | null>(null);
   const [conLaHoja, setConLaHoja] = useState(llevar);
-  const minutosDePreparacion = usarLosMinutosDePreparacion(llevar);
+  const minutosDeLlevar = usarLosMinutosDeLlevar(llevar);
   const [nombre, setNombre] = useState('');
   const [poniendoNombre, setPoniendoNombre] = useState(false);
   const [pasando, setPasando] = useState(false);
@@ -272,14 +274,18 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
 
   /** El nombre de la cuenta: el del cliente en lo de llevar; en la rápida, el que se le pone. */
   const elNombre = (llevar ? (cliente?.nombre ?? '') : nombre).trim();
-  /** Lo que lleva `abrir_mesa` en lo de llevar: la entrega y, si se programó, la hora (0121). */
-  const loDeLlevar =
-    llevar && cliente !== null
-      ? {
-          entrega: laEntrega(cliente),
-          ...(cliente.paraLas === null ? {} : { para_las: cliente.paraLas.toISOString() }),
-        }
-      : {};
+  /**
+   * Lo que lleva `abrir_mesa` en lo de llevar: la entrega y, si se programó, la hora a la que sale (0121).
+   * Se calcula al mandar: a domicilio sale antes de la hora del cliente (0253).
+   */
+  const loDeLlevar = () => {
+    if (!llevar || cliente === null) return {};
+    const sale = laHoraDeSalir(cliente, minutosDeLlevar, Date.now());
+    return {
+      entrega: laEntrega(cliente, minutosDeLlevar),
+      ...(sale === null ? {} : { para_las: sale.toISOString() }),
+    };
+  };
 
   const mesa = laVentaSinMesa(tipo);
   const grupos = losPasesDeLaComanda(mesa, borrador, losDelFinal(carta.data));
@@ -388,7 +394,12 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
     readonly loTicado: Borrador;
   } | null> {
     const laFirma = (b: Borrador) =>
-      JSON.stringify([tipo, elNombre, loDeLlevar, comoPedido(b, carta.data?.subeLoVendido)]);
+      JSON.stringify([
+        tipo,
+        elNombre,
+        llevar ? cliente : null,
+        comoPedido(b, carta.data?.subeLoVendido),
+      ]);
     let loTicado = borrador;
     const antes = leerElIntento(clave);
     if (antes !== null && antes.firma === laFirma(loTicado)) {
@@ -411,6 +422,8 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
     }
     const cuentaId = crypto.randomUUID();
     guardarElIntento(clave, { cuentaId, firma: laFirma(loTicado) });
+    // Lo apunta este aparato: que en Para llevar no se avise a sí mismo (0253).
+    esDeEsteAparato(cuentaId);
     return { cuentaId, loTicado };
   }
 
@@ -434,7 +447,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
         tipo,
         por_pases: false,
         ...(conNombre === '' ? {} : { nombre: conNombre }),
-        ...loDeLlevar,
+        ...loDeLlevar(),
       },
       cuentaId,
       { que: `${titulo} · abrir`, cuentaId, respuesta: { cuentaId } },
@@ -498,7 +511,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
           tipo,
           por_pases: false,
           ...(elNombre === '' ? {} : { nombre: elNombre }),
-          ...loDeLlevar,
+          ...loDeLlevar(),
         },
         undefined,
         undefined,
@@ -961,7 +974,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
                 : 'Lo recoge'}
             </small>
             <small className="mt-px block letra-[12.5px] font-semibold text-texto-tenue">
-              {cuandoYComoPaga(cliente, Date.now(), minutosDePreparacion)}
+              {cuandoYComoPaga(cliente, Date.now(), minutosDeLlevar)}
             </small>
           </>
         )}
@@ -1141,7 +1154,7 @@ export function LaVentaRapida({ llevar = false }: { readonly llevar?: boolean } 
       {conLaHoja && (
         <LaHojaDelCliente
           inicial={cliente ?? UN_CLIENTE_NUEVO}
-          minutosDePreparacion={minutosDePreparacion}
+          minutos={minutosDeLlevar}
           alSeguir={(c) => {
             setCliente(c);
             setConLaHoja(false);

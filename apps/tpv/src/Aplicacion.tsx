@@ -26,6 +26,7 @@ import { usarSesion } from './sesion/Sesion.tsx';
 import { LosAvisos } from './avisos/LosAvisos.tsx';
 import { LasReservasDelTpv } from './reservas/LasReservasDelTpv.tsx';
 import { ElAvisoDeLasPlataformas } from './llevar/LoDeUber.tsx';
+import { MiraLoQueEntra } from './ganchos/usarLoNuevo.ts';
 
 /**
  * Estook TPV (T1 · La puerta, decisión 0107): **una aplicación aparte**, en
@@ -128,6 +129,8 @@ function Dentro() {
       {tomaNota && direccion !== 'sala/editar' && <LosAvisos />}
       {/* **Uber Eats** (0183): lo nuevo suena hasta decidir, esté donde esté la sala. */}
       {tomaNota && <ElAvisoDeLasPlataformas />}
+      {/* Lo que entra en Para llevar y no se ha visto aquí (0253): su número avisa en cualquier sitio. */}
+      {tomaNota && <MiraLoQueEntra />}
       <GiraElAparato />
     </ContextoAlSegundo.Provider>
   );

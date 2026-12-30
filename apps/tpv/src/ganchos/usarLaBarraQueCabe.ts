@@ -15,12 +15,22 @@ import { useLayoutEffect, useRef } from 'react';
  * ya lo dice la barra de abajo. Cortado, nunca. **Se vuelve a medir al cambiar el texto**: el título cambia con la pantalla
  * y la barra no cambia de tamaño, así que sin esto salía «Para» en vez de «Para llevar» (12-dic).
  */
-const LO_QUE_SE_QUITA = ['sinNombre', 'sinTitulo', 'sinIconos', 'sinFichar'] as const;
+const LO_QUE_SE_QUITA = [
+  'sinNombre',
+  'sinTitulo',
+  'sinIconos',
+  'sinFichar',
+  // En el móvil, con «Abrir caja» al lado (0253): «+ Pedido» se queda en el «+», y luego el símbolo.
+  'sinPalabra',
+  'sinSimbolo',
+] as const;
 const EL_ATRIBUTO: Readonly<Record<(typeof LO_QUE_SE_QUITA)[number], string>> = {
   sinNombre: 'data-sin-nombre',
   sinTitulo: 'data-sin-titulo',
   sinIconos: 'data-sin-iconos',
   sinFichar: 'data-sin-fichar',
+  sinPalabra: 'data-sin-palabra',
+  sinSimbolo: 'data-sin-simbolo',
 };
 
 /** De más grande a más pequeño: cada paso se pone solo si con el anterior el título no cabe. */

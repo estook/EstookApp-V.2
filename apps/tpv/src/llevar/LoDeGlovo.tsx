@@ -629,7 +629,7 @@ export function LaTiendaDeGlovo({
         <div
           role="menu"
           aria-label="La tienda en Glovo"
-          className="vidrio-firme absolute left-0 top-[calc(100%+8px)] z-30 flex w-[290px] flex-col gap-[2px] rounded-[18px] p-e2 shadow-s3"
+          className="menu-de-la-tienda absolute left-0 top-[calc(100%+8px)] z-30 flex w-[290px] flex-col gap-[2px] rounded-[18px] p-e2 shadow-s3"
         >
           <p className="mx-[10px] mb-1 mt-[6px] letra-[12.5px] font-bold text-texto-tenue">
             Cerrar en Glovo un rato

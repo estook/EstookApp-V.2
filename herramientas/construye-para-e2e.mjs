@@ -27,11 +27,17 @@ import { spawnSync } from 'node:child_process';
 // otras, que es justo como se colo el 404 del primer despliegue.
 const DIRECCION = process.env['VITE_API_URL'] ?? 'http://localhost:5177/api';
 
+/**
+ * Sin el Supabase del `.env.local` (lección 433): con él, las pantallas esperan los avisos al segundo de
+ * producción, que aquí no llegan, y dejan de preguntar cada pocos segundos. En GitHub tampoco está.
+ */
+const SIN_EL_SUPABASE_DE_VERDAD = { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' };
+
 function corre(comando, ...argumentos) {
   const salida = spawnSync(comando, argumentos, {
     stdio: 'inherit',
     shell: true,
-    env: { ...process.env, VITE_API_URL: DIRECCION },
+    env: { ...process.env, VITE_API_URL: DIRECCION, ...SIN_EL_SUPABASE_DE_VERDAD },
   });
   if (salida.status !== 0) process.exit(salida.status ?? 1);
 }

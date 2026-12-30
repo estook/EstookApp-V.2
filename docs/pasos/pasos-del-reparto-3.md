@@ -6,7 +6,7 @@
 
 ## 1 · Fusionar
 
-- **Dónde:** en GitHub, la **#PR3**.
+- **Dónde:** en GitHub, la **#376**.
 - **Qué debe salir antes:** las tres comprobaciones obligatorias en verde. Si alguna está en rojo, no fusiones y dime cuál.
 
 ## 2 · Traerlo a tu ordenador

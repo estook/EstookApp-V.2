@@ -45,12 +45,16 @@ export function mirarLaEntrega(entrega: LaEntregaDelPedido, nombre: string | und
 }
 
 /**
- * La hora de un pedido programado: de ahora a 24 horas vista, con cinco minutos de margen. A domicilio sale
- * antes de la hora del cliente (0253), y mientras se le toma nota el reloj sigue.
+ * La hora de un pedido programado: de ahora a 24 horas vista. **A domicilio, con cinco minutos de margen**:
+ * sale antes de la hora del cliente (0253), y mientras se le toma nota el reloj sigue.
  */
-export function mirarLaHoraProgramada(contexto: Contexto, paraLas: Date): void {
+export function mirarLaHoraProgramada(
+  contexto: Contexto,
+  paraLas: Date,
+  como: LaEntregaDelPedido['como'] | undefined,
+): void {
   const minutos = (paraLas.getTime() - contexto.ahora.getTime()) / 60_000;
-  if (minutos < -5 || minutos > 24 * 60) {
+  if (minutos < (como === 'domicilio' ? -5 : 0) || minutos > 24 * 60) {
     throw new FalloDeAplicacion('faltan_datos', {
       porque: 'La hora de recogida es de ahora a 24 horas vista.',
     });

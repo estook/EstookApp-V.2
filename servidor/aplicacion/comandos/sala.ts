@@ -263,7 +263,7 @@ export const abrirMesa = comando<EntradaAbrirMesa, { cuentaId: string; yaEstaba:
           porque: 'Solo lo de llevar se programa: una mesa y la barra comen ahora.',
         });
       }
-      mirarLaHoraProgramada(contexto, paraLas);
+      mirarLaHoraProgramada(contexto, paraLas, entrada.entrega?.como);
     }
     const entrega = entrada.entrega;
     if (entrega !== undefined) {

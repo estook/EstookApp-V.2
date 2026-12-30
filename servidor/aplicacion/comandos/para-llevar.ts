@@ -309,7 +309,9 @@ export const cambiarLaEntrega = comando<EntradaCambiarLaEntrega, { cuentaId: str
     }
     mirarLaEntrega(entrada.entrega, entrada.nombre);
     const paraLas = entrada.para_las;
-    if (typeof paraLas === 'string') mirarLaHoraProgramada(contexto, new Date(paraLas));
+    if (typeof paraLas === 'string') {
+      mirarLaHoraProgramada(contexto, new Date(paraLas), entrada.entrega.como);
+    }
     await contexto.sql`
       update estook.cuenta
          set nombre = ${entrada.nombre},

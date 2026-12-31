@@ -26,6 +26,9 @@ export const IMAGENES_DE_MARCA = {
   logoOscuro: `${BASE}marca/estook-logo-oscuro.svg`,
   fogon: `${BASE}marca/fogon.png`,
   simbolo: `${BASE}marca/favicon.svg`,
+  /** Los de las plataformas (0264): los reparte `herramientas/logos-de-las-plataformas.mjs`. */
+  uberEats: `${BASE}marca/uber-eats.webp`,
+  glovo: `${BASE}marca/glovo.webp`,
 } as const;
 
 export interface LogoProps {

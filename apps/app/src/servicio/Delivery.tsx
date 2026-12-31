@@ -1,8 +1,8 @@
 import { useState, type CSSProperties } from 'react';
 import { enDinero, type PeriodoDelServicio } from '@estook/dominio';
 import { puedeVer } from '@estook/permisos';
-import { IconoMoto, IconoParaLlevar } from '@estook/iconos';
-import { Aviso, Boton, Cargando, clases } from '@estook/ui';
+import { IconoParaLlevar } from '@estook/iconos';
+import { Aviso, Boton, Cargando, LogoDePlataforma, clases } from '@estook/ui';
 import { usarElPeriodoDeNegocio } from '../ganchos/usarElPeriodoDeNegocio.ts';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { elPeriodoEnCorto } from '../negocio/elPeriodo.ts';
@@ -54,9 +54,9 @@ interface ElDelivery {
 }
 
 const DE_CADA_CANAL = {
-  uber_eats: { nombre: 'Uber Eats', color: 'var(--uber)', icono: IconoMoto },
-  glovo: { nombre: 'Glovo', color: 'var(--glovo)', icono: IconoMoto },
-  para_llevar: { nombre: 'Para llevar', color: 'var(--llevar)', icono: IconoParaLlevar },
+  uber_eats: { nombre: 'Uber Eats', color: 'var(--uber)' },
+  glovo: { nombre: 'Glovo', color: 'var(--glovo)' },
+  para_llevar: { nombre: 'Para llevar', color: 'var(--llevar)' },
 } as const;
 
 const DE_CADA_ESTADO = {
@@ -174,7 +174,7 @@ export function Delivery() {
 }
 
 function ElCanal({ canal: c, orden }: { readonly canal: UnCanal; readonly orden: number }) {
-  const { nombre, color, icono: Icono } = DE_CADA_CANAL[c.canal];
+  const { nombre, color } = DE_CADA_CANAL[c.canal];
   const deLaCasa = c.canal === 'para_llevar';
   const parte = c.vendido <= 0 ? 0 : Math.max(0, (100 * c.teLlega) / c.vendido);
   const sinNada = !c.conectado && c.pedidos === 0;
@@ -185,9 +185,7 @@ function ElCanal({ canal: c, orden }: { readonly canal: UnCanal; readonly orden:
       aria-label={nombre}
     >
       <header>
-        <span className="sello">
-          <Icono size={22} />
-        </span>
+        <SuSello canal={c.canal} tam={44} dibujo={22} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <h3>{nombre}</h3>
           <p className="sub">
@@ -254,8 +252,26 @@ function ElCanal({ canal: c, orden }: { readonly canal: UnCanal; readonly orden:
   );
 }
 
+/** De quién es: el logo de la plataforma, o la bolsa de lo del local (0264). */
+function SuSello({
+  canal,
+  tam,
+  dibujo,
+}: {
+  readonly canal: keyof typeof DE_CADA_CANAL;
+  readonly tam: number;
+  readonly dibujo: number;
+}) {
+  if (canal !== 'para_llevar') return <LogoDePlataforma id={canal} tam={tam} />;
+  return (
+    <span className="sello">
+      <IconoParaLlevar size={dibujo} />
+    </span>
+  );
+}
+
 function ElPedido({ pedido: p, conDia }: { readonly pedido: UnPedido; readonly conDia: boolean }) {
-  const { color, icono: Icono, nombre } = DE_CADA_CANAL[p.canal];
+  const { color, nombre } = DE_CADA_CANAL[p.canal];
   const estado = DE_CADA_ESTADO[p.estado];
   const nota =
     p.estado === 'cancelado'
@@ -272,8 +288,8 @@ function ElPedido({ pedido: p, conDia }: { readonly pedido: UnPedido; readonly c
     : p.hora;
   return (
     <li>
-      <span className="sello" style={{ '--p': color } as CSSProperties} title={nombre}>
-        <Icono size={20} />
+      <span title={nombre} style={{ '--p': color } as CSSProperties}>
+        <SuSello canal={p.canal} tam={40} dibujo={20} />
       </span>
       <span>
         <b>

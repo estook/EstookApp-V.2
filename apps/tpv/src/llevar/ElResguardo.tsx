@@ -12,6 +12,7 @@ import {
   IconoSinEmpezar as IconoEntregado,
   type Icono,
 } from '@estook/iconos';
+import { IMAGENES_DE_MARCA } from '@estook/ui';
 import type { PedidoParaLlevar } from '../datos/tipos.ts';
 import { losDeLaMesa } from '../envios/losEnvios.ts';
 import { usarLosEnvios } from '../ganchos/usarLosEnvios.ts';
@@ -50,18 +51,17 @@ const DIBUJO_DE_LA_FORMA = {
 } as const;
 const NOMBRE_DE_LA_FORMA = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', bizum: 'Bizum' } as const;
 
-/** La marca de cada plataforma, en su talón. */
+/** El logo de cada plataforma, en su talón: del color del talón, y por eso sin su cuadro. */
 function LaMarca({ de }: { readonly de: 'uber_eats' | 'glovo' }) {
   return (
-    <span className="marca">
-      {de === 'glovo' ? (
-        'glovo'
-      ) : (
-        <>
-          Uber<i>Eats</i>
-        </>
-      )}
-    </span>
+    <img
+      src={de === 'glovo' ? IMAGENES_DE_MARCA.glovo : IMAGENES_DE_MARCA.uberEats}
+      alt=""
+      aria-hidden
+      decoding="async"
+      draggable={false}
+      className="marca"
+    />
   );
 }
 

@@ -40,6 +40,10 @@ de las pruebas de pantalla a partir del SVG, así que no pueden separarse de él
 `fogon.png` (128 px, 13 KB) lo reduce
 [`herramientas/reducir-marca.mjs`](../../../herramientas/reducir-marca.mjs).
 
+## Los logos de las plataformas
+
+Los de Uber Eats y Glovo son **de ellas**: van tal cual, sin cambiarles el dibujo ni el color ([0264](../../../docs/decisiones/0264-los-logos-de-uber-eats-y-glovo.md)). Los originales, `uber-eats-original.webp` y `glovo-original.png`, los dio Richi el 31-dic-2026. De ellos salen `uber-eats.webp` y `glovo.webp` (192 px) con [`herramientas/logos-de-las-plataformas.mjs`](../../../herramientas/logos-de-las-plataformas.mjs), que los reparte a la app y a la caja. En pantalla los pinta `LogoDePlataforma`, y nadie más.
+
 ## Si cambia la marca
 
 1. Se sustituyen los SVG de esta carpeta, con los mismos nombres.

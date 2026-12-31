@@ -280,22 +280,19 @@
   background-color: #000;
 }
 .talon.de-glovo {
-  background-color: #ffc244;
+  background-color: #ffce14;
   color: #1a1300;
   font-size: calc(19px * var(--escala));
 }
+/* El logo sin su cuadro: el fondo del talón es el suyo (0264). */
 .talon .marca {
-  font-size: 12px;
-  line-height: 0.95;
-  text-align: center;
-}
-.talon .marca i {
   display: block;
-  color: #06c167;
-  font-style: normal;
+  width: min(48px, 92%);
+  aspect-ratio: 48 / 36;
+  object-fit: cover;
 }
 .talon.de-glovo .marca {
-  color: #007a63;
+  aspect-ratio: 48 / 20;
 }
 .talon .nuevecito {
   position: absolute;

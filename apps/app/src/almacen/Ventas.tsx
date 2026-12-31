@@ -6,6 +6,7 @@ import {
   Cargando,
   EstadoVacio,
   FotoDeProducto,
+  LogoDePlataforma,
   NadaConEso,
   Segmentado,
   Tarjeta,
@@ -19,7 +20,6 @@ import {
   IconoCubiertos,
   IconoDeshacer,
   IconoFlechaAbajo,
-  IconoMoto,
   IconoCobrar,
 } from '@estook/iconos';
 import { CajaDeBuscar } from '../compras/piezas.tsx';
@@ -427,13 +427,16 @@ function PorCobro({
 
 /** De dónde es: lo que vuelve, una plataforma, la barra o una mesa. */
 function deDonde(titulo: string, vuelve: boolean) {
-  const [Icono, degradado]: [typeof IconoMoto, NombreDeDegradado] = vuelve
+  const plataforma = /^(uber|glovo|just eat)/i.exec(titulo)?.[1]?.toLowerCase();
+  if (plataforma !== undefined && !vuelve) {
+    const id = plataforma === 'uber' ? 'uber_eats' : plataforma === 'glovo' ? 'glovo' : 'just_eat';
+    return <LogoDePlataforma id={id} tam={42} />;
+  }
+  const [Icono, degradado]: [typeof IconoCoctel, NombreDeDegradado] = vuelve
     ? [IconoDeshacer, 'fechas']
-    : /^(uber|glovo|just eat)/i.test(titulo)
-      ? [IconoMoto, 'contrato']
-      : /barra/i.test(titulo)
-        ? [IconoCoctel, 'vacaciones']
-        : [IconoCubiertos, 'vacaciones'];
+    : /barra/i.test(titulo)
+      ? [IconoCoctel, 'vacaciones']
+      : [IconoCubiertos, 'vacaciones'];
   return (
     <span
       aria-hidden

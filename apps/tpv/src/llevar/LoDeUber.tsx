@@ -24,7 +24,7 @@ import {
   type Icono,
 } from '@estook/iconos';
 import { puedeEditar } from '@estook/permisos';
-import { Hoja, usarElReloj } from '@estook/ui';
+import { Hoja, LogoDePlataforma, usarElReloj } from '@estook/ui';
 import { tocarLaCampanada } from '../cocina/sonidos.ts';
 import { usarAcciones, usarLaCarta } from '../ganchos/usarLaSala.ts';
 import { usarLoDeLlevar } from '../ganchos/usarLoDeLlevar.ts';
@@ -54,19 +54,6 @@ import { ElIvaDeLaLinea } from '../rapida/ElIvaPlegado.tsx';
 function cuantosPlatos(platos: readonly PlatoDeUber[]): string {
   const n = platos.reduce((suma, p) => suma + p.cantidad, 0);
   return n === 1 ? '1 plato' : `${String(n)} platos`;
-}
-
-/** El logo de Uber Eats, en sus colores (el mismo de la cabecera y de Integraciones). */
-export function LogoDeUber({ tam = 34 }: { readonly tam?: number }) {
-  return (
-    <span
-      aria-hidden
-      className="logo-uber grid shrink-0 place-items-center content-center text-center font-extrabold leading-[0.95] tracking-[-0.03em] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.06)]"
-      style={{ width: tam, height: tam, borderRadius: tam * 0.3, fontSize: tam * 0.3 }}
-    >
-      Uber<b>Eats</b>
-    </span>
-  );
 }
 
 // ─── La tienda, arriba ──────────────────────────────────────────────────────
@@ -135,7 +122,7 @@ export function LaTiendaDeUber({
         }}
         className={`vidrio inline-flex h-11 items-center gap-[9px] whitespace-nowrap rounded-[14px] pl-1 pr-e3 text-left letra-[14px] font-bold ${color}`}
       >
-        <LogoDeUber />
+        <LogoDePlataforma id="uber_eats" />
         <span className="leading-[1.1]">
           <span className="flex items-center gap-[6px]">
             <span
@@ -378,7 +365,7 @@ export function TarjetaNuevaDeUber({
       className="pedido-de-llevar de-uber nuevo-de-plataforma flex cursor-pointer flex-col gap-[10px] rounded-[18px] p-[12px]"
     >
       <div className="relative flex items-center gap-[10px]">
-        <LogoDeUber tam={38} />
+        <LogoDePlataforma id="uber_eats" tam={38} />
         <div className="min-w-0 flex-1 leading-[1.2]">
           <b className="block truncate letra-[16px] font-extrabold">{p.cliente ?? 'Cliente'}</b>
           <small className="mt-[2px] block truncate letra-[12.5px] font-semibold text-texto-tenue">
@@ -412,7 +399,7 @@ export function TarjetaCanceladaDeUber({ p }: { readonly p: PedidoDeUberEnNuevos
       className="pedido-de-llevar de-uber cancelado flex flex-col gap-e2 rounded-[18px] p-[12px]"
     >
       <div className="relative flex items-center gap-[10px]">
-        <LogoDeUber tam={38} />
+        <LogoDePlataforma id="uber_eats" tam={38} />
         <div className="min-w-0 flex-1 leading-[1.2]">
           <b className="block truncate letra-[16px] font-extrabold line-through">
             {p.cliente ?? 'Cliente'}
@@ -486,7 +473,7 @@ export function HojaDelPedidoDeUber({
     >
       <div className="flex flex-col gap-e3">
         <p className="flex items-center gap-[10px]">
-          <LogoDeUber />
+          <LogoDePlataforma id="uber_eats" />
           <span className="letra-[13px] font-semibold text-texto-tenue">
             #{p.codigo} · entró a las {laHora(p.llegoEn)}
           </span>

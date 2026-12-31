@@ -1,9 +1,16 @@
 import { useEffect, useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { elEstadoDeLaTienda, type FormaDePago, type MotivoDeRechazoDeUber } from '@estook/dominio';
-import { IconoAnadir, IconoInicio } from '@estook/iconos';
+import { IconoAnadir } from '@estook/iconos';
 import { puedeEditar } from '@estook/permisos';
-import { Aviso, Cargando, ErrorEnCristiano, usarMedia } from '@estook/ui';
+import {
+  Aviso,
+  Cargando,
+  ErrorEnCristiano,
+  LogoDePlataforma,
+  usarMedia,
+  type PlataformaDeReparto,
+} from '@estook/ui';
 import { LaBarraDeArriba } from '../inicio/LaBarraDeArriba.tsx';
 import { LaBarraDeAbajo } from '../inicio/LaBarraDeAbajo.tsx';
 import {
@@ -711,59 +718,15 @@ export function ElTableroDeLlevar() {
 
 // ─── Los logos y las plataformas ────────────────────────────────────────────
 
-type Plataforma = 'uber_eats' | 'glovo' | 'just_eat';
-
 /**
  * Las del tablero. **Just Eat no está** (Richi, 12-dic): exige su tablet para aceptar el pedido
  * ([lo investigado](../../../../docs/legal/lo-investigado.md), F5) y aquí no entra hasta que diga que
  * en España se trabaja sin ella. En Ajustes › Integraciones sigue en «Próximamente».
  */
-const LAS_PLATAFORMAS: readonly { id: Plataforma; nombre: string }[] = [
+const LAS_PLATAFORMAS: readonly { id: PlataformaDeReparto; nombre: string }[] = [
   { id: 'uber_eats', nombre: 'Uber Eats' },
   { id: 'glovo', nombre: 'Glovo' },
 ];
-
-/** El logo de cada plataforma, en sus colores. */
-export function LogoDePlataforma({
-  id,
-  tam = 34,
-  apagado = false,
-}: {
-  readonly id: Plataforma;
-  readonly tam?: number;
-  readonly apagado?: boolean;
-}) {
-  const base = `grid shrink-0 place-items-center content-center text-center font-extrabold leading-[0.95] tracking-[-0.03em] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.06)] ${apagado ? 'opacity-70 saturate-[0.55]' : ''}`;
-  const estilo = { width: tam, height: tam, borderRadius: tam * 0.3 };
-  if (id === 'uber_eats') {
-    return (
-      <span aria-hidden className={`logo-uber ${base}`} style={{ ...estilo, fontSize: tam * 0.3 }}>
-        Uber<b>Eats</b>
-      </span>
-    );
-  }
-  if (id === 'glovo') {
-    return (
-      <span
-        aria-hidden
-        className={`logo-glovo ${base}`}
-        style={{ ...estilo, fontSize: tam * 0.33 }}
-      >
-        glovo
-      </span>
-    );
-  }
-  return (
-    <span
-      aria-hidden
-      className={`logo-just-eat ${base}`}
-      style={{ ...estilo, fontSize: tam * 0.22 }}
-    >
-      <IconoInicio size={tam * 0.4} aria-hidden className="mb-[2px]" />
-      Just Eat
-    </span>
-  );
-}
 
 type EstadoDeLaPlataforma = 'conectada' | 'sin_conectar' | 'proximamente';
 
@@ -781,7 +744,7 @@ function LasPlataformas({
   readonly uber: EstadoDeLaPlataforma;
   readonly glovo: EstadoDeLaPlataforma;
 }) {
-  const estado = (id: Plataforma): EstadoDeLaPlataforma =>
+  const estado = (id: PlataformaDeReparto): EstadoDeLaPlataforma =>
     id === 'uber_eats' ? uber : id === 'glovo' ? glovo : 'proximamente';
   return (
     <>

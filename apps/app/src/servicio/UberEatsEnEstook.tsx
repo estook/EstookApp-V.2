@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { puedeEditar } from '@estook/permisos';
-import { Boton, ErrorEnCristiano } from '@estook/ui';
+import { Boton, ErrorEnCristiano, LogoDePlataforma } from '@estook/ui';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
@@ -77,15 +77,18 @@ export function UberEatsEnEstook() {
       aria-labelledby="uber-eats-en-estook"
       className="flex flex-col gap-e3 rounded-mayor border border-borde bg-superficie p-e4 [box-shadow:var(--sombra-tarjeta)]"
     >
-      <div>
-        <h2 id="uber-eats-en-estook" className="text-seccion font-semibold">
-          Uber Eats
-        </h2>
-        <p className="text-secundario text-texto-suave">
-          {uber.tienda === null
-            ? 'Sus pedidos entran solos en Para llevar, en Estook TPV.'
-            : `Conectado · ${uber.tienda.nombre}`}
-        </p>
+      <div className="flex items-center gap-e3">
+        <LogoDePlataforma id="uber_eats" tam={44} />
+        <div className="min-w-0">
+          <h2 id="uber-eats-en-estook" className="text-seccion font-semibold">
+            Uber Eats
+          </h2>
+          <p className="text-secundario text-texto-suave">
+            {uber.tienda === null
+              ? 'Sus pedidos entran solos en Para llevar, en Estook TPV.'
+              : `Conectado · ${uber.tienda.nombre}`}
+          </p>
+        </div>
       </div>
       {error !== null && <ErrorEnCristiano error={error} />}
 

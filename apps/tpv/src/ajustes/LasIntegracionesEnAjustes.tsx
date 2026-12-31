@@ -5,11 +5,10 @@ import {
   TOPES_DE_LOS_MINUTOS_DE_PREPARACION,
   TOPES_DE_LOS_MINUTOS_DEL_AMBAR,
 } from '@estook/dominio';
-import { ErrorEnCristiano, Interruptor } from '@estook/ui';
+import { ErrorEnCristiano, Interruptor, LogoDePlataforma } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLasIntegraciones } from '../ganchos/usarLoDeLlevar.ts';
 import type { LasIntegraciones } from '../datos/tipos.ts';
-import { LogoDePlataforma } from '../llevar/ElTableroDeLlevar.tsx';
 import { tocarLaCampanada } from '../cocina/sonidos.ts';
 import { Minutos } from './PinYBloqueo.tsx';
 import { HojaDeConectarUber, LaTarjetaDeUber } from './UberEatsEnAjustes.tsx';

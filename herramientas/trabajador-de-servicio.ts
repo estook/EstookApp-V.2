@@ -66,7 +66,7 @@ const TOPE_AL_INSTALAR = 300 * 1024;
  * Fogón también: sin ellos, abrir sin señal enseñaba una imagen rota en el saludo
  * (repaso con capturas, 1-oct). Unos 60 KB entre los tres.
  */
-const DE_PUBLIC = [
+export const DE_PUBLIC = [
   'manifest.webmanifest',
   // El tema antes de pintar (18-oct): sin él, abrir sin señal salía siempre en claro.
   'tema-al-arrancar.js',
@@ -79,6 +79,9 @@ const DE_PUBLIC = [
   'marca/pwa-512.png',
   'marca/pwa-512-recortable.png',
   'marca/insignia-96.png',
+  // Los de las plataformas (0264): sin señal, los pedidos se siguen viendo con el suyo.
+  'marca/uber-eats.webp',
+  'marca/glovo.webp',
 ];
 
 function cuantoPesa(trozo: TrozoDelPaquete): number {
@@ -100,6 +103,9 @@ export const DE_PUBLIC_DEL_TPV = [
   'marca/pwa-512.png',
   'marca/pwa-512-recortable.png',
   'marca/insignia-96.png',
+  // Los de las plataformas (0264): sin señal, los pedidos se siguen viendo con el suyo.
+  'marca/uber-eats.webp',
+  'marca/glovo.webp',
 ];
 
 /**

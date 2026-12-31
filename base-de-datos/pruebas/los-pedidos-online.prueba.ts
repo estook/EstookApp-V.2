@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { elFallo, losDatos } from './despachador.ts';
 import { levantarUnBar, ROSA, SARA, type UnBar } from './un-bar-que-cobra.ts';
@@ -654,5 +655,20 @@ describe('cada uno, lo suyo', () => {
     );
     expect(quedan?.con).toBe(0);
     expect(quedan?.platos).toBeGreaterThan(5);
+  });
+});
+
+describe('la vuelta atrás', () => {
+  it('con tiendas, pedidos y cuentas dentro, se deshace y se vuelve a poner', async () => {
+    const leer = (cual: string) =>
+      readFile(new URL(`../migraciones/0215_pedidos_online${cual}.sql`, import.meta.url), 'utf8');
+    const cobrado = `select count(*)::int as cuantos from facturacion.documento`;
+    const antes = await bar.comoDuena(cobrado);
+    await bar.base.bd.exec(await leer('.revertir'));
+    expect(await bar.comoDuena(cobrado)).toEqual(antes);
+    await bar.base.bd.exec(await leer(''));
+    expect(
+      await bar.comoDuena('select count(*)::int as cuantos from estook.pedido_online'),
+    ).toEqual([{ cuantos: 0 }]);
   });
 });

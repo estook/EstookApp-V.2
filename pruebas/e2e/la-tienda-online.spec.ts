@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
-import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
+import { abrirSinQueSeCaiga, recargarSinQueSeCaiga, vigilarLosErrores } from './abrir.ts';
 import { consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
 import { loQueSeSale, unLocalParaVenderOnline } from './una-tienda-online.ts';
 import { elCodigoParaSuWeb } from '../../packages/dominio/src/pedir-online.ts';
@@ -57,8 +57,7 @@ test('pedir en la tienda online, y ver cómo va', async ({ page, browser }, info
     hasTouch: true,
   });
   const movil = await otro.newPage();
-  const errores: string[] = [];
-  movil.on('pageerror', (e) => errores.push(e.message));
+  const errores = vigilarLosErrores(movil);
 
   // ── Elige ──
   await abrirSinQueSeCaiga(movil, `${CARTA}/pedir/${bar.direccion}?por=google`);
@@ -126,7 +125,7 @@ test('pedir en la tienda online, y ver cómo va', async ({ page, browser }, info
   });
   await expect(movil.getByRole('button', { name: /^Añadir / })).toHaveCount(0);
   await foto(movil, '08-cerrada');
-  expect(errores).toEqual([]);
+  expect(errores()).toEqual([]);
   await otro.close();
 });
 
@@ -176,8 +175,7 @@ test('a domicilio: el código postal, el cambio, el reparto en pausa y cancelar'
     hasTouch: true,
   });
   const movil = await otro.newPage();
-  const errores: string[] = [];
-  movil.on('pageerror', (e) => errores.push(e.message));
+  const errores = vigilarLosErrores(movil);
   await abrirSinQueSeCaiga(movil, `${CARTA}/pedir/${bar.direccion}`);
   await movil.getByRole('radio', { name: 'Delivery' }).click();
   await movil.getByRole('button', { name: 'Add Empanadillas caseras' }).click();
@@ -255,7 +253,7 @@ test('a domicilio: el código postal, el cambio, el reparto en pausa y cancelar'
     .click();
   await expect(movil.getByRole('button', { name: 'Cancel the order' })).toHaveCount(0);
   await foto(movil, '15-cancelado');
-  expect(errores).toEqual([]);
+  expect(errores()).toEqual([]);
   await otro.close();
 });
 
@@ -277,8 +275,7 @@ test('en la web del restaurante: el botón y la tienda dentro, con el código qu
     locale: 'es-ES',
   });
   const web = await otro.newPage();
-  const errores: string[] = [];
-  web.on('pageerror', (e) => errores.push(e.message));
+  const errores = vigilarLosErrores(web);
   // La web de un restaurante cualquiera, en otro dominio, con el código tal como lo da Estook.
   const suWeb = (forma: 'boton' | 'dentro') => {
     const codigo = elCodigoParaSuWeb({
@@ -347,7 +344,7 @@ test('en la web del restaurante: el botón y la tienda dentro, con el código qu
     );
     expect(seSale).toBeLessThanOrEqual(0);
   }
-  expect(errores).toEqual([]);
+  expect(errores()).toEqual([]);
   await otro.close();
   servidor.close();
 });

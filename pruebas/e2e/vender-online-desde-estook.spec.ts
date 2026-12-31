@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
+import { abrirSinQueSeCaiga, recargarSinQueSeCaiga, vigilarLosErrores } from './abrir.ts';
 import { APP, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
 import { loQueSeSale, unLocalParaVenderOnline } from './una-tienda-online.ts';
 
@@ -33,8 +33,7 @@ test('vender online: empezar, elegir platos, el precio, la entrega y ponerla en 
   test.setTimeout(180_000);
   page.setDefaultTimeout(15_000);
   test.skip(info.project.name !== 'escritorio', 'Mira los demás anchos ella misma');
-  const errores: string[] = [];
-  page.on('pageerror', (e) => errores.push(e.message));
+  const errores = vigilarLosErrores(page);
   const foto = async (de: Page, paso: string) => {
     if (process.env['CAPTURAS_DE_LA_TIENDA'] === undefined) return;
     await de.waitForTimeout(400);
@@ -240,5 +239,5 @@ test('vender online: empezar, elegir platos, el precio, la entrega y ponerla en 
       }
     }
   }
-  expect(errores).toEqual([]);
+  expect(errores()).toEqual([]);
 });

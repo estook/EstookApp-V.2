@@ -4,7 +4,7 @@
 
 delete from estook.aviso where tipo = 'pedido_online.espera';
 delete from estook.preferencia_de_aviso where tipo = 'pedido_online.espera';
-delete from estook.al_movil_programado where tipo in ('pedido_online.espera', 'pedido_online.caduca');
+delete from estook.al_movil_programado where tipo like 'pedido_online.%';
 delete from estook.intento_en_la_web_de_reservas where clase = 'pedir';
 
 alter table estook.aviso drop constraint aviso_tipo_conocido;

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
+import { abrirSinQueSeCaiga, recargarSinQueSeCaiga, vigilarLosErrores } from './abrir.ts';
 import { APP, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
 import { loQueSeSale, unLocalParaVenderOnline, type UnaTienda } from './una-tienda-online.ts';
 
@@ -48,8 +48,7 @@ test('la caja: aceptar, rechazar, tus tiendas en pausa, la caja cerrada y hasta 
   test.setTimeout(240_000);
   page.setDefaultTimeout(15_000);
   test.skip(info.project.name !== 'escritorio', 'Mira los demás anchos ella misma');
-  const errores: string[] = [];
-  page.on('pageerror', (e) => errores.push(e.message));
+  const errores = vigilarLosErrores(page);
   const foto = async (paso: string) => {
     if (process.env['CAPTURAS_DE_LA_TIENDA'] === undefined) return;
     await page.waitForTimeout(350);
@@ -295,5 +294,5 @@ test('la caja: aceptar, rechazar, tus tiendas en pausa, la caja cerrada y hasta 
   await foto('caja-13-cerrada');
   await nuevos.getByRole('button', { name: 'Abrir caja' }).click();
   await expect(page).toHaveURL(/#\/caja\/abrir$/);
-  expect(errores).toEqual([]);
+  expect(errores()).toEqual([]);
 });

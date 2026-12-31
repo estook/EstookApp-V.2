@@ -6,14 +6,15 @@ import {
   PASO_DEL_PEDIDO_MINIMO,
   TOPES_DE_LOS_MINUTOS_DE_REPARTO,
   TOPE_DE_LO_DE_LLEVAR,
+  losCodigosPostalesDe,
 } from '@estook/dominio';
-import { IconoAnadir } from '@estook/iconos';
+import { IconoAnadir, IconoCerrar } from '@estook/iconos';
 import { puedeEditar } from '@estook/permisos';
 import { Aviso, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLosAparatos } from '../ganchos/usarLosAparatos.ts';
 import { usarElReparto } from '../ganchos/usarLoDeLlevar.ts';
-import type { ElEnvioDeLlevar, ElReparto } from '../datos/tipos.ts';
+import type { ElEnvioDeLlevar, ElReparto, HastaDondeSeReparte } from '../datos/tipos.ts';
 import { IconoDelAparato, type Dibujo } from '../iconos.tsx';
 import { CargandoOFallo } from '../inicio/CargandoOFallo.tsx';
 import type { ColorDelAparato } from '../logica/comoSeVeElAparato.ts';
@@ -26,7 +27,8 @@ import { Minutos } from './PinYBloqueo.tsx';
  * **Ajustes del TPV › Reparto** (0253; maqueta aprobada el 30-dic): lo que lleva la gente del local a casa
  * del cliente. **Si se apunta quién lleva cada pedido** (0255), que cambia «Cobrar» por «¿Quién lo lleva?»; lo
  * que se tarda en llegar: con ello se le dice al cliente a qué hora llega, y lo programado sale a tiempo; y **el
- * envío y el pedido mínimo** (0257), los mismos de la carta online: aquí o allí, se cambian los dos. Se guarda
+ * envío y el pedido mínimo** (0257), los mismos de los pedidos online: aquí o allí, se cambian los dos; y con la
+ * tienda online empezada, **hasta dónde se llega** y desde cuánto es gratis el envío (0265). Se guarda
  * solo, y el tablero lo coge al momento. **Con el reparto encendido, desde aquí se añade
  * el móvil de quien solo reparte** (0256), si quien está puede vincular aparatos.
  */
@@ -42,6 +44,7 @@ export function ElRepartoEnAjustes() {
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [guardado, setGuardado] = useState(false);
   const [envioPuesto, setEnvioPuesto] = useState<ElEnvioDeLlevar | null>(null);
+  const [onlinePuesto, setOnlinePuesto] = useState<HastaDondeSeReparte | null>(null);
   /** Lo que falta por guardar del envío y el mínimo: se espera a que acabe de tocar. */
   const porGuardar = useRef<{ readonly reloj: number; readonly guarda: () => void } | null>(null);
   useEffect(
@@ -54,7 +57,12 @@ export function ElRepartoEnAjustes() {
     [],
   );
 
-  async function guardar(minutos: number, apuntar?: boolean, envio?: ElEnvioDeLlevar) {
+  async function guardar(
+    minutos: number,
+    apuntar?: boolean,
+    envio?: ElEnvioDeLlevar,
+    online?: HastaDondeSeReparte,
+  ) {
     setPuesto(minutos);
     if (apuntar !== undefined) setApunta(apuntar);
     setError(null);
@@ -70,6 +78,14 @@ export function ElRepartoEnAjustes() {
               pedido_minimo_centimos: envio.pedidoMinimoCentimos,
             },
           }),
+      ...(online === undefined
+        ? {}
+        : {
+            online: {
+              codigos_postales: online.codigosPostales,
+              envio_gratis_desde: online.envioGratisDesde,
+            },
+          }),
     });
     if (respuesta.ok) {
       cache.setQueryData(['sala', 'el_reparto'], respuesta.datos);
@@ -79,16 +95,25 @@ export function ElRepartoEnAjustes() {
     setPuesto(null);
     setApunta(null);
     // Si ha seguido tocando mientras se guardaba, lo suyo manda hasta que se guarde.
-    if (porGuardar.current === null) setEnvioPuesto(null);
+    if (porGuardar.current === null) {
+      setEnvioPuesto(null);
+      setOnlinePuesto(null);
+    }
   }
 
-  function cambiarElEnvio(minutos: number, envio: ElEnvioDeLlevar) {
+  /** El envío, el mínimo y hasta dónde se llega: van juntos, y se espera a que acabe de tocar. */
+  function cambiarElEnvio(
+    minutos: number,
+    envio: ElEnvioDeLlevar,
+    online: HastaDondeSeReparte | null,
+  ) {
     setEnvioPuesto(envio);
+    setOnlinePuesto(online);
     setGuardado(false);
     if (porGuardar.current !== null) window.clearTimeout(porGuardar.current.reloj);
     const guarda = () => {
       porGuardar.current = null;
-      void guardar(minutos, undefined, envio);
+      void guardar(minutos, undefined, envio, online ?? undefined);
     };
     porGuardar.current = { guarda, reloj: window.setTimeout(guarda, 700) };
   }
@@ -97,6 +122,7 @@ export function ElRepartoEnAjustes() {
   const minutos = puesto ?? leido.data.minutosDeReparto;
   const seApunta = apunta ?? leido.data.apuntarElReparto ?? null;
   const envio = envioPuesto ?? leido.data.envio ?? null;
+  const online = onlinePuesto ?? leido.data.online ?? null;
   return (
     <div className="flex max-w-[46rem] flex-col gap-e5">
       <div className="flex flex-col gap-e1">
@@ -143,34 +169,76 @@ export function ElRepartoEnAjustes() {
                 <Renglon dibujo="reparto" color="naranja">
                   <Euros
                     titulo="Envío a domicilio"
-                    frase="El mismo de tu carta online"
+                    frase={
+                      online === null
+                        ? 'El mismo de tu carta online'
+                        : 'El mismo de tus pedidos online'
+                    }
                     valor={envio.envioCentimos}
                     sinPoner="Sin envío"
                     enCero="Gratis"
                     paso={PASO_DEL_ENVIO}
                     empieza={EMPIEZA_EL_ENVIO}
                     alCambiar={(envioCentimos) => {
-                      cambiarElEnvio(minutos, { ...envio, envioCentimos });
+                      cambiarElEnvio(minutos, { ...envio, envioCentimos }, online);
                     }}
                   />
                 </Renglon>
+                {online !== null && (envio.envioCentimos ?? 0) > 0 && (
+                  <Renglon dibujo="reparto" color="verde">
+                    <Euros
+                      titulo="Envío gratis"
+                      frase="Desde este importe"
+                      valor={online.envioGratisDesde}
+                      sinPoner="Nunca"
+                      enCero="Nunca"
+                      paso={PASO_DEL_GRATIS}
+                      empieza={EMPIEZA_EL_GRATIS}
+                      alCambiar={(envioGratisDesde) => {
+                        cambiarElEnvio(minutos, envio, { ...online, envioGratisDesde });
+                      }}
+                    />
+                  </Renglon>
+                )}
                 <Renglon dibujo="bolsa" color="dorado">
                   <Euros
                     titulo="Pedido mínimo"
-                    frase="Si no llega, avisa y deja seguir"
+                    frase={
+                      online === null
+                        ? 'Si no llega, avisa y deja seguir'
+                        : 'Online, no se puede pedir por menos'
+                    }
                     valor={envio.pedidoMinimoCentimos}
                     sinPoner="Sin mínimo"
                     enCero="Sin mínimo"
                     paso={PASO_DEL_PEDIDO_MINIMO}
                     empieza={EMPIEZA_EL_MINIMO}
                     alCambiar={(pedidoMinimoCentimos) => {
-                      cambiarElEnvio(minutos, { ...envio, pedidoMinimoCentimos });
+                      cambiarElEnvio(minutos, { ...envio, pedidoMinimoCentimos }, online);
                     }}
                   />
                 </Renglon>
               </>
             )}
           </section>
+          {envio !== null && online !== null && (
+            <section className="flex flex-col gap-e4 rounded-mayor bg-superficie p-e5">
+              <Renglon dibujo="ubicacion" color="azul">
+                <span className="flex flex-col">
+                  <span className="font-bold">Hasta dónde llegas</span>
+                  <span className="text-secundario text-texto-tenue">
+                    Tus códigos postales. Online, solo se pide desde ellos
+                  </span>
+                </span>
+              </Renglon>
+              <LosCodigosPostales
+                codigos={online.codigosPostales}
+                alCambiar={(codigosPostales) => {
+                  cambiarElEnvio(minutos, envio, { ...online, codigosPostales });
+                }}
+              />
+            </section>
+          )}
           <p role="status" className="text-secundario text-texto-tenue">
             {guardado ? 'Guardado. Para llevar lo coge al momento.' : 'Se guarda solo.'}
           </p>
@@ -204,6 +272,86 @@ export function ElRepartoEnAjustes() {
 /** El primer «+», cuando no hay nada puesto: lo que se suele poner, para no llegar a base de toques. */
 const EMPIEZA_EL_ENVIO = 200;
 const EMPIEZA_EL_MINIMO = 1000;
+const EMPIEZA_EL_GRATIS = 3000;
+const PASO_DEL_GRATIS = 500;
+
+/** Los códigos postales, en pastillas: se quita uno tocándolo, y se añaden de uno en uno o pegados. */
+function LosCodigosPostales({
+  codigos,
+  alCambiar,
+}: {
+  readonly codigos: readonly string[];
+  readonly alCambiar: (codigos: readonly string[]) => void;
+}) {
+  const [escribiendo, setEscribiendo] = useState<string | null>(null);
+  const leidos = losCodigosPostalesDe(escribiendo ?? '');
+  const anadir = () => {
+    if (leidos.length > 0) alCambiar([...new Set([...codigos, ...leidos])].sort());
+    setEscribiendo(null);
+  };
+  return (
+    <div className="flex flex-wrap gap-e2 sm:pl-[50px]">
+      {codigos.map((c) => (
+        <button
+          key={c}
+          type="button"
+          aria-label={`Quitar ${c}`}
+          onClick={() => {
+            alCambiar(codigos.filter((x) => x !== c));
+          }}
+          className="inline-flex h-11 items-center gap-e2 rounded-grande bg-[var(--relieve-fuerte)] px-e3 font-bold tabular-nums"
+        >
+          {c}
+          <IconoCerrar size={16} aria-hidden className="text-texto-tenue" />
+        </button>
+      ))}
+      {escribiendo === null ? (
+        <button
+          type="button"
+          onClick={() => {
+            setEscribiendo('');
+          }}
+          className="inline-flex h-11 items-center gap-e2 rounded-grande border-2 border-[var(--linea-vidrio-fuerte)] px-e3 font-bold"
+        >
+          <IconoAnadir size={18} aria-hidden />
+          Añadir
+        </button>
+      ) : (
+        <form
+          className="flex gap-e2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            anadir();
+          }}
+        >
+          <input
+            autoFocus
+            inputMode="numeric"
+            aria-label="Código postal"
+            placeholder="48001"
+            value={escribiendo}
+            onChange={(e) => {
+              setEscribiendo(e.currentTarget.value);
+            }}
+            className="h-11 w-32 rounded-grande border-2 border-naranja bg-fondo px-e3 font-bold tabular-nums"
+          />
+          <button
+            type="submit"
+            disabled={leidos.length === 0 && escribiendo !== ''}
+            className="h-11 rounded-grande px-e4 font-bold boton-naranja disabled:opacity-50"
+          >
+            {escribiendo === '' ? 'Dejarlo' : 'Añadir'}
+          </button>
+        </form>
+      )}
+      {codigos.length === 0 && escribiendo === null && (
+        <p className="w-full text-secundario font-bold text-atencion">
+          Sin ninguno, no se puede pedir a domicilio.
+        </p>
+      )}
+    </div>
+  );
+}
 
 /** Un importe con − y +, como los minutos. Por debajo del primer paso, se queda sin poner. */
 function Euros({

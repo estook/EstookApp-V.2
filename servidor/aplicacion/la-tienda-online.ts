@@ -50,6 +50,10 @@ export interface LaTiendaGuardada {
   readonly horarioDeGoogle: boolean;
   readonly horario: HorarioDeLaSemana | null;
   readonly pausadaHasta: string | null;
+  /** «Hasta que la abra yo». */
+  readonly pausadaSinFin: boolean;
+  readonly domicilioPausadoHasta: string | null;
+  readonly domicilioSinFin: boolean;
   readonly envase: ElEnvaseDelLocal;
   readonly codigosPostales: readonly string[];
   readonly envioGratisDesde: number | null;
@@ -71,6 +75,9 @@ export const TIENDA_DE_SERIE: LaTiendaGuardada = {
   horarioDeGoogle: true,
   horario: null,
   pausadaHasta: null,
+  pausadaSinFin: false,
+  domicilioPausadoHasta: null,
+  domicilioSinFin: false,
   envase: { como: 'no', centimos: 0 },
   codigosPostales: [],
   envioGratisDesde: null,
@@ -102,6 +109,9 @@ export async function laTiendaGuardada(
         horario_de_google: boolean;
         horario: unknown;
         pausada_hasta: string | null;
+        pausada_sin_fin: boolean;
+        domicilio_pausado_hasta: string | null;
+        domicilio_sin_fin: boolean;
         envase: string;
         envase_centimos: number;
         codigos_postales: string[];
@@ -119,6 +129,9 @@ export async function laTiendaGuardada(
              empezada_de, recoger, a_domicilio, subida_porcentaje::text as subida_porcentaje,
              redondeo_centimos::int as redondeo_centimos, horario_de_google, horario,
              to_char(pausada_hasta at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as pausada_hasta,
+             pausada_sin_fin, domicilio_sin_fin,
+             to_char(domicilio_pausado_hasta at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+               as domicilio_pausado_hasta,
              envase, envase_centimos, codigos_postales, envio_gratis_desde, formas_en_la_puerta,
              color, diseno, portada_clave, portada_plato_id::text as portada_plato_id, frase, boton
         from estook.tienda_online where local_id = ${localId}::uuid
@@ -137,6 +150,9 @@ export async function laTiendaGuardada(
     horarioDeGoogle: f.horario_de_google,
     horario: comoHorario(f.horario),
     pausadaHasta: f.pausada_hasta,
+    pausadaSinFin: f.pausada_sin_fin,
+    domicilioPausadoHasta: f.domicilio_pausado_hasta,
+    domicilioSinFin: f.domicilio_sin_fin,
     envase: { como: comoSeCobraElEnvase(f.envase), centimos: f.envase_centimos },
     codigosPostales: f.codigos_postales,
     envioGratisDesde: f.envio_gratis_desde,
@@ -152,12 +168,31 @@ export async function laTiendaGuardada(
 
 // ═══ Abierta o cerrada ═══════════════════════════════════════════════════════
 
+/** Una pausa puesta: con su hora, o hasta que la quite el local. */
+export interface UnaPausa {
+  /** Nula: hasta que la abra el local. */
+  readonly hasta: string | null;
+}
+
 export interface LaTiendaAhora extends ComoEstaLaTienda {
-  readonly pausadaHasta: string | null;
+  readonly pausa: UnaPausa | null;
+  /** El reparto en pausa, con la tienda abierta para recoger. Nula si el local no reparte. */
+  readonly pausaDelDomicilio: UnaPausa | null;
   /** El horario con el que se pide; nulo, el de la caja. */
   readonly horario: HorarioDeLaSemana | null;
   readonly diaIso: number;
   readonly minuto: number;
+}
+
+/** La pausa que vale ahora: la que ya venció no es ninguna. */
+function laPausa(hasta: string | null, sinFin: boolean, ahoraMs: number): UnaPausa | null {
+  if (sinFin) return { hasta: null };
+  return hasta !== null && Date.parse(hasta) > ahoraMs ? { hasta } : null;
+}
+
+function enMs(pausa: UnaPausa | null): number | null {
+  if (pausa === null) return null;
+  return pausa.hasta === null ? Number.POSITIVE_INFINITY : Date.parse(pausa.hasta);
 }
 
 /**
@@ -191,7 +226,10 @@ export async function comoEstaLaTiendaAhora(
   const diaIso = diaDeLaSemana(fechaEnElLocal(contexto.ahora, zona));
   const minuto = elMinutoEnElLocal(contexto.ahora, zona);
   const ahoraMs = contexto.ahora.getTime();
-  const pausadaHastaMs = tienda.pausadaHasta === null ? null : Date.parse(tienda.pausadaHasta);
+  const pausa = laPausa(tienda.pausadaHasta, tienda.pausadaSinFin, ahoraMs);
+  const delDomicilio = tienda.aDomicilio
+    ? laPausa(tienda.domicilioPausadoHasta, tienda.domicilioSinFin, ahoraMs)
+    : null;
   return {
     ...comoEstaLaTienda({
       empezada: tienda.empezadaEn !== null,
@@ -199,11 +237,13 @@ export async function comoEstaLaTiendaAhora(
       aDomicilio: tienda.aDomicilio,
       hayCajaAbierta: f?.hay_caja === true,
       laCajaDaSenales: f?.da_senales === true,
-      pausadaHastaMs,
+      pausadaHastaMs: enMs(pausa),
+      domicilioPausadoHastaMs: enMs(delDomicilio),
       ahoraMs,
       enHora: horario === null ? null : comoEstaAbierto(horario, diaIso, minuto),
     }),
-    pausadaHasta: pausadaHastaMs !== null && pausadaHastaMs > ahoraMs ? tienda.pausadaHasta : null,
+    pausa,
+    pausaDelDomicilio: delDomicilio,
     horario,
     diaIso,
     minuto,

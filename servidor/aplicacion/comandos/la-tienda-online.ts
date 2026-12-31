@@ -35,6 +35,7 @@ import {
   losPlatosMarcados,
   losQueVanAlPeso,
   type LaTiendaGuardada,
+  type UnaPausa,
 } from '../la-tienda-online.ts';
 import { entradaDeLosCodigosPostales } from '../hasta-donde-se-reparte.ts';
 import { comoLista } from '../listas.ts';
@@ -116,7 +117,8 @@ export interface MiTiendaOnline {
     readonly abierta: boolean;
     readonly porque: PorQueNoSePide | null;
     readonly abreALas: string | null;
-    readonly pausadaHasta: string | null;
+    readonly pausa: UnaPausa | null;
+    readonly pausaDelDomicilio: UnaPausa | null;
   };
   /** Si Google dice su horario: si no, manda la caja o el que ponga. */
   readonly hayHorarioDeGoogle: boolean;
@@ -279,7 +281,8 @@ export const miTiendaOnline = consulta<Record<string, never>, MiTiendaOnline>({
         abierta: ahora.abierta,
         porque: ahora.porque,
         abreALas: ahora.abreALas,
-        pausadaHasta: ahora.pausadaHasta,
+        pausa: ahora.pausa,
+        pausaDelDomicilio: ahora.pausaDelDomicilio,
       },
       hayHorarioDeGoogle: local?.de_google === true,
       horario: ahora.horario,

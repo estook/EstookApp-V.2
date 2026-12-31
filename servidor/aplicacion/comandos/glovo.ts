@@ -25,6 +25,7 @@ import { alPapelSinPararElServicio } from '../impresion.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { apuntarEnLaMesa, elLocalDelServicio, laCuentaAbierta } from '../sala.ts';
 import { laJornadaSiguiente } from './uber-eats.ts';
+import { apuntarLaPausaSinFin } from '../las-pausas.ts';
 import { laNotaConSuAlergia, laNotaDelPedido, loQueCabeEnUnaNota } from '../la-nota-del-reparto.ts';
 
 /**
@@ -37,7 +38,7 @@ import { laNotaConSuAlergia, laNotaDelPedido, loQueCabeEnUnaNota } from '../la-n
  *   cancelar_pedido_de_glovo        antes de aceptarlo, con uno de los cuatro motivos
  *   mas_tiempo_para_glovo           «+5»: la hora de recogida, cinco minutos más, dentro de su ventana
  *   salio_el_pedido_de_glovo        «Pedido recogido» o «Pedido entregado»: sale de Por recoger
- *   cerrar_la_tienda_de_glovo       15 min, 30, 1 hora o hasta mañana
+ *   cerrar_la_tienda_de_glovo       15 min, 30, 1 hora, hasta mañana o hasta que la abra el local (0265)
  *   abrir_la_tienda_de_glovo        vuelve a su horario
  *
  * «Pedido listo» es el de siempre (`listo_para_llevar`), que con un pedido de Glovo se lo dice a Glovo.
@@ -439,11 +440,14 @@ export const salioElPedidoDeGlovo = comando<{ cuenta_id: string }, { cuentaId: s
 
 // ═══ La tienda ═════════════════════════════════════════════════════════════════
 
+type LaTiendaDeGlovoAhora = Pick<LaTiendaDeGlovo, 'cerradaHasta' | 'cerradaSinFin'>;
+
 async function cambiarLaTienda(
   contexto: Contexto,
   localId: string,
   cerradaHasta: string | null,
-): Promise<Pick<LaTiendaDeGlovo, 'cerradaHasta'>> {
+  sinFin: boolean,
+): Promise<LaTiendaDeGlovoAhora> {
   await enNombreDelSistema(
     contexto,
     () => contexto.sql`
@@ -451,14 +455,12 @@ async function cambiarLaTienda(
        where local_id = ${localId}::uuid
     `,
   );
+  const cerradaSinFin = await apuntarLaPausaSinFin(contexto, 'glovo', localId, sinFin);
   await tocarElServicio(contexto, localId);
-  return { cerradaHasta };
+  return { cerradaHasta, cerradaSinFin };
 }
 
-export const cerrarLaTiendaDeGlovo = comando<
-  { pausa: PausaDeUber },
-  Pick<LaTiendaDeGlovo, 'cerradaHasta'>
->({
+export const cerrarLaTiendaDeGlovo = comando<{ pausa: PausaDeUber }, LaTiendaDeGlovoAhora>({
   nombre: 'cerrar_la_tienda_de_glovo',
   entrada: z.object({ pausa: z.enum(PAUSAS_DE_UBER) }).strict(),
   exige: 'accion.tomar_nota',
@@ -481,14 +483,16 @@ export const cerrarLaTiendaDeGlovo = comando<
       enCristianoConGlovo(contexto, fallo, 'cerrar');
     }
     // Sin milésimas, como la lee el tablero.
-    return cambiarLaTienda(contexto, localId, `${hasta.toISOString().slice(0, 19)}Z`);
+    return cambiarLaTienda(
+      contexto,
+      localId,
+      `${hasta.toISOString().slice(0, 19)}Z`,
+      entrada.pausa === 'a_mano',
+    );
   },
 });
 
-export const abrirLaTiendaDeGlovo = comando<
-  Record<string, never>,
-  Pick<LaTiendaDeGlovo, 'cerradaHasta'>
->({
+export const abrirLaTiendaDeGlovo = comando<Record<string, never>, LaTiendaDeGlovoAhora>({
   nombre: 'abrir_la_tienda_de_glovo',
   entrada: z.object({}).strict(),
   exige: 'accion.tomar_nota',
@@ -503,6 +507,6 @@ export const abrirLaTiendaDeGlovo = comando<
     } catch (fallo) {
       enCristianoConGlovo(contexto, fallo, 'abrir');
     }
-    return cambiarLaTienda(contexto, localId, null);
+    return cambiarLaTienda(contexto, localId, null, false);
   },
 });

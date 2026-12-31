@@ -39,7 +39,7 @@ import {
 } from '../el-envio.ts';
 import { esLaLineaDelEnvase, hayPedidosOnlineEnLaBase } from '../el-envase.ts';
 import { hayCartaOnlineEnLaBase } from '../la-carta-online.ts';
-import { comoEstaLaTiendaAhora, laTiendaGuardada } from '../la-tienda-online.ts';
+import { comoEstaLaTiendaAhora, laTiendaGuardada, type UnaPausa } from '../la-tienda-online.ts';
 import { losDelTablero, type PedidoOnline } from '../pedidos-online.ts';
 import { losMinutosDeLlevar } from '../los-minutos-de-llevar.ts';
 
@@ -174,6 +174,8 @@ export interface LaTiendaEnElTablero {
   readonly nombre: string;
   readonly aceptarSolos: boolean;
   readonly pausadaHasta: string | null;
+  /** «Hasta que la abra yo» (0265). */
+  readonly pausadaSinFin: boolean;
   readonly retrasoMinutos: number | null;
   readonly retrasoHasta: string | null;
 }
@@ -203,6 +205,7 @@ export interface PedidoDeGlovoEnNuevos {
 export interface LaTiendaDeGlovoEnElTablero {
   readonly aceptarSolos: boolean;
   readonly cerradaHasta: string | null;
+  readonly cerradaSinFin: boolean;
 }
 
 /** Un pedido de la tienda online que aún no se ha aceptado, o que se ha anulado hace nada (0265). */
@@ -242,7 +245,11 @@ export interface LaTiendaOnlineEnElTablero {
   readonly abierta: boolean;
   readonly porque: PorQueNoSePide | null;
   readonly abreALas: string | null;
-  readonly pausadaHasta: string | null;
+  readonly pausa: UnaPausa | null;
+  /** Si el local reparte online, y si el reparto está en pausa. */
+  readonly recoger: boolean;
+  readonly aDomicilio: boolean;
+  readonly pausaDelDomicilio: UnaPausa | null;
 }
 
 export interface SalidaLoDeLlevar {
@@ -434,6 +441,7 @@ async function loDeUberEnElTablero(
       nombre: tienda.nombre,
       aceptarSolos: tienda.aceptarSolos,
       pausadaHasta: tienda.pausadaHasta,
+      pausadaSinFin: tienda.pausadaSinFin,
       retrasoMinutos: tienda.retrasoMinutos,
       retrasoHasta: tienda.retrasoHasta,
     },
@@ -531,7 +539,11 @@ async function loDeGlovoEnElTablero(
       tienda:
         tienda === null
           ? null
-          : { aceptarSolos: tienda.aceptarSolos, cerradaHasta: tienda.cerradaHasta },
+          : {
+              aceptarSolos: tienda.aceptarSolos,
+              cerradaHasta: tienda.cerradaHasta,
+              cerradaSinFin: tienda.cerradaSinFin,
+            },
       nuevos: filas.filter((f) => f.estado === 'nuevo').map(enNuevos),
       cancelados: filas
         .filter((f) => f.estado === 'cancelado' && f.cuenta_id === null)
@@ -603,7 +615,10 @@ async function loOnlineEnElTablero(
       abierta: ahora.abierta,
       porque: ahora.porque,
       abreALas: ahora.abreALas,
-      pausadaHasta: ahora.pausadaHasta,
+      pausa: ahora.pausa,
+      recoger: guardada.recoger,
+      aDomicilio: guardada.aDomicilio && guardada.codigosPostales.length > 0,
+      pausaDelDomicilio: ahora.pausaDelDomicilio,
     },
     nuevos: pedidos.filter((p) => p.estado === 'nuevo').map(enNuevos),
     anulados: pedidos.filter((p) => p.estado !== 'nuevo').map(enNuevos),
@@ -963,7 +978,7 @@ export interface ElReparto {
   readonly apuntarElReparto: boolean | null;
   /** Nulo: la base aún no lo guarda. Lo de dentro, nulo: el local no lo ha puesto (0257). */
   readonly envio: ElEnvioDelLocal | null;
-  /** Hasta dónde se reparte lo que se pide online (0265). Nulo: la base aún no lo guarda. */
+  /** Hasta dónde se reparte lo que se pide online (0265). Nulo: el local no ha empezado su tienda. */
   readonly online: {
     readonly codigosPostales: readonly string[];
     readonly envioGratisDesde: number | null;
@@ -979,12 +994,13 @@ export async function elRepartoDelLocal(contexto: Contexto, localId: string): Pr
     envio: (await hayCartaOnlineEnLaBase(contexto))
       ? await elEnvioDelLocal(contexto, localId)
       : null,
-    online: (await hayPedidosOnlineEnLaBase(contexto))
-      ? {
-          codigosPostales: tienda.codigosPostales,
-          envioGratisDesde: tienda.envioGratisDesde,
-        }
-      : null,
+    online:
+      tienda.empezadaEn === null
+        ? null
+        : {
+            codigosPostales: tienda.codigosPostales,
+            envioGratisDesde: tienda.envioGratisDesde,
+          },
   };
 }
 

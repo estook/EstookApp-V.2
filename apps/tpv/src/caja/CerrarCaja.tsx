@@ -15,6 +15,9 @@ import {
 } from '@estook/dominio';
 import { Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
+import { usarLoDeLlevar } from '../ganchos/usarLoDeLlevar.ts';
+import { irA } from '../navegar.ts';
+import { losOnlineAMedias } from '../llevar/lasTiendas.ts';
 import { LoApruebaUnEncargado } from '../mesa/LoApruebaUnEncargado.tsx';
 import { eurosConSimbolo, laHora } from '../logica/texto.ts';
 import { ContarOEscribir } from './ContarOEscribir.tsx';
@@ -33,6 +36,35 @@ import { anadirALaCola } from '../sinInternet/laCola.ts';
 import { loCobradoEnLaCaja } from '../sinInternet/laCaja.ts';
 import { laCajaCerradaSinInternet } from '../sinInternet/laCajaSinInternet.ts';
 import type { LaCajaCerrada } from './tipos.ts';
+
+/**
+ * **Con pedidos online a medias, se dice antes de contar** (0262, apartado 6): al cerrar la caja se cierra la
+ * tienda, y a esos clientes aún les falta su pedido. Avisa y deja seguir.
+ */
+function LoOnlineAMedias() {
+  const lo = usarLoDeLlevar().data;
+  const cuantos = lo === undefined ? 0 : losOnlineAMedias(lo);
+  if (cuantos === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-e3 rounded-grande bg-atencion-suave p-e3 text-atencion">
+      <p className="min-w-[14rem] flex-1 font-bold">
+        {cuantos === 1
+          ? 'Queda 1 pedido online sin acabar'
+          : `Quedan ${String(cuantos)} pedidos online sin acabar`}
+        . Al cerrar la caja se cierra también tu tienda.
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          irA('llevar');
+        }}
+        className="min-h-11 rounded-grande bg-atencion px-e4 font-bold text-fondo"
+      >
+        Ver los pedidos
+      </button>
+    </div>
+  );
+}
 
 /** El resultado, y si se cerró sin internet (0157): entonces Estook la cierra al volver. */
 type Cerrada = LaCajaCerrada & { readonly sinInternet?: true };
@@ -223,6 +255,7 @@ export function CerrarCaja({ alAcabar }: { readonly alAcabar: () => void }) {
 
       {paso === 1 && (
         <>
+          <LoOnlineAMedias />
           {abierta.deOtroDia && (
             <p className="rounded-grande bg-atencion-suave p-e3 font-bold text-atencion">
               {laCajaDeOtroDia(abierta.fecha, laHora(abierta.desde))}

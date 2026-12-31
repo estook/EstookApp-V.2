@@ -26,6 +26,7 @@ const ABIERTA: LoQueAbreLaTienda = {
   hayCajaAbierta: true,
   laCajaDaSenales: true,
   pausadaHastaMs: null,
+  domicilioPausadoHastaMs: null,
   ahoraMs: 1000,
   enHora: null,
 };
@@ -40,6 +41,18 @@ describe('la tienda, abierta o cerrada (0262, 6)', () => {
   it('la pausa se acaba sola a su hora', () => {
     expect(comoEstaLaTienda({ ...ABIERTA, pausadaHastaMs: 1001 }).porque).toBe('pausada');
     expect(comoEstaLaTienda({ ...ABIERTA, pausadaHastaMs: 1000 }).abierta).toBe(true);
+  });
+
+  it('en pausa hasta que la abra el local, no se abre nunca sola', () => {
+    const sinHora = { ...ABIERTA, pausadaHastaMs: Number.POSITIVE_INFINITY };
+    expect(comoEstaLaTienda(sinHora).porque).toBe('pausada');
+    expect(comoEstaLaTienda({ ...sinHora, ahoraMs: 9e15 }).porque).toBe('pausada');
+  });
+
+  it('con el reparto en pausa se sigue pidiendo para recoger, y si solo reparte, no se pide', () => {
+    const sinReparto = { ...ABIERTA, aDomicilio: true, domicilioPausadoHastaMs: 1001 };
+    expect(comoEstaLaTienda(sinReparto).abierta).toBe(true);
+    expect(comoEstaLaTienda({ ...sinReparto, recoger: false }).porque).toBe('pausada');
   });
 
   it('fuera de hora dice cuándo abre, aunque la caja esté abierta', () => {

@@ -62,6 +62,8 @@ export interface LaTiendaAhora {
   readonly abierta: boolean;
   readonly porque: PorQueNoSePide | null;
   readonly abreALas: string | null;
+  /** El reparto en pausa: se sigue pidiendo para recoger. */
+  readonly sinDomicilio: boolean;
   readonly listoEn: number;
   readonly llegaEn: number;
   readonly horasDeRecoger: readonly UnaHora[];

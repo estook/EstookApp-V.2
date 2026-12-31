@@ -197,6 +197,8 @@ export interface LaTiendaDeUber {
   readonly conectadaEn: string;
   readonly conectadaPor: string | null;
   readonly pausadaHasta: string | null;
+  /** «Hasta que la abra yo» (0265): el reloj la renueva en Uber. */
+  readonly pausadaSinFin: boolean;
   readonly retrasoMinutos: number | null;
   readonly retrasoHasta: string | null;
   readonly tiempoMandado: number | null;
@@ -219,6 +221,7 @@ export async function laTiendaDeUber(
         conectada_en: string;
         conectada_por: string | null;
         pausada_hasta: string | null;
+        pausada_sin_fin: boolean;
         retraso_minutos: number | null;
         retraso_hasta: string | null;
         tiempo_mandado: number | null;
@@ -228,6 +231,8 @@ export async function laTiendaDeUber(
              to_char(t.conectada_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as conectada_en,
              p.nombre as conectada_por,
              to_char(t.pausada_hasta at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as pausada_hasta,
+             -- De la fila entera: con la API antes que la 0215 no hay columna (lección 225).
+             coalesce((to_jsonb(t) ->> 'pausada_sin_fin')::boolean, false) as pausada_sin_fin,
              t.retraso_minutos::int as retraso_minutos,
              to_char(t.retraso_hasta at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as retraso_hasta,
              t.tiempo_mandado::int as tiempo_mandado
@@ -246,6 +251,8 @@ export async function laTiendaDeUber(
     conectadaEn: t.conectada_en,
     conectadaPor: t.conectada_por,
     pausadaHasta: t.pausada_hasta,
+    // Volver a conectar quita la pausa, y con ella la marca.
+    pausadaSinFin: t.pausada_sin_fin && t.pausada_hasta !== null,
     retrasoMinutos: t.retraso_minutos,
     retrasoHasta: t.retraso_hasta,
     tiempoMandado: t.tiempo_mandado,

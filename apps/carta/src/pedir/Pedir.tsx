@@ -90,7 +90,13 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
   const llaveEnCurso = useRef<LaLlave | null>(null);
   const cargadaEn = useRef(0);
 
-  const tienda = comoVa.que === 'lista' ? comoVa.tienda : null;
+  const leida = comoVa.que === 'lista' ? comoVa.tienda : null;
+  // El reparto en pausa: la tienda de este momento es solo para recoger.
+  const sinReparto = leida !== null && leida.recoger && ahora?.sinDomicilio === true;
+  const tienda = useMemo(
+    () => (leida !== null && sinReparto ? { ...leida, aDomicilio: false } : leida),
+    [leida, sinReparto],
+  );
   const lengua =
     lenguaElegida ??
     laLenguaDelCliente(navigator.languages, tienda === null ? ['es', 'en'] : tienda.lenguas);
@@ -195,6 +201,13 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
         : !tienda.recoger
           ? 'domicilio'
           : (comoElegido ?? 'recoge');
+
+  // Se paró el reparto con el pedido a medias: se dice, y queda para recoger.
+  useEffect(() => {
+    if (!sinReparto || comoElegido !== 'domicilio') return;
+    setComoElegido(null);
+    setAviso(di('sin_domicilio'));
+  }, [comoElegido, di, sinReparto]);
 
   // Una hora que ya ha pasado no se queda elegida.
   useEffect(() => {

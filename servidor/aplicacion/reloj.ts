@@ -29,6 +29,7 @@ import { borrarLasHojasCaducadas } from './hojas-de-compra.ts';
 import { borrarLosEnlacesCaducados } from './fotos-firmadas.ts';
 import { borrarLosPapelesCaducados } from './papel-de-factura.ts';
 import { limpiarLoDeUber } from './uber-eats.ts';
+import { renovarLasPausas } from './las-pausas.ts';
 import { mandarElCorreoDelLunes, traerLoCobradoDeAntes } from './ventas.ts';
 import { loQueAvisaElReloj } from './lo-que-avisa-el-reloj.ts';
 import type { Contexto } from './contrato.ts';
@@ -334,6 +335,10 @@ export async function latir(
     // Lo mismo con Glovo (0184): los avisos de hace un mes y, a los ocho meses, los datos del cliente.
     await sinPararElReloj(contexto, 'limpiar lo de Glovo', () =>
       limpiarLoDeGlovo(contexto, MESES_QUE_SE_GUARDA_UN_CLIENTE),
+    );
+    // Las tiendas de Uber y de Glovo en pausa «hasta que la abra yo» (0265): sin renovarla, se abrirían solas.
+    await sinPararElReloj(contexto, 'renovar las pausas sin hora', () =>
+      renovarLasPausas(contexto),
     );
     // Y con los pedidos online (0265): a los ocho meses, los platos sin la persona.
     await sinPararElReloj(contexto, 'limpiar los pedidos online', () =>

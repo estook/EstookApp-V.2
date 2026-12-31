@@ -36,6 +36,7 @@ interface Tienda {
   readonly ahora: {
     readonly abierta: boolean;
     readonly porque: string | null;
+    readonly sinDomicilio: boolean;
     readonly horasDeRecoger: readonly { readonly hora: string; readonly instante: string }[];
     readonly agotados: readonly string[];
   };
@@ -213,6 +214,20 @@ describe('cuándo se puede pedir', () => {
     expect((await tablero()).online.tienda).toMatchObject({ abierta: true });
   });
 
+  it('en pausa hasta que la abra el local: pasan los días y sigue cerrada', async () => {
+    await bar.hacerEnLaCaja('pausar_la_tienda_online', { pausa: 'a_mano' });
+    expect((await tablero()).online.tienda).toMatchObject({
+      abierta: false,
+      porque: 'pausada',
+      pausa: { hasta: null },
+    });
+    bar.adelantar(16 * 60);
+    await laCajaLate();
+    expect((await tablero()).online.tienda).toMatchObject({ porque: 'pausada' });
+    await bar.hacerEnLaCaja('abrir_la_tienda_online', {});
+    expect((await tablero()).online.tienda).toMatchObject({ abierta: true, pausa: null });
+  });
+
   it('un plato agotado no se vende, y se dice', async () => {
     await bar.hacerEnLaCaja('marcar_agotado', {
       plato_id: bar.plato['Hamburguesa'],
@@ -370,6 +385,30 @@ describe('a domicilio, con envase y envío', () => {
       online: { codigosPostales: ['48001', '48002'], envioGratisDesde: 4000 },
     });
     expect((await mirar<Tienda>('la_tienda_online')).aDomicilio).toBe(true);
+  });
+
+  it('falla el repartidor: se quita solo el domicilio, y se sigue pidiendo para recoger', async () => {
+    await bar.hacerEnLaCaja('pausar_la_tienda_online', { que: 'domicilio', pausa: '30' });
+    expect((await tablero()).online.tienda).toMatchObject({
+      abierta: true,
+      pausa: null,
+      aDomicilio: true,
+    });
+    expect((await mirar<Tienda['ahora']>('la_tienda_online_ahora')).sinDomicilio).toBe(true);
+    expect(queFalla((await pedir(aCasa)).resultado)).toBe('sin_domicilio');
+    expect((await pedir({ total_centimos: 1130 })).resultado.estado).toBe('ok');
+    // Solo con domicilio, sin él no queda ninguna forma de pedir.
+    await ajustar({ recoger: false });
+    expect((await tablero()).online.tienda).toMatchObject({ abierta: false, porque: 'pausada' });
+    await ajustar({ recoger: true });
+    // Se vuelve a repartir solo, a su hora.
+    bar.adelantar(31);
+    await laCajaLate();
+    expect((await mirar<Tienda['ahora']>('la_tienda_online_ahora')).sinDomicilio).toBe(false);
+    await bar.hacerEnLaCaja('pausar_la_tienda_online', { que: 'domicilio', pausa: 'a_mano' });
+    expect((await tablero()).online.tienda).toMatchObject({ pausaDelDomicilio: { hasta: null } });
+    await bar.hacerEnLaCaja('abrir_la_tienda_online', { que: 'domicilio' });
+    expect((await tablero()).online.tienda).toMatchObject({ pausaDelDomicilio: null });
   });
 
   it('fuera de la zona, sin decir cómo paga o por debajo del mínimo, no se pide', async () => {

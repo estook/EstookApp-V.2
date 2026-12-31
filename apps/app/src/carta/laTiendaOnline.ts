@@ -58,6 +58,11 @@ export interface AjustesDeLaTienda {
   readonly boton: string;
 }
 
+/** Una pausa puesta en la caja: con su hora, o sin ella hasta que se abra allí. */
+export interface UnaPausa {
+  readonly hasta: string | null;
+}
+
 export interface MiTiendaOnline {
   readonly lista: boolean;
   readonly esDePro: boolean;
@@ -67,7 +72,8 @@ export interface MiTiendaOnline {
     readonly abierta: boolean;
     readonly porque: PorQueNoSePide | null;
     readonly abreALas: string | null;
-    readonly pausadaHasta: string | null;
+    readonly pausa: UnaPausa | null;
+    readonly pausaDelDomicilio: UnaPausa | null;
   };
   readonly hayHorarioDeGoogle: boolean;
   readonly horario: HorarioDeLaSemana | null;
@@ -110,18 +116,34 @@ export function usarMiTiendaOnline(activa: boolean) {
 export const losPlatosDe = (t: Pick<MiTiendaOnline, 'secciones'>) =>
   t.secciones.flatMap((s) => s.platos);
 
+/** «hasta las 21:30», «hasta mañana» o que la abre el local, en la caja. */
+function hastaCuando({ hasta }: UnaPausa): string {
+  if (hasta === null) return 'hasta que la abras en la caja';
+  const cuando = new Date(hasta);
+  const hora = cuando.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  return cuando.getTime() - Date.now() > 2 * 3_600_000 ? 'hasta mañana' : `hasta las ${hora}`;
+}
+
 /** Cómo está la tienda, en una palabra y lo que hay que hacer si no se puede pedir. */
 export function comoSeDiceLaTienda(ahora: MiTiendaOnline['ahora']): {
   readonly estado: string;
   readonly mas: string;
   readonly tono: 'bien' | 'atencion' | 'normal';
 } {
-  if (ahora.abierta) return { estado: 'Abierta', mas: 'abre y cierra con tu caja', tono: 'bien' };
+  if (ahora.abierta) {
+    return ahora.pausaDelDomicilio === null
+      ? { estado: 'Abierta', mas: 'abre y cierra con tu caja', tono: 'bien' }
+      : {
+          estado: 'Abierta',
+          mas: `sin domicilio ${hastaCuando(ahora.pausaDelDomicilio)}`,
+          tono: 'bien',
+        };
+  }
   switch (ahora.porque) {
     case 'pausada':
       return {
         estado: 'En pausa',
-        mas: 'se abre otra vez desde Para llevar, en la caja',
+        mas: hastaCuando(ahora.pausa ?? ahora.pausaDelDomicilio ?? { hasta: null }),
         tono: 'atencion',
       };
     case 'fuera_de_hora':

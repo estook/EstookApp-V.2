@@ -36,6 +36,7 @@ import {
   sePuedeVolverA,
   unEstadoAlAzar,
 } from '../uber-eats.ts';
+import { apuntarLaPausaSinFin } from '../las-pausas.ts';
 import { laNotaConSuAlergia, laNotaDelPedido, loQueCabeEnUnaNota } from '../la-nota-del-reparto.ts';
 
 /**
@@ -48,7 +49,7 @@ import { laNotaConSuAlergia, laNotaDelPedido, loQueCabeEnUnaNota } from '../la-n
  *   aceptar_pedido_de_uber       abre su cuenta de reparto y la manda a cocina
  *   rechazar_pedido_de_uber      con uno de los cuatro motivos
  *   recogido_por_uber            «Ya lo recogió»: sale de Acabados
- *   pausar_la_tienda_de_uber     15 min, 30, 1 hora o hasta mañana
+ *   pausar_la_tienda_de_uber     15 min, 30, 1 hora, hasta mañana o hasta que la abra el local (0265)
  *   abrir_la_tienda_de_uber      «Volver a abrir»
  *   retrasar_la_tienda_de_uber   «Vamos con retraso»: +10, +20 o +30 min durante una hora
  *   guardar_el_aviso_de_llevar   dónde suena y si se imprime al aceptar
@@ -502,6 +503,7 @@ export const recogidoPorUber = comando<{ cuenta_id: string }, { cuentaId: string
 
 export interface LaTiendaAhora {
   readonly pausadaHasta: string | null;
+  readonly pausadaSinFin: boolean;
   readonly retrasoMinutos: number | null;
   readonly retrasoHasta: string | null;
 }
@@ -532,8 +534,9 @@ async function cambiarLaTienda(
        where local_id = ${localId}::uuid
     `,
   );
+  const sinFin = await apuntarLaPausaSinFin(contexto, 'uber_eats', localId, como.pausadaSinFin);
   await tocarElServicio(contexto, localId);
-  return como;
+  return { ...como, pausadaSinFin: sinFin };
 }
 
 export const pausarLaTiendaDeUber = comando<{ pausa: PausaDeUber }, LaTiendaAhora>({
@@ -560,6 +563,7 @@ export const pausarLaTiendaDeUber = comando<{ pausa: PausaDeUber }, LaTiendaAhor
     }
     return cambiarLaTienda(contexto, localId, {
       pausadaHasta: hasta.toISOString(),
+      pausadaSinFin: entrada.pausa === 'a_mano',
       retrasoMinutos: tienda.retrasoMinutos,
       retrasoHasta: tienda.retrasoHasta,
     });
@@ -584,6 +588,7 @@ export const abrirLaTiendaDeUber = comando<Record<string, never>, LaTiendaAhora>
     // El retraso se queda: no se puede quitar antes de su hora (0183, [VERIFICAR] su cuerpo).
     return cambiarLaTienda(contexto, localId, {
       pausadaHasta: null,
+      pausadaSinFin: false,
       retrasoMinutos: tienda.retrasoMinutos,
       retrasoHasta: tienda.retrasoHasta,
     });
@@ -622,6 +627,7 @@ export const retrasarLaTiendaDeUber = comando<{ minutos: number }, LaTiendaAhora
     }
     return cambiarLaTienda(contexto, localId, {
       pausadaHasta: tienda.pausadaHasta,
+      pausadaSinFin: tienda.pausadaSinFin,
       retrasoMinutos: entrada.minutos,
       retrasoHasta: hasta.toISOString(),
     });

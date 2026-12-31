@@ -56,7 +56,10 @@ export interface LoQueAbreLaTienda {
   readonly hayCajaAbierta: boolean;
   /** Si alguna caja del local ha dado señales hace nada. */
   readonly laCajaDaSenales: boolean;
+  /** Infinito: hasta que la abra el local. */
   readonly pausadaHastaMs: number | null;
+  /** Solo el reparto, con la tienda abierta para recoger. */
+  readonly domicilioPausadoHastaMs: number | null;
   readonly ahoraMs: number;
   /** Nulo: no se sabe su horario, y manda la caja. */
   readonly enHora: { readonly abierto: boolean; readonly hora: string | null } | null;
@@ -78,7 +81,10 @@ export function comoEstaLaTienda(t: LoQueAbreLaTienda): ComoEstaLaTienda {
   if (t.enHora !== null && !t.enHora.abierto) return no('fuera_de_hora', t.enHora.hora);
   if (!t.hayCajaAbierta) return no('sin_caja');
   if (!t.laCajaDaSenales) return no('sin_senal');
-  if (t.pausadaHastaMs !== null && t.pausadaHastaMs > t.ahoraMs) return no('pausada');
+  const enPausa = (hastaMs: number | null) => hastaMs !== null && hastaMs > t.ahoraMs;
+  if (enPausa(t.pausadaHastaMs)) return no('pausada');
+  // Solo a domicilio, y el reparto en pausa: no queda ninguna forma de pedir.
+  if (!t.recoger && enPausa(t.domicilioPausadoHastaMs)) return no('pausada');
   return { abierta: true, porque: null, abreALas: null };
 }
 

@@ -35,7 +35,7 @@ import { laJornadaSiguiente } from './uber-eats.ts';
  *
  *   aceptar_pedido_online     nace su cuenta de «Para llevar», como la que abre un camarero, y va a la cocina
  *   rechazar_pedido_online    con su motivo, que lee el cliente
- *   pausar_la_tienda_online   15, 30, 60 minutos o hasta mañana; también desde el móvil del encargado
+ *   pausar_la_tienda_online   toda, o solo el domicilio: con su hora, o hasta que la abra el local
  *   abrir_la_tienda_online    quita la pausa
  *
  * **No hay otro sistema de pedidos**: desde que se acepta, todo lo demás (la cocina, el almacén, cobrarlo, el
@@ -233,19 +233,49 @@ export const rechazarPedidoOnline = comando<
 
 // ═══ La pausa ═════════════════════════════════════════════════════════════════
 
+/** Toda la tienda, o solo el reparto (falla el repartidor y se sigue vendiendo para recoger). */
+const QUE_SE_PAUSA = ['tienda', 'domicilio'] as const;
+type QueSePausa = (typeof QUE_SE_PAUSA)[number];
+
+interface LaPausaPuesta {
+  readonly enPausa: boolean;
+  /** Nula: sin pausa, o hasta que la abra el local. */
+  readonly hasta: string | null;
+}
+
 async function ponerLaPausa(
   contexto: Contexto,
   localId: string,
-  hasta: string | null,
-): Promise<{ pausadaHasta: string | null }> {
+  que: QueSePausa,
+  pausa: PausaDeUber | null,
+): Promise<LaPausaPuesta> {
+  const hasta =
+    pausa === null || pausa === 'a_mano'
+      ? null
+      : new Date(
+          hastaCuandoSePausa(
+            pausa,
+            contexto.ahora.getTime(),
+            await laJornadaSiguiente(contexto, localId),
+          ),
+        ).toISOString();
+  const sinFin = pausa === 'a_mano';
+  const { sql } = contexto;
   const cambiadas = (await hayPedidosOnlineEnLaBase(contexto))
-    ? await enNombreDelSistema(
-        contexto,
-        () => contexto.sql<{ local_id: string }[]>`
-          update estook.tienda_online set pausada_hasta = ${hasta}::timestamptz
-           where local_id = ${localId}::uuid and empezada_en is not null
-          returning local_id
-        `,
+    ? await enNombreDelSistema(contexto, () =>
+        que === 'tienda'
+          ? sql<{ local_id: string }[]>`
+              update estook.tienda_online
+                 set pausada_hasta = ${hasta}::timestamptz, pausada_sin_fin = ${sinFin}
+               where local_id = ${localId}::uuid and empezada_en is not null
+              returning local_id
+            `
+          : sql<{ local_id: string }[]>`
+              update estook.tienda_online
+                 set domicilio_pausado_hasta = ${hasta}::timestamptz, domicilio_sin_fin = ${sinFin}
+               where local_id = ${localId}::uuid and empezada_en is not null
+              returning local_id
+            `,
       )
     : [];
   if (cambiadas.length === 0) {
@@ -253,46 +283,47 @@ async function ponerLaPausa(
       porque: 'Tu tienda online no está empezada: se empieza en Carta › Carta online.',
     });
   }
-  await contexto.sql`
+  await sql`
     select estook.anotar(
       (select organizacion_id from estook.local where id = ${localId}::uuid),
-      ${hasta === null ? 'abrir_la_tienda_online' : 'pausar_la_tienda_online'}, 'local', ${localId},
-      ${localId}::uuid, null, ${JSON.stringify({ hasta })}::text::jsonb, null
+      ${pausa === null ? 'abrir_la_tienda_online' : 'pausar_la_tienda_online'}, 'local', ${localId},
+      ${localId}::uuid, null, ${JSON.stringify({ que, pausa, hasta })}::text::jsonb, null
     )
   `;
   await tocarElServicio(contexto, localId);
-  return { pausadaHasta: hasta };
+  return { enPausa: pausa !== null, hasta };
 }
 
 export const pausarLaTiendaOnline = comando<
-  { pausa: PausaDeUber },
-  { pausadaHasta: string | null }
+  { que?: QueSePausa | undefined; pausa: PausaDeUber },
+  LaPausaPuesta
 >({
   nombre: 'pausar_la_tienda_online',
   deEstookTpv: true,
-  entrada: z.object({ pausa: z.enum(PAUSAS_DE_UBER) }).strict(),
+  entrada: z
+    .object({ que: z.enum(QUE_SE_PAUSA).optional(), pausa: z.enum(PAUSAS_DE_UBER) })
+    .strict(),
   exige: 'accion.tomar_nota',
   enElTpv: 'tambien',
 
   async ejecutar(contexto, entrada) {
-    const localId = elLocalDelServicio(contexto);
-    const hasta = hastaCuandoSePausa(
+    return ponerLaPausa(
+      contexto,
+      elLocalDelServicio(contexto),
+      entrada.que ?? 'tienda',
       entrada.pausa,
-      contexto.ahora.getTime(),
-      await laJornadaSiguiente(contexto, localId),
     );
-    return ponerLaPausa(contexto, localId, new Date(hasta).toISOString());
   },
 });
 
-export const abrirLaTiendaOnline = comando<Record<string, never>, { pausadaHasta: string | null }>({
+export const abrirLaTiendaOnline = comando<{ que?: QueSePausa | undefined }, LaPausaPuesta>({
   nombre: 'abrir_la_tienda_online',
   deEstookTpv: true,
-  entrada: z.object({}).strict(),
+  entrada: z.object({ que: z.enum(QUE_SE_PAUSA).optional() }).strict(),
   exige: 'accion.tomar_nota',
   enElTpv: 'tambien',
 
-  async ejecutar(contexto) {
-    return ponerLaPausa(contexto, elLocalDelServicio(contexto), null);
+  async ejecutar(contexto, entrada) {
+    return ponerLaPausa(contexto, elLocalDelServicio(contexto), entrada.que ?? 'tienda', null);
   },
 });

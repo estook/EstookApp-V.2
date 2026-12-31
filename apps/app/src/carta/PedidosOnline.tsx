@@ -32,6 +32,7 @@ import {
   aCentimos,
   clases,
   comoEuros,
+  SenalDeOnline,
 } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { ElHorarioDeLaTienda } from './ElHorarioDeLaTienda.tsx';
@@ -49,7 +50,6 @@ import {
   Interr,
   LogoDelLocal,
   Segmentos,
-  SenalDeOnline,
 } from './piezasDeCartaOnline.tsx';
 
 /**

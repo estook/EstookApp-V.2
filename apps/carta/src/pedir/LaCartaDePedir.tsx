@@ -99,6 +99,12 @@ export function LaCartaDePedir({
         </p>
       )}
 
+      {ahora.abierta && ahora.sinDomicilio && aviso === null && (
+        <p className="to-aviso" role="status">
+          {di('sin_domicilio')}
+        </p>
+      )}
+
       {tienda.recoger && tienda.aDomicilio && (
         <div className="to-seg" role="radiogroup" aria-label={di('tu_pedido')}>
           {(['recoge', 'domicilio'] as const).map((c) => (

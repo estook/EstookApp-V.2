@@ -2,11 +2,11 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { IconoBuscar, IconoHecho } from '@estook/iconos';
-import { ErrorEnCristiano, LogoDePlataforma, clases, comoEuros } from '@estook/ui';
+import { ErrorEnCristiano, LogoDePlataforma, clases, comoEuros, SenalDeOnline } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { LaCartaEnUber } from './laCartaEnUber.ts';
 import type { MiTiendaOnline } from './laTiendaOnline.ts';
-import { CabeceraDeDentro, SenalDeOnline } from './piezasDeCartaOnline.tsx';
+import { CabeceraDeDentro } from './piezasDeCartaOnline.tsx';
 
 /**
  * **Carta online › Elegir platos** (0262, apartado 4; 0265): toda la carta en una lista y, al lado de cada

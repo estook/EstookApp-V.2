@@ -1,12 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { useState, type ReactNode } from 'react';
 import {
   MOTIVOS_DE_RECHAZO_DE_UBER,
   NOMBRE_DEL_MOTIVO_DE_RECHAZO,
-  NOMBRE_DE_LA_PAUSA,
-  PAUSAS_DE_UBER,
   type MotivoDeRechazoDeUber,
-  type PausaDeUber,
 } from '@estook/dominio';
 import {
   IconoAtencion,
@@ -14,7 +10,6 @@ import {
   IconoBien,
   IconoCajon,
   IconoCubiertos,
-  IconoFlechaAbajo,
   IconoFogon,
   IconoMoto,
   IconoNota,
@@ -23,15 +18,10 @@ import {
   type Icono,
 } from '@estook/iconos';
 import { Hoja, LogoDePlataforma } from '@estook/ui';
-import { usarAcciones, usarLaCarta } from '../ganchos/usarLaSala.ts';
+import { usarLaCarta } from '../ganchos/usarLaSala.ts';
 import { elIvaDeUnPedidoDeFuera, elIvaDeUnPlatoDeFuera } from '../logica/elIva.ts';
 import { ElIvaDeLaLinea, ElIvaPlegado, VerElIva } from '../rapida/ElIvaPlegado.tsx';
-import type {
-  GlovoEnElTablero,
-  PedidoDeGlovoEnNuevos,
-  PlatoDeGlovo,
-  QuienLoLlevaEnGlovo,
-} from '../datos/tipos.ts';
+import type { PedidoDeGlovoEnNuevos, PlatoDeGlovo, QuienLoLlevaEnGlovo } from '../datos/tipos.ts';
 import { eurosConSimbolo, laHora } from '../logica/texto.ts';
 
 /**
@@ -42,7 +32,7 @@ import { eurosConSimbolo, laHora } from '../logica/texto.ts';
  *   · **sin cuenta atrás**: en su lugar, cuándo llega el repartidor
  *   · **la alergia del pedido, siempre a la vista**, en rojo, y «Con cubiertos» si los pide
  *   · **«Cancelar»** con sus cuatro motivos y el aviso de los 5 € + IVA
- *   · **la tienda, arriba**: cerrarla un rato (15 min, 30, 1 h o hasta mañana) y volver a abrir
+ *   · su tienda va en «Tus tiendas», con las demás (`TusTiendas`, 0265)
  */
 
 /** Las tres cifras que dice el repartidor al llegar: grandes en Nuevos y Acabados, pequeñas en curso. */
@@ -530,139 +520,5 @@ export function HojaDeCancelarElPedidoDeGlovo({
         Glovo cancela el pedido y se lo dice al cliente.
       </p>
     </Hoja>
-  );
-}
-
-// ─── La tienda, arriba ──────────────────────────────────────────────────────
-
-/** Si está cerrada un rato: hasta cuándo, o nulo si está abierta (con su horario de siempre). */
-function cerradaHasta(
-  tienda: NonNullable<GlovoEnElTablero['tienda']>,
-  ahora: number,
-): number | null {
-  if (tienda.cerradaHasta === null) return null;
-  const hasta = Date.parse(tienda.cerradaHasta);
-  return hasta > ahora ? hasta : null;
-}
-
-export function LaTiendaDeGlovo({
-  tienda,
-  ahora,
-  alFallar,
-}: {
-  readonly tienda: NonNullable<GlovoEnElTablero['tienda']>;
-  readonly ahora: number;
-  readonly alFallar: (error: ErrorDeLaApi | null) => void;
-}) {
-  const ejecutar = usarAcciones();
-  const [abierto, setAbierto] = useState(false);
-  const [haciendo, setHaciendo] = useState(false);
-  const caja = useRef<HTMLDivElement>(null);
-  const hasta = cerradaHasta(tienda, ahora);
-
-  // Tocar fuera cierra el menú.
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (evento: PointerEvent) => {
-      if (!(evento.target instanceof Node) || caja.current?.contains(evento.target) !== true) {
-        setAbierto(false);
-      }
-    };
-    document.addEventListener('pointerdown', fuera);
-    return () => {
-      document.removeEventListener('pointerdown', fuera);
-    };
-  }, [abierto]);
-
-  async function hacer(nombre: string, entrada: Record<string, unknown>) {
-    setHaciendo(true);
-    alFallar(null);
-    const hecho = await ejecutar(nombre, entrada);
-    setHaciendo(false);
-    setAbierto(false);
-    if (!hecho.ok) alFallar(hecho.error);
-  }
-
-  const titulo = hasta === null ? 'Abierta' : 'Cerrada';
-  const debajo =
-    hasta === null
-      ? 'Glovo · con su horario'
-      : `Hasta las ${laHora(new Date(hasta).toISOString())}`;
-
-  return (
-    <div ref={caja} className="relative">
-      <button
-        type="button"
-        aria-haspopup="true"
-        aria-expanded={abierto}
-        aria-label={`Glovo: ${titulo}`}
-        disabled={haciendo}
-        onClick={() => {
-          setAbierto((a) => !a);
-        }}
-        className={`vidrio inline-flex h-11 items-center gap-[9px] whitespace-nowrap rounded-[14px] pl-1 pr-e3 text-left letra-[14px] font-bold ${hasta === null ? '' : 'text-mal'}`}
-      >
-        <LogoDePlataforma id="glovo" />
-        <span className="leading-[1.1]">
-          <span className="flex items-center gap-[6px]">
-            <span aria-hidden className={`punto-de-la-tienda ${hasta === null ? '' : 'rojo'}`} />
-            {titulo}
-            <IconoFlechaAbajo size={16} aria-hidden />
-          </span>
-          <small className="block letra-[12px] font-semibold text-texto-tenue">{debajo}</small>
-        </span>
-      </button>
-      {abierto && (
-        <div
-          role="menu"
-          aria-label="La tienda en Glovo"
-          className="menu-de-la-tienda absolute left-0 top-[calc(100%+8px)] z-30 flex w-[290px] flex-col gap-[2px] rounded-[18px] p-e2 shadow-s3"
-        >
-          <p className="mx-[10px] mb-1 mt-[6px] letra-[12.5px] font-bold text-texto-tenue">
-            Cerrar en Glovo un rato
-            <small className="block font-semibold">
-              Por encima de tu horario; luego vuelve a abrir sola
-            </small>
-          </p>
-          <div className="grid grid-cols-4 gap-[6px] px-[6px] pb-[6px]">
-            {PAUSAS_DE_UBER.map((pausa: PausaDeUber) => (
-              <button
-                key={pausa}
-                type="button"
-                role="menuitem"
-                aria-label={`Cerrar ${NOMBRE_DE_LA_PAUSA[pausa]}`}
-                disabled={haciendo}
-                onClick={() => void hacer('cerrar_la_tienda_de_glovo', { pausa })}
-                className={`h-[42px] rounded-[11px] bg-[var(--relieve-fuerte)] font-bold ${pausa === 'manana' ? 'letra-[12px] leading-[1.1]' : 'letra-[13.5px]'}`}
-              >
-                {NOMBRE_DE_LA_PAUSA[pausa]}
-              </button>
-            ))}
-          </div>
-          {hasta !== null && (
-            <button
-              type="button"
-              role="menuitem"
-              disabled={haciendo}
-              onClick={() => void hacer('abrir_la_tienda_de_glovo', {})}
-              className="flex items-center gap-[10px] rounded-[12px] p-[10px] text-left letra-[14px] font-bold hover:bg-[var(--relieve)]"
-            >
-              <span className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-bien-suave text-bien">
-                <IconoBien size={18} aria-hidden />
-              </span>
-              <span>
-                Volver a abrir
-                <small className="block letra-[12.5px] font-semibold text-texto-tenue">
-                  Sigue tu horario de siempre
-                </small>
-              </span>
-            </button>
-          )}
-          <p className="mx-[10px] mb-[6px] mt-1 letra-[12.5px] text-texto-tenue">
-            El horario de siempre se cambia en la web de Glovo.
-          </p>
-        </div>
-      )}
-    </div>
   );
 }

@@ -1,4 +1,5 @@
 import {
+  IconoUbicacion,
   IconoCalendario,
   IconoAgotado,
   IconoAjustes,
@@ -76,7 +77,9 @@ export type Dibujo =
   | 'integraciones'
   // El reparto del local (0253): Ajustes › Reparto. Y el pedido mínimo (0257).
   | 'reparto'
-  | 'bolsa';
+  | 'bolsa'
+  // Hasta dónde se reparte lo que se pide online (0265).
+  | 'ubicacion';
 
 const DE_LUCIDE: Readonly<Record<Dibujo, IconoDeLucide>> = {
   ajustes: IconoAjustes,
@@ -109,6 +112,7 @@ const DE_LUCIDE: Readonly<Record<Dibujo, IconoDeLucide>> = {
   integraciones: IconoEnchufe,
   reparto: IconoMoto,
   bolsa: IconoParaLlevar,
+  ubicacion: IconoUbicacion,
 };
 
 export function Icono({ dibujo, lado = 24 }: { readonly dibujo: Dibujo; readonly lado?: number }) {

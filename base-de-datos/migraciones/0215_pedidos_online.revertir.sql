@@ -70,6 +70,9 @@ alter table estook.intento_en_la_web_de_reservas add constraint intento_en_la_we
 
 alter table estook.carta_online drop column idiomas_elegidos;
 
+alter table estook.tienda_de_uber drop column pausada_sin_fin;
+alter table estook.tienda_de_glovo drop column pausada_sin_fin;
+
 alter table estook.plato_en_plataforma alter column va set default true;
 comment on column estook.plato_en_plataforma.va is null;
 

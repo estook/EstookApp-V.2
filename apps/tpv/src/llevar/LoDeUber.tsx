@@ -1,22 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
   MOTIVOS_DE_RECHAZO_DE_UBER,
   NOMBRE_DEL_MOTIVO_DE_RECHAZO,
-  NOMBRE_DE_LA_PAUSA,
-  PAUSAS_DE_UBER,
-  RETRASOS_DE_UBER,
-  elEstadoDeLaTienda,
   laCuentaAtras,
   losSegundosParaQueLlame,
   type MotivoDeRechazoDeUber,
-  type PausaDeUber,
 } from '@estook/dominio';
 import {
   IconoAvisos,
   IconoBien,
   IconoCubiertos,
-  IconoFlechaAbajo,
   IconoFogon,
   IconoMoto,
   IconoNota,
@@ -29,11 +22,7 @@ import { tocarLaCampanada } from '../cocina/sonidos.ts';
 import { usarAcciones, usarLaCarta } from '../ganchos/usarLaSala.ts';
 import { usarLoDeLlevar } from '../ganchos/usarLoDeLlevar.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import type {
-  LaTiendaDeUberEnElTablero,
-  PedidoDeUberEnNuevos,
-  PlatoDeUber,
-} from '../datos/tipos.ts';
+import type { PedidoDeUberEnNuevos, PlatoDeUber } from '../datos/tipos.ts';
 import { elIvaDeUnPlatoDeFuera } from '../logica/elIva.ts';
 import { eurosConSimbolo, laHora } from '../logica/texto.ts';
 import { ElIvaDeLaLinea } from '../rapida/ElIvaPlegado.tsx';
@@ -41,9 +30,7 @@ import { ElIvaDeLaLinea } from '../rapida/ElIvaPlegado.tsx';
 /**
  * **Uber Eats en Para llevar** (M29 · 1 · 2, decisión 0183; maqueta aprobada el 11-dic):
  *
- *   · arriba, **la tienda**: abierta, pausada o con retraso, y su menú para pausarla (15 min, 30,
- *     1 hora o hasta mañana), «Vamos con retraso» (+10, +20 o +30 min durante una hora) y «Volver a
- *     abrir»
+ *   · su tienda —abierta, en pausa o con retraso— va en «Tus tiendas», con las demás (`TusTiendas`, 0265)
  *   · en Nuevos, **lo que entra**: con la cuenta atrás de los 90 s («o Uber llama al local»),
  *     «Rechazar» (con uno de los cuatro motivos) y «Aceptar · listo 21:49», y lo que cancela el
  *     cliente, tachado
@@ -54,162 +41,6 @@ import { ElIvaDeLaLinea } from '../rapida/ElIvaPlegado.tsx';
 function cuantosPlatos(platos: readonly PlatoDeUber[]): string {
   const n = platos.reduce((suma, p) => suma + p.cantidad, 0);
   return n === 1 ? '1 plato' : `${String(n)} platos`;
-}
-
-// ─── La tienda, arriba ──────────────────────────────────────────────────────
-
-export function LaTiendaDeUber({
-  tienda,
-  ahora,
-  minutos,
-  alFallar,
-}: {
-  readonly tienda: LaTiendaDeUberEnElTablero;
-  readonly ahora: number;
-  readonly minutos: number;
-  readonly alFallar: (error: ErrorDeLaApi | null) => void;
-}) {
-  const ejecutar = usarAcciones();
-  const [abierto, setAbierto] = useState(false);
-  const [haciendo, setHaciendo] = useState(false);
-  const caja = useRef<HTMLDivElement>(null);
-  const estado = elEstadoDeLaTienda(tienda, ahora);
-
-  // Tocar fuera cierra el menú.
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (evento: PointerEvent) => {
-      if (!(evento.target instanceof Node) || caja.current?.contains(evento.target) !== true) {
-        setAbierto(false);
-      }
-    };
-    document.addEventListener('pointerdown', fuera);
-    return () => {
-      document.removeEventListener('pointerdown', fuera);
-    };
-  }, [abierto]);
-
-  async function hacer(nombre: string, entrada: Record<string, unknown>) {
-    setHaciendo(true);
-    alFallar(null);
-    const hecho = await ejecutar(nombre, entrada);
-    setHaciendo(false);
-    setAbierto(false);
-    if (!hecho.ok) alFallar(hecho.error);
-  }
-
-  const titulo =
-    estado.es === 'pausada' ? 'Pausada' : estado.es === 'con_retraso' ? 'Con retraso' : 'Abierta';
-  const debajo =
-    estado.es === 'pausada'
-      ? `Hasta las ${laHora(new Date(estado.hastaMs).toISOString())}`
-      : estado.es === 'con_retraso'
-        ? `+${String(estado.minutos)} min · hasta ${laHora(new Date(estado.hastaMs).toISOString())}`
-        : `Uber Eats · ${String(minutos)} min`;
-  const color =
-    estado.es === 'pausada' ? 'text-mal' : estado.es === 'con_retraso' ? 'text-atencion' : '';
-
-  return (
-    <div ref={caja} className="relative">
-      <button
-        type="button"
-        aria-haspopup="true"
-        aria-expanded={abierto}
-        aria-label={`Uber Eats: ${titulo}`}
-        disabled={haciendo}
-        onClick={() => {
-          setAbierto((a) => !a);
-        }}
-        className={`vidrio inline-flex h-11 items-center gap-[9px] whitespace-nowrap rounded-[14px] pl-1 pr-e3 text-left letra-[14px] font-bold ${color}`}
-      >
-        <LogoDePlataforma id="uber_eats" />
-        <span className="leading-[1.1]">
-          <span className="flex items-center gap-[6px]">
-            <span
-              aria-hidden
-              className={`punto-de-la-tienda ${estado.es === 'pausada' ? 'rojo' : ''}`}
-            />
-            {titulo}
-            <IconoFlechaAbajo size={16} aria-hidden />
-          </span>
-          <small className="block letra-[12px] font-semibold text-texto-tenue">{debajo}</small>
-        </span>
-      </button>
-      {abierto && (
-        <div
-          role="menu"
-          aria-label="La tienda en Uber Eats"
-          className="menu-de-la-tienda absolute left-0 top-[calc(100%+8px)] z-30 flex w-[290px] flex-col gap-[2px] rounded-[18px] p-e2 shadow-s3"
-        >
-          <p className="mx-[10px] mb-1 mt-[6px] letra-[12.5px] font-bold text-texto-tenue">
-            Pausar la tienda en Uber Eats
-          </p>
-          <div className="grid grid-cols-4 gap-[6px] px-[6px] pb-[6px]">
-            {PAUSAS_DE_UBER.map((pausa: PausaDeUber) => (
-              <button
-                key={pausa}
-                type="button"
-                role="menuitem"
-                aria-label={`Pausar ${NOMBRE_DE_LA_PAUSA[pausa]}`}
-                disabled={haciendo}
-                onClick={() => void hacer('pausar_la_tienda_de_uber', { pausa })}
-                className={`h-[42px] rounded-[11px] bg-[var(--relieve-fuerte)] font-bold ${pausa === 'manana' ? 'letra-[12px] leading-[1.1]' : 'letra-[13.5px]'}`}
-              >
-                {NOMBRE_DE_LA_PAUSA[pausa]}
-              </button>
-            ))}
-          </div>
-          <p className="mx-[10px] mb-1 mt-[6px] letra-[12.5px] font-bold text-texto-tenue">
-            Vamos con retraso
-            <small className="block font-semibold">
-              Durante una hora, el cliente ve una hora de entrega más tarde
-            </small>
-          </p>
-          <div className="grid grid-cols-3 gap-[6px] px-[6px] pb-[6px]">
-            {RETRASOS_DE_UBER.map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="menuitem"
-                aria-label={`Retraso de ${String(m)} min`}
-                disabled={haciendo}
-                onClick={() => void hacer('retrasar_la_tienda_de_uber', { minutos: m })}
-                className="h-[42px] rounded-[11px] bg-[var(--relieve-fuerte)] letra-[13.5px] font-bold"
-              >
-                +{m} min
-              </button>
-            ))}
-          </div>
-          {/* Uber no dice cómo quitarlo antes (0183, punto 8): se dice cuándo se va solo (0189). */}
-          {estado.es === 'con_retraso' && (
-            <p className="mx-[10px] mb-[6px] letra-[12.5px] font-semibold text-atencion">
-              El retraso de ahora se quita solo a las{' '}
-              {laHora(new Date(estado.hastaMs).toISOString())}.
-            </p>
-          )}
-          {estado.es === 'pausada' && (
-            <button
-              type="button"
-              role="menuitem"
-              disabled={haciendo}
-              onClick={() => void hacer('abrir_la_tienda_de_uber', {})}
-              className="flex items-center gap-[10px] rounded-[12px] p-[10px] text-left letra-[14px] font-bold hover:bg-[var(--relieve)]"
-            >
-              <span className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-bien-suave text-bien">
-                <IconoBien size={18} aria-hidden />
-              </span>
-              <span>
-                Volver a abrir
-                <small className="block letra-[12.5px] font-semibold text-texto-tenue">
-                  Los pedidos entran otra vez
-                </small>
-              </span>
-            </button>
-          )}
-        </div>
-      )}
-    </div>
-  );
 }
 
 // ─── Lo nuevo ───────────────────────────────────────────────────────────────
@@ -302,7 +133,8 @@ function LaCuentaAtras({
   );
 }
 
-function LosDosBotones({
+/** Rechazar y aceptar, con la hora a la que estaría listo: en Uber Eats y en lo online. */
+export function LosDosBotones({
   listoALas,
   haciendo,
   alRechazar,
@@ -513,11 +345,14 @@ const ICONO_DEL_MOTIVO: Readonly<Record<MotivoDeRechazoDeUber, Icono>> = {
 /** Rechazar, con uno de los cuatro motivos: Uber lo cancela y se lo dice al cliente. */
 export function HojaDeRechazarElPedido({
   p,
+  deUber = true,
   haciendo,
   alCerrar,
   alRechazar,
 }: {
-  readonly p: PedidoDeUberEnNuevos;
+  readonly p: { readonly codigo?: string; readonly cliente: string | null };
+  /** Quién se lo dice al cliente: Uber, o Estook en lo que entra por la tienda online (0265). */
+  readonly deUber?: boolean;
   readonly haciendo: boolean;
   readonly alCerrar: () => void;
   readonly alRechazar: (motivo: MotivoDeRechazoDeUber) => void;
@@ -543,7 +378,8 @@ export function HojaDeRechazarElPedido({
       }
     >
       <p className="mb-e3 letra-[13px] font-semibold text-texto-tenue">
-        #{p.codigo} · {p.cliente ?? 'Cliente'}
+        {p.codigo === undefined ? '' : `#${p.codigo} · `}
+        {p.cliente ?? 'Cliente'}
       </p>
       <div role="group" aria-label="Por qué" className="grid grid-cols-2 gap-e2">
         {MOTIVOS_DE_RECHAZO_DE_UBER.map((m) => {
@@ -570,7 +406,9 @@ export function HojaDeRechazarElPedido({
         })}
       </div>
       <p className="mt-e3 letra-[13px] text-texto-suave">
-        Uber cancela el pedido y se lo dice al cliente.
+        {deUber
+          ? 'Uber cancela el pedido y se lo dice al cliente.'
+          : 'El cliente lo ve al momento en su pedido.'}
       </p>
     </Hoja>
   );
@@ -582,11 +420,11 @@ export function HojaDeRechazarElPedido({
 const CADA_CUANTO_SUENA = 2_200;
 
 /**
- * **El aviso de las plataformas, en todo el aparato** (Uber Eats, 0183; Glovo, 0184): lo nuevo suena
+ * **El aviso de las plataformas, en todo el aparato** (Uber Eats, 0183; Glovo, 0184; lo online, 0265): lo nuevo suena
  * hasta decidir, esté donde esté la sala; lo que cancela el cliente o Glovo, una vez. Suena en todos
  * los aparatos o solo en la caja, según Ajustes › Integraciones. **«Aceptar solos»**, que se pone en
  * cada plataforma, lo hace la caja encendida: así nunca se acepta un pedido sin nadie con Estook TPV
- * abierto. Una sola campana para las dos: no suenan a la vez.
+ * abierto. Una sola campana para todas: no suenan a la vez.
  */
 export function ElAvisoDeLasPlataformas() {
   const lo = usarLoDeLlevar();
@@ -595,6 +433,7 @@ export function ElAvisoDeLasPlataformas() {
   const enLaCaja = aparato.funcion === 'caja';
   const uber = lo.data?.uber;
   const glovo = lo.data?.glovo;
+  const online = lo.data?.online;
   const suena = (lo.data?.suenaEn ?? 'todos') === 'todos' || enLaCaja;
   const aceptaLaCaja = enLaCaja && puedeEditar(yo.permisos, 'accion.tomar_nota');
   // Lo nuevo de cada plataforma, con el comando que lo acepta y si se acepta solo.
@@ -612,12 +451,20 @@ export function ElAvisoDeLasPlataformas() {
         acepta: 'aceptar_pedido_de_glovo',
         solo: glovo?.tienda?.aceptarSolos === true && aceptaLaCaja,
       })),
+      // Lo online lo decide siempre una persona: no hay «Aceptar solos» (0265).
+      ...(online?.nuevos ?? []).map((p) => ({
+        id: `online:${p.id}`,
+        pedido: p.id,
+        acepta: 'aceptar_pedido_online',
+        solo: false,
+      })),
     ],
     [
       uber?.nuevos,
       uber?.tienda?.aceptarSolos,
       glovo?.nuevos,
       glovo?.tienda?.aceptarSolos,
+      online?.nuevos,
       aceptaLaCaja,
     ],
   );
@@ -644,6 +491,7 @@ export function ElAvisoDeLasPlataformas() {
     ...nuevos.filter((p) => p.solo).map((p) => p.id),
     ...(uber?.cancelados ?? []).map((p) => `uber:${p.id}`),
     ...(glovo?.cancelados ?? []).map((p) => `glovo:${p.id}`),
+    ...(online?.anulados ?? []).map((p) => `anulado:${p.id}`),
   ];
   const clave = unaVez.join(',');
   useEffect(() => {

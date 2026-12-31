@@ -30,6 +30,7 @@ import {
 import { cuandoPasaACocina, elNombreDelPedido } from './logica.ts';
 import { LO_QUE_DURA_NUEVO, LO_QUE_LATE, yaSeVe, type Apunte } from './loNuevo.ts';
 import { PagoEnLaRecogida } from './LoDeGlovo.tsx';
+import { EtiquetaOnline } from './LoOnline.tsx';
 
 /**
  * **Cada pedido, un resguardo** (0253; maqueta aprobada el 30-dic): a la izquierda su talón, con el color de
@@ -386,7 +387,12 @@ export function Resguardo({
     ? { que: '', cual: 'Enviando', tono: 'bien' }
     : laHoraDelResguardo(p, fase, ahora, ambar);
   const numero = loDelTalon(p);
-  const etiqueta = [numero, NOMBRE_DEL_TIPO[tipo], p.nombre === null ? null : elNombreDelPedido(p)]
+  const etiqueta = [
+    numero,
+    NOMBRE_DEL_TIPO[tipo],
+    p.puerta == null ? null : 'online',
+    p.nombre === null ? null : elNombreDelPedido(p),
+  ]
     .filter((x) => x !== null)
     .join(', ');
   const comun = {
@@ -513,7 +519,8 @@ export function Resguardo({
       <div className="resguardo-cuerpo">
         <div className="linea-1">
           {elNombre(aCasa ? '' : 'nombre')}
-          {(tipo === 'rapida' || tipo === 'recoge') && p.nombre !== null && (
+          {p.puerta != null && <EtiquetaOnline />}
+          {(tipo === 'rapida' || tipo === 'recoge') && p.nombre !== null && p.puerta == null && (
             <small className={`tipo es-${tipo}`}>{NOMBRE_DEL_TIPO[tipo]}</small>
           )}
           {hora !== null && <Cuando hora={hora} />}

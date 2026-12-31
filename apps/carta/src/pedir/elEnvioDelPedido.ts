@@ -83,6 +83,8 @@ export function porQueNoEntro(error: ErrorDeLaApi): {
     case 'sin_entrega':
     case 'forma':
       return no('no_se_puede', true);
+    case 'sin_domicilio':
+      return no('sin_domicilio', true);
     case 'agotado': {
       const plato = detalle['plato'];
       return typeof plato === 'string'

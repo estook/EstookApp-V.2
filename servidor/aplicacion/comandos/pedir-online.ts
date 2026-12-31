@@ -113,6 +113,7 @@ type LoQuePasa =
   | 'no_llegamos'
   | 'telefono'
   | 'sin_entrega'
+  | 'sin_domicilio'
   | 'forma'
   | 'demasiados';
 
@@ -148,6 +149,8 @@ export interface LaTiendaOnlineAhora {
   readonly abierta: boolean;
   readonly porque: PorQueNoSePide | null;
   readonly abreALas: string | null;
+  /** El reparto en pausa: se sigue pidiendo para recoger. */
+  readonly sinDomicilio: boolean;
   /** Los minutos en que está listo, y en que llega. */
   readonly listoEn: number;
   readonly llegaEn: number;
@@ -218,6 +221,7 @@ async function loDeAhora(
     abierta: estado.abierta,
     porque: estado.porque,
     abreALas: estado.abreALas,
+    sinDomicilio: estado.pausaDelDomicilio !== null,
     listoEn: minutos.preparacion,
     llegaEn,
     horasDeRecoger: estado.abierta ? lasHorasDe(contexto, local, estado, minutos.preparacion) : [],
@@ -395,6 +399,9 @@ export const pedirEnLaTienda = comando<EntradaPedirEnLaTienda, { id: string; yaE
     const aCasa = entrada.como === 'domicilio';
     if (aCasa ? !tienda.aDomicilio : !tienda.recoger) {
       throw noSePuede('sin_entrega', 'Este local no entrega así.');
+    }
+    if (aCasa && estado.pausaDelDomicilio !== null) {
+      throw noSePuede('sin_domicilio', 'Ahora mismo este local no reparte a domicilio.');
     }
     if (!esUnTelefonoEntero(entrada.telefono)) {
       throw noSePuede('telefono', 'El teléfono no está entero.', { campos: ['telefono'] });

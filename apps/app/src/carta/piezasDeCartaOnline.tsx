@@ -5,7 +5,7 @@ import {
   elTextoSobreElColor,
   type DisenoDeLaCarta,
 } from '@estook/dominio';
-import { IconoAtras, IconoParaLlevar } from '@estook/iconos';
+import { IconoAtras } from '@estook/iconos';
 import { aCentimos, clases } from '@estook/ui';
 import { enEurosParaEscribir } from './laTiendaOnline.ts';
 
@@ -167,19 +167,6 @@ export function ElDiseno({
         </button>
       ))}
     </div>
-  );
-}
-
-/** La bolsa naranja de los pedidos online: su señal en toda la app. */
-export function SenalDeOnline({ tam }: { readonly tam: number }) {
-  return (
-    <span
-      aria-hidden
-      className="grid shrink-0 place-items-center bg-[linear-gradient(145deg,#ff9a3d,#f06a00)] text-[#1d0c00]"
-      style={{ width: tam, height: tam, borderRadius: tam * 0.3 }}
-    >
-      <IconoParaLlevar size={tam * 0.62} />
-    </span>
   );
 }
 

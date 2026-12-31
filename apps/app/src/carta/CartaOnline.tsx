@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { puedeEditar, puedeVer } from '@estook/permisos';
-import { Cargando, LogoDePlataforma } from '@estook/ui';
+import { Cargando, LogoDePlataforma, SenalDeOnline } from '@estook/ui';
 import { IconoMovil } from '@estook/iconos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { TuCartaSubida } from '../pantallas/TuCartaSubida.tsx';
@@ -13,7 +13,6 @@ import { TuCartaOnline } from './TuCartaOnline.tsx';
 import { UberEatsEnLaCarta } from './UberEatsEnLaCarta.tsx';
 import { usarLaCartaEnUber } from './laCartaEnUber.ts';
 import { usarMiTiendaOnline } from './laTiendaOnline.ts';
-import { SenalDeOnline } from './piezasDeCartaOnline.tsx';
 
 /**
  * **Carta › Carta online** (0185, maqueta 3; 0190, la parte 2): lo que ven tus clientes fuera del local, en un

@@ -22,6 +22,8 @@ interface UnCanal {
   readonly canal: Canal;
   readonly conectado: boolean;
   readonly cerradaHasta: string | null;
+  /** En pausa hasta que la abra el local (0265). Una API de antes no lo dice. */
+  readonly cerradaSinFin?: boolean;
   readonly pedidos: number;
   readonly vendido: number;
   readonly seLlevan: number;
@@ -195,7 +197,9 @@ function ElCanal({ canal: c, orden }: { readonly canal: UnCanal; readonly orden:
                 ? 'Sin conectar'
                 : c.cerradaHasta === null
                   ? 'Conectado, recibiendo pedidos'
-                  : `Cerrado hasta las ${c.cerradaHasta}`}
+                  : c.cerradaSinFin === true
+                    ? 'En pausa hasta que lo abras'
+                    : `Cerrado hasta las ${c.cerradaHasta}`}
           </p>
         </div>
       </header>

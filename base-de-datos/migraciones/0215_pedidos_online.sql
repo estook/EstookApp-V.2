@@ -35,6 +35,11 @@ create table estook.tienda_online (
   horario_de_google    boolean       not null default true,
   horario              jsonb,
   pausada_hasta        timestamptz,
+  -- «Hasta que la abra yo»: la hora no cuenta.
+  pausada_sin_fin      boolean       not null default false,
+  -- Solo el reparto: falla el repartidor y se sigue vendiendo para recoger.
+  domicilio_pausado_hasta timestamptz,
+  domicilio_sin_fin    boolean       not null default false,
   -- El envase: no se cobra, un precio por pedido o uno por plato. Vale para todo lo de llevar.
   envase               text          not null default 'no',
   envase_centimos      integer       not null default 0,
@@ -331,6 +336,15 @@ on conflict (plato_id, canal) do nothing;
 alter table estook.plato_en_plataforma alter column va set default false;
 comment on column estook.plato_en_plataforma.va is
   'Si se vende ahí. Desde la 0215, sin fila no va: nada sale a la venta solo.';
+
+-- **Hasta que la abra yo**, también en Uber Eats y Glovo. Los dos piden siempre una hora: se les manda un día
+-- entero y, mientras la marca siga puesta, el reloj de Estook la renueva antes de que venza.
+alter table estook.tienda_de_uber add column pausada_sin_fin boolean not null default false;
+alter table estook.tienda_de_glovo add column pausada_sin_fin boolean not null default false;
+comment on column estook.tienda_de_uber.pausada_sin_fin is
+  'En pausa hasta que el local la abra (0265): el reloj renueva `pausada_hasta` en Uber antes de que venza.';
+comment on column estook.tienda_de_glovo.pausada_sin_fin is
+  'Cerrada hasta que el local la abra (0265): el reloj renueva `cerrada_hasta` en Glovo antes de que venza.';
 
 -- ═══ E · Los idiomas de la carta ═════════════════════════════════════════════════
 

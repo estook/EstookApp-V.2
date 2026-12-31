@@ -66,6 +66,8 @@ export interface UnCanalDelDelivery {
   readonly conectado: boolean;
   /** La tienda, cerrada un rato desde Estook TPV: «Hasta las 21:30». */
   readonly cerradaHasta: string | null;
+  /** Hasta que la abra el local: sin hora que enseñar (0265). */
+  readonly cerradaSinFin: boolean;
   readonly pedidos: number;
   /** Sin IVA, en céntimos. */
   readonly vendido: number;
@@ -271,6 +273,8 @@ export const elDelivery = consulta<z.infer<typeof entrada>, ElDelivery>({
       const seLlevan = una === undefined ? 0 : loQueSeLlevan([una]);
       const hastaCuando =
         plataforma === 'uber_eats' ? (uber?.pausadaHasta ?? null) : (glovo?.cerradaHasta ?? null);
+      const sinFin =
+        plataforma === 'uber_eats' ? uber?.pausadaSinFin === true : glovo?.cerradaSinFin === true;
       return {
         canal: plataforma,
         conectado: (plataforma === 'uber_eats' ? uber : glovo) !== null,
@@ -278,6 +282,7 @@ export const elDelivery = consulta<z.infer<typeof entrada>, ElDelivery>({
           hastaCuando !== null && Date.parse(hastaCuando) > contexto.ahora.getTime()
             ? enElLocal(hastaCuando)
             : null,
+        cerradaSinFin: sinFin,
         pedidos: una?.pedidos ?? 0,
         vendido,
         seLlevan,
@@ -300,6 +305,7 @@ export const elDelivery = consulta<z.infer<typeof entrada>, ElDelivery>({
       canal: 'para_llevar',
       conectado: true,
       cerradaHasta: null,
+      cerradaSinFin: false,
       pedidos: deLlevar.filter((c) => c.cobrada).length,
       vendido: vendidoParaLlevar,
       seLlevan: 0,

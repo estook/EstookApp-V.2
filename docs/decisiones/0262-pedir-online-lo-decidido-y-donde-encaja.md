@@ -8,6 +8,7 @@
 - **Lo de Hacienda no nos toca, y Richi tenía razón.** La OCDE, que escribió las normas que copia Europa, contesta justo a nuestro caso: quien pone el programa con el que una tienda vende en su propia web **no es una plataforma**. Deja de frenar.
 - **La forma es la de Richi**: las pestañas se quedan, con una más, «Pedidos online». Y un botón, **«Elegir platos»**, abre una página con una fila por plato y una marca por sitio. El precio de cada uno se pone en su pestaña. **Con su [maqueta](../maquetas/pedidos-online.html), a la espera de su sí.**
 - **Nada viene apagado de fábrica**: el local dice con qué platos empieza.
+- **No hace falta tener web**: cada local tiene su enlace. Es una sola tienda con varias puertas, y cada pedido dice por cuál entró (apartado 2).
 - **El color del local, que hoy no se usa en la carta online, manda en la página de pedir**, con su logo, una portada y los cuatro diseños que ya hay.
 - **Las cartas, en catalán, gallego, euskera e inglés**: no es difícil, la base ya los admite. En Cataluña, además, hay una ley que pide el catalán. Y **toda la app y el TPV también**: es otra obra, mucho más grande, y va en la [0263](0263-los-idiomas-en-toda-la-aplicacion.md).
 - **Sin caja abierta, no se puede pedir.** Se abre y se cierra sola con la caja: nadie tiene que acordarse.
@@ -72,6 +73,39 @@ Los de **a domicilio** esperan en la otra mitad, **«Para repartir»**, en naran
 
 **Las formas de pago que se leen en el pedido**: «Pagado online», «Paga aquí» y, a domicilio, cómo paga en la puerta y el cambio que hay que llevar, como hoy.
 
+### «¿Sin web se puede? ¿Y cómo sabe Estook de dónde viene cada pedido?»
+
+_Preguntado el 31-dic, al ver la maqueta._
+
+**Sí, sin web se puede.** Cada local tiene su tienda en `estook.com/pedir/su-nombre`: una página entera, con su logo, su color, su horario, su dirección y su teléfono. Se pone en Instagram o se manda por WhatsApp, y ahí se pide y se paga. Tener web es un añadido.
+
+**Y no hay dos tiendas ni se duplica nada.** Es la misma, con varias puertas, como un bar con una puerta a la plaza y otra a la calle: la cocina, la carta y la caja son las mismas. Un pedido entra una vez, con un número, venga de donde venga. Un plato agotado, un precio o la tienda cerrada cambian en todas a la vez, sin volver a copiar nada.
+
+**De dónde viene, lo dice la puerta.** Cada sitio lleva su marca puesta por Estook, y el pedido se la guarda al hacerse:
+
+| Puerta        | Cómo se sabe                                                       | Dónde se pone                                            |
+| ------------- | ------------------------------------------------------------------ | -------------------------------------------------------- |
+| **Tu enlace** | No lleva marca: lo que no dice otra cosa, cuenta aquí              | Instagram, WhatsApp, un correo                           |
+| **Google**    | El enlace que se copia para la ficha lleva la suya (`?por=google`) | El botón de pedir de su ficha                            |
+| **Un QR**     | La lleva dentro del dibujo                                         | La puerta, la bolsa, y el botón de la carta de sus mesas |
+| **Tu web**    | El código que se copia la pone solo                                | Un botón, o dentro de una página                         |
+
+- **En el TPV no se distingue.** A la cocina le da igual, y sería una cosa más que leer. Al abrir el pedido, una línea pequeña: «Entró por: Google».
+- **En Estook se cuenta** en «Compartir tu tienda», junto a cada sitio: cuántos pedidos ha traído en el mes. Sirve para saber si compensa el QR de la bolsa.
+- **Es para orientarse, no para las cuentas.** Si alguien guarda la página o la reenvía, contará como «Tu enlace». Las ventas salen de los pedidos, y esas son exactas.
+- **Se guarda la puerta, no a la persona**: sin cookies y sin seguir a nadie.
+- **Toast lo tiene, pero peor**: en su informe de pedidos, todo sale como «Online». El reparto por sitios va en otro informe, solo en uno de sus planes, y avisa de que puede no cuadrar con las ventas, porque lo saca de las visitas y no de los pedidos.
+
+**Lo que ha salido al repasarlo**, y se añade:
+
+- **El botón de la carta de las mesas dice «Pedir para llevar»**, no «Pedir online». Quien está sentado con el QR delante creería que pide a la mesa.
+- **«Ponla en tu web» pasa a «Compartirla»**, y el enlace va el primero. Quien no tiene web creería que esto no es para él.
+- **Al mandar el enlace por WhatsApp sale su foto y su nombre**, no un texto suelto. Para quien no tiene web, esa es su portada.
+- **Si el local cambia su enlace, el de antes sigue valiendo**, también en su web, en Google y en los QR ya impresos, como con la carta ([0196](0196-tu-enlace-de-la-carta.md)).
+- **Después de pagar**, quien vino de la web del local tiene un botón para volver a ella. Solo a la que el local puso en sus Ajustes, nunca a la que diga el enlace: así nadie lo usa para llevar a un cliente a otra parte.
+- **Dos toques a «Pedir», o la página abierta dos veces**, no hacen dos pedidos.
+- **En el TPV, mejor «ONLINE» que «WEB»**, porque valdrá también para quien no tiene web. Se decide en la maqueta del TPV.
+
 ## 3 · Dónde entra, sin que asuste
 
 > **Rehecho el mismo 31-dic**, con lo que contestó Richi al leer la primera propuesta: que las pestañas se quedan, que los platos se elijan en una página aparte y que nada venga apagado por suposición. **Su maqueta, para que la apruebe**: [`pedidos-online.html`](../maquetas/pedidos-online.html).
@@ -121,7 +155,7 @@ Leído en su ayuda el 31-dic:
 - **Uber Eats se queda como está, menos los interruptores**, que pasan a «Elegir platos». Con ellos en los dos sitios, habría dos maneras de hacer lo mismo.
 - **«Pedidos online»** lleva además, al lado: el logo y el color, cómo se entrega, el envío, el mínimo, el envase y cómo se paga. El envío y el mínimo hoy están en «Los botones» del QR, y vienen aquí. **Son los mismos** que en Ajustes › Reparto del TPV ([0257](0257-lo-que-ahorra-teclear.md)), no otros. **Quien no tenga «Pedidos online»** (el plan de gestión, o quien solo reparte por teléfono) los sigue viendo en «Los botones».
 
-**4 · «Tu marca y tu web».** Se abre con «Ponla en tu web», y son tres pasos: tu marca, cómo la quieres (un botón, dentro de tu página, un enlace o un QR) y copiarlo. Al lado se ve cómo queda. Para quien no quiera tocar nada, **«Enviar a quien lleva mi web»** manda el código con sus instrucciones.
+**4 · «Compartir tu tienda».** Se abre con «Compartirla», y son tres pasos: tu marca, dónde la pones (tu enlace, Google, un QR o tu web) y copiarlo. Al lado se ve cómo queda en cada sitio, y cuántos pedidos ha traído. Para quien no quiera tocar su web, **«Enviar a quien lleva mi web»** manda el código con sus instrucciones.
 
 **5 · «Tu QR y tu web»** sigue igual, con un cambio: «Qué se enseña» se recoge en una línea con un botón «Cambiar», que abre las secciones de hoy y los idiomas.
 
@@ -252,6 +286,6 @@ Leídas el 31 de diciembre de 2026. Lo legal, con sus enlaces, en [lo investigad
 - Square · [El perfil de pedidos online](https://squareup.com/help/us/en/article/8566-set-up-an-online-ordering-profile)
 - Shopify · [Los canales de venta](https://help.shopify.com/en/manual/online-sales-channels/manage) · [Retener y cobrar](https://help.shopify.com/en/manual/payments/payment-authorization)
 - Square · [Los precios en Uber Eats](https://squareup.com/help/us/en/article/8515-set-up-uber-eats-integration-with-square)
-- Toast · [Dónde sale cada plato](https://support.toasttab.com/en/article/How-to-Manage-your-Menu-Visibility-Settings)
+- Toast · [De dónde vienen los pedidos](https://support.toasttab.com/en/article/Toast-Online-Ordering-Web-Traffic-Report-Overview) · [Dónde sale cada plato](https://support.toasttab.com/en/article/How-to-Manage-your-Menu-Visibility-Settings)
 - Last.app · [La tienda online](https://help.last.app/lastadmin/ajustes-tienda-online.html) · [Traducir la carta](https://help.last.app/lastadmin/traduciendo-tu-catalogo.html)
 - Stripe · [Retener fondos](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method)

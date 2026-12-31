@@ -470,7 +470,7 @@ _Decidido con Richi el 31-dic: [0262](../decisiones/0262-pedir-online-lo-decidid
 **Falta.**
 
 - **Antes de nada**: el sí a la maqueta, la de «Para llevar» en el TPV, y probar en el entorno de pruebas de Tapaya que se puede retener y cobrar después con su página.
-- **1 · Para recoger** (Pro): la página de pedir de cada local, con las opciones de cada plato, el carrito y los alérgenos siempre a la vista, pagando en el local · «Elegir platos», con una marca por sitio (Pedidos online, Uber Eats y Glovo), y el precio de cada uno en su pestaña · la pestaña «Pedidos online» · su logo, su color, la portada y el diseño · los idiomas, también en la carta del QR · el envase, que vale para todo lo de llevar · «WEB» y la forma de pago en Para llevar, con aceptar, rechazar, pausar y caducar · un solo botón «Tiendas» · la página del pedido y sus correos · el enlace, el QR, Google, el botón y el código para su web.
+- **1 · Para recoger** (Pro): la página de pedir de cada local, con las opciones de cada plato, el carrito y los alérgenos siempre a la vista, pagando en el local · «Elegir platos», con una marca por sitio (Pedidos online, Uber Eats y Glovo), y el precio de cada uno en su pestaña · la pestaña «Pedidos online» · su logo, su color, la portada y el diseño · los idiomas, también en la carta del QR · el envase, que vale para todo lo de llevar · «WEB» y la forma de pago en Para llevar, con aceptar, rechazar, pausar y caducar · un solo botón «Tiendas» · la página del pedido y sus correos · una tienda con cuatro puertas (su enlace, Google, el QR y su web), y cada pedido guarda por cuál entró · la foto y el nombre del local al mandar el enlace.
 - **2 · Pagar online** (Pay): el alta en Tapaya con las dos casillas, retener al pedir, cobrar al aceptar, soltar y devolver, y «Pagado en la web» en la caja, el cierre y la gestoría.
 - **3 · A domicilio**: hasta dónde se reparte y el envío gratis desde un importe. Si Tapaya tarda, va antes que la 2.
 
@@ -479,6 +479,7 @@ _Decidido con Richi el 31-dic: [0262](../decisiones/0262-pedir-online-lo-decidid
 - **Estook no toca el dinero ni cobra nada por pedido.** Vende el restaurante, y se dice en la página.
 - **Sin una caja abierta y encendida no se puede pedir**, y **nunca se cobra un pedido que nadie ha aceptado**.
 - **No es otro sistema de pedidos**: al aceptar nace una cuenta de «Para llevar» como las demás. Ni otra carta que mantener: es la misma, y se marca qué platos se venden en cada sitio.
+- **No hace falta tener web**: el enlace es una página entera.
 - **Nada se apaga ni se pone a la venta por suposición**: el local dice con qué empieza, y un plato nuevo sale sin marcar.
 - **Los precios los pone el servidor**, y pedir dos veces lo mismo no hace dos pedidos.
 - **Ningún buscador de restaurantes**: Estook pasaría a ser una plataforma (J5 y J6).

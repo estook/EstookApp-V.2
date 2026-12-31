@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
   COLOR_DE_LA_TIENDA_DE_SERIE,
@@ -34,8 +33,8 @@ import {
   comoEuros,
   SenalDeOnline,
 } from '@estook/ui';
-import { usarSesion } from '../sesion/Sesion.tsx';
 import { ElHorarioDeLaTienda } from './ElHorarioDeLaTienda.tsx';
+import { usarLosCambiosDeLaTienda, type Hacer } from './usarLosCambiosDeLaTienda.ts';
 import {
   comoSeDiceLaTienda,
   enEurosParaEscribir,
@@ -62,27 +61,6 @@ import {
  *
  * Cada cosa se guarda al tocarla. La tienda **abre y cierra sola con la caja**.
  */
-export type Hacer = (nombre: string, entrada: Record<string, unknown>) => Promise<boolean>;
-
-/** Manda un cambio de la tienda, vuelve a leerla y dice lo que falla. */
-export function usarLosCambiosDeLaTienda() {
-  const { cliente } = usarSesion();
-  const cache = useQueryClient();
-  const [error, setError] = useState<ErrorDeLaApi | null>(null);
-  const hacer: Hacer = async (nombre, entrada) => {
-    setError(null);
-    const respuesta = await cliente.ejecutar(nombre, entrada);
-    if (!respuesta.ok) setError(respuesta.error);
-    await Promise.all([
-      cache.invalidateQueries({ queryKey: ['mi_tienda_online'] }),
-      // El envío, el mínimo y el botón «Para llevar» son los mismos en la carta del QR.
-      cache.invalidateQueries({ queryKey: ['la_carta_online'] }),
-    ]);
-    return respuesta.ok;
-  };
-  return { hacer, error };
-}
-
 export function PedidosOnline({
   tienda,
   alElegir,

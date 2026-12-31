@@ -29,7 +29,7 @@ import { puedeEditar } from '@estook/permisos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { losPlatosDe, laPortadaDe, type MiTiendaOnline } from './laTiendaOnline.ts';
 import { LaVistaDeTuTienda } from './LaVistaDeTuTienda.tsx';
-import { usarLosCambiosDeLaTienda } from './PedidosOnline.tsx';
+import { usarLosCambiosDeLaTienda } from './usarLosCambiosDeLaTienda.ts';
 import { CabeceraDeDentro, LogoDelLocal, Segmentos } from './piezasDeCartaOnline.tsx';
 
 /**

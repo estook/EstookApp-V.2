@@ -34,6 +34,8 @@
 4. En la misma página, deja encendidos **Apple Pay** y **Google Pay**, y mira que **Checkout color** sea el naranja, `#FF7A00`.
 5. A la izquierda, en **APIs** → **Webhooks**, en el aviso que ya tienes, marca también los de `payment.online` y los de `checkout.session`.
    - **Si no se hace:** funciona igual, pero más lento cuando el cliente cierra la página.
+6. A la izquierda, en **Pricing offers**, mira que haya **dos ofertas**: la que ya tienes, de «In-store payments», y otra de **Online payments**. Si falta la segunda, créala como la primera, con tu comisión («Your commission») **a cero**.
+   - **Si no se hace:** el alta del otro local dirá que no está listo de nuestro lado.
 
 ## 3 · Un local que pueda cobrar por internet
 

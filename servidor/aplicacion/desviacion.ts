@@ -11,9 +11,9 @@ import {
   cuadra,
   elLunes,
   faltaComoParaAvisar,
-  fechaEnElLocal,
   fechaOperativa,
   horaDeCorte,
+  jornadaDe,
   jornadasEntre,
   loGastado,
   loQueVale,
@@ -788,7 +788,8 @@ export async function laCuentaDelFoodCost(
   limites: LimitesDelPeriodo,
 ): Promise<CuentaLeida> {
   const local = await elRelojYElFisco(contexto, localId);
-  const hoy = fechaEnElLocal(contexto.ahora, local.zonaHoraria);
+  // La jornada, como el libro y las ventas: de madrugada, todavía la de ayer.
+  const hoy = jornadaDe(contexto.ahora, local.zonaHoraria, local.corte);
   const desde = limites.desde;
   const ultimo = limites.hasta > hoy ? hoy : limites.hasta;
   const porPosicion = limites.por === 'posicion';

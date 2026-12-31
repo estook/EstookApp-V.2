@@ -4,6 +4,7 @@ import {
   comoVaFrenteAlObjetivo,
   fechaEnElLocal,
   foodCostReal,
+  jornadaDe,
   laBrechaDelFoodCost,
   loQueSeEscapa,
   loQueVale,
@@ -489,7 +490,8 @@ export const elFoodCostReal = consulta<EntradaElFoodCostReal, SalidaElFoodCostRe
       });
     }
     const local = await elRelojYElFisco(contexto, localId);
-    const hoy = fechaEnElLocal(contexto.ahora, local.zonaHoraria);
+    // La jornada, y no el día del calendario: la madrugada del día 1, lo de anoche es del mes que acaba.
+    const hoy = jornadaDe(contexto.ahora, local.zonaHoraria, local.corte);
     const inventarios = await losDosUltimosInventarios(contexto, localId);
 
     const periodo = entrada.periodo ?? (inventarios === null ? 'mes' : 'inventarios');

@@ -85,6 +85,7 @@ Medido en este ordenador, con una base que atiende de una en una: es el peor cas
 - **La carta del QR**: igual para quien no use los pedidos online.
 - **Sin internet**: la caja sigue como siempre; online no se puede pedir, porque la caja no da señales.
 - **La cocina**: recibe el pedido como los demás, sin nada nuevo que tocar.
+- **El food cost real** (no es de esta entrega; salió al pasar las pruebas el 31-dic): la madrugada del día 1 enseñaba el mes nuevo, vacío. Ahora usa la jornada, como el almacén y las ventas (lección 438).
 
 ## 9 · Lo que falta
 

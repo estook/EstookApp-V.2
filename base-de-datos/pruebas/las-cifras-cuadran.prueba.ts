@@ -586,6 +586,12 @@ describe('en la mesa y para llevar, con dos tipos de IVA, a la una de la madruga
     // 22,00/1,10 + 24,20/1,21 + 11,00/1,10 = 20 + 20 + 10. De género, 3 × 2 + 2 × 5.
     expect(await lasCifras()).toEqual(cuadran(5000, 5720, 1600, 2));
     expect([await bar.hay('Carne'), await bar.hay('Vino')]).toEqual([9_400, 48]);
+    // El food cost, con la jornada de la venta: si no, la madrugada del día 1 miraba el mes nuevo, vacío.
+    const [venta] = await bar.comoDuena<{ jornada: string }>(
+      'select distinct jornada::text as jornada from estook.linea_bajada where local_id = $1',
+      [bar.local],
+    );
+    expect((await bar.leer<{ hoy: string }>('el_food_cost_real')).hoy).toBe(venta?.jornada);
   }, 120_000);
 });
 

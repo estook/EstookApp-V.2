@@ -82,13 +82,14 @@ No tiene puesto: se hace cuando contesten, sin parar lo demás.
 
 **No se hace ninguna sin que Richi la pida.** Están aquí para no perderlas.
 
-| Qué                                                                                                                                      | Cómo está                                                                                                |
-| ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Las mesas compartidas sin internet**: que cada comandero vea también las de los demás                                                  | Propuesta ([0172](decisiones/0172-la-web-primero-el-aviso-de-version-y-sin-internet.md))                 |
-| **La invitación**: quitar el 100 % de una cuenta                                                                                         | Con una pregunta fiscal pendiente ([0173](decisiones/0173-los-descuentos-y-la-declaracion.md))           |
-| **Pedir desde la carta online**, para llevar, a domicilio o desde la mesa, y pagar antes, al final o en una mesa abierta por el camarero | Aparcado por Richi el 30-dic ([0253](decisiones/0253-el-reparto-del-local-la-propuesta.md), apartado 12) |
-| **Recibir pedidos de una tienda online ya hecha** (WooCommerce)                                                                          | Aparcado el 30-dic, hasta que un cliente la tenga (0253, apartado 12)                                    |
-| **Del chat al servicio**: que «se ha terminado el pulpo» se pueda marcar como agotado con un toque                                       | Pensado (Manifiesto, 23), sin construir                                                                  |
+| Qué                                                                                                         | Cómo está                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Las mesas compartidas sin internet**: que cada comandero vea también las de los demás                     | Propuesta ([0172](decisiones/0172-la-web-primero-el-aviso-de-version-y-sin-internet.md))                                                                  |
+| **La invitación**: quitar el 100 % de una cuenta                                                            | Con una pregunta fiscal pendiente ([0173](decisiones/0173-los-descuentos-y-la-declaracion.md))                                                            |
+| **Los pedidos online**: pedir desde la web del restaurante, para llevar o a domicilio, y pagar por internet | **Investigado el 31-dic, sin puesto hasta que Richi lo decida** ([0261](decisiones/0261-los-pedidos-online-la-investigacion.md), apartados 12 y 15)       |
+| **Pedir desde la mesa con el móvil**, y pagar antes, al final o en una mesa abierta por el camarero         | Aparcado por Richi el 30-dic ([0253](decisiones/0253-el-reparto-del-local-la-propuesta.md), apartado 12). Aprovecharía casi todo lo de los pedidos online |
+| **Recibir pedidos de una tienda online ya hecha** (WooCommerce)                                             | Aparcado el 30-dic, hasta que un cliente la tenga (0253, apartado 12)                                                                                     |
+| **Del chat al servicio**: que «se ha terminado el pulpo» se pueda marcar como agotado con un toque          | Pensado (Manifiesto, 23), sin construir                                                                                                                   |
 
 **Y de código, para cuando se toque lo suyo:** quitar la almohadilla de las direcciones, con `BrowserRouter`, en la mudanza ([0008](decisiones/0008-enrutado-con-almohadilla.md)); quitar
 `buscar_al_cliente` y `buscar_en_el_chat` cuando ninguna pantalla guardada las use; leer la dirección de quien llama de la cabecera

@@ -348,7 +348,7 @@ Cada una sirve sola, con su pull request y sus pasos para probar.
 
 Lo decidió Richi el 30-dic: ahora, solo el reparto. Queda apuntado en [el camino](../MAPA-de-modulos.md), apartado 3.
 
-- **Pedir desde la carta online**, y desde la mesa con el móvil. La idea de partida: cada local elige una de tres. **Pagar antes de mandar** (cafeterías, barras), **pagar al final** (restaurantes) o **mesa abierta por un camarero** (bufés: se piden rondas sin pagar cada una). Cuando el camarero cierra la mesa, el código deja de valer.
+- **Pedir desde la carta online**, y desde la mesa con el móvil. La idea de partida: cada local elige una de tres. **Pagar antes de mandar** (cafeterías, barras), **pagar al final** (restaurantes) o **mesa abierta por un camarero** (bufés: se piden rondas sin pagar cada una). Cuando el camarero cierra la mesa, el código deja de valer. **Investigado el 31-dic, sin decidir** ([0261](0261-los-pedidos-online-la-investigacion.md)).
 - **Recibir pedidos de una tienda online ya hecha** (WooCommerce): cuando un cliente la tenga.
 
 ## 13 · Para arrancar la 5

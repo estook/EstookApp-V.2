@@ -423,6 +423,57 @@ Leído el 29-dic-2026, para el descuento general de la 0245.
 - **CITADO.** Es desleal engañar sobre el precio o sobre una ventaja en el precio ([Ley 3/1991, art. 5.1.e](https://www.boe.es/buscar/act.php?id=BOE-A-1991-628)). La ley se aplica a empresarios, profesionales y cualquiera que participe en el mercado (art. 3).
 - **PENDIENTE.** Si el artículo 20 obliga a Estook: habla de artículos para el destinatario final (art. 1.2), y Estook vende un servicio a negocios. **Se cumple igual**: se tacha siempre el precio normal, y el admin avisa si se vuelve a encender antes de treinta días.
 
+## J · Vender comida por internet
+
+Leído el 31-dic-2026, para la [0261](../decisiones/0261-los-pedidos-online-la-investigacion.md). **Quien vende es el restaurante, no Estook**: casi todo lo de aquí le obliga a él, y lo que hace Estook es que su página lo cumpla sola.
+
+### J1 · Lo que tiene que decir la página, y su botón
+
+En la [ley de consumidores](https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555) (Real Decreto Legislativo 1/2007) y la [de comercio electrónico](https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758) (Ley 34/2002).
+
+- **CITADO.** El botón que hace el pedido dice **«pedido con obligación de pago»** «o una formulación análoga no ambigua». Si no, **el cliente «no quedará obligado»** (art. 98.2). «Pedir y pagar 24,50 €» es claro; «Confirmar», no. **INTERPRETACIÓN**: vale igual si se paga al recogerlo, porque la obligación nace al pedir.
+- **CITADO.** Justo antes, a la vista: lo que se compra y **el precio total con impuestos y con el envío** (art. 97.1.e y 98.2). Si no se avisa de un gasto, no se puede cobrar (art. 97.6).
+- **CITADO.** Al empezar a comprar: hasta dónde se reparte y cómo se puede pagar (art. 98.3).
+- **CITADO.** Quién vende: su nombre, su dirección, su teléfono y su correo (art. 97.1.b y c), y su NIF (Ley 34/2002, art. 10.1.e). Estook ya los tiene, de la facturación.
+- **CITADO.** Hay que confirmar el pedido por correo en 24 horas, o en la propia página si se puede guardar (Ley 34/2002, art. 28), y dar la confirmación por escrito como muy tarde al entregarlo (art. 98.7).
+- **CITADO.** Al menos en castellano (art. 98.1).
+- **CITADO.** La comida **no se puede devolver por arrepentirse**: queda fuera lo que se estropea pronto y lo hecho a medida (art. 103.c y d). **Pero hay que decirlo** (art. 97.1.m). El botón de desistir que entra el 25 de enero de 2027 (art. 106 bis) es para lo que sí se puede devolver.
+
+### J2 · Los alérgenos, antes de pagar
+
+- **CITADO.** Al vender a distancia comida sin envasar, los alérgenos tienen que estar **antes de que se compre**, y otra vez al entregarla ([Reglamento (UE) 1169/2011, art. 14](https://www.boe.es/doue/2011/304/L00018-00063.pdf), y [Real Decreto 126/2015, art. 9](https://www.boe.es/buscar/act.php?id=BOE-A-2015-2293)). Se pueden dar por otro medio que no cueste nada, si se dice cuál.
+- **Qué hace Estook**: en la página de pedir salen siempre, aunque la carta los esconda. Y al entregar, en el papel de la bolsa.
+
+### J3 · Los envases, que ya obligan a lo de llevar de hoy
+
+- **CITADO.** Desde el 1 de enero de 2023 **se cobra un precio por cada vaso y cada recipiente de plástico de un solo uso** de comida para llevar, «diferenciándolo en el ticket de venta» ([Ley 7/2022, art. 55.2 y anexo IV, A](https://www.boe.es/buscar/act.php?id=BOE-A-2022-5809)). Los de cartón sin plástico no entran.
+- **Estook no tiene hoy dónde ponerlo**, y no es solo de la web: vale para «Para llevar» y la venta rápida. Se propone una línea «Envase», como la del envío.
+- **CITADO.** A más tardar el **12 de febrero de 2027**, quien venda comida o bebida para llevar deja que el cliente **traiga su recipiente**, al mismo precio o menos, y lo dice con un cartel ([Reglamento (UE) 2025/40, art. 32](https://www.boe.es/doue/2025/040/L00001-00124.pdf)). Y a más tardar el 12 de febrero de 2028, ofrece envases reutilizables (art. 33), **salvo las microempresas** (art. 33.4).
+
+### J4 · El alcohol
+
+- **CITADO.** En la Comunidad de Madrid no se vende a menores de 18 años, y **la venta a distancia no se permite en horario nocturno**, el que diga el ayuntamiento o, si no dice nada, de 22:00 a 8:00 ([Ley 5/2002, art. 30](https://www.boe.es/eli/es-md/l/2002/06/27/5/con)).
+- **PENDIENTE.** Cada comunidad tiene la suya, y no se han mirado las demás. Por eso la hora límite la pone el local, y no la supone Estook.
+
+### J5 · Si Estook es una «plataforma» para Hacienda (DAC7)
+
+- **CITADO.** Es plataforma «cualquier software, incluidos los sitios web», que «permita a los vendedores ponerse en contacto con otros usuarios» para vender bienes, entre otras cosas. No lo es el que **solo** procesa pagos, **solo** anuncia o **solo** lleva a otra página ([Real Decreto 117/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-1771) y [la Agencia Tributaria](https://sede.agenciatributaria.gob.es/Sede/todas-gestiones/impuestos-tasas/declaraciones-informativas/modelo-238-decl_____informacion-parte-operadores-plataformas/preguntas-frecuentes/cuestiones-generales.html)). Quien lo es informa cada año de sus vendedores con el **modelo 238**, y se da de alta con el **040**.
+- **PENDIENTE, y va antes de ofrecerlo a nadie.** Estook firma con el restaurante, le pone la página y ahí se vende: leído al pie de la letra, **podría entrar**. A favor de que no: cada página es de un solo vendedor, que vende a su nombre, y nadie busca restaurantes en Estook. No se ha encontrado que la Agencia lo conteste. **Hay que preguntarlo** (una consulta vinculante a Tributos, o un asesor).
+- Si toca, hace falta de cada restaurante su nombre, dirección, NIF, la cuenta donde cobra y lo vendido.
+
+### J6 · No ser un «mercado en línea»
+
+- **CITADO.** Lo es el servicio que «permite a los consumidores o usuarios celebrar contratos a distancia con otros empresarios» (Real Decreto Legislativo 1/2007, art. 59 bis.3). Tiene que decir quién vende, si es una empresa y quién responde de qué (art. 97 bis).
+- **INTERPRETACIÓN.** Con una página por restaurante es discutible, y **cumplirlo cuesta una frase**: «Te vende [el restaurante]. Estook solo pone la página». Se pone. Y **no se hace un buscador de restaurantes** sin volver a mirar esto.
+
+### J7 · Que lo pueda usar todo el mundo
+
+- **CITADO.** Los servicios de comercio electrónico tienen que ser accesibles, y las microempresas que prestan servicios están exentas ([Ley 11/2023, art. 2 y 3](https://www.boe.es/buscar/act.php?id=BOE-A-2023-11022)). Estook lo hace accesible para todos y no lo mira local a local.
+
+### J8 · Los datos de quien pide
+
+- Los de siempre en «Para llevar»: el nombre, el teléfono y, si se le lleva, la calle. **El restaurante es el responsable y Estook, su encargado** (C). Se borran solos a los ocho meses, como ya se hace. El correo es nuevo: solo para avisar de ese pedido. **La tarjeta no pasa por Estook.**
+
 ## Lo que sí o sí necesita a un profesional, y cuándo
 
 | Qué                                                                             | Cuándo                                      |
@@ -432,5 +483,6 @@ Leído el 29-dic-2026, para el descuento general de la 0245.
 | Revisar el planteamiento fiscal y la declaración responsable                    | Antes de **encender la facturación** (M20B) |
 | El contrato de los vendedores, su retención y qué pasa cuando se van            | Antes del **primer pago a un vendedor**     |
 | Propinas, invitaciones y quién factura un pedido de reparto                     | Antes de **M20C** y de **M29**              |
+| Si Estook es una «plataforma» para Hacienda con los pedidos online (J5)         | Antes de **ofrecer los pedidos online**     |
 
 **Hasta entonces no hace falta asesor para seguir construyendo**: H, I, A3, A4, M8, M9 y M10 no dependen de ninguna de estas respuestas.

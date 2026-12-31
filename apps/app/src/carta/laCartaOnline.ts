@@ -84,6 +84,23 @@ export function loQueFalta(
   return lenguas.reduce((n, l) => n + (l === 'es' ? 0 : (laTraduccionA(datos, l)?.faltan ?? 0)), 0);
 }
 
+/**
+ * **Se traduce sola**, y se dice mientras falta algo (0268): sin esto, una lengua recién puesta parecía hecha y
+ * al cliente le salían platos en castellano. Nula si está entera. `parada`: ahora no ha podido; el servidor lo
+ * vuelve a intentar cada hora.
+ */
+export function comoVaLaTraduccion(
+  datos: Pick<LaCartaOnlineDelLocal, 'ingles' | 'otras' | 'fogon'>,
+  lengua: LenguaTraducida,
+  parada: boolean,
+): string | null {
+  const faltan = laTraduccionA(datos, lengua)?.faltan ?? 0;
+  if (faltan === 0) return null;
+  const cuantos = faltan === 1 ? 'Falta 1 texto' : `Faltan ${String(faltan)} textos`;
+  if (!datos.fogon) return `${cuantos}: sin Fogón, escríbelos tú`;
+  return parada ? `${cuantos}. Se vuelve a probar cada hora` : `Traduciendo. ${cuantos}`;
+}
+
 /** Los ajustes con una lengua puesta o quitada. `idiomas` sigue diciendo si está el inglés. */
 export function conLaLengua(
   a: AjustesDeLaCartaOnline,

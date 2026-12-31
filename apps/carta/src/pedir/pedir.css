@@ -155,7 +155,8 @@
 
 /* ── Avisos ─────────────────────────────────────────────────────────────── */
 .to-cerrada,
-.to-aviso {
+.to-aviso,
+.to-en-marcha {
   margin: 12px 14px 0;
   padding: 13px 15px;
   border-radius: 16px;
@@ -164,18 +165,29 @@
   font-size: 14px;
   font-weight: 600;
 }
-.to-cerrada {
+.to-cerrada,
+.to-en-marcha {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
-.to-cerrada small {
+.to-cerrada small,
+.to-en-marcha small {
   display: block;
   font-weight: 500;
   margin-top: 2px;
 }
-.to-cerrada a {
+.to-en-marcha {
+  background: color-mix(in srgb, var(--mc) 12%, var(--sup));
+  color: var(--tinta);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--mc) 55%, var(--sup));
+}
+.to-en-marcha > div {
+  min-width: 0;
+}
+.to-cerrada a,
+.to-en-marcha a {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -187,6 +199,10 @@
   color: #fff;
   text-decoration: none;
   font-weight: 700;
+}
+.to-en-marcha a {
+  background: var(--mc);
+  color: var(--mt);
 }
 
 /* ── Recoger o a domicilio, y las secciones ─────────────────────────────── */

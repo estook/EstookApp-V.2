@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 31 de diciembre, con volver al pedido** ([0268](../decisiones/0268-volver-al-pedido.md), pedido por Richi): ningún maestro cambia.
+
 **El 31 de diciembre, con pagar online** ([0267](../decisiones/0267-pagar-online.md), con la maqueta **aprobada por Richi**), sin cambiar de versión: el **Plan** da por hecha la parte 2 de los pedidos online, y el **Anexo** dice que lo pagado en la web es tarjeta y no está en el datáfono.
 
 **El 31 de diciembre, con las cartas en cinco idiomas** ([0266](../decisiones/0266-las-cartas-en-catalan-gallego-y-euskera.md), pedido por Richi), sin cambiar de versión: el **Plan** quita la regla de que una persona repase cada idioma, y da por hechas las cartas.

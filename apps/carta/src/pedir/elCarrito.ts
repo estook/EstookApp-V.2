@@ -205,6 +205,54 @@ export function leerMiPedido(local: string): LaLlave | null {
   }
 }
 
+/**
+ * **Su pedido en marcha** (0268): la llave del último, para volver a él si se cierra la página, se va la luz o se
+ * pierde internet. Solo la llave: ni nombre, ni teléfono, ni dirección. Se borra al acabar, y a las doce horas ya
+ * no vale. Con `sinSaber`, se mandó y no llegó la respuesta: al volver, se pregunta si entró.
+ */
+interface ElPedidoEnMarcha {
+  readonly llave: LaLlave;
+  readonly sinSaber: boolean;
+}
+const DOCE_HORAS = 12 * 60 * 60_000;
+
+export function guardarElEnMarcha(local: string, en: ElPedidoEnMarcha | null): void {
+  try {
+    if (en === null) window.localStorage.removeItem(`${clave(local)}.en-marcha`);
+    else {
+      window.localStorage.setItem(
+        `${clave(local)}.en-marcha`,
+        JSON.stringify({ ...en, desde: Date.now() }),
+      );
+    }
+  } catch {
+    // Sin sitio donde guardarlo: queda el enlace de la propia página, y el de su correo.
+  }
+}
+
+export function leerElEnMarcha(local: string): ElPedidoEnMarcha | null {
+  try {
+    const en = JSON.parse(window.localStorage.getItem(`${clave(local)}.en-marcha`) ?? 'null') as
+      (Partial<ElPedidoEnMarcha> & { desde?: unknown }) | null;
+    if (en === null) return null;
+    const llave = laLlaveDelEnlace(
+      `#/mi-pedido?p=${en.llave?.id ?? ''}&c=${en.llave?.clave ?? ''}`,
+    );
+    if (llave === null || typeof en.desde !== 'number' || Date.now() - en.desde > DOCE_HORAS) {
+      window.localStorage.removeItem(`${clave(local)}.en-marcha`);
+      return null;
+    }
+    return { llave, sinSaber: en.sinSaber === true };
+  } catch {
+    return null;
+  }
+}
+
+/** Se olvida solo si es ese: el que se mira puede ser uno viejo, abierto desde un correo. */
+export function olvidarElEnMarcha(local: string, id: string): void {
+  if (leerElEnMarcha(local)?.llave.id === id) guardarElEnMarcha(local, null);
+}
+
 export function leerElCarrito(local: string): ElCarrito {
   try {
     const guardado: unknown = JSON.parse(window.sessionStorage.getItem(clave(local)) ?? '[]');

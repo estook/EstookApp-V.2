@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { losAjustesDeSerie } from '@estook/dominio';
 import {
+  comoVaLaTraduccion,
   conLaLengua,
   lasLenguasEnCorto,
   loQueFalta,
@@ -80,5 +81,19 @@ describe('las lenguas de la carta (0266)', () => {
     expect(loQueFalta(datos, ['es', 'ca'])).toBe(3);
     expect(loQueFalta(datos, ['es', 'ca', 'en'])).toBe(8);
     expect(loQueFalta({ ingles: datos.ingles }, ['es', 'en'])).toBe(5);
+  });
+
+  it('mientras falta algo por traducir, se dice; y entera, nada (0268)', () => {
+    const con = (faltan: number, fogon = true) => ({
+      ingles: { textos: [], faltan },
+      otras: {},
+      fogon,
+    });
+    expect(comoVaLaTraduccion(con(0), 'en', false)).toBeNull();
+    expect(comoVaLaTraduccion(con(12), 'en', false)).toBe('Traduciendo. Faltan 12 textos');
+    expect(comoVaLaTraduccion(con(1), 'en', true)).toBe(
+      'Falta 1 texto. Se vuelve a probar cada hora',
+    );
+    expect(comoVaLaTraduccion(con(12, false), 'en', false)).toMatch(/escríbelos tú$/);
   });
 });

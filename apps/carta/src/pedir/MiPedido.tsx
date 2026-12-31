@@ -17,10 +17,10 @@ import {
   type LaLlave,
   type LaTienda,
   type MiPedido as ElPedido,
-  type PasoDelPedido,
+  SE_ACABO,
   vaAPagar,
 } from './laTienda.ts';
-import { guardarLoQuePaga } from './elCarrito.ts';
+import { guardarElEnMarcha, guardarLoQuePaga, olvidarElEnMarcha } from './elCarrito.ts';
 import { LaPortada } from './LaCartaDePedir.tsx';
 import { usarElHabla } from './ganchos/usarElHabla.ts';
 import { euros } from './piezas.tsx';
@@ -34,7 +34,6 @@ const SEGUNDOS_DESPUES = 20;
 const SEGUNDOS_COMPROBANDO = 2;
 /** Pasado esto sin saberse, se deja pagar otra vez en vez de seguir esperando. */
 const SEGUNDOS_DE_PACIENCIA = 45;
-const SE_ACABO: readonly PasoDelPedido[] = ['entregado', 'no', 'cancelado', 'anulado', 'no_pagado'];
 
 const ICONO_DEL_PASO = {
   recibido: IconoReloj,
@@ -114,6 +113,12 @@ export function MiPedido({
       window.clearTimeout(t);
     };
   }, [vieneDePagar]);
+  // Mientras siga en marcha, la tienda sabe volver a él aunque se cierre esta página (0268).
+  const enMarcha = pedido === null ? null : !acabado;
+  useEffect(() => {
+    if (enMarcha === true) guardarElEnMarcha(direccion, { llave, sinSaber: false });
+    if (enMarcha === false || fallo === 'no_existe') olvidarElEnMarcha(direccion, llave.id);
+  }, [direccion, enMarcha, fallo, llave]);
   const pagado = pedido?.pago === 'retenido' || pedido?.pago === 'cobrado';
   const entro = useRef(alSaberQueEntro);
   entro.current = alSaberQueEntro;
@@ -150,9 +155,11 @@ export function MiPedido({
         1000,
     );
     document.addEventListener('visibilitychange', mirar);
+    window.addEventListener('online', mirar);
     return () => {
       window.clearInterval(reloj);
       document.removeEventListener('visibilitychange', mirar);
+      window.removeEventListener('online', mirar);
     };
   }, [leer, acabado, comprobando, esperando, fallo]);
 
@@ -228,6 +235,11 @@ export function MiPedido({
   return (
     <article className="to-mi-pedido">
       {tienda !== null && <LaPortada tienda={tienda} nombre={<b>{tienda.nombre}</b>} />}
+      {fallo === 'sin_red' && !acabado && (
+        <p className="to-aviso" role="status">
+          {di('sin_red_mirando')}
+        </p>
+      )}
       <header className="to-que-pasa">
         <h1 aria-live="polite">{titulo}</h1>
         {debajo !== '' && <p className="to-suave">{debajo}</p>}

@@ -14,6 +14,7 @@ export function LaCartaDePedir({
   carrito,
   como,
   aviso,
+  enMarcha,
   alElegirComo,
   alAbrir,
   alAnadir,
@@ -25,6 +26,8 @@ export function LaCartaDePedir({
   readonly carrito: ElCarrito;
   readonly como: 'recoge' | 'domicilio';
   readonly aviso: string | null;
+  /** Su pedido en marcha, si tiene uno. */
+  readonly enMarcha: ReactNode;
   readonly alElegirComo: (como: 'recoge' | 'domicilio') => void;
   readonly alAbrir: (plato: PlatoEnLaTienda) => void;
   readonly alAnadir: (plato: PlatoEnLaTienda) => void;
@@ -91,6 +94,8 @@ export function LaCartaDePedir({
           </label>
         )}
       </LaPortada>
+
+      {enMarcha}
 
       {!ahora.abierta && <EstaCerrada tienda={tienda} ahora={ahora} />}
 

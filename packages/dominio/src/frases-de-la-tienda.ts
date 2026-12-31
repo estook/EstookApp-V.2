@@ -138,6 +138,9 @@ const ES = {
   no_pagado: 'No se ha pagado',
   no_pagado_mas: 'El restaurante no ha recibido tu pedido y no se te ha cobrado.',
   no_pagado_aviso: 'No se ha pagado y no se te ha cobrado. Tu pedido sigue aquí.',
+  sin_red_mirando: 'Sin conexión. Se pondrá al día sola cuando vuelva.',
+  si_ya_pagaste:
+    'Si ya has pagado, tu pedido está hecho: no lo repitas. Para saber cómo va, llama al restaurante.',
   aceptado_y_cobrado: 'Aceptado y cobrado',
   pagado_con_tarjeta: 'Pagado con tarjeta',
   no_se_ha_cobrado: 'No se te ha cobrado. Tu banco puede tardar unos días en quitar lo reservado.',
@@ -274,6 +277,9 @@ const EN: LasFrases = {
   no_pagado_mas: "The restaurant hasn't received your order and you haven't been charged.",
   no_pagado_aviso:
     "The payment didn't go through and you haven't been charged. Your order is still here.",
+  sin_red_mirando: "No connection. It will update by itself when it's back.",
+  si_ya_pagaste:
+    "If you've already paid, your order is placed: don't order again. To see how it's going, call the restaurant.",
   aceptado_y_cobrado: 'Accepted and paid',
   pagado_con_tarjeta: 'Paid by card',
   no_se_ha_cobrado: "You haven't been charged. Your bank may take a few days to release the hold.",
@@ -406,6 +412,9 @@ const CA: LasFrases = {
   no_pagado: "No s'ha pagat",
   no_pagado_mas: "El restaurant no ha rebut la teva comanda i no se t'ha cobrat res.",
   no_pagado_aviso: "No s'ha pagat i no se t'ha cobrat res. La teva comanda continua aquí.",
+  sin_red_mirando: 'Sense connexió. Es posarà al dia sola quan torni.',
+  si_ya_pagaste:
+    'Si ja has pagat, la teva comanda està feta: no la repeteixis. Per saber com va, truca al restaurant.',
   aceptado_y_cobrado: 'Acceptada i cobrada',
   pagado_con_tarjeta: 'Pagada amb targeta',
   no_se_ha_cobrado:
@@ -539,6 +548,9 @@ const GL: LasFrases = {
   no_pagado: 'Non se pagou',
   no_pagado_mas: 'O restaurante non recibiu o teu pedido e non se che cobrou nada.',
   no_pagado_aviso: 'Non se pagou e non se che cobrou nada. O teu pedido segue aquí.',
+  sin_red_mirando: 'Sen conexión. Porase ao día soa cando volva.',
+  si_ya_pagaste:
+    'Se xa pagaches, o teu pedido está feito: non o repitas. Para saber como vai, chama ao restaurante.',
   aceptado_y_cobrado: 'Aceptado e cobrado',
   pagado_con_tarjeta: 'Pagado con tarxeta',
   no_se_ha_cobrado:
@@ -672,6 +684,9 @@ const EU: LasFrases = {
   no_pagado: 'Ez da ordaindu',
   no_pagado_mas: 'Jatetxeak ez du zure eskaera jaso eta ez zaizu ezer kobratu.',
   no_pagado_aviso: 'Ez da ordaindu eta ez zaizu ezer kobratu. Zure eskaera hemen dago oraindik.',
+  sin_red_mirando: 'Konexiorik gabe. Itzultzean, bere kabuz eguneratuko da.',
+  si_ya_pagaste:
+    'Ordaindu baduzu, zure eskaera eginda dago: ez errepikatu. Nola doan jakiteko, deitu jatetxera.',
   aceptado_y_cobrado: 'Onartuta eta kobratuta',
   pagado_con_tarjeta: 'Kartaz ordainduta',
   no_se_ha_cobrado:

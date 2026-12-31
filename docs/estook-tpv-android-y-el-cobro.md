@@ -629,7 +629,7 @@ prueba en su entorno de pruebas antes de programarlo.
   IKATZ, en pruebas y **solo para el local**: para probar el pago por internet hace falta el alta de otro local.
 - **La comisión no va en el alta**: es una oferta de precio («commission profile») de la cuenta de Estook, y se coge la que haya
   puesta. Para cambiarla se crea otra. **Cómo se pasa a ella un comercio ya dado de alta no está escrito**: se pregunta (12.6).
-- **Las direcciones a las que vuelve el cliente** se dejan entrar en su panel, en Settings › Checkout: `https://estook.com`.
+- **Las direcciones a las que vuelve el cliente** se dejan entrar en su panel, en Online payments › Defaults (visto por Richi el 31-dic): `https://estook.com`.
 - **Pide la web del negocio, y la dirección tiene que llevar `www`.** Quien no tenga web puede dar
   `https://www.estook.com/carta/<local>`, que lleva a su carta (comprobado).
 - También pregunta cuándo se cobra, cuánto se tarda en entregar, si se recoge o se envía y el importe más alto.

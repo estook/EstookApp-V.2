@@ -92,10 +92,11 @@ export function Privacidad() {
           ocho meses; si el pedido no llega a pagarse, al día siguiente.
         </p>
         <p>
-          La página recuerda en el navegador lo que se está pidiendo, para no perderlo al recargar.
-          Si se paga con tarjeta, guarda también lo escrito mientras se está en la página de pago:
-          se borra al volver y, si no se vuelve, a la hora ya no se usa. La tarjeta se pone en la
-          página de Tapaya: Estook no la ve ni la guarda.
+          La página recuerda en el navegador lo que se está pidiendo, para no perderlo al recargar,
+          y el enlace del pedido hecho, para poder volver a él: se borra al acabar, y a las doce
+          horas ya no se usa. Si se paga con tarjeta, guarda también lo escrito mientras se está en
+          la página de pago: se borra al volver y, si no se vuelve, a la hora ya no se usa. La
+          tarjeta se pone en la página de Tapaya: Estook no la ve ni la guarda.
         </p>
       </Apartado>
 

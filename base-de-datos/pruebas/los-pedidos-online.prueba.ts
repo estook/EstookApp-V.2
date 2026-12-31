@@ -300,6 +300,52 @@ describe('pedir', () => {
   });
 });
 
+describe('un plato con opciones', () => {
+  it('se ofrecen, la obligatoria no se salta, y las elegidas suman y llegan a la cocina', async () => {
+    const queso = { nombre: 'Queso', precio_centimos: 100 };
+    const { grupoId } = await bar.hacerEnLaCaja<{ grupoId: string }>('guardar_grupo_de_opciones', {
+      nombre: 'Punto de la carne',
+      minimo: 1,
+      maximo: 1,
+      opciones: [{ nombre: 'Al punto' }, queso],
+      plato_id: bar.plato['Hamburguesa'],
+    });
+    const { secciones } = await mirar<{
+      secciones: {
+        platos: {
+          nombre: string;
+          grupos: { minimo: number; opciones: { id: string; nombre: string }[] }[];
+        }[];
+      }[];
+    }>('la_tienda_online');
+    const grupos = secciones.flatMap((s) => s.platos).find((p) => p.nombre === 'Hamburguesa');
+    expect(grupos?.grupos).toMatchObject([
+      { minimo: 1, opciones: [{ nombre: 'Al punto' }, { nombre: queso.nombre }] },
+    ]);
+    const opcion = grupos?.grupos[0]?.opciones[1]?.id;
+    expect(queFalla((await pedir()).resultado)).toBe('ha_cambiado');
+    const con = (opciones: unknown[], total: number) =>
+      pedir({
+        platos: [{ plato_id: bar.plato['Hamburguesa'], cantidad: 1, opciones }],
+        total_centimos: total,
+      });
+    // Sin contar lo que suma la opción, no es el precio.
+    expect(queFalla((await con([opcion], 1100)).resultado)).toBe('ha_cambiado');
+    expect(queFalla((await con([opcion, opcion], 1300)).resultado)).toBe('ha_cambiado');
+    const { pedido, resultado } = await con([opcion], 1200);
+    expect(resultado.estado).toBe('ok');
+    const { cuentaId } = await aceptar(pedido);
+    expect(
+      await bar.comoDuena(
+        `select precio_centimos::int as precio, opciones::text as opciones
+           from estook.linea_de_cuenta where cuenta_id = $1 and plato_id = $2`,
+        [cuentaId, bar.plato['Hamburguesa']],
+      ),
+    ).toEqual([{ precio: 1200, opciones: expect.stringContaining('Queso') as string }]);
+    await bar.hacerEnLaCaja('quitar_grupo_de_opciones', { grupo_id: grupoId });
+  });
+});
+
 describe('a domicilio, con envase y envío', () => {
   const aCasa = {
     como: 'domicilio',

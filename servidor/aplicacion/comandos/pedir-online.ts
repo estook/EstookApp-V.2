@@ -205,11 +205,14 @@ async function loDeAhora(
   local: ElLocalDeLaTienda,
   tienda: LaTiendaGuardada,
 ): Promise<LaTiendaOnlineAhora> {
-  const [estado, minutos, agotados] = await Promise.all([
+  const [estado, minutos] = await Promise.all([
     comoEstaLaTiendaAhora(contexto, local.id, tienda),
     losMinutosDeLlevar(contexto, local.id),
-    comoQuienLlevaLaCarta(contexto, local, (suyo) => losAgotadosDeAhora(suyo, local.id)),
   ]);
+  // Aparte: cambia quién lee en la base, y lo que se leyera a la vez se leería como otro.
+  const agotados = await comoQuienLlevaLaCarta(contexto, local, (suyo) =>
+    losAgotadosDeAhora(suyo, local.id),
+  );
   const llegaEn = minutos.preparacion + (minutos.reparto ?? MINUTOS_DE_REPARTO);
   return {
     abierta: estado.abierta,
@@ -230,15 +233,18 @@ export const laTiendaOnline = consulta<{ direccion: string }, LaTiendaOnline>({
 
   async ejecutar(contexto, entrada) {
     const { local, tienda } = await laTiendaDe(contexto, entrada.direccion);
-    const [ensena, vende, envio, ajustes, vendido, ahora, lenguas] = await Promise.all([
+    const [ensena, vende, envio, ajustes, lenguas] = await Promise.all([
       loQueEnsenaElLocal(contexto, local.direccion),
       quienVendeEnElLocal(contexto, local.id),
       elEnvioDelLocal(contexto, local.id),
       losAjustesDeLaCartaOnline(contexto, local.id, false),
-      comoQuienLlevaLaCarta(contexto, local, (suyo) => loQueVendeLaTienda(suyo, local.id, tienda)),
-      loDeAhora(contexto, local, tienda),
       lasLenguasDelLocal(contexto, local.id),
     ]);
+    // De una en una: cada una cambia quién lee en la base (`comoSiFuera`).
+    const vendido = await comoQuienLlevaLaCarta(contexto, local, (suyo) =>
+      loQueVendeLaTienda(suyo, local.id, tienda),
+    );
+    const ahora = await loDeAhora(contexto, local, tienda);
     const secciones = vendido?.secciones ?? [];
     const suPlato = secciones
       .flatMap((s) => s.platos)

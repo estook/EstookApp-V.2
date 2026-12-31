@@ -236,6 +236,12 @@ export const IconoOlla = crearIcono(
   '<path d="M2 12h20" /><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" /><path d="m4 8 16-4" /><path d="m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8" />',
 );
 
+/** Lucide `copy` */
+export const IconoCopiar = crearIcono(
+  'copy',
+  '<rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />',
+);
+
 /** Lucide `corner-up-left` */
 export const IconoDevolver = crearIcono(
   'corner-up-left',

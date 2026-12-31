@@ -193,6 +193,7 @@ const ICONOS = {
   // vegano (el brote). Los catorce alérgenos y el chile son dibujos propios, en
   // `alergenos.tsx`: Lucide no los tiene todos y tienen que ir juntos.
   link: 'Vincular',
+  copy: 'Copiar',
   unlink: 'Desvincular',
   'chef-hat': 'ModoCocina',
   history: 'Historial',

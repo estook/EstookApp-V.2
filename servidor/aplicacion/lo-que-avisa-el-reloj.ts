@@ -113,6 +113,9 @@ export async function aparte<T>(
  *
  * Va siempre dentro de \`aparte\`: si falla, el punto de guardado devuelve la
  * identidad de antes; si no falla, se devuelve aquí.
+ *
+ * **Nunca dentro de un \`Promise.all\`**: la identidad es de la transacción entera, y lo que se leyera a la
+ * vez se leería como otro (0265). Lo vigila \`quien-lee-no-va-a-la-vez.prueba.ts\`.
  */
 export async function comoSiFuera<T>(
   contexto: Contexto,

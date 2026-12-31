@@ -91,14 +91,14 @@ _Preguntado el 31-dic, al ver la maqueta._
 | **Tu web**    | El código que se copia la pone solo                                | Un botón, o dentro de una página                         |
 
 - **En el TPV no se distingue.** A la cocina le da igual, y sería una cosa más que leer. Al abrir el pedido, una línea pequeña: «Entró por: Google».
-- **En Estook se cuenta** en «Compartir tu tienda», junto a cada sitio: cuántos pedidos ha traído en el mes. Sirve para saber si compensa el QR de la bolsa.
+- **En Estook se cuenta** en «Integrar en tu web», junto a cada sitio: cuántos pedidos ha traído en el mes. Sirve para saber si compensa el QR de la bolsa.
 - **Es para orientarse, no para las cuentas.** Si alguien guarda la página o la reenvía, contará como «Tu enlace». Las ventas salen de los pedidos, y esas son exactas.
 - **Se guarda la puerta, no a la persona**: sin cookies y sin seguir a nadie.
 
 **Lo que ha salido al repasarlo**, y se añade:
 
 - **El botón de la carta de las mesas dice «Pedir para llevar»**, no «Pedir online». Quien está sentado con el QR delante creería que pide a la mesa.
-- **«Ponla en tu web» pasa a «Compartirla»**, y el enlace va el primero. Quien no tiene web creería que esto no es para él.
+- **El botón dice «Integrar en tu web»** (Richi, 31-dic). Antes fue «Compartirla», y parecía que solo se mandaba un enlace. Para quien no tiene web, su enlace está siempre a la vista, al lado, con su botón de copiar.
 - **Al mandar el enlace por WhatsApp, que salgan su foto y su nombre.** Para quien no tiene web, esa es su portada. **Hoy no se puede**: la web se publica en un sitio que da la misma página a todos los locales, y al compartir una carta sale solo «Carta» (mirado el 31-dic). Se podrá con la mudanza a Cloudflare, el paso 15 del camino. Hasta entonces el enlace funciona igual, pero sin foto.
 - **Si el local cambia su enlace, el de antes sigue valiendo**, también en su web, en Google y en los QR ya impresos, como con la carta ([0196](0196-tu-enlace-de-la-carta.md)).
 - **Después de pagar**, quien vino de la web del local tiene un botón para volver a ella. Solo a la que el local puso en sus Ajustes, nunca a la que diga el enlace: así nadie lo usa para llevar a un cliente a otra parte.
@@ -154,7 +154,7 @@ Leído en su ayuda el 31-dic:
 - **Uber Eats se queda como está, menos los interruptores**, que pasan a «Elegir platos». Con ellos en los dos sitios, habría dos maneras de hacer lo mismo.
 - **«Pedidos online»** lleva además, al lado: el logo y el color, cómo se entrega, el envío, el mínimo, el envase y cómo se paga. El envío y el mínimo hoy están en «Los botones» del QR, y vienen aquí. **Son los mismos** que en Ajustes › Reparto del TPV ([0257](0257-lo-que-ahorra-teclear.md)), no otros. **Quien no tenga «Pedidos online»** (el plan de gestión, o quien solo reparte por teléfono) los sigue viendo en «Los botones».
 
-**4 · «Compartir tu tienda».** Se abre con «Compartirla», y son tres pasos: tu marca, dónde la pones (tu enlace, Google, un QR o tu web) y copiarlo. Al lado se ve cómo queda en cada sitio, y cuántos pedidos ha traído. Para quien no quiera tocar su web, **«Enviar a quien lleva mi web»** manda el código con sus instrucciones.
+**4 · «Integrar en tu web».** Se abre con el botón del mismo nombre, y son tres pasos: tu marca, dónde la pones (tu web, tu enlace, Google o un QR) y copiarlo. En la web se pega un código, y sale **un botón**, que abre la tienda, o **la tienda entera dentro de una página**. Al lado se ve cómo queda en cada sitio, y cuántos pedidos ha traído. Para quien no quiera tocar su web, **«Enviar a quien lleva mi web»** manda el código con sus instrucciones.
 
 **5 · «Tu QR y tu web»** sigue igual, con un cambio: «Qué se enseña» se recoge en una línea con un botón «Cambiar», que abre las secciones de hoy y los idiomas.
 
@@ -248,6 +248,8 @@ En [el camino](../MAPA-de-modulos.md) van los números. **Justo después de «Lo
 2. **Pagar online**, con Tapaya. Necesita su tarifa y sus respuestas.
 3. **A domicilio.** El reparto ya está hecho: falta decir hasta dónde se llega.
 
+**Richi pidió hacerlo en las menos partes posibles (31-dic). Se propone en dos**, a falta de su sí para empezar: **la 1 y la 3 juntas**, para recoger y a domicilio, pagando en el local o en la puerta; y **la 2, pagar online**. En una sola no conviene: pagar online espera a Tapaya, y lo demás se quedaría parado con ella.
+
 **Por qué ahí:**
 
 - **Después de «Los menús»** porque ya estaba delante y es corto, y porque el logo y los diseños que se hagan allí sirven aquí.
@@ -273,8 +275,8 @@ En [el camino](../MAPA-de-modulos.md) van los números. **Justo después de «Lo
 
 ## 11 · Lo que falta, y de quién es
 
-- **El sí de Richi a la [maqueta](../maquetas/pedidos-online.html)**, antes de una sola línea de código. Con él aprueba tres cambios a lo que ya aprobó: los interruptores de Uber pasan a «Elegir platos» (la [0192](0192-m29-2-uber-eats-en-carta-online.md)), un plato nuevo ya no entra solo en Uber, y el envío y el mínimo se van de «Los botones» a «Pedidos online» (la [0194](0194-la-carta-online.md)).
-- **La maqueta del TPV**, de la IA, después de ese sí: «Para llevar» con «WEB» y «Tiendas». Y el color del local en la carta del QR.
+- **La [maqueta](../maquetas/pedidos-online.html) le gusta a Richi** («me flipa, ahora sí», 31-dic), con el botón «Integrar en tu web» ya cambiado. **Falta su sí para empezar a programar.** Con ella van tres cambios a lo que ya aprobó: los interruptores de Uber pasan a «Elegir platos» (la [0192](0192-m29-2-uber-eats-en-carta-online.md)), un plato nuevo ya no entra solo en Uber, y el envío y el mínimo se van de «Los botones» a «Pedidos online» (la [0194](0194-la-carta-online.md)).
+- **La maqueta del TPV**, de la IA, después de ese sí: «Para llevar» con «ONLINE» y «Tiendas», y hasta dónde se reparte, que en la primera maqueta no sale. Y el color del local en la carta del QR.
 - **Probar que se puede retener** con la página de Tapaya, en su entorno de pruebas.
 - **La reunión con Tapaya**, de Richi, hacia el 8 de enero: [las preguntas](../estook-tpv-android-y-el-cobro.md), 12.6.
 

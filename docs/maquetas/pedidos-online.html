@@ -2345,11 +2345,14 @@
         <path d="M5 12h14" />
         <path d="M12 5v14" />
       </symbol>
-      <symbol id="i-send-horizontal" viewBox="0 0 24 24">
-        <path
-          d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z"
-        />
-        <path d="M6 12h16" />
+      <symbol id="i-copy" viewBox="0 0 24 24">
+        <rect x="9" y="9" width="12" height="12" rx="2" />
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+      </symbol>
+      <symbol id="i-monitor" viewBox="0 0 24 24">
+        <rect width="20" height="14" x="2" y="3" rx="2" />
+        <line x1="8" x2="16" y1="21" y2="21" />
+        <line x1="12" x2="12" y1="17" y2="21" />
       </symbol>
       <symbol id="i-upload" viewBox="0 0 24 24">
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -2362,6 +2365,12 @@
           d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"
         />
         <circle cx="12" cy="13" r="3" />
+      </symbol>
+      <symbol id="i-send-horizontal" viewBox="0 0 24 24">
+        <path
+          d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z"
+        />
+        <path d="M6 12h16" />
       </symbol>
       <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /></symbol>
       <symbol id="i-user" viewBox="0 0 24 24">
@@ -2464,11 +2473,6 @@
       <symbol id="i-link" viewBox="0 0 24 24">
         <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
         <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-      </symbol>
-      <symbol id="i-monitor" viewBox="0 0 24 24">
-        <rect width="20" height="14" x="2" y="3" rx="2" />
-        <line x1="8" x2="16" y1="21" y2="21" />
-        <line x1="12" x2="12" y1="17" y2="21" />
       </symbol>
       <symbol id="i-trending-up" viewBox="0 0 24 24">
         <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
@@ -2627,7 +2631,7 @@
         abre: 'estook',
         color: '#c0271a',
         foto: 'hamburguesa',
-        forma: 'enlace',
+        forma: 'web',
         enWeb: 'boton',
         donde: 'pc',
         texto: 'Pedir online',
@@ -3146,7 +3150,7 @@
     <div class="tj"><div class="t">${tile('credit-card', 'linear-gradient(145deg,#f28a4a,#c44a12)')}<h3>Cómo se paga</h3></div><div class="fi"><span>Al recogerlo o en la puerta</span>${sw('aqui', 'Al recogerlo o en la puerta')}</div><div class="fi ra"><span>Online, con tarjeta<small>Con Estook Pay</small></span>${sw('tarjeta', 'Online, con tarjeta')}</div></div>`
           : `${regla}<div class="tj"><div class="t">${tile('ban', 'linear-gradient(145deg,#f0796c,#c4372b)')}<h3>Lo agotado, solo</h3></div><p class="nota" style="margin:0">Lo que agotas en Estook o en la caja se agota en ${C.f} al momento, sin subir nada.</p></div><div class="tj"><div class="t">${tile('clock', 'linear-gradient(145deg,#5b9fe0,#1f5fa8)')}<h3>Horario en ${C.f}</h3></div><p class="nota" style="margin:0">El de Google o el tuyo, en Estook TPV › Integraciones. Sube con la carta.</p><p style="margin:8px 0 0;font-size:13px;font-weight:600">Lunes cerrado<br>Martes a domingo 13:00–23:30</p></div><p class="nota" style="margin:0 8px">Estook sustituye la carta de ${C.f} al subir: <b style="color:var(--tx)">no la cambies en su web.</b></p>`;
         const fr = web
-          ? `<div class="franja web">${lg('web', 'g')}<div class="tx"><b>Tu tienda online</b><small><span class="verde">Abierta</span> · ${mv() ? 'abre y cierra con tu caja' : '<span class="copia">estook.com/pedir/casa-lola</span>'}</small></div><div class="ac">${btElegir()}<button class="bt pri" data-ir="marca">${mv() ? '' : ic('send-horizontal')}Compartirla</button></div></div>`
+          ? `<div class="franja web">${lg('web', 'g')}<div class="tx"><b>Tu tienda online</b><small><span class="verde">Abierta</span> · ${mv() ? 'abre y cierra con tu caja' : `<span class="copia">estook.com/pedir/casa-lola ${ic('copy')}</span>`}</small></div><div class="ac">${btElegir()}<button class="bt pri" data-ir="marca">${mv() ? '' : ic('monitor')}Integrar en tu web</button></div></div>`
           : `<div class="franja ${c}">${lg(c, 'g')}<div class="tx"><b>Casa Lola en ${C.n}</b><small>Subida ayer a las 18:20${c === 'uber' ? ` · <span class="naranja">${cam} cambios sin subir</span>` : ''}</small></div><div class="ac">${btElegir()}<button class="bt pri">${mv() ? '' : ic('upload')}Subir a ${mv() ? C.f : C.n}${c === 'uber' ? `<span class="n">${cam}</span>` : ''}</button></div></div>`;
         const cu = mv()
           ? `<div class="seg pm">${[
@@ -3163,10 +3167,18 @@
       const COLORES = ['#c0271a', '#ff7a00', '#1f7a4d', '#1d4ed8', '#7a3fb0', '#1b1512'];
       const FORMAS = [
         [
+          'web',
+          'monitor',
+          'Tu web',
+          'Un botón, o la tienda dentro de una página',
+          'linear-gradient(145deg,#2fae6e,#136a40)',
+          27,
+        ],
+        [
           'enlace',
           'link',
           'Tu enlace',
-          'Instagram, WhatsApp… No hace falta tener web',
+          '¿Sin web? Ponlo en Instagram o WhatsApp',
           'linear-gradient(145deg,#ff9a3d,#e06000)',
           41,
         ],
@@ -3185,14 +3197,6 @@
           'La puerta, la bolsa, la carta de tus mesas',
           'linear-gradient(145deg,#a98ae8,#6340b8)',
           12,
-        ],
-        [
-          'web',
-          'monitor',
-          'Tu web',
-          'Si tienes: un botón, o dentro de una página',
-          'linear-gradient(145deg,#2fae6e,#136a40)',
-          27,
         ],
       ];
       const mini = (n = 3) =>
@@ -3235,7 +3239,7 @@
   <div class="fi ra" style="min-height:62px;flex-wrap:wrap"><span>Color</span><div class="muestras">${COLORES.map((c) => `<button style="background:${c};color:${claro(c) ? '#111c1f' : '#fff'}" data-color="${c}" aria-pressed="${E.color === c}" aria-label="Color ${c}">${E.color === c ? ic('check') : ''}</button>`).join('')}</div></div>
   <div class="fi ra" style="min-height:62px;flex-wrap:wrap"><span>Portada</span><div class="fotos">${['hamburguesa', 'chuleton', 'ensalada-mixta'].map((f) => `<button style="${fondo(f)}" data-foto="${f}" aria-pressed="${E.foto === f}" aria-label="Portada ${f}"></button>`).join('')}<button class="bt" style="padding:0;width:44px" aria-label="Subir otra foto">${ic('camera')}</button></div></div></div>
   <div class="tj"><div class="t"><h3>2 · Dónde la pones</h3><small style="margin-left:auto">Pedidos de diciembre</small></div><div role="radiogroup" aria-label="Dónde la pones">${FORMAS.map(([k, i, n, s, g, c]) => `<button class="op" role="radio" aria-checked="${E.forma === k}" data-forma="${k}"><span class="ic" style="background:${g}">${ic(i)}</span><span><b>${n}</b><small>${s}</small></span><span class="cta">${c}</span><span class="ra"></span></button>`).join('')}</div><p class="nota" style="margin:8px 4px 0">Es la misma tienda en todos: un cambio se ve en los cuatro a la vez.</p></div>
-  <div class="tj"><div class="t"><h3>3 · ${{ enlace: 'Cópialo', google: 'Pégalo en tu ficha', qr: 'Descárgalo', web: 'Cópialo en tu web' }[E.forma]}</h3></div>${
+  <div class="tj"><div class="t"><h3>3 · ${{ enlace: 'Cópialo', google: 'Pégalo en tu ficha', qr: 'Descárgalo', web: 'Copia el código' }[E.forma]}</h3></div>${
     web
       ? `<div class="seg">${[
           ['boton', 'Un botón'],
@@ -3263,9 +3267,9 @@
                 .join('')}</div>`
         }<div class="nave" style="${(E.donde === 'movil' || E.forma === 'enlace') && !mv() ? 'width:332px;margin:0 auto;' : ''}${E.forma === 'google' && !mv() ? 'height:390px;' : ''}${marca()}"><div class="bar">${web && E.donde === 'pc' && !mv() ? '<i></i><i></i><i></i>' : ''}<span>${url}</span></div>${sitio()}</div></div>`;
         return app(
-          `${cab('Compartir tu tienda', 'Pedidos online', 'web')}<div class="dos" style="grid-template-columns:minmax(0,1fr) 440px">${mv() ? ve + izq : `<div>${izq}</div>${ve}`}</div>`,
+          `${cab('Integrar en tu web', 'Pedidos online', 'web')}<div class="dos" style="grid-template-columns:minmax(0,1fr) 440px">${mv() ? ve + izq : `<div>${izq}</div>${ve}`}</div>`,
           {
-            miga: '<button data-ir="web">Pedidos online</button> &nbsp;/&nbsp; <b>Compartir tu tienda</b>',
+            miga: '<button data-ir="web">Pedidos online</button> &nbsp;/&nbsp; <b>Integrar en tu web</b>',
           },
         );
       }
@@ -3398,10 +3402,11 @@
           ['<b>La misma pantalla que Uber Eats.</b> Sale el día que el local conecta Glovo.'],
         ],
         marca: [
-          'Compartir tu tienda',
+          'Integrar en tu web',
           marcaWeb,
           [
-            '<b>El enlace funciona solo, sin tener web.</b> Es una página entera, con el nombre y el color del local.',
+            '<b>Se copia un código y se pega en la web</b>: sale un botón, o la tienda entera dentro de una página.',
+            '<b>Sin web también vale</b>: el enlace abre una página entera, con el nombre y el color del local.',
             '<b>Una sola tienda, y cuatro sitios donde ponerla.</b> Cada pedido entra una vez, y se sabe de dónde ha venido.',
             '<b>Toca los cuatro</b> y mira cómo se ve cada uno.',
           ],

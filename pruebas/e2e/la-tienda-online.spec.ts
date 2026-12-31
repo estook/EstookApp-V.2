@@ -221,11 +221,10 @@ test('a domicilio: el código postal, el cambio, el reparto en pausa y cancelar'
   const porDebajo = await movil.evaluate(
     () =>
       document.documentElement.scrollHeight -
-      Math.round(
-        (document.querySelector('main')?.getBoundingClientRect().bottom ?? 0) + window.scrollY,
-      ),
+      window.scrollY -
+      (document.querySelector('main')?.getBoundingClientRect().bottom ?? 0),
   );
-  expect(porDebajo).toBeLessThanOrEqual(0);
+  expect(porDebajo).toBeLessThan(1);
   await foto(movil, '13-sin-reparto');
 
   // Vuelve el reparto: al recargar sigue en su pedido, y lo pide a casa.

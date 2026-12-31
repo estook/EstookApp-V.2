@@ -257,7 +257,7 @@ test('la caja: aceptar, rechazar, tus tiendas en pausa, la caja cerrada y hasta 
   await expect(page.getByText('Guardado. Para llevar lo coge al momento.')).toBeVisible();
   await foto('caja-10-reparto');
   await expect
-    .poll(async () => (await consultarEnLaApi(request, enLaCaja, 'el_reparto')) as unknown)
+    .poll(() => consultarEnLaApi(request, enLaCaja, 'el_reparto'))
     .toMatchObject({
       online: { codigosPostales: ['48001', '48003', '48004'], envioGratisDesde: 4500 },
       envio: { envioCentimos: 250, pedidoMinimoCentimos: 1500 },

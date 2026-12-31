@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { elFallo, losDatos } from './despachador.ts';
 import { levantarUnBar, ROSA, SARA, type UnBar } from './un-bar-que-cobra.ts';
-import type { Resultado } from '../../servidor/aplicacion/contrato.ts';
+import type { Resultado } from '../../servidor/aplicacion/despachador.ts';
 
 vi.setConfig({ testTimeout: 60_000 });
 

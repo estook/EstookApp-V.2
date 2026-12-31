@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { losDatos } from './despachador.ts';
 import { levantarUnBar, type UnBar } from './un-bar-que-cobra.ts';
-import type { Resultado } from '../../servidor/aplicacion/contrato.ts';
+import type { Resultado } from '../../servidor/aplicacion/despachador.ts';
 
 vi.setConfig({ testTimeout: 180_000 });
 
@@ -158,8 +158,8 @@ describe('con años de pedidos guardados', () => {
         await bar.api.ejecutar(caja, 'aceptar_pedido_online', { id: uno?.id }),
       );
     const [a, b] = await loQueTarda('aceptar dos veces', () => Promise.all([aceptar(), aceptar()]));
-    expect(a?.cuentaId).toBe(b?.cuentaId);
-    expect([a?.yaEstaba, b?.yaEstaba].sort()).toEqual([false, true]);
+    expect(a.cuentaId).toBe(b.cuentaId);
+    expect([a.yaEstaba, b.yaEstaba].sort()).toEqual([false, true]);
     const llave = llaves.find((l) => l.id === uno?.id);
     const [suyo] = await loQueTarda('cincuenta miran cómo va', () =>
       Promise.all(

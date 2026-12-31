@@ -94,13 +94,12 @@ _Preguntado el 31-dic, al ver la maqueta._
 - **En Estook se cuenta** en «Compartir tu tienda», junto a cada sitio: cuántos pedidos ha traído en el mes. Sirve para saber si compensa el QR de la bolsa.
 - **Es para orientarse, no para las cuentas.** Si alguien guarda la página o la reenvía, contará como «Tu enlace». Las ventas salen de los pedidos, y esas son exactas.
 - **Se guarda la puerta, no a la persona**: sin cookies y sin seguir a nadie.
-- **Toast lo tiene, pero peor**: en su informe de pedidos, todo sale como «Online». El reparto por sitios va en otro informe, solo en uno de sus planes, y avisa de que puede no cuadrar con las ventas, porque lo saca de las visitas y no de los pedidos.
 
 **Lo que ha salido al repasarlo**, y se añade:
 
 - **El botón de la carta de las mesas dice «Pedir para llevar»**, no «Pedir online». Quien está sentado con el QR delante creería que pide a la mesa.
 - **«Ponla en tu web» pasa a «Compartirla»**, y el enlace va el primero. Quien no tiene web creería que esto no es para él.
-- **Al mandar el enlace por WhatsApp sale su foto y su nombre**, no un texto suelto. Para quien no tiene web, esa es su portada.
+- **Al mandar el enlace por WhatsApp, que salgan su foto y su nombre.** Para quien no tiene web, esa es su portada. **Hoy no se puede**: la web se publica en un sitio que da la misma página a todos los locales, y al compartir una carta sale solo «Carta» (mirado el 31-dic). Se podrá con la mudanza a Cloudflare, el paso 15 del camino. Hasta entonces el enlace funciona igual, pero sin foto.
 - **Si el local cambia su enlace, el de antes sigue valiendo**, también en su web, en Google y en los QR ya impresos, como con la carta ([0196](0196-tu-enlace-de-la-carta.md)).
 - **Después de pagar**, quien vino de la web del local tiene un botón para volver a ella. Solo a la que el local puso en sus Ajustes, nunca a la que diga el enlace: así nadie lo usa para llevar a un cliente a otra parte.
 - **Dos toques a «Pedir», o la página abierta dos veces**, no hacen dos pedidos.
@@ -286,6 +285,6 @@ Leídas el 31 de diciembre de 2026. Lo legal, con sus enlaces, en [lo investigad
 - Square · [El perfil de pedidos online](https://squareup.com/help/us/en/article/8566-set-up-an-online-ordering-profile)
 - Shopify · [Los canales de venta](https://help.shopify.com/en/manual/online-sales-channels/manage) · [Retener y cobrar](https://help.shopify.com/en/manual/payments/payment-authorization)
 - Square · [Los precios en Uber Eats](https://squareup.com/help/us/en/article/8515-set-up-uber-eats-integration-with-square)
-- Toast · [De dónde vienen los pedidos](https://support.toasttab.com/en/article/Toast-Online-Ordering-Web-Traffic-Report-Overview) · [Dónde sale cada plato](https://support.toasttab.com/en/article/How-to-Manage-your-Menu-Visibility-Settings)
+- Toast · [Dónde sale cada plato](https://support.toasttab.com/en/article/How-to-Manage-your-Menu-Visibility-Settings)
 - Last.app · [La tienda online](https://help.last.app/lastadmin/ajustes-tienda-online.html) · [Traducir la carta](https://help.last.app/lastadmin/traduciendo-tu-catalogo.html)
 - Stripe · [Retener fondos](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method)

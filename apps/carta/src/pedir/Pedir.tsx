@@ -255,7 +255,7 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
     // Sin red no se sabe si entró: se reintenta el mismo pedido. Con un «no», el siguiente es otro.
     if (no.seSabe) llaveEnCurso.current = null;
     setAviso(di(no.frase, no.campo === undefined ? no.datos : { campo: di(no.campo) }));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
     if (no.leerOtraVez) await leer();
   }
 

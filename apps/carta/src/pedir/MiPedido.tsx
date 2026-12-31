@@ -203,6 +203,14 @@ export function MiPedido({
       </div>
 
       <section className="to-caja" aria-label={di('tu_pedido')}>
+        {pedido.calle !== null && (
+          <div className="to-linea to-suelta">
+            <span>
+              <small>{di('para_casa')}</small>
+              {pedido.calle}
+            </span>
+          </div>
+        )}
         {pedido.platos.map((p, i) => (
           <div key={String(i)} className="to-linea to-suelta">
             <span>

@@ -12,6 +12,7 @@ import {
   type FilaDeLinea,
 } from '../sala.ts';
 import { siLaCocinaAcaboUnPedidoDeGlovo } from '../glovo.ts';
+import { siEstaListoUnPedidoOnline } from '../pedidos-online.ts';
 import { siLaCocinaAcaboUnPedidoDeUber } from '../uber-eats.ts';
 import { vistoElPedidoCancelado } from '../el-almacen-de-las-plataformas.ts';
 
@@ -123,6 +124,7 @@ export async function tacharEnElLocal(
   // Uno solo de bebidas lo acaba la barra (0217).
   await siLaCocinaAcaboUnPedidoDeUber(contexto, linea.cuenta_id);
   await siLaCocinaAcaboUnPedidoDeGlovo(contexto, linea.cuenta_id);
+  await siEstaListoUnPedidoOnline(contexto, linea.cuenta_id);
   await tocarElServicio(contexto, localId);
   return { lineaId: linea.id, paseFuera };
 }
@@ -223,6 +225,7 @@ export const todoFuera = comando<{ cuenta_id: string }, { tachados: number }>({
     });
     await siLaCocinaAcaboUnPedidoDeUber(contexto, cuenta.id);
     await siLaCocinaAcaboUnPedidoDeGlovo(contexto, cuenta.id);
+    await siEstaListoUnPedidoOnline(contexto, cuenta.id);
     await tocarElServicio(contexto, localId);
     return { tachados: tachados.length };
   },

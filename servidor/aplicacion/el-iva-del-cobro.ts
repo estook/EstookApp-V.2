@@ -1,7 +1,7 @@
 import {
   comoSeVende,
   conSusLetras,
-  esElEnvio,
+  esUnSuplementoDelPedido,
   lasLetrasDelLocal,
   lasLineasConSuTipo,
   repartirPorTipo,
@@ -104,7 +104,11 @@ export async function lasLineasDelTicket(
       importe: l.precio_centimos * unidades,
       categoria: laCategoriaDeLaLinea(l, sonLos),
       precioDeCarta: suyo?.precioDeCarta ?? null,
-      esElEnvio: esElEnvio({ platoId: l.plato_id, menuId: l.menu_id, nombre: l.nombre }),
+      esElEnvio: esUnSuplementoDelPedido({
+        platoId: l.plato_id,
+        menuId: l.menu_id,
+        nombre: l.nombre,
+      }),
     };
   };
   const todaLaCuenta = a.deLaCuenta.map((l) => comoPlato(l, l.cantidad));

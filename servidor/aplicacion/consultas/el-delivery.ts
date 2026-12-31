@@ -2,7 +2,7 @@ import { z } from 'zod';
 import {
   PERIODOS_DEL_SERVICIO,
   elPeriodoDeNegocio,
-  esElEnvio,
+  esUnSuplementoDelPedido,
   fechaOperativa,
   horaEnElLocal,
   jornadaDe,
@@ -30,7 +30,7 @@ import {
 import { enNombreDelSistema } from '../pago.ts';
 import { esLaLineaDelTotal } from '../que-plato-es.ts';
 import { laTiendaDeUber } from '../uber-eats.ts';
-import { losMinutosDeLlevar } from './para-llevar.ts';
+import { losMinutosDeLlevar } from '../los-minutos-de-llevar.ts';
 
 /**
  * **Servicio › Delivery** (0240): lo que ha entrado por Uber Eats, Glovo y para llevar, lo que llega de verdad
@@ -390,7 +390,7 @@ async function losPlatosDe(contexto: Contexto, localId: string, cuentas: readonl
   );
   for (const f of filas) {
     const linea = { ...f, platoId: f.plato_id, menuId: f.menu_id };
-    if (esLaLineaDelTotal(linea) || esElEnvio(linea)) continue;
+    if (esLaLineaDelTotal(linea) || esUnSuplementoDelPedido(linea)) continue;
     porCuenta.set(f.cuenta_id, [
       ...(porCuenta.get(f.cuenta_id) ?? []),
       { nombre: f.nombre, cantidad: f.cantidad },

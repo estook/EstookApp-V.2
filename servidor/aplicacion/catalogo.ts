@@ -1,4 +1,25 @@
 import {
+  cancelarMiPedidoOnline,
+  laTiendaOnline,
+  laTiendaOnlineAhora,
+  miPedidoOnline,
+  pedirEnLaTienda,
+} from './comandos/pedir-online.ts';
+import {
+  abrirLaTiendaOnline,
+  aceptarPedidoOnline,
+  pausarLaTiendaOnline,
+  rechazarPedidoOnline,
+} from './comandos/pedidos-online-en-la-caja.ts';
+import {
+  empezarLaTiendaOnline,
+  guardarLaTiendaOnline,
+  miTiendaOnline,
+  ponerLaPortadaDeLaTienda,
+  ponerPlatosOnline,
+  ponerPrecioOnline,
+} from './comandos/la-tienda-online.ts';
+import {
   abrirCaja,
   cerrarCaja,
   guardarElCancelado,
@@ -423,7 +444,7 @@ import {
   guardarLaReglaDeUber,
   laCartaEnUber,
   laCartaQueHayEnUber,
-  ponerPlatoEnUber,
+  ponerPlatosEnUber,
   subirLaCartaAUberComando,
 } from './comandos/la-carta-en-uber.ts';
 import {
@@ -1151,6 +1172,10 @@ export const catalogo = {
     [losClientesDelLocal.nombre]: losClientesDelLocal,
     // La Ampliación 5 · 2 (0153): la web de reservas de cada local, sin sesión.
     [laWebDeReservas.nombre]: laWebDeReservas,
+    // Pedidos online (0265)
+    [laTiendaOnline.nombre]: laTiendaOnline,
+    [laTiendaOnlineAhora.nombre]: laTiendaOnlineAhora,
+    [miTiendaOnline.nombre]: miTiendaOnline,
     [horasEnLaWeb.nombre]: horasEnLaWeb,
     [elAparatoParaFichar.nombre]: elAparatoParaFichar,
 
@@ -1404,6 +1429,19 @@ export const catalogo = {
     [quitarDeEspera.nombre]: quitarDeEspera,
     // La Ampliación 5 · 2 (0153): reservar, buscar, confirmar y cancelar en la web, y «Avísame».
     [reservarEnLaWeb.nombre]: reservarEnLaWeb,
+    // Pedidos online (0265)
+    [pedirEnLaTienda.nombre]: pedirEnLaTienda,
+    [miPedidoOnline.nombre]: miPedidoOnline,
+    [cancelarMiPedidoOnline.nombre]: cancelarMiPedidoOnline,
+    [aceptarPedidoOnline.nombre]: aceptarPedidoOnline,
+    [rechazarPedidoOnline.nombre]: rechazarPedidoOnline,
+    [pausarLaTiendaOnline.nombre]: pausarLaTiendaOnline,
+    [abrirLaTiendaOnline.nombre]: abrirLaTiendaOnline,
+    [empezarLaTiendaOnline.nombre]: empezarLaTiendaOnline,
+    [ponerPlatosOnline.nombre]: ponerPlatosOnline,
+    [ponerPrecioOnline.nombre]: ponerPrecioOnline,
+    [guardarLaTiendaOnline.nombre]: guardarLaTiendaOnline,
+    [ponerLaPortadaDeLaTienda.nombre]: ponerLaPortadaDeLaTienda,
     [miReservaEnLaWeb.nombre]: miReservaEnLaWeb,
     [misReservasEnLaWeb.nombre]: misReservasEnLaWeb,
     [confirmarMiReserva.nombre]: confirmarMiReserva,
@@ -1504,7 +1542,7 @@ export const catalogo = {
     [guardarElAvisoDeLlevar.nombre]: guardarElAvisoDeLlevar,
     // M29 · 2 · Carta online › Uber Eats (0190, 0192).
     [empezarLaCartaEnUber.nombre]: empezarLaCartaEnUber,
-    [ponerPlatoEnUber.nombre]: ponerPlatoEnUber,
+    [ponerPlatosEnUber.nombre]: ponerPlatosEnUber,
     [guardarLaReglaDeUber.nombre]: guardarLaReglaDeUber,
     [subirLaCartaAUberComando.nombre]: subirLaCartaAUberComando,
     [guardarElHorarioDeUber.nombre]: guardarElHorarioDeUber,

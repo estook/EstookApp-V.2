@@ -25,7 +25,7 @@ import { loCobradoDeUna, loQueQuedaDe } from '../lo-cobrado.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { hayNumeroDeLlevar } from '../el-numero-de-llevar.ts';
 import { elRepartoDe, elTicketDeLaBolsa, hayReparto } from '../el-reparto.ts';
-import { esLaLineaDelEnvio, quitarElEnvio, sumarElEnvio } from '../el-envio.ts';
+import { esLaLineaDeUnSuplemento, quitarElEnvio, sumarElEnvio } from '../el-envio.ts';
 import { centimosDeLlevar, ponerElEnvioYElMinimo } from './la-carta-online.ts';
 import {
   entradaDeLaEntrega,
@@ -41,6 +41,10 @@ import {
   type LasIntegraciones,
 } from '../consultas/para-llevar.ts';
 import { apuntarElListoDeGlovo, decirloAGlovo } from '../glovo.ts';
+import { hayPedidosOnlineEnLaBase } from '../el-envase.ts';
+import { entradaDeLosCodigosPostales, entradaDelEnvioGratis } from '../hasta-donde-se-reparte.ts';
+import { guardarLaTienda } from '../la-tienda-online.ts';
+import { siEstaListoUnPedidoOnline } from '../pedidos-online.ts';
 import { apuntarElListo, decirLosListos, mandarElTiempoAUber } from '../uber-eats.ts';
 
 /**
@@ -137,6 +141,7 @@ export const listoParaLlevar = comando<{ cuenta_id: string }, { cuentaId: string
       return { cuentaId: cuenta.id };
     }
     const salen = await darPorListo(contexto, localId, cuenta.id);
+    await siEstaListoUnPedidoOnline(contexto, cuenta.id);
     await apuntarEnLaMesa(contexto, 'listo_para_llevar', cuenta.id, localId, { salen });
     await tocarElServicio(contexto, localId);
     return { cuentaId: cuenta.id };
@@ -440,6 +445,14 @@ const entradaDelReparto = z
       .object({ envio_centimos: centimosDeLlevar, pedido_minimo_centimos: centimosDeLlevar })
       .strict()
       .optional(),
+    /** Hasta dónde se reparte lo que se pide online, y desde cuánto es gratis el envío (0265). */
+    online: z
+      .object({
+        codigos_postales: entradaDeLosCodigosPostales,
+        envio_gratis_desde: entradaDelEnvioGratis,
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -476,6 +489,12 @@ export const guardarElReparto = comando<z.infer<typeof entradaDelReparto>, ElRep
       await ponerElEnvioYElMinimo(contexto, localId, {
         envioCentimos: entrada.envio.envio_centimos,
         pedidoMinimoCentimos: entrada.envio.pedido_minimo_centimos,
+      });
+    }
+    if (entrada.online !== undefined && (await hayPedidosOnlineEnLaBase(contexto))) {
+      await guardarLaTienda(contexto, localId, {
+        codigosPostales: [...new Set(entrada.online.codigos_postales)].sort(),
+        envioGratisDesde: entrada.online.envio_gratis_desde,
       });
     }
     await tocarElServicio(contexto, localId);
@@ -559,7 +578,7 @@ export const entregarElPedido = comando<EntradaEntregarElPedido, { cuentaId: str
       });
     }
     const vivos = platos.filter((l) => l.quitada_en === null);
-    if (vivos.some((l) => l.mandada_en === null && !esLaLineaDelEnvio(l))) {
+    if (vivos.some((l) => l.mandada_en === null && !esLaLineaDeUnSuplemento(l))) {
       throw new FalloDeAplicacion('faltan_datos', {
         porque: 'Hay algo sin mandar a la cocina: mándalo antes de entregarlo.',
       });

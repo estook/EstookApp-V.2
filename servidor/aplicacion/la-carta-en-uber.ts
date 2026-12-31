@@ -28,6 +28,7 @@ import {
 import { UberNoContesta, UberNoLoAcepta } from '../infraestructura/uber.ts';
 import { losPlatos, lasFotosDelAlmacen } from './consultas/mi-carta.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
+import { hayPedidosOnlineEnLaBase } from './el-envase.ts';
 import { losTiposDeHoy } from './el-iva-del-cobro.ts';
 import { comoLista } from './listas.ts';
 import { losGruposDeLosPlatos, type GrupoLeido } from './opciones.ts';
@@ -301,6 +302,7 @@ export async function prepararLaCarta(
       losGruposDeLosPlatos(contexto, localId),
     ]);
   const horario = elHorarioQueVale(guardada, google);
+  const soloLoMarcado = await hayPedidosOnlineEnLaBase(contexto);
   const deCadaPlato = new Map(filas.map((f) => [f.plato_id, f]));
   const elIva = (t: LosTiposDelLocal | null, categoria: CategoriaFiscal) =>
     t === null ? null : elTipoDeLaLinea(t, 'para_llevar', categoria);
@@ -314,7 +316,8 @@ export async function prepararLaCarta(
   }[] = [];
   for (const p of enLaCarta) {
     const fila = deCadaPlato.get(p.id);
-    const va = fila?.va ?? true;
+    // Sin fila no va, desde la 0215: nada sale a la venta solo. Antes de ella, sin fila iba (la 0192).
+    const va = fila?.va ?? !soloLoMarcado;
     const precioAMano = p.precios[CANAL_DE_UBER] ?? null;
     const { centimos: precio, aMano } = precioEnLaPlataforma(
       p.precioCentimos,

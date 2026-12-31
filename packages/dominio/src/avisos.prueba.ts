@@ -304,6 +304,8 @@ describe('los avisos al móvil (I · 0070)', () => {
       // Y lo que se enfría o se recalienta, un cuarto de hora antes de que se le pase (0238).
       'appcc.tiempo',
       'appcc.papel',
+      // Un pedido online sin aceptar (0265): a los diez minutos se anula, y hay un cliente esperando.
+      'pedido_online.espera',
     ]);
   });
 

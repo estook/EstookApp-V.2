@@ -24,6 +24,7 @@ import { MESES_QUE_SE_GUARDA_UN_CLIENTE, limpiarLoDeLasReservas } from './client
 import { cerrarLosMesesDeLaRentabilidad } from './cerrar-la-rentabilidad.ts';
 import { cerrarLosMesesDeComisiones } from './cerrar-las-comisiones.ts';
 import { limpiarLoDeGlovo } from './glovo.ts';
+import { limpiarLosPedidosOnline } from './pedidos-online.ts';
 import { borrarLasHojasCaducadas } from './hojas-de-compra.ts';
 import { borrarLosEnlacesCaducados } from './fotos-firmadas.ts';
 import { borrarLosPapelesCaducados } from './papel-de-factura.ts';
@@ -333,6 +334,10 @@ export async function latir(
     // Lo mismo con Glovo (0184): los avisos de hace un mes y, a los ocho meses, los datos del cliente.
     await sinPararElReloj(contexto, 'limpiar lo de Glovo', () =>
       limpiarLoDeGlovo(contexto, MESES_QUE_SE_GUARDA_UN_CLIENTE),
+    );
+    // Y con los pedidos online (0265): a los ocho meses, los platos sin la persona.
+    await sinPararElReloj(contexto, 'limpiar los pedidos online', () =>
+      limpiarLosPedidosOnline(contexto, MESES_QUE_SE_GUARDA_UN_CLIENTE),
     );
     // Cada hora, las fotos de las compras que han caducado (0176): las que no se registraron, al
     // día siguiente; las registradas, a los 3 meses. Los datos de la compra se quedan.

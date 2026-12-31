@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   DISENOS_DE_LA_CARTA,
+  LENGUAS_DE_LA_CARTA,
   TOPE_DE_LO_DE_LLEVAR,
   claveDelTexto,
   loQueFaltaPorTraducir,
@@ -12,6 +13,7 @@ import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { loQueEnsenaElLocal, siReservaPorInternet } from '../consultas/carta.ts';
 import { elLocalDeLaCarta, puedeEditarLaCarta } from '../consultas/mi-carta.ts';
 import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
+import { hayPedidosOnlineEnLaBase } from '../el-envase.ts';
 import { comoEstaFogon } from '../fogon.ts';
 import { traducirLoQueFalta, type LoTraducido } from '../la-carta-en-ingles.ts';
 import {
@@ -185,6 +187,8 @@ export const entradaGuardarLaCartaOnline = z
     para_llevar: z.boolean(),
     envio_centimos: centimosDeLlevar,
     pedido_minimo_centimos: centimosDeLlevar,
+    /** En qué idiomas sale, además del castellano (0265). Una app de antes no lo dice. */
+    idiomas_elegidos: z.array(z.enum(LENGUAS_DE_LA_CARTA)).max(5).optional(),
   })
   .strict();
 
@@ -237,6 +241,17 @@ export const guardarLaCartaOnline = comando<EntradaGuardarLaCartaOnline, Ajustes
           actualizado_en = now(), actualizado_por = excluded.actualizado_por
       `,
     );
+    if (entrada.idiomas_elegidos !== undefined && (await hayPedidosOnlineEnLaBase(contexto))) {
+      const elegidos = LENGUAS_DE_LA_CARTA.filter((l) => entrada.idiomas_elegidos?.includes(l));
+      await enNombreDelSistema(
+        contexto,
+        () => contexto.sql`
+          update estook.carta_online
+             set idiomas_elegidos = ${comoLista(elegidos)}::text::estook.idioma[]
+           where local_id = ${localId}::uuid
+        `,
+      );
+    }
     const guardados = await losAjustesDeLaCartaOnline(contexto, localId, subida);
     await anotarEnElLocal(contexto, 'cambiar_la_carta_online', localId, guardados);
     return guardados;

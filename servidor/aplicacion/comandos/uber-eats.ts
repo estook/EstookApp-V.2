@@ -19,7 +19,7 @@ import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elNombreDeQuien, alPapelSinPararElServicio } from '../impresion.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { apuntarEnLaMesa, elLocalDelServicio, laCuentaAbierta, laJornadaDeHoy } from '../sala.ts';
-import { losMinutosDeLlevar } from '../consultas/para-llevar.ts';
+import { losMinutosDeLlevar } from '../los-minutos-de-llevar.ts';
 import { lasIntegracionesDelLocal, type LasIntegraciones } from '../consultas/para-llevar.ts';
 import {
   NOMBRE_DE_LA_LINEA_DEL_TOTAL,

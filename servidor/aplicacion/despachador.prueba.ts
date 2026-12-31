@@ -504,6 +504,14 @@ describe('las puertas se cierran solas', () => {
         'confirmar_mi_reserva',
         'cancelar_mi_reserva',
         'avisame_si_se_libera',
+        // 0265 · la tienda online de cada local: quien pide no ha entrado en ningún sitio. Ve lo que se
+        // vende; un pedido, solo con su id y su llave; y lo que se pide desde una dirección, un teléfono
+        // o un local tiene tope.
+        'la_tienda_online',
+        'la_tienda_online_ahora',
+        'pedir_en_la_tienda',
+        'mi_pedido_online',
+        'cancelar_mi_pedido_online',
         // 0109 · recuperar el acceso, que se pide precisamente sin haber entrado: el
         // enlace al correo (diez por hora desde una dirección, y no dice si un correo
         // existe) y lo que se hace con él, que vale por su token, de un uso.
@@ -906,6 +914,8 @@ describe('los secretos no se guardan para repetirlos', () => {
     // preguntarlo dos veces es lo mismo, y no hay por qué guardar lo buscado en ningún sitio.
     // 0255 · acabar el reparto: acabarlo dos veces es lo mismo, y con dinero encima no se acaba.
     // 0257 · la calle que se busca sola: es una lectura, y la calle de un cliente no se guarda.
+    // 0265 · la tienda online: el pedido no se duplica por su id, que nace en el móvil; cancelarlo lo para
+    // el estado; y ver cómo va es una lectura, con la llave en el cuerpo.
     // 0238 · la tablet de cocina del APPCC: el día y lo que se lee en ella, que no cambian nada.
     expect(sinRecordar).toEqual([
       'abrir_pide_tu_factura',
@@ -915,6 +925,7 @@ describe('los secretos no se guardan para repetirlos', () => {
       'avisame_si_se_libera',
       'bloquear',
       'buscar_la_calle',
+      'cancelar_mi_pedido_online',
       'cancelar_mi_reserva',
       'comprobar_al_cliente',
       'comprobar_en_pide_tu_factura',
@@ -937,8 +948,10 @@ describe('los secretos no se guardan para repetirlos', () => {
       'llamar_al_camarero',
       'lo_que_tiene_que_hacer_la_caja',
       'mandar_otra_vez_mi_factura',
+      'mi_pedido_online',
       'mi_reserva_en_la_web',
       'mis_reservas_en_la_web',
+      'pedir_en_la_tienda',
       'pedir_mi_factura',
       'preparar_el_aparato_sin_conexion',
       'probar_mi_movil',
@@ -1129,6 +1142,9 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
     // T6 · 2 · 2 · 1 (0137): la operativa de facturar, desde cualquier TPV autorizado.
     expect(tambien.sort()).toEqual(
       [
+        // La pausa de la tienda online (0265): en la caja, y en el móvil del encargado.
+        'pausar_la_tienda_online',
+        'abrir_la_tienda_online',
         // La cocina (T4 tendrá su pantalla) y los agotados, desde la app y desde el TPV.
         'la_cocina',
         'tachar',
@@ -1380,6 +1396,9 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'salio_el_pedido_de_glovo',
         'cerrar_la_tienda_de_glovo',
         'abrir_la_tienda_de_glovo',
+        // Los pedidos de la tienda online (0265), en el tablero de Para llevar.
+        'aceptar_pedido_online',
+        'rechazar_pedido_online',
       ].sort(),
     );
   });

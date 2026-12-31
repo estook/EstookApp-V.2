@@ -82,6 +82,9 @@ const SE_CIERRAN = [
   // Uber Eats (M29 · 1 · 2, 0183): conectarlo es montar el TPV para recibir sus pedidos.
   'empezar_a_conectar_uber',
   'conectar_la_tienda_de_uber',
+  // La pausa de la tienda online (0265): sus pedidos entran en Estook TPV.
+  'pausar_la_tienda_online',
+  'abrir_la_tienda_online',
 ].sort();
 
 /**
@@ -181,8 +184,10 @@ const NO_EN_GESTION = [
   'emparejar_concepto',
   'empezar_el_cobro_con_tarjeta',
   'empezar_la_carta_en_uber',
+  'empezar_la_tienda_online',
   'enviar_a_mi_gestoria',
   'guardar_la_regla_de_uber',
+  'guardar_la_tienda_online',
   'guardar_mi_gestoria',
   'la_carta_en_uber',
   'la_carta_que_hay_en_uber',
@@ -200,14 +205,18 @@ const NO_EN_GESTION = [
   'los_platos',
   'mi_nota_en_google',
   'mi_objetivo',
+  'mi_tienda_online',
   'mi_zona',
   'mirar_mi_nota_de_google',
   'mis_cierres',
   'pedidos_de_las_plataformas',
   'poner_el_objetivo_de_alguien',
   'poner_el_objetivo_de_todos',
+  'poner_la_portada_de_la_tienda',
   'poner_los_gastos_fijos',
-  'poner_plato_en_uber',
+  'poner_platos_en_uber',
+  'poner_platos_online',
+  'poner_precio_online',
   'reabrir_la_jornada',
   'responder_resena_con_fogon',
   'subir_la_carta_a_uber',

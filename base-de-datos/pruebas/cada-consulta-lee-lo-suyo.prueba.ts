@@ -33,6 +33,8 @@ const BUSCAN_LO_QUE_NO_HAY: ReadonlySet<string> = new Set([
   'un_canal',
   'abrir_un_documento_de_persona',
   'la_web_de_reservas',
+  'la_tienda_online',
+  'la_tienda_online_ahora',
   'horas_en_la_web',
   'el_aparato_para_fichar',
   'el_horario_en_pdf',

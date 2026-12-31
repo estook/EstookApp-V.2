@@ -1,4 +1,11 @@
-import { comoSeLeeElPeso, elNombreDelPase, esElEnvio, lasAlergiasQueLleva } from '@estook/dominio';
+import {
+  comoSeLeeElPeso,
+  elNombreDelPase,
+  esElEnvase,
+  esElEnvio,
+  esUnSuplementoDelPedido,
+  lasAlergiasQueLleva,
+} from '@estook/dominio';
 import type { EstadoDelPlato, LaCartaDeLaSala, LaMesa, PlatoDeLaCuenta } from '../datos/tipos.ts';
 import type { Borrador, LineaNueva } from './comanda.ts';
 import { elPaseDeLaComida } from './losPases.ts';
@@ -59,7 +66,7 @@ export interface LineaALaVista {
   readonly pagadas?: number;
   /** El menú del que es, por su línea: para saber qué lleva un menú al quitarlo (0199, 27). */
   readonly parteDe?: string | null;
-  /** El envío a domicilio (0257): se cobra, y ni se cocina ni se sirve. Quitarlo no pide permiso. */
+  /** El envío a domicilio (0257) o el envase (0265): se cobra, y ni se cocina ni se sirve. Quitarlo no pide permiso. */
   readonly esEnvio?: true;
   /** Quitado: cuántas estaban hechas. Nulo, no se preguntó; sin él, la API es de antes (0199, 27). */
   readonly hechas?: number | null;
@@ -91,6 +98,18 @@ export interface GrupoDeLaCuenta {
   readonly lineas: readonly LineaALaVista[];
 }
 
+/** «Envío», «Envase» o los dos: el renglón de lo que se cobra y no es un plato (0265). */
+export function comoSeLlamaElSuplemento(
+  lineas: readonly {
+    readonly platoId: string | null;
+    readonly menuId: string | null;
+    readonly nombre: string;
+  }[],
+): string {
+  if (!lineas.some(esElEnvase)) return 'Envío';
+  return lineas.some(esElEnvio) ? 'Envío y envase' : 'Envase';
+}
+
 /** Los platos de dentro de un menú, para preguntar qué estaba hecho al quitarlo entero (0199, 27). */
 export function losDeDentro(
   grupos: readonly { readonly lineas: readonly LineaALaVista[] }[],
@@ -111,7 +130,7 @@ export function deLaApi(
   alergias: readonly string[],
   menuDe: (lineaId: string) => string | null,
 ): LineaALaVista {
-  const envio = esElEnvio(p);
+  const envio = esUnSuplementoDelPedido(p);
   return {
     ...(envio ? { esEnvio: true } : {}),
     id: p.id,
@@ -272,18 +291,20 @@ export function losGruposDeLaCuenta(
     });
   }
 
-  const envio = platos.filter((p) => esElEnvio(p));
+  const envio = platos.filter((p) => esUnSuplementoDelPedido(p));
   if (envio.length > 0) {
     grupos.push({
       clave: 'envio',
-      titulo: 'Envío',
+      titulo: comoSeLlamaElSuplemento(envio),
       como: null,
       lineas: envio.map(deLaApiConAlergias),
     });
   }
 
   const nuevas = [
-    ...platos.filter((p) => p.estado === 'sin_mandar' && !esElEnvio(p)).map(deLaApiConAlergias),
+    ...platos
+      .filter((p) => p.estado === 'sin_mandar' && !esUnSuplementoDelPedido(p))
+      .map(deLaApiConAlergias),
     ...borrador.map(delBorrador),
   ];
   if (nuevas.length > 0) {

@@ -11,6 +11,7 @@ import {
 import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elLocalDeLaCarta } from '../consultas/mi-carta.ts';
+import { comoLista } from '../listas.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { elLocalDelServicio } from '../sala.ts';
 import { tocarElServicio } from '../al-segundo.ts';
@@ -38,7 +39,7 @@ import { crearPlatos, crearSeccion } from './la-carta.ts';
  *   la_carta_en_uber             la lista: cada plato, su precio en Uber, lo que te queda y cómo está
  *   la_carta_que_hay_en_uber     la primera vez: la carta que ya hay en Uber, junta con la de Estook
  *   empezar_la_carta_en_uber     «Traer N platos» o «Empezar de cero»
- *   poner_plato_en_uber          el interruptor de cada plato
+ *   poner_platos_en_uber         las casillas de «Elegir platos» (0265): uno, o una sección entera
  *   guardar_la_regla_de_uber     «+ 15 % · a 0,10 €»
  *   subir_la_carta_a_uber        «Subir ahora»: la carta entera
  *   guardar_el_horario_de_uber   Estook TPV › Integraciones › Horario en Uber: guarda y sube solo
@@ -196,6 +197,28 @@ export const laCartaQueHayEnUber = consulta<Record<string, never>, LaCartaQueHay
   },
 });
 
+/** Marca, o desmarca, platos de este local en Uber. Los que no son suyos no se tocan. */
+async function losQueVanAUber(
+  contexto: Contexto,
+  localId: string,
+  platos: readonly string[],
+  va: boolean,
+): Promise<number> {
+  if (platos.length === 0) return 0;
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ plato_id: string }[]>`
+      insert into estook.plato_en_plataforma (plato_id, canal, local_id, va)
+      select p.id, ${CANAL_DE_UBER}, p.local_id, ${va}::boolean from estook.plato p
+       where p.local_id = ${localId}::uuid and p.id = any (${comoLista(platos)}::text::uuid[])
+      on conflict (plato_id, canal) do update set va = excluded.va
+       where estook.plato_en_plataforma.va is distinct from excluded.va
+      returning plato_id::text as plato_id
+    `,
+  );
+  return filas.length;
+}
+
 export const entradaEmpezarLaCartaEnUber = z
   .object({
     de: z.enum(['plataforma', 'cero']),
@@ -295,6 +318,7 @@ export const empezarLaCartaEnUber = comando<
       }
       // Lo de Estook que no estaba en Uber, fuera: la carta de Uber sigue como estaba.
       const sinUber = deEstook.filter((e) => !usados.has(e.id));
+      await losQueVanAUber(contexto, localId, [...usados], true);
       await enNombreDelSistema(contexto, async () => {
         for (const e of sinUber) {
           await contexto.sql`
@@ -305,6 +329,18 @@ export const empezarLaCartaEnUber = comando<
         }
       });
       fuera = sinUber.length;
+    } else {
+      // «Empezar de cero»: va toda la carta de hoy. Lo que se cree después, cuando se marque (0265).
+      const deLaCarta = await contexto.sql<{ id: string }[]>`
+        select id::text as id from estook.plato
+         where local_id = ${localId}::uuid and activo and en_la_carta
+      `;
+      await losQueVanAUber(
+        contexto,
+        localId,
+        deLaCarta.map((p) => p.id),
+        true,
+      );
     }
 
     await guardarLaCartaEnUber(contexto, localId, { empezadaDe: entrada.de });
@@ -320,41 +356,26 @@ export const empezarLaCartaEnUber = comando<
 
 // ═══ Lo que va y a cuánto ═════════════════════════════════════════════════════
 
-export const ponerPlatoEnUber = comando<
-  { plato_id: string; va: boolean },
-  { platoId: string; va: boolean }
+/** Las casillas de «Elegir platos» en la columna de Uber Eats (0265): un plato, o una sección entera. */
+export const ponerPlatosEnUber = comando<
+  { platos: readonly string[]; va: boolean },
+  { cambiados: number }
 >({
-  nombre: 'poner_plato_en_uber',
+  nombre: 'poner_platos_en_uber',
   noEnGestion: true,
-  entrada: z.object({ plato_id: platoId, va: z.boolean() }).strict(),
+  entrada: z.object({ platos: z.array(platoId).min(1).max(1000), va: z.boolean() }).strict(),
   exige: 'app.carta',
 
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaCarta(contexto);
     await laTiendaParaLaCarta(contexto, localId);
-    const plato = await contexto.sql<{ nombre: string }[]>`
-      select nombre from estook.plato
-       where id = ${entrada.plato_id}::uuid and local_id = ${localId}::uuid
-    `;
-    if (plato[0] === undefined) {
-      throw new FalloDeAplicacion('no_existe', { porque: 'Ese plato no está en tu carta.' });
+    const cambiados = await losQueVanAUber(contexto, localId, entrada.platos, entrada.va);
+    if (cambiados > 0) {
+      await anotarEnElLocal(contexto, entrada.va ? 'poner_en_uber' : 'quitar_de_uber', localId, {
+        platos: cambiados,
+      });
     }
-    await enNombreDelSistema(
-      contexto,
-      () => contexto.sql`
-        insert into estook.plato_en_plataforma (plato_id, canal, local_id, va)
-        values (${entrada.plato_id}::uuid, ${CANAL_DE_UBER}, ${localId}::uuid, ${entrada.va})
-        on conflict (plato_id, canal) do update set va = excluded.va
-      `,
-    );
-    await contexto.sql`
-      select estook.anotar(
-        ${laOrganizacionDeLaSesion(contexto)}::uuid, ${entrada.va ? 'poner_en_uber' : 'quitar_de_uber'},
-        'plato', ${entrada.plato_id}, ${localId}::uuid, null,
-        ${JSON.stringify({ nombre: plato[0].nombre })}::text::jsonb, null
-      )
-    `;
-    return { platoId: entrada.plato_id, va: entrada.va };
+    return { cambiados };
   },
 });
 

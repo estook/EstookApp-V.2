@@ -234,6 +234,11 @@ describe('Carta online › Uber Eats', () => {
     losDatos(
       await api.ejecutar(rosa, 'guardar_la_regla_de_uber', { porcentaje: 15, redondeo: 10 }),
     );
+    // **Un plato nuevo no se pone a la venta solo** (0265): se marca en «Elegir platos».
+    expect(elPlato(await laCarta(), ensalada)).toMatchObject({ va: false, como: 'fuera' });
+    expect(
+      losDatos(await api.ejecutar(rosa, 'poner_platos_en_uber', { platos: [ensalada], va: true })),
+    ).toEqual({ cambiados: 1 });
     const carta = await laCarta();
     expect(carta.regla).toEqual({ porcentaje: 15, redondeo: 10 });
     const deEnsalada = elPlato(carta, ensalada);
@@ -477,7 +482,9 @@ describe('Carta online › Uber Eats', () => {
     const pablo = await api.entrar(PABLO);
     expect((await laCarta(pablo)).conectada).toBe(false);
     expect(
-      elFallo(await api.ejecutar(pablo, 'poner_plato_en_uber', { plato_id: croquetas, va: false })),
+      elFallo(
+        await api.ejecutar(pablo, 'poner_platos_en_uber', { platos: [croquetas], va: false }),
+      ),
     ).toBe('no_existe');
     expect(elPlato(await laCarta(), croquetas)?.va).toBe(true);
   });

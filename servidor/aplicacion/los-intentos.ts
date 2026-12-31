@@ -18,6 +18,7 @@ type LoQueSeCuenta =
   | 'centro'
   | 'buzon'
   | 'reservas-del-local'
+  | 'pedidos-del-local'
   | 'suscripcion';
 
 export async function deUnoEnUno(

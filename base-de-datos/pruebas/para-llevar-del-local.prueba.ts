@@ -469,6 +469,8 @@ describe('para llevar, claro y en orden (0253)', () => {
       apuntarElReparto: false,
       // Sin poner en la carta online (0257).
       envio: { envioCentimos: null, pedidoMinimoCentimos: null },
+      // Hasta dónde se reparte lo que se pide online (0265), sin poner.
+      online: { codigosPostales: [], envioGratisDesde: null },
     });
     expect(await tarda()).toBe(25);
     expect(

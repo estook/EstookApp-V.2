@@ -68,7 +68,8 @@ import {
 } from '../sala.ts';
 import { ponerElNumeroDeLlevar } from '../el-numero-de-llevar.ts';
 import { siYaSalioNoSeToca } from '../el-reparto.ts';
-import { esLaLineaDelEnvio, quitarElEnvio, sumarElEnvio } from '../el-envio.ts';
+import { ponerAlDiaElEnvase, quitarElEnvase } from '../el-envase.ts';
+import { esLaLineaDeUnSuplemento, quitarElEnvio, sumarElEnvio } from '../el-envio.ts';
 import {
   entradaDeLaEntrega,
   guardarLaEntrega,
@@ -158,6 +159,12 @@ async function avisar(
 }
 
 /** Un plato de la cuenta, de este local. */
+/** Al quitar o cambiar un plato de un pedido para llevar, su envase se cuenta otra vez (0265). */
+async function elEnvaseDe(contexto: Contexto, localId: string, cuentaId: string): Promise<void> {
+  const [cuenta] = await lasCuentas(contexto, localId, [cuentaId]);
+  if (cuenta?.tipo === 'para_llevar') await ponerAlDiaElEnvase(contexto, localId, cuenta, false);
+}
+
 async function elPlatoDeLaCuenta(
   contexto: Contexto,
   localId: string,
@@ -501,6 +508,10 @@ export const pedir = comando<EntradaPedir, { pedidos: number; yaEstaban: number 
       });
     }
     const yaEstan = new Set(existentes.map((f) => f.id));
+    // El envase se pone con lo primero que se pide de lo de llevar (0265).
+    const noHabiaNada =
+      cuenta.tipo === 'para_llevar' &&
+      (await losPlatos(contexto, [cuenta.id])).every(esLaLineaDeUnSuplemento);
     const nuevos = entrada.platos.filter((p) => !yaEstan.has(p.id));
     const hoy = await laJornadaDeHoy(contexto, localId);
     const menusDeHoy = new Map<
@@ -762,6 +773,7 @@ export const pedir = comando<EntradaPedir, { pedidos: number; yaEstaban: number 
       `;
     }
     if (nuevos.length > 0) {
+      await ponerAlDiaElEnvase(contexto, localId, cuenta, noHabiaNada);
       await avisar(contexto, localId, 'pedir', cuenta.id, {
         platos: nuevos.length,
         ...(aOtroPrecio.length === 0 ? {} : { vendidoSinInternetAOtroPrecio: aOtroPrecio }),
@@ -823,6 +835,9 @@ export const cambiarPlatoDeLaMesa = comando<EntradaCambiarPlato, { lineaId: stri
              pase = ${entrada.pase ?? linea.pase}
        where id = ${linea.id}::uuid
     `;
+    if (entrada.cantidad !== undefined && !esLaLineaDeUnSuplemento(linea)) {
+      await elEnvaseDe(contexto, localId, linea.cuenta_id);
+    }
     if (paseNuevo !== undefined && mandada) {
       // Un plato que pasa a un pase ya marchado sale en marcha; a uno nuevo, espera.
       await contexto.sql`
@@ -939,13 +954,13 @@ export const quitarPlato = comando<
         delete from estook.linea_de_cuenta
          where (id = ${linea.id}::uuid or parte_de = ${linea.id}::uuid) and mandada_en is null
       `;
-      // No cobrarle el envío a alguien lo decide el local, y queda quién lo quitó (0257).
-      if (esLaLineaDelEnvio(linea)) {
+      // No cobrarle el envío o el envase a alguien lo decide el local, y queda quién lo quitó (0257).
+      if (esLaLineaDeUnSuplemento(linea)) {
         await apuntarEnLaMesa(contexto, 'quitar_plato', linea.cuenta_id, localId, {
           plato: linea.nombre,
-          importe: linea.precio_centimos,
+          importe: linea.precio_centimos * linea.cantidad,
         });
-      }
+      } else await elEnvaseDe(contexto, localId, linea.cuenta_id);
       await tocarElServicio(contexto, localId);
       return { lineaId: linea.id, borrado: true, aMerma: 0 };
     }
@@ -996,6 +1011,7 @@ export const quitarPlato = comando<
        where (id = ${linea.id}::uuid or parte_de = ${linea.id}::uuid) and quitada_en is null
     `;
     if (aprobacionId !== null) await usarLaAprobacion(contexto, aprobacionId);
+    await elEnvaseDe(contexto, localId, linea.cuenta_id);
     // Si era lo último que faltaba de su pase, el pase ha salido.
     if (linea.pase !== null) await rehacerElFueraDelPase(contexto, linea.cuenta_id, linea.pase);
     const [cuenta] = await lasCuentas(contexto, localId, [linea.cuenta_id]);
@@ -1427,7 +1443,7 @@ export async function mandarLoQueFalta(
   const antes = await losPlatos(contexto, [cuenta.id]);
   // El envío no se manda: ni se cocina ni se sirve (0257).
   const porMandar = antes.filter(
-    (l) => l.mandada_en === null && l.quitada_en === null && !esLaLineaDelEnvio(l),
+    (l) => l.mandada_en === null && l.quitada_en === null && !esLaLineaDeUnSuplemento(l),
   );
   const nada = { aCocina: 0, aLaBarra: 0, talCual: 0, salen: [], esperan: [] };
   if (porMandar.length === 0) return nada;
@@ -1510,7 +1526,7 @@ export async function laRapidaPorHacer(
   const lineas = await losPlatos(contexto, [cuenta.id]);
   const pendiente = loQueQuedaPorServirEn(lineas, await losPases(contexto, [cuenta.id]));
   const sinMandar = lineas.some(
-    (l) => l.quitada_en === null && l.mandada_en === null && !esLaLineaDelEnvio(l),
+    (l) => l.quitada_en === null && l.mandada_en === null && !esLaLineaDeUnSuplemento(l),
   );
   const porServir =
     laCocinaLoTieneAun(pendiente) &&
@@ -1712,7 +1728,10 @@ export const cambiarDeMesa = comando<{ cuenta_id: string; mesa_id: string }, { c
       return { cuentaId: cuenta.id };
     }
     // Lo que se sienta en una mesa ya no se lleva a ninguna casa (0257).
-    if (cuenta.tipo === 'para_llevar') await quitarElEnvio(contexto, cuenta.id);
+    if (cuenta.tipo === 'para_llevar') {
+      await quitarElEnvio(contexto, cuenta.id);
+      await quitarElEnvase(contexto, cuenta.id);
+    }
     await bloquearLaMesaDelPlano(contexto, entrada.mesa_id);
     const ocupada = await contexto.sql<{ id: string }[]>`
       select id::text as id from estook.cuenta
@@ -1847,6 +1866,8 @@ export const juntarMesas = comando<{ cuenta_id: string; con: string }, { cuentaI
 
     // Dos pedidos juntos salen en un viaje: el envío de la otra no se suma al de esta (0257).
     await quitarElEnvio(contexto, otra.id);
+    // El envase, con lo que lleven las dos: el de la otra se quita, y el de esta se cuenta otra vez (0265).
+    await quitarElEnvase(contexto, otra.id);
 
     // Los pases de la otra se juntan con los de esta: el marchado antes y el «fuera» se
     // rehace con lo que llega.
@@ -1878,6 +1899,7 @@ export const juntarMesas = comando<{ cuenta_id: string; con: string }, { cuentaI
       update estook.linea_de_cuenta set cuenta_id = ${queda.id}::uuid
        where cuenta_id = ${otra.id}::uuid
     `;
+    await ponerAlDiaElEnvase(contexto, localId, queda, false);
     // Si lo de las dos en un pase ya había salido, el pase ha salido: si no, la sala no recibiría el
     // aviso de marchar el siguiente (0216).
     for (const pase of deLaOtra) await rehacerElFueraDelPase(contexto, queda.id, pase.numero);
@@ -2091,7 +2113,7 @@ export const liberarMesa = comando<EntradaLiberarMesa, { cuentaId: string }>({
         });
       }
       // Lo sin mandar no ha ido a ningún sitio ni se ha cobrado: se quita, con su motivo.
-      const sinMandar = vivos.filter((l) => l.mandada_en === null && !esLaLineaDelEnvio(l));
+      const sinMandar = vivos.filter((l) => l.mandada_en === null && !esLaLineaDeUnSuplemento(l));
       if (sinMandar.length > 0) {
         await contexto.sql`
           update estook.linea_de_cuenta

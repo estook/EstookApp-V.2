@@ -3,6 +3,7 @@ import { comoPrecioPorUnidad, type Milesimas } from './coste.ts';
 import { comoPorcentaje, enumerar, fechaEnLetra, plural } from './textos.ts';
 import { diaDeLaSemana, diasEntre, type FechaOperativa } from './tiempo.ts';
 import { cuandoCae } from './compras.ts';
+import { MINUTOS_PARA_ACEPTAR_ONLINE } from './pedir-online.ts';
 import { comoSeLlamaElDia } from './equipo.ts';
 
 /**
@@ -88,6 +89,8 @@ export const TIPOS_DE_AVISO = [
   'appcc.sin_resolver',
   'appcc.tiempo',
   'appcc.papel',
+  // ── Los pedidos online (decisión 0265) ──────────────────────────────────
+  'pedido_online.espera',
 ] as const;
 
 export type TipoDeAviso = (typeof TIPOS_DE_AVISO)[number];
@@ -106,6 +109,7 @@ export const AVISOS_QUE_NO_SON_DE_GESTION: readonly TipoDeAviso[] = [
   'google.nota',
   'caja.descuadre',
   'caja.otro_dia',
+  'pedido_online.espera',
 ];
 
 /** Cómo se agrupan en Ajustes → Avisos. */
@@ -535,6 +539,17 @@ export const COMO_ES_EL_AVISO: Readonly<Record<TipoDeAviso, ComoEsElAviso>> = {
     nombre: 'Una caja sigue abierta de otro día',
     explica: 'Se olvidó cerrarla. Uno por caja; se cierra en el TPV, contando el cajón.',
     grupo: 'Negocio',
+    deTuEquipo: false,
+    correoDeFabrica: false,
+    movilDeFabrica: true,
+  },
+
+  // Un pedido online lleva dos minutos sin que nadie lo acepte (0265). **Al móvil**: a los diez se anula
+  // solo, y el cliente está esperando. Uno por pedido.
+  'pedido_online.espera': {
+    nombre: 'Un pedido online espera',
+    explica: 'Si nadie lo acepta en 2 minutos. A los 10 se anula solo.',
+    grupo: 'Carta',
     deTuEquipo: false,
     correoDeFabrica: false,
     movilDeFabrica: true,
@@ -1060,6 +1075,14 @@ export function avisoDeCaducidad(
  * «El pedido 12 a Frutas Pepe no ha llegado» · «Suele llegar hacia las 10:00. Llama
  * al proveedor, o recíbelo cuando llegue.»
  */
+/** «Un pedido online espera en Casa Lola» · «21,00 €. Acéptalo en la caja antes de que se anule.» */
+export function avisoDePedidoOnline(local: string, totalCentimos: number): LoQueDiceUnAviso {
+  return {
+    titulo: `Un pedido online espera en ${local}`,
+    detalle: `${conSimbolo(totalCentimos as Centimos)}. Acéptalo en la caja: a los ${String(MINUTOS_PARA_ACEPTAR_ONLINE)} minutos se anula solo.`,
+  };
+}
+
 export function avisoDePedidoQueNoLlega(
   proveedor: string,
   numero: number,

@@ -378,6 +378,8 @@ export const LO_QUE_PIDE_EL_AVISO: Readonly<Record<TipoDeAviso, readonly Permiso
   'appcc.tiempo': ['accion.apuntar_appcc'],
   // Un papel que caduca (0239): a quien lleva el APPCC, que es quien los guarda.
   'appcc.papel': ['accion.llevar_appcc'],
+  // Un pedido online que nadie acepta (0265): al gerente que lleva el TPV, no a cada camarero que libra.
+  'pedido_online.espera': ['accion.ajustes_del_tpv'],
 };
 
 export function puedeRecibirElAviso(

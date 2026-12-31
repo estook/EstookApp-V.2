@@ -36,6 +36,7 @@ import {
   losQueVanAlPeso,
   type LaTiendaGuardada,
 } from '../la-tienda-online.ts';
+import { entradaDeLosCodigosPostales } from '../hasta-donde-se-reparte.ts';
 import { comoLista } from '../listas.ts';
 import { losMinutosDeLlevar } from '../los-minutos-de-llevar.ts';
 import { enNombreDelSistema } from '../pago.ts';
@@ -101,6 +102,8 @@ export interface PlatoOnline {
   readonly aMano: boolean;
   /** Una comida sin ningún alérgeno apuntado: por ley, el cliente los lee antes de pedir. */
   readonly faltanAlergenos: boolean;
+  /** Creado después de empezar la tienda, y nadie ha dicho todavía si se vende online. */
+  readonly nuevo: boolean;
 }
 
 export interface MiTiendaOnline {
@@ -189,6 +192,7 @@ export const miTiendaOnline = consulta<Record<string, never>, MiTiendaOnline>({
       lenguas,
       locales,
       meses,
+      posteriores,
     ] = await Promise.all([
       laCuentaEsDePro(contexto, laOrganizacionDeLaSesion(contexto)),
       puedeEditarLaCarta(contexto, localId),
@@ -222,7 +226,12 @@ export const miTiendaOnline = consulta<Record<string, never>, MiTiendaOnline>({
           from estook.local l where id = ${localId}::uuid
       `,
       lista ? losPedidosDelMes(contexto, localId) : [],
+      contexto.sql<{ id: string }[]>`
+        select id::text as id from estook.plato
+         where local_id = ${localId}::uuid and creado_en > ${ajustes.empezadaEn}::timestamptz
+      `,
     ]);
+    const despues = new Set(posteriores.map((p) => p.id));
     const local = locales[0];
     const firmadas = await firmarLasFotos(contexto, [local?.logo ?? null, ajustes.portadaClave]);
     const enLaCarta = platos.filter((p) => p.activo && p.enLaCarta);
@@ -256,6 +265,7 @@ export const miTiendaOnline = consulta<Record<string, never>, MiTiendaOnline>({
           p.alergenos.length === 0 &&
           p.alergenosDeLaReceta.length === 0 &&
           !yaTraeSuEnvase(p.paraHacienda.categoria),
+        nuevo: despues.has(p.id) && !marcados.has(p.id),
       };
     };
     const deLaSeccion = (seccionId: string | null) =>
@@ -478,6 +488,8 @@ export const entradaGuardarLaTiendaOnline = z
       .object({ envio_centimos: deLlevar, pedido_minimo_centimos: deLlevar })
       .strict()
       .optional(),
+    /** Los mismos de Ajustes › Reparto, en el TPV: sin ninguno no se reparte online. */
+    codigos_postales: entradaDeLosCodigosPostales.optional(),
     formas_en_la_puerta: z.array(z.enum(FORMAS_EN_LA_PUERTA)).min(1).max(3).optional(),
     color: z
       .string()
@@ -544,6 +556,9 @@ export const guardarLaTiendaOnline = comando<EntradaGuardarLaTiendaOnline, { gua
             ...(horario.propio === null ? {} : { horario: horario.propio }),
           }),
       ...(entrada.envase === undefined ? {} : { envase: entrada.envase }),
+      ...(entrada.codigos_postales === undefined
+        ? {}
+        : { codigosPostales: [...new Set(entrada.codigos_postales)].sort() }),
       ...(entrada.formas_en_la_puerta === undefined
         ? {}
         : { formasEnLaPuerta: [...new Set(entrada.formas_en_la_puerta)] }),

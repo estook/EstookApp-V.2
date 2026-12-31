@@ -1,25 +1,13 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  DISENOS_DE_LA_CARTA,
-  NOMBRE_DEL_DISENO,
   laQueSeEnsena,
   tieneAlgoQueEnsenar,
   type AjustesDeLaCartaOnline,
-  type DisenoDeLaCarta,
   type LaCartaOnlineQueSeEnsena,
 } from '@estook/dominio';
-import { IconoCarta, IconoCerrar, IconoFiltros, IconoIdioma } from '@estook/iconos';
-import {
-  Boton,
-  Cargando,
-  DentroDeUnaHoja,
-  ErrorEnCristiano,
-  GrupoDePlegables,
-  Plegable,
-  aCentimos,
-  clases,
-} from '@estook/ui';
+import { IconoCerrar, IconoIdioma, IconoLeido, IconoParaLlevar } from '@estook/iconos';
+import { Boton, Cargando, DentroDeUnaHoja, ErrorEnCristiano, Hoja, clases } from '@estook/ui';
 import { LaCartaOnline, LaCartaSubida } from '@estook/ui/carta-online';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarSesion } from '../sesion/Sesion.tsx';
@@ -28,25 +16,40 @@ import { usarLectura } from '../ganchos/usarLectura.ts';
 import { TuCartaSubida } from '../pantallas/TuCartaSubida.tsx';
 import { TuCartaYSuQr } from '../pantallas/TuCartaYSuQr.tsx';
 import { LaCartaEnIngles } from './LaCartaEnIngles.tsx';
-import { losBotonesEnCorto, paraGuardar, type LaCartaOnlineDelLocal } from './laCartaOnline.ts';
+import type { LaCartaEnUber } from './laCartaEnUber.ts';
+import { loQueSeEnsenaEnCorto, paraGuardar, type LaCartaOnlineDelLocal } from './laCartaOnline.ts';
+import { losPlatosDe, type MiTiendaOnline } from './laTiendaOnline.ts';
+import { ElDiseno, Euros, Franja, Interr } from './piezasDeCartaOnline.tsx';
 
 /**
- * **Carta › Carta online, la pestaña «Tu QR»** (M12; la 0185, apartado 6; la 0194), igual que su
- * maqueta aprobada (`docs/maquetas/la-carta-online.html`, la segunda vuelta del 18-dic):
+ * **Carta › Carta online, la pestaña «Tu QR y tu web»** (M12, la 0194; con los pedidos online, la 0262 y la
+ * 0265), igual que su maqueta aprobada (`docs/maquetas/pedidos-online.html`):
  *
+ *   · **Lo que vendes fuera del local**: cuántos platos en cada sitio, y «Elegir platos».
  *   · **Tu enlace y tu QR**, el de siempre.
- *   · **Qué se enseña**: el QR abre la carta de Estook o la que subiste; de la de Estook, qué secciones,
- *     el menú del día, los alérgenos, lo agotado al momento y el inglés (que traduce Fogón).
- *   · **Los botones** de abajo, cada uno con su interruptor, y **Para llevar** con el envío y el mínimo.
+ *   · **Qué se enseña**: el QR abre la carta de Estook o la que subiste. De la de Estook, en una línea, y
+ *     con «Cambiar» se eligen las secciones, el menú del día, los alérgenos, lo agotado y los idiomas.
+ *   · **Los botones** de abajo. **Pedir para llevar** abre la tienda online; sin tienda, dice que se hace
+ *     para llevar, con el envío y el mínimo.
  *   · **Diseño**: los cuatro. Los precios, siempre los de la sala.
  *
  * A la derecha, **la carta tal cual la verá tu cliente**, que cambia al tocar cualquier cosa. En el
- * móvil, «Qué se enseña» y «Los botones» van plegados, y «Ver tu carta» la abre a pantalla completa.
+ * móvil, «Ver tu carta» la abre a pantalla completa.
  *
  * Cada cambio se guarda al momento, como un interruptor de Ajustes. Sin la migración 0170 se enseña
  * lo de antes (el QR y la carta subida), para que nada falle mientras se migra.
  */
-export function TuCartaOnline() {
+export function TuCartaOnline({
+  tienda,
+  enUber,
+  alElegir,
+}: {
+  /** Nula: sin tienda online empezada. */
+  readonly tienda: MiTiendaOnline | null;
+  /** Nula: sin la carta de Uber empezada. */
+  readonly enUber: LaCartaEnUber | null;
+  readonly alElegir: () => void;
+}) {
   const { cliente } = usarSesion();
   const cache = useQueryClient();
   const lectura = usarLectura<LaCartaOnlineDelLocal>('la_carta_online');
@@ -55,6 +58,7 @@ export function TuCartaOnline() {
   const [vista, setVista] = useState<'estook' | 'subida' | null>(null);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [ingles, setIngles] = useState(false);
+  const [cambiando, setCambiando] = useState(false);
   const [verla, setVerla] = useState(false);
   const traduciendo = useRef(false);
   // Dos cambios seguidos no se pisan: la respuesta del primero no borra el segundo.
@@ -125,45 +129,88 @@ export function TuCartaOnline() {
     if (nueva === 'estook' && ajustes.abre !== 'estook') cambiar({ abre: 'estook' });
     if (nueva === 'subida' && tieneSubida && ajustes.abre !== 'subida') cambiar({ abre: 'subida' });
   };
-  const queSeEnsena = (
-    <QueSeEnsena
-      datos={datos}
-      ajustes={ajustes}
-      vista={vista}
-      puede={puede}
-      cambiar={cambiar}
-      abrirElIngles={() => {
-        setIngles(true);
-      }}
-      alCambiarLaSubida={() => {
-        void refrescar();
-      }}
-    />
-  );
-  const losBotones = (
-    <LosBotones datos={datos} ajustes={ajustes} vista={vista} puede={puede} cambiar={cambiar} />
-  );
-  const elegirLaVistaArriba = <ElQrAbre vista={vista} puede={puede} alElegir={elegirLaVista} />;
+  const cuantosVan = (platos: readonly { readonly va: boolean }[]) =>
+    platos.filter((p) => p.va).length;
+  const fuera = [
+    ...(tienda === null ? [] : [`${String(cuantosVan(losPlatosDe(tienda)))} online`]),
+    ...(enUber === null
+      ? []
+      : [`${String(cuantosVan(enUber.secciones.flatMap((s) => s.platos)))} en Uber`]),
+  ];
+  const enCorto = loQueSeEnsenaEnCorto(datos, ajustes);
 
   return (
     <div className="flex flex-col gap-e3">
+      {fuera.length > 0 && (
+        <Franja
+          etiqueta="Lo que vendes fuera del local"
+          color="rosa"
+          icono={
+            <span
+              aria-hidden
+              className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-[linear-gradient(145deg,#c55288,#85285a)] text-white"
+            >
+              <IconoParaLlevar size={22} />
+            </span>
+          }
+          titulo="Lo que vendes fuera del local"
+          botones={
+            <Boton tono="principal" icono={<IconoLeido size={18} />} onClick={alElegir}>
+              Elegir platos
+            </Boton>
+          }
+        >
+          {fuera.join(' · ')}
+        </Franja>
+      )}
       {error !== null && <ErrorEnCristiano error={error} />}
       <div className="grid items-start gap-e3 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex min-w-0 flex-col gap-e3">
           <TuCartaYSuQr />
 
-          {/* En el ordenador, las cuatro tarjetas de la maqueta. */}
-          <div className="hidden flex-col gap-e3 lg:flex">
-            <TarjetaDeLaCarta titulo="Qué se enseña" nota="El QR abre" accion={elegirLaVistaArriba}>
-              {queSeEnsena}
-            </TarjetaDeLaCarta>
-            <TarjetaDeLaCarta
-              titulo="Los botones"
-              nota="Abajo, en la carta. Reservar mesa, solo con las reservas encendidas"
-            >
-              {losBotones}
-            </TarjetaDeLaCarta>
-          </div>
+          <TarjetaDeLaCarta
+            titulo="Qué se enseña"
+            nota="El QR abre"
+            accion={<ElQrAbre vista={vista} puede={puede} alElegir={elegirLaVista} />}
+          >
+            {vista === 'estook' ? (
+              <div className="flex min-h-[44px] items-center gap-e3">
+                <p className="min-w-0 flex-1 text-[14px]">
+                  {enCorto.titulo}
+                  <small className="block text-[12px] text-texto-tenue">{enCorto.nota}</small>
+                </p>
+                <Boton
+                  onClick={() => {
+                    setCambiando(true);
+                  }}
+                >
+                  Cambiar
+                </Boton>
+              </div>
+            ) : (
+              <section aria-label="Tu carta subida">
+                <DentroDeUnaHoja.Provider value="Tu carta subida">
+                  <TuCartaSubida titulo="Tu carta subida" alCambiar={() => void refrescar()} />
+                </DentroDeUnaHoja.Provider>
+                {!datos.tieneCartaSubida && (
+                  <p className="mt-e2 text-etiqueta text-texto-tenue">
+                    Cuando la publiques, el QR la abrirá.
+                  </p>
+                )}
+              </section>
+            )}
+          </TarjetaDeLaCarta>
+
+          <TarjetaDeLaCarta titulo="Los botones" nota="Abajo, en la carta">
+            <LosBotones
+              datos={datos}
+              ajustes={ajustes}
+              vista={vista}
+              conTienda={tienda !== null}
+              puede={puede}
+              cambiar={cambiar}
+            />
+          </TarjetaDeLaCarta>
 
           <TarjetaDeLaCarta titulo="Diseño" nota="Los precios, los de la sala">
             <ElDiseno
@@ -174,36 +221,11 @@ export function TuCartaOnline() {
               }}
             />
           </TarjetaDeLaCarta>
-
-          {/* En el móvil, plegado: lo esencial a la vista. */}
-          <div className="lg:hidden">
-            <GrupoDePlegables titulo="Lo que enseña tu carta">
-              <Plegable
-                titulo="Qué se enseña"
-                resumen={queSeEnsenaEnCorto(datos, ajustes, vista)}
-                icono={<IconoCarta size={18} />}
-                degradado="contrato"
-              >
-                <div className="flex flex-col gap-e3 px-e4 pb-e4">
-                  {elegirLaVistaArriba}
-                  {queSeEnsena}
-                </div>
-              </Plegable>
-              <Plegable
-                titulo="Los botones"
-                resumen={losBotonesEnCorto(ajustes)}
-                icono={<IconoFiltros size={18} />}
-                degradado="historial"
-              >
-                <div className="px-e4 pb-e4">{losBotones}</div>
-              </Plegable>
-            </GrupoDePlegables>
-          </div>
         </div>
 
         {/* A la derecha, el teléfono: tu carta tal cual la verá tu cliente. */}
         <aside
-          className="sticky top-e4 hidden h-[596px] lg:block"
+          className="sticky top-[calc(var(--alto-barra-escritorio)+var(--spacing-e4))] hidden h-[596px] lg:block"
           aria-label="Así la ve tu cliente"
         >
           <div className="origin-top-left scale-[0.8]">
@@ -237,6 +259,25 @@ export function TuCartaOnline() {
           }}
         />
       )}
+      <Hoja
+        abierta={cambiando}
+        amplia
+        alCerrar={() => {
+          setCambiando(false);
+        }}
+        titulo="Qué se enseña en el QR"
+      >
+        <QueSeEnsena
+          datos={datos}
+          ajustes={ajustes}
+          puede={puede}
+          cambiar={cambiar}
+          abrirElIngles={() => {
+            setCambiando(false);
+            setIngles(true);
+          }}
+        />
+      </Hoja>
       {ingles && (
         <LaCartaEnIngles
           datos={datos}
@@ -341,58 +382,6 @@ function TarjetaDeLaCarta({
   );
 }
 
-/** Un interruptor de la maqueta: el nombre a la izquierda, el interruptor verde a la derecha. */
-function Interr({
-  etiqueta,
-  nota,
-  puesto,
-  alCambiar,
-  disabled = false,
-  apagado = false,
-}: {
-  readonly etiqueta: string;
-  readonly nota?: ReactNode;
-  readonly puesto: boolean;
-  readonly alCambiar: (puesto: boolean) => void;
-  readonly disabled?: boolean;
-  /** Se ve, pero no sirve ahora (los alérgenos con la carta subida). */
-  readonly apagado?: boolean;
-}) {
-  const id = useId();
-  return (
-    <div
-      className={clases(
-        'flex min-h-[34px] items-center justify-between gap-e2 py-[3px] text-[13.5px]',
-        apagado && 'opacity-45',
-      )}
-    >
-      <label htmlFor={id} className="min-w-0 cursor-pointer">
-        {etiqueta}
-        {nota !== undefined && (
-          <small className="block text-[11.5px] leading-tight text-texto-tenue">{nota}</small>
-        )}
-      </label>
-      <input
-        id={id}
-        type="checkbox"
-        role="switch"
-        checked={puesto}
-        disabled={disabled || apagado}
-        onChange={(e) => {
-          alCambiar(e.target.checked);
-        }}
-        className={clases(
-          'relative h-[20px] w-[34px] shrink-0 cursor-pointer appearance-none rounded-redondo transition-colors',
-          'bg-borde-fuerte checked:bg-bien disabled:cursor-not-allowed',
-          'after:absolute after:left-[2px] after:top-[2px] after:size-4 after:rounded-full after:bg-white after:transition-[left]',
-          'checked:after:left-[16px]',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-naranja',
-        )}
-      />
-    </div>
-  );
-}
-
 /** «El QR abre»: la carta de Estook o la que subiste. */
 function ElQrAbre({
   vista,
@@ -434,88 +423,48 @@ function ElQrAbre({
   );
 }
 
-function queSeEnsenaEnCorto(
-  datos: LaCartaOnlineDelLocal,
-  ajustes: AjustesDeLaCartaOnline,
-  vista: 'estook' | 'subida',
-): string {
-  if (vista === 'subida') return 'Tu carta subida';
-  const secciones = datos.carta.secciones;
-  const ocultas = new Set(ajustes.ocultas);
-  const mas = [ajustes.menuDelDia, ajustes.alergenos, ajustes.agotados, ajustes.idiomas];
-  const encendidos =
-    secciones.filter((s) => !ocultas.has(s.id)).length + mas.filter(Boolean).length;
-  return `La carta de Estook · ${String(encendidos)} de ${String(secciones.length + mas.length)}`;
-}
-
-/** Qué se enseña: de la carta de Estook, qué secciones y qué más; o la carta que subiste. */
+/** De la carta de Estook, qué secciones se enseñan, qué más y en qué idiomas. */
 function QueSeEnsena({
   datos,
   ajustes,
-  vista,
   puede,
   cambiar,
   abrirElIngles,
-  alCambiarLaSubida,
 }: {
   readonly datos: LaCartaOnlineDelLocal;
   readonly ajustes: AjustesDeLaCartaOnline;
-  readonly vista: 'estook' | 'subida';
   readonly puede: boolean;
   readonly cambiar: (parte: Partial<AjustesDeLaCartaOnline>) => void;
   readonly abrirElIngles: () => void;
-  readonly alCambiarLaSubida: () => void;
 }) {
-  if (vista === 'subida') {
-    return (
-      <section aria-label="Tu carta subida">
-        <DentroDeUnaHoja.Provider value="Tu carta subida">
-          <TuCartaSubida titulo="Tu carta subida" alCambiar={alCambiarLaSubida} />
-        </DentroDeUnaHoja.Provider>
-        {!datos.tieneCartaSubida && (
-          <p className="mt-e2 text-etiqueta text-texto-tenue">
-            Cuando la publiques, el QR la abrirá.
-          </p>
-        )}
-      </section>
-    );
-  }
   const ocultas = new Set(ajustes.ocultas);
-  const seccion = (s: { readonly id: string; readonly nombre: string }) => (
-    <Interr
-      key={s.id}
-      etiqueta={s.nombre}
-      puesto={!ocultas.has(s.id)}
-      disabled={!puede}
-      alCambiar={(puesto) => {
-        cambiar({
-          ocultas: puesto ? ajustes.ocultas.filter((x) => x !== s.id) : [...ajustes.ocultas, s.id],
-        });
-      }}
-    />
-  );
-  const comida = datos.carta.secciones.filter((s) => !s.esBebida);
-  const bebidas = datos.carta.secciones.filter((s) => s.esBebida);
+  const titulo = 'mb-e1 text-[13px] font-semibold text-texto-suave';
   return (
-    <div className="grid gap-x-e4 gap-y-e2 sm:grid-cols-3">
-      <div>
-        <b className="mb-[6px] block text-[13px] text-texto-suave">Comida</b>
-        {comida.length === 0 ? (
+    <div className="grid gap-x-e5 gap-y-e4 pb-e4 pt-e2 sm:grid-cols-3">
+      <section aria-label="La carta">
+        <h3 className={titulo}>La carta</h3>
+        {datos.carta.secciones.length === 0 ? (
           <p className="text-etiqueta text-texto-tenue">Sin platos en la carta</p>
         ) : (
-          comida.map(seccion)
+          datos.carta.secciones.map((s) => (
+            <Interr
+              key={s.id}
+              etiqueta={s.nombre}
+              puesto={!ocultas.has(s.id)}
+              disabled={!puede}
+              alCambiar={(puesto) => {
+                cambiar({
+                  ocultas: puesto
+                    ? ajustes.ocultas.filter((x) => x !== s.id)
+                    : [...ajustes.ocultas, s.id],
+                });
+              }}
+            />
+          ))
         )}
-      </div>
-      <div>
-        <b className="mb-[6px] block text-[13px] text-texto-suave">Bebidas</b>
-        {bebidas.length === 0 ? (
-          <p className="text-etiqueta text-texto-tenue">Sin bebidas en la carta</p>
-        ) : (
-          bebidas.map(seccion)
-        )}
-      </div>
-      <div>
-        <b className="mb-[6px] block text-[13px] text-texto-suave">Más</b>
+      </section>
+      <section aria-label="Más">
+        <h3 className={titulo}>Más</h3>
         <Interr
           etiqueta="Menú del día"
           puesto={ajustes.menuDelDia}
@@ -540,46 +489,81 @@ function QueSeEnsena({
             cambiar({ agotados });
           }}
         />
+      </section>
+      <section aria-label="Los idiomas de tu carta">
+        <h3 className={titulo}>Los idiomas de tu carta</h3>
+        <p className="flex min-h-[34px] items-center justify-between text-[13.5px]">
+          Castellano <small className="text-[12px] text-texto-tenue">Siempre</small>
+        </p>
         <Interr
-          etiqueta="Otros idiomas"
-          nota={
-            <button
-              type="button"
-              onClick={abrirElIngles}
-              className="inline-flex items-center gap-[4px] whitespace-nowrap text-left font-bold text-naranja hover:underline"
-            >
-              <IconoIdioma size={12} aria-hidden />
-              Inglés · Revisar
-            </button>
-          }
+          etiqueta="Inglés"
           puesto={ajustes.idiomas}
           disabled={!puede}
           alCambiar={(idiomas) => {
             cambiar({ idiomas });
           }}
         />
-      </div>
+        <div className="mt-e2">
+          <Boton icono={<IconoIdioma size={18} />} onClick={abrirElIngles}>
+            Revisar la traducción
+          </Boton>
+        </div>
+      </section>
     </div>
   );
 }
 
-/** Los botones de abajo de la carta, y Para llevar con el envío y el pedido mínimo. */
+/** Los botones de abajo de la carta. El de pedir, el primero: con tienda, la abre. */
 function LosBotones({
   datos,
   ajustes,
   vista,
+  conTienda,
   puede,
   cambiar,
 }: {
   readonly datos: LaCartaOnlineDelLocal;
   readonly ajustes: AjustesDeLaCartaOnline;
   readonly vista: 'estook' | 'subida';
+  readonly conTienda: boolean;
   readonly puede: boolean;
   readonly cambiar: (parte: Partial<AjustesDeLaCartaOnline>) => void;
 }) {
   const { local } = datos.carta;
   return (
     <div className="grid gap-x-[28px] gap-y-[2px] sm:grid-cols-2">
+      <div className="mb-[4px] border-b border-borde pb-[6px] sm:col-span-2">
+        <Interr
+          etiqueta={conTienda ? 'Pedir para llevar' : 'Para llevar'}
+          nota={conTienda ? 'Abre tu tienda online' : undefined}
+          puesto={ajustes.paraLlevar}
+          disabled={!puede}
+          alCambiar={(paraLlevar) => {
+            cambiar({ paraLlevar });
+          }}
+        />
+        {/* Con tienda, el envío y el mínimo se ponen en «Pedidos online › Entrega». */}
+        {!conTienda && ajustes.paraLlevar && (
+          <div className="flex min-w-0 flex-wrap items-center gap-x-e4 gap-y-[6px] pt-[2px]">
+            <Euros
+              etiqueta="Envío"
+              valor={ajustes.envioCentimos}
+              disabled={!puede}
+              alCambiar={(envioCentimos) => {
+                cambiar({ envioCentimos });
+              }}
+            />
+            <Euros
+              etiqueta="Mínimo"
+              valor={ajustes.pedidoMinimoCentimos}
+              disabled={!puede}
+              alCambiar={(pedidoMinimoCentimos) => {
+                cambiar({ pedidoMinimoCentimos });
+              }}
+            />
+          </div>
+        )}
+      </div>
       <Interr
         etiqueta="Reservar mesa"
         nota={local.reservar === null ? 'Con las reservas encendidas' : undefined}
@@ -617,139 +601,6 @@ function LosBotones({
           cambiar({ botonWeb });
         }}
       />
-      <div className="mt-[4px] border-t border-dashed border-borde-fuerte pt-[9px] sm:col-span-2 sm:grid sm:grid-cols-2 sm:gap-x-[28px]">
-        <Interr
-          etiqueta="Para llevar"
-          puesto={ajustes.paraLlevar}
-          disabled={!puede}
-          alCambiar={(paraLlevar) => {
-            cambiar({ paraLlevar });
-          }}
-        />
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-[10px] gap-y-[6px]">
-          <Euros
-            etiqueta="Envío"
-            valor={ajustes.envioCentimos}
-            disabled={!puede || !ajustes.paraLlevar}
-            alCambiar={(envioCentimos) => {
-              cambiar({ envioCentimos });
-            }}
-          />
-          <Euros
-            etiqueta="Mínimo"
-            valor={ajustes.pedidoMinimoCentimos}
-            disabled={!puede || !ajustes.paraLlevar}
-            alCambiar={(pedidoMinimoCentimos) => {
-              cambiar({ pedidoMinimoCentimos });
-            }}
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** Un importe pequeño de la maqueta («Envío [2,00 €]»): se guarda al salir del campo. */
-function Euros({
-  etiqueta,
-  valor,
-  disabled,
-  alCambiar,
-}: {
-  readonly etiqueta: string;
-  readonly valor: number | null;
-  readonly disabled: boolean;
-  readonly alCambiar: (centimos: number | null) => void;
-}) {
-  const id = useId();
-  const comoTexto = (v: number | null) =>
-    v === null ? '' : `${(v / 100).toFixed(2).replace('.', ',')} €`;
-  const [texto, setTexto] = useState(comoTexto(valor));
-  useEffect(() => {
-    setTexto(comoTexto(valor));
-  }, [valor]);
-  return (
-    <span className="inline-flex items-center gap-[6px] whitespace-nowrap text-[13px] text-texto-suave">
-      <label htmlFor={id}>{etiqueta}</label>
-      <input
-        id={id}
-        inputMode="decimal"
-        value={texto}
-        disabled={disabled}
-        placeholder="—"
-        onChange={(e) => {
-          setTexto(e.target.value);
-        }}
-        onBlur={() => {
-          const nuevo = texto.trim() === '' ? null : aCentimos(texto);
-          if (nuevo !== null && (nuevo < 0 || nuevo > 50_000)) {
-            setTexto(comoTexto(valor));
-            return;
-          }
-          if (nuevo === null && texto.trim() !== '') {
-            setTexto(comoTexto(valor));
-            return;
-          }
-          const centimos = nuevo === null ? null : Number(nuevo);
-          setTexto(comoTexto(centimos));
-          if (centimos !== valor) alCambiar(centimos);
-        }}
-        className="h-[32px] w-[68px] rounded-[10px] border border-borde-fuerte bg-superficie px-[8px] text-right font-bold text-texto tabular-nums disabled:opacity-55"
-      />
-    </span>
-  );
-}
-
-/** Los cuatro diseños, con su dibujo pequeño. */
-const DIBUJO_DEL_DISENO: Readonly<Record<DisenoDeLaCarta, string>> = {
-  desenfadada:
-    'radial-gradient(circle at 50% 30%, #1d1a17 12px, transparent 13px), linear-gradient(#e8562f, #e8562f) 50% 70% / 40px 8px no-repeat, #fbf3e4',
-  con_fotos:
-    'linear-gradient(160deg, #6b3514, #2a140a) 0 0 / 100% 45% no-repeat, linear-gradient(#fff, #fff) 8px 36px / 40% 20px no-repeat, linear-gradient(#fff, #fff) right 8px top 36px / 40% 20px no-repeat, #f6f4f1',
-  clasica:
-    'linear-gradient(#a8843a, #a8843a) 50% 22% / 40px 1px no-repeat, repeating-linear-gradient(180deg, transparent 0 9px, #d9cfb8 9px 10px) 50% 80% / 70% 34px no-repeat, #fffdf7',
-  de_noche:
-    'radial-gradient(60px 40px at 90% 0%, rgba(255, 60, 140, 0.7), transparent 70%), linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12)) 8px 30px / 85% 12px no-repeat, linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12)) 8px 46px / 85% 12px no-repeat, #0f0d17',
-};
-
-function ElDiseno({
-  diseno,
-  puede,
-  alElegir,
-}: {
-  readonly diseno: DisenoDeLaCarta;
-  readonly puede: boolean;
-  readonly alElegir: (diseno: DisenoDeLaCarta) => void;
-}) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label="Diseño"
-      className="grid grid-cols-2 gap-[10px] sm:grid-cols-4"
-    >
-      {DISENOS_DE_LA_CARTA.map((d) => (
-        <button
-          key={d}
-          type="button"
-          role="radio"
-          aria-checked={diseno === d}
-          disabled={!puede}
-          onClick={() => {
-            alElegir(d);
-          }}
-          className={clases(
-            'min-w-0 rounded-[14px] border-2 p-[6px] text-center text-[12.5px] font-bold disabled:cursor-not-allowed',
-            diseno === d ? 'border-naranja bg-naranja-suave' : 'border-borde',
-          )}
-        >
-          <i
-            aria-hidden
-            className="mb-[6px] block h-[62px] rounded-[9px]"
-            style={{ background: DIBUJO_DEL_DISENO[d] }}
-          />
-          <span className="block truncate">{NOMBRE_DEL_DISENO[d]}</span>
-        </button>
-      ))}
     </div>
   );
 }

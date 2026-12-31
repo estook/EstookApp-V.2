@@ -16,6 +16,7 @@ import {
   siEstaAbierto,
 } from '../la-carta-online.ts';
 import { firmarLasFotos, laFirmada } from '../fotos-firmadas.ts';
+import { siSePideOnline } from '../la-tienda-online.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { elLocalDeLaWeb } from '../reservas-web.ts';
 import { laDireccionDeAhora } from '../tu-enlace.ts';
@@ -129,6 +130,7 @@ export async function loQueEnsenaElLocal(
       colorDeMarca: fila.color_de_marca,
       logo,
       reservar: null,
+      pedir: null,
     },
     paginas: await firmarLasPaginas(contexto, fila.carta_paginas ?? []),
   };
@@ -187,15 +189,16 @@ async function laCartaOnline(
   if (!(await hayCartaOnlineEnLaBase(contexto))) return null;
   const elLocal = await elLocalDeLaDireccion(contexto, direccion);
   if (elLocal === null) return null;
-  const [ajustes, reservar] = await Promise.all([
+  const [ajustes, reservar, pedir] = await Promise.all([
     losAjustesDeLaCartaOnline(contexto, elLocal.id, paginas.length > 0),
     siReservaPorInternet(contexto, direccion),
+    siSePideOnline(contexto, direccion),
   ]);
   const leida = await comoQuienLlevaLaCarta(contexto, elLocal, async (suyo) =>
     laCartaEntera(
       suyo,
       elLocal.id,
-      { ...local, reservar, abierto: await siEstaAbierto(suyo, elLocal.id) },
+      { ...local, reservar, pedir, abierto: await siEstaAbierto(suyo, elLocal.id) },
       paginas,
     ),
   );

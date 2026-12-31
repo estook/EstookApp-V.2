@@ -85,6 +85,7 @@ export const LOCAL_SIN_DATOS: ElLocalDeLaCartaOnline = {
   colorDeMarca: null,
   logo: null,
   reservar: null,
+  pedir: null,
 };
 
 export async function hayCartaOnlineEnLaBase(contexto: Contexto): Promise<boolean> {

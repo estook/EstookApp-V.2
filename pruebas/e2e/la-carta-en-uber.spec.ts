@@ -17,8 +17,8 @@ import {
  *     usar el de Google, y el horario es tuyo: se abre el martes y «Guardar» (0199, parte 2)
  *   · **Carta › Carta online › Uber Eats**: la primera vez, «Trae tu carta de Uber Eats», con los
  *     tres platos de la tienda (nuevos en Estook) y «Traer 3 platos»
- *   · la lista: lo de Uber con su precio fijo, lo de Estook que no estaba, «Fuera»; la comisión y lo
- *     que te queda
+ *   · la lista: lo de Uber con su precio fijo, la comisión y lo que te queda; lo de Estook que no
+ *     estaba no sale, y se marca en «Elegir platos» (0265)
  *   · **«Subir a Uber Eats»**, con sus cambios: «Subir ahora» deja la carta «Subida hoy»
  *   · de vuelta en la caja: «Guardar» otro horario lo deja «Guardado y en Uber»
  *
@@ -180,7 +180,7 @@ test('la carta en uber: el horario en la caja, traer la carta, la lista y subirl
   await traer.getByRole('button', { name: 'Traer 3 platos' }).click();
   await expect(traer).toHaveCount(0, { timeout: 15_000 });
 
-  // ── La lista: lo de Uber con su precio fijo; lo de Estook que no estaba, fuera ──
+  // ── La lista: lo de Uber con su precio fijo; lo de Estook que no estaba, en «Elegir platos» ──
   const lista = page.getByRole('region', { name: 'Tu carta en Uber Eats' });
   await expect(lista).toContainText('Croquetas de jamón', { timeout: 15_000 });
   await expect(lista).toContainText('10,90');
@@ -191,14 +191,24 @@ test('la carta en uber: el horario en la caja, traer la carta, la lista y subirl
   const columnas = lista.getByText('En sala', { exact: true });
   if ((page.viewportSize()?.width ?? 1280) >= 1024) await expect(columnas).toBeVisible();
   else await expect(columnas).toBeHidden();
-  const pizzas = lista.getByRole('group', { name: 'Pizzas' });
-  await expect(pizzas).toContainText('0 de 1');
-  await expect(pizzas).toContainText('Fuera');
+  await expect(lista.getByRole('group', { name: 'Pizzas' })).toHaveCount(0);
+  await expect(lista).toContainText('2 de tu carta no se venden aquí');
+  if ((page.viewportSize()?.width ?? 1280) < 1024) {
+    await page.getByRole('radio', { name: 'Precio y horario' }).click();
+  }
   await expect(page.getByRole('region', { name: 'Precio en Uber' })).toContainText(
     'se cambia en Estook TPV',
   );
   await expect(page.getByRole('region', { name: 'Horario en Uber' })).toContainText('Martes');
   await foto('c2-la-lista');
+  await page.getByRole('button', { name: 'Elegir platos' }).first().click();
+  const margarita = page.getByRole('checkbox', { name: 'Margarita en Uber Eats' });
+  await expect(margarita).not.toBeChecked();
+  await margarita.click();
+  await expect(margarita).toBeChecked();
+  await foto('c2-elegir');
+  await page.getByRole('button', { name: 'Volver a Uber Eats' }).click();
+  await expect(lista.getByRole('group', { name: 'Pizzas' })).toContainText('Margarita');
 
   // ── Subir a Uber Eats ──
   await page.getByRole('button', { name: /^Subir a Uber Eats/ }).click();

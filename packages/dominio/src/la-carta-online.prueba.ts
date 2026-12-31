@@ -55,6 +55,7 @@ const LOCAL = {
   colorDeMarca: null,
   logo: null,
   reservar: 'https://estook.com/reservar/ikatz',
+  pedir: null,
 };
 
 const CARTA: LaCartaOnlineEntera = {
@@ -157,6 +158,7 @@ describe('lo que se enseña', () => {
       llamar: '918 59 00 00',
       web: null,
       filtro: true,
+      pedir: null,
     });
     const sinReservar = laQueSeEnsena(CARTA, {
       ...losAjustesDeSerie(false),
@@ -356,5 +358,19 @@ describe('la forma del logo en la carta online (0195)', () => {
 
   it('sin medidas (no cargó del todo), el marco de siempre', () => {
     expect(laFormaDelLogo(0, 0)).toBe('cuadrado');
+  });
+
+  it('con tienda online, «Pedir para llevar» la abre y sobran las cifras; apagado, no sale nada (0265)', () => {
+    const pedir = { direccion: 'casa-lola', color: '#c0271a' };
+    const conTienda = { ...CARTA, local: { ...LOCAL, pedir } };
+    const serie = losAjustesDeSerie(false);
+    const encendido = laQueSeEnsena(conTienda, { ...serie, paraLlevar: true });
+    expect(encendido.botones.pedir).toEqual(pedir);
+    expect(encendido.paraLlevar).toBeNull();
+    const apagado = laQueSeEnsena(conTienda, { ...serie, paraLlevar: false });
+    expect(apagado.botones.pedir).toBeNull();
+    const sinTienda = laQueSeEnsena(CARTA, { ...serie, paraLlevar: true });
+    expect(sinTienda.botones.pedir).toBeNull();
+    expect(sinTienda.paraLlevar).not.toBeNull();
   });
 });

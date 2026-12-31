@@ -281,6 +281,15 @@ export async function elLocalDeLaTienda(
   });
 }
 
+/** Lo que necesita la carta del QR para su botón «Pedir para llevar»; nulo, si ahí no se pide. */
+export async function siSePideOnline(
+  contexto: Contexto,
+  direccion: string,
+): Promise<{ readonly direccion: string; readonly color: string | null } | null> {
+  const suya = await elLocalDeLaTienda(contexto, direccion);
+  return suya === null ? null : { direccion: suya.local.direccion, color: suya.tienda.color };
+}
+
 // ═══ Lo que se vende ═════════════════════════════════════════════════════════
 
 export interface GrupoEnLaTienda {

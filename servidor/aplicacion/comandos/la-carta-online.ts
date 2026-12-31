@@ -24,6 +24,7 @@ import {
   losAjustesDeLaCartaOnline,
   siEstaAbierto,
 } from '../la-carta-online.ts';
+import { siSePideOnline } from '../la-tienda-online.ts';
 import { comoLista } from '../listas.ts';
 import { enNombreDelSistema } from '../pago.ts';
 
@@ -125,9 +126,10 @@ export const laCartaOnlineDelLocal = consulta<Record<string, never>, LaCartaOnli
       comoEstaFogon(contexto),
     ]);
     const ensena = direccion === null ? null : await loQueEnsenaElLocal(contexto, direccion);
-    const [ajustes, reservar, abierto] = await Promise.all([
+    const [ajustes, reservar, pedir, abierto] = await Promise.all([
       losAjustesDeLaCartaOnline(contexto, localId, subida),
       direccion === null ? Promise.resolve(null) : siReservaPorInternet(contexto, direccion),
+      direccion === null ? Promise.resolve(null) : siSePideOnline(contexto, direccion),
       siEstaAbierto(contexto, localId),
     ]);
     const { entera, textos, traducciones } = await laCartaEntera(
@@ -137,6 +139,7 @@ export const laCartaOnlineDelLocal = consulta<Record<string, never>, LaCartaOnli
         ...(ensena?.local ?? LOCAL_SIN_DATOS),
         abierto,
         reservar,
+        pedir,
       },
       ensena?.paginas ?? [],
     );

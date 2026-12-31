@@ -177,6 +177,8 @@ export interface ElLocalDeLaCartaOnline {
   readonly logo: string | null;
   /** `estook.com/reservar/<dirección>` si el local reserva por internet (Pro y encendidas). */
   readonly reservar: string | null;
+  /** Su tienda online (0265), con la dirección de ahora y su color; nula si no se pide por internet. */
+  readonly pedir: { readonly direccion: string; readonly color: string | null } | null;
 }
 
 /** La carta entera de un local, antes de aplicar lo que eligió: la lee la vista de Carta online. */
@@ -193,6 +195,8 @@ export interface LosBotonesDeLaCarta {
   readonly llamar: string | null;
   readonly web: string | null;
   readonly filtro: boolean;
+  /** «Pedir para llevar»: abre la tienda online. */
+  readonly pedir: ElLocalDeLaCartaOnline['pedir'];
 }
 
 /** Lo que ve el cliente: lo elegido, ya aplicado. */
@@ -208,7 +212,7 @@ export interface LaCartaOnlineQueSeEnsena {
   readonly agotados: boolean;
   readonly idiomas: boolean;
   readonly botones: LosBotonesDeLaCarta;
-  /** Nulo si el local no lo enseña. Con los dos vacíos, sale «Para llevar» sin cifras. */
+  /** Nulo si el local no lo enseña, o si ya sale el botón de pedir. Con los dos vacíos, sin cifras. */
   readonly paraLlevar: {
     readonly envioCentimos: number | null;
     readonly pedidoMinimoCentimos: number | null;
@@ -268,13 +272,15 @@ export function laQueSeEnsena(
       llamar: ajustes.botonLlamar ? local.telefono : null,
       web: ajustes.botonWeb ? local.web : null,
       filtro: ajustes.botonAlergenos && ajustes.alergenos && ajustes.abre === 'estook',
+      pedir: ajustes.paraLlevar ? local.pedir : null,
     },
-    paraLlevar: ajustes.paraLlevar
-      ? {
-          envioCentimos: ajustes.envioCentimos,
-          pedidoMinimoCentimos: ajustes.pedidoMinimoCentimos,
-        }
-      : null,
+    paraLlevar:
+      ajustes.paraLlevar && local.pedir === null
+        ? {
+            envioCentimos: ajustes.envioCentimos,
+            pedidoMinimoCentimos: ajustes.pedidoMinimoCentimos,
+          }
+        : null,
   };
 }
 

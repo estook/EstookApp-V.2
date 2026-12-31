@@ -14,6 +14,7 @@ import {
   IconoDescargar,
   IconoDinero,
   IconoEditar,
+  IconoLeido,
   IconoQuitar,
   IconoReloj,
   IconoSubir,
@@ -24,9 +25,9 @@ import {
   Cargando,
   ErrorEnCristiano,
   Hoja,
-  Interruptor,
   LogoDePlataforma,
   aCentimos,
+  clases,
   comoEuros,
   elColorDelTipo,
   usarElReloj,
@@ -36,6 +37,7 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarRefrescarLaCarta } from '../ganchos/usarRefrescarLaCarta.ts';
 import { usarLasFotosPequenas } from '../ganchos/usarLasFotosPequenas.ts';
+import { Segmentos } from './piezasDeCartaOnline.tsx';
 import {
   LO_QUE_SE_VE_DEL_ESTADO,
   elDia,
@@ -57,13 +59,20 @@ import {
  * los cambios que faltan. Lo agotado va solo, al momento. La comisión se enseña («se cambia en Estook
  * TPV») y cada precio dice lo que te queda.
  */
-export function UberEatsEnLaCarta({ carta }: { readonly carta: LaCartaEnUber }) {
+export function UberEatsEnLaCarta({
+  carta,
+  alElegir,
+}: {
+  readonly carta: LaCartaEnUber;
+  readonly alElegir: () => void;
+}) {
   const { permisos, cliente } = usarSesion();
   const puede = puedeEditar(permisos, 'app.carta');
   const refrescarLaCarta = usarRefrescarLaCarta();
   const cache = useQueryClient();
   const [traer, setTraer] = useState(!carta.empezada && puede);
   const [subir, setSubir] = useState(false);
+  const [parte, setParte] = useState<'platos' | 'ajustes'>('platos');
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const ahora = new Date(usarElReloj(60_000));
   const pequenas = usarLasFotosPequenas(carta);
@@ -92,11 +101,14 @@ export function UberEatsEnLaCarta({ carta }: { readonly carta: LaCartaEnUber }) 
       tono="principal"
       icono={<IconoSubir size={18} />}
       disabled={cambios === 0}
+      aria-label={`Subir a Uber Eats${cambios > 0 ? `: ${losCambiosEnUnaFrase(cambios)}` : ''}`}
       onClick={() => {
         setSubir(true);
       }}
     >
-      Subir a Uber Eats
+      <span>
+        Subir a Uber<span className="hidden sm:inline"> Eats</span>
+      </span>
       {cambios > 0 && (
         <span className="ml-e1 grid h-[22px] min-w-[22px] place-items-center rounded-full bg-charcoal/15 px-[6px] text-[12px] font-extrabold">
           {cambios}
@@ -139,7 +151,12 @@ export function UberEatsEnLaCarta({ carta }: { readonly carta: LaCartaEnUber }) 
           </small>
         </div>
         {carta.empezada ? (
-          <div className="w-full sm:ml-auto sm:w-auto [&>button]:w-full">{botonDeSubir}</div>
+          <div className="grid w-full grid-cols-2 gap-e2 sm:ml-auto sm:flex sm:w-auto">
+            <Boton icono={<IconoLeido size={18} />} onClick={alElegir}>
+              Elegir platos
+            </Boton>
+            {botonDeSubir}
+          </div>
         ) : (
           puede && (
             <Boton
@@ -157,15 +174,28 @@ export function UberEatsEnLaCarta({ carta }: { readonly carta: LaCartaEnUber }) 
 
       {error !== null && <ErrorEnCristiano error={error} />}
 
+      <Segmentos
+        etiqueta="Qué miras de Uber Eats"
+        opciones={[
+          ['platos', 'Platos y precios'],
+          ['ajustes', 'Precio y horario'],
+        ]}
+        valor={parte}
+        alElegir={setParte}
+        className="lg:hidden"
+      />
       <div className="grid items-start gap-e3 lg:grid-cols-[minmax(0,1fr)_318px]">
-        <LaLista
-          carta={carta}
-          pequenas={pequenas}
-          puede={puede}
-          hacer={hacer}
-          alCambiarElPrecio={refrescarLaCarta}
-        />
-        <div className="grid gap-[9px]">
+        <div className={clases('min-w-0', parte !== 'platos' && 'hidden lg:block')}>
+          <LaLista
+            carta={carta}
+            pequenas={pequenas}
+            puede={puede}
+            hacer={hacer}
+            alCambiarElPrecio={refrescarLaCarta}
+            alElegir={alElegir}
+          />
+        </div>
+        <div className={clases('grid gap-[9px]', parte !== 'ajustes' && 'hidden lg:grid')}>
           <CajaDeLado
             titulo="Precio en Uber"
             icono={<IconoDinero size={16} />}
@@ -344,7 +374,7 @@ function LaRegla({
 
 // ─── La lista ────────────────────────────────────────────────────────────────
 
-const COLUMNAS = '@min-[36rem]:grid-cols-[52px_minmax(0,1fr)_64px_116px_44px_84px]';
+const COLUMNAS = '@min-[36rem]:grid-cols-[minmax(0,1fr)_64px_116px_44px_84px]';
 
 function LaLista({
   carta,
@@ -352,13 +382,19 @@ function LaLista({
   puede,
   hacer,
   alCambiarElPrecio,
+  alElegir,
 }: {
   readonly carta: LaCartaEnUber;
   readonly pequenas: ReadonlySet<string>;
   readonly puede: boolean;
   readonly hacer: (nombre: string, entrada: Record<string, unknown>) => Promise<boolean>;
   readonly alCambiarElPrecio: () => Promise<void>;
+  readonly alElegir: () => void;
 }) {
+  const fuera = carta.secciones.flatMap((s) => s.platos).filter((p) => !p.va).length;
+  const secciones = carta.secciones
+    .map((s) => ({ ...s, platos: s.platos.filter((p) => p.va) }))
+    .filter((s) => s.platos.length > 0);
   if (carta.secciones.every((s) => s.platos.length === 0)) {
     return (
       <p className="rounded-grande border border-borde bg-superficie p-e4 text-texto-suave">
@@ -375,38 +411,54 @@ function LaLista({
         aria-hidden
         className={`hidden gap-[10px] pb-[6px] pt-e2 text-[11.5px] font-bold text-texto-tenue @min-[36rem]:grid ${COLUMNAS}`}
       >
-        <span />
         <span>Plato</span>
         <span className="text-right">En sala</span>
         <span className="text-right">En Uber</span>
         <span className="text-right">IVA</span>
         <span className="text-center">Ahora</span>
       </div>
-      {carta.secciones
-        .filter((s) => s.platos.length > 0)
-        .map((seccion, i) => (
-          <div key={seccion.id} role="group" aria-label={seccion.nombre}>
-            <div
-              className={`flex items-center gap-e2 pb-1 pt-[10px] text-[13.5px] font-extrabold ${i === 0 ? 'border-t-0 @min-[36rem]:border-t' : 'border-t'} border-borde`}
-            >
-              {seccion.nombre}
-              <small className="text-[12px] font-semibold text-texto-tenue">
-                {seccion.platos.filter((p) => p.va).length} de {seccion.platos.length}
-                <span className="hidden @min-[36rem]:inline"> en Uber</span>
-              </small>
-            </div>
-            {seccion.platos.map((plato) => (
-              <FilaDelPlato
-                key={plato.id}
-                plato={plato}
-                fotoPequena={pequenas.has(plato.id)}
-                puede={puede}
-                hacer={hacer}
-                alCambiarElPrecio={alCambiarElPrecio}
-              />
-            ))}
+      {secciones.map((seccion, i) => (
+        <div key={seccion.id} role="group" aria-label={seccion.nombre}>
+          <div
+            className={`flex items-center gap-e2 pb-1 pt-[10px] text-[13.5px] font-extrabold ${i === 0 ? 'border-t-0 @min-[36rem]:border-t' : 'border-t'} border-borde`}
+          >
+            {seccion.nombre}
+            <small className="text-[12px] font-semibold text-texto-tenue">
+              {seccion.platos.length}
+            </small>
           </div>
-        ))}
+          {seccion.platos.map((plato) => (
+            <FilaDelPlato
+              key={plato.id}
+              plato={plato}
+              fotoPequena={pequenas.has(plato.id)}
+              puede={puede}
+              hacer={hacer}
+              alCambiarElPrecio={alCambiarElPrecio}
+            />
+          ))}
+        </div>
+      ))}
+      {secciones.length === 0 && (
+        <p className="py-e3 text-texto-suave">
+          Todavía no vendes ningún plato en Uber Eats. Márcalos en «Elegir platos».
+        </p>
+      )}
+      {carta.empezada && (
+        <button
+          type="button"
+          onClick={alElegir}
+          className="flex min-h-[54px] w-full flex-wrap items-center gap-x-[10px] border-t border-borde py-e2 text-left text-[14px] font-semibold"
+        >
+          <IconoAnadir size={18} aria-hidden />
+          Elegir platos
+          {fuera > 0 && (
+            <small className="ml-auto text-[13px] font-medium text-texto-tenue">
+              {fuera} de tu carta {fuera === 1 ? 'no se vende' : 'no se venden'} aquí
+            </small>
+          )}
+        </button>
+      )}
     </section>
   );
 }
@@ -424,32 +476,16 @@ function FilaDelPlato({
   readonly hacer: (nombre: string, entrada: Record<string, unknown>) => Promise<boolean>;
   readonly alCambiarElPrecio: () => Promise<void>;
 }) {
-  const [ocupado, setOcupado] = useState(false);
   const fuera = plato.como === 'fuera';
   const dice = loQueDiceElPlato(plato, fotoPequena);
   const estado = LO_QUE_SE_VE_DEL_ESTADO[plato.como];
   const color = elColorDelTipo(plato.categoria as CategoriaFiscal);
-  const interruptor = (
-    <Interruptor
-      etiqueta={`${plato.nombre} en Uber Eats`}
-      etiquetaOculta
-      puesto={plato.va}
-      disabled={!puede || ocupado}
-      alCambiar={(va) => {
-        setOcupado(true);
-        void hacer('poner_plato_en_uber', { plato_id: plato.id, va }).finally(() => {
-          setOcupado(false);
-        });
-      }}
-    />
-  );
   const tonoDelDicho =
     dice.tono === 'mal' ? 'font-bold text-mal' : dice.tono === 'atencion' ? 'text-atencion' : '';
   return (
     <div
-      className={`grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-[10px] border-t border-borde py-e2 text-[14px] tabular-nums @min-[36rem]:border-t-0 @min-[36rem]:py-[6px] ${COLUMNAS}`}
+      className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-[10px] border-t border-borde py-e2 text-[14px] tabular-nums @min-[36rem]:border-t-0 @min-[36rem]:py-[6px] ${COLUMNAS}`}
     >
-      <span className="order-3 @min-[36rem]:order-none">{interruptor}</span>
       <span className="min-w-0">
         <b className={`block truncate font-semibold ${fuera ? 'opacity-45' : ''}`}>
           {plato.nombre}

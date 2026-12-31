@@ -50,14 +50,26 @@ export function paraGuardar(a: AjustesDeLaCartaOnline) {
   };
 }
 
-/** Cuántos de los cinco del pie están encendidos («4 de 5 encendidos, con Para llevar»). */
-export function losBotonesEnCorto(a: AjustesDeLaCartaOnline): string {
-  const encendidos = [
-    a.botonReservar,
-    a.botonAlergenos,
-    a.botonLlamar,
-    a.botonWeb,
-    a.paraLlevar,
-  ].filter(Boolean).length;
-  return `${String(encendidos)} de 5 encendidos${a.paraLlevar ? ', con Para llevar' : ''}`;
+/** «Toda la carta» · «6 secciones, menú del día y alérgenos · en castellano e inglés». */
+export function loQueSeEnsenaEnCorto(
+  datos: Pick<LaCartaOnlineDelLocal, 'carta'>,
+  a: AjustesDeLaCartaOnline,
+): { readonly titulo: string; readonly nota: string } {
+  const todas = datos.carta.secciones;
+  const ocultas = new Set(a.ocultas);
+  const cuantas = todas.filter((s) => !ocultas.has(s.id)).length;
+  const cosas = [
+    cuantas === 1 ? '1 sección' : `${String(cuantas)} secciones`,
+    ...(a.menuDelDia ? ['menú del día'] : []),
+    ...(a.alergenos ? ['alérgenos'] : []),
+  ];
+  const juntas =
+    cosas.length === 1 ? cosas.join() : `${cosas.slice(0, -1).join(', ')} y ${cosas.at(-1) ?? ''}`;
+  return {
+    titulo:
+      cuantas === todas.length
+        ? 'Toda la carta'
+        : `${String(cuantas)} de tus ${String(todas.length)} secciones`,
+    nota: `${juntas} · en castellano${a.idiomas ? ' e inglés' : ''}`,
+  };
 }

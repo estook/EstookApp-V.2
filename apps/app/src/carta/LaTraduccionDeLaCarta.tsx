@@ -1,35 +1,47 @@
 import { useMemo, useState } from 'react';
-import { claveDelTexto } from '@estook/dominio';
+import {
+  LA_LENGUA_EN_CASTELLANO,
+  NOMBRE_DE_LA_LENGUA,
+  claveDelTexto,
+  type LenguaTraducida,
+} from '@estook/dominio';
 import { IconoFogon } from '@estook/iconos';
 import { Boton, Botones, ErrorEnCristiano, Hoja, clases } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import type { LaCartaOnlineDelLocal, TextoEnIngles } from './laCartaOnline.ts';
+import type { LaTraduccion, TextoTraducido } from './laCartaOnline.ts';
 
 /**
- * **La carta en inglés** (la 0194; la escena «Revisar el inglés» de su maqueta): a la izquierda lo que
+ * **La carta en inglés, en catalán…** (la 0194; la escena «Revisar el inglés» de su maqueta; en las demás
+ * lenguas, la 0266): a la izquierda lo que
  * pone en español, a la derecha lo que tradujo Fogón, y se corrige escribiendo encima. **Guardar da por
  * bueno lo que se ve**: lo cambiado queda como tuyo (Fogón ya no lo toca, sale «Corregida») y lo demás,
  * revisado. Cancelar no cambia nada.
  */
 interface Fila {
   readonly clave: string;
-  readonly nombre: TextoEnIngles;
-  readonly descripcion: TextoEnIngles | null;
+  readonly nombre: TextoTraducido;
+  readonly descripcion: TextoTraducido | null;
 }
 
-export function LaCartaEnIngles({
-  datos,
+export function LaTraduccionDeLaCarta({
+  lengua,
+  traduccion,
+  fogon,
   puede,
   alCerrar,
   alGuardar,
 }: {
-  readonly datos: LaCartaOnlineDelLocal;
+  readonly lengua: LenguaTraducida;
+  readonly traduccion: LaTraduccion;
+  /** Si Fogón puede traducir ahora en este local. */
+  readonly fogon: boolean;
   readonly puede: boolean;
   readonly alCerrar: () => void;
   readonly alGuardar: () => void;
 }) {
   const { cliente } = usarSesion();
+  const suNombre = LA_LENGUA_EN_CASTELLANO[lengua].toLowerCase();
   const [cuales, setCuales] = useState<'todos' | 'sin_revisar'>('todos');
   const [escrito, setEscrito] = useState<Readonly<Record<string, string>>>({});
   const [guardando, setGuardando] = useState(false);
@@ -37,8 +49,8 @@ export function LaCartaEnIngles({
 
   // Cada plato (o sección) en una fila: su nombre y, debajo, su descripción.
   const filas = useMemo(() => {
-    const porCosa = new Map<string, { nombre?: TextoEnIngles; descripcion?: TextoEnIngles }>();
-    for (const t of datos.ingles.textos) {
+    const porCosa = new Map<string, { nombre?: TextoTraducido; descripcion?: TextoTraducido }>();
+    for (const t of traduccion.textos) {
       const clave = `${t.entidad}:${t.entidadId}`;
       porCosa.set(clave, { ...porCosa.get(clave), [t.campo]: t });
     }
@@ -49,13 +61,13 @@ export function LaCartaEnIngles({
       }
     }
     return salida;
-  }, [datos.ingles.textos]);
+  }, [traduccion.textos]);
 
   const sinRevisar = filas.filter(
     (f) => !f.nombre.revisada || (f.descripcion !== null && !f.descripcion.revisada),
   );
   const lasQueSeVen = cuales === 'todos' ? filas : sinRevisar;
-  const loQueDice = (t: TextoEnIngles) => escrito[claveDelTexto(t)] ?? t.en ?? '';
+  const loQueDice = (t: TextoTraducido) => escrito[claveDelTexto(t)] ?? t.en ?? '';
 
   async function guardar() {
     const textos = lasQueSeVen
@@ -74,7 +86,11 @@ export function LaCartaEnIngles({
     }
     setGuardando(true);
     setError(null);
-    const hecho = await cliente.ejecutar('corregir_el_ingles', { textos });
+    const hecho = await cliente.ejecutar('corregir_el_ingles', {
+      // El inglés va sin decirlo: así lo entiende también una API de antes.
+      ...(lengua === 'en' ? {} : { lengua }),
+      textos,
+    });
     setGuardando(false);
     if (!hecho.ok) {
       setError(hecho.error);
@@ -87,7 +103,7 @@ export function LaCartaEnIngles({
     <Hoja
       abierta
       amplia
-      titulo="La carta en inglés"
+      titulo={`La carta en ${suNombre}`}
       alCerrar={alCerrar}
       pie={
         puede ? (
@@ -120,11 +136,11 @@ export function LaCartaEnIngles({
           </span>
           Fogón traduce cada plato al crearlo o cambiarlo. Lo que corriges tú, no lo vuelve a tocar.
         </p>
-        {datos.ingles.faltan > 0 && (
+        {traduccion.faltan > 0 && (
           <p className="text-etiqueta text-texto-tenue">
-            {datos.fogon
-              ? `Fogón está traduciendo ${String(datos.ingles.faltan)} textos: salen aquí en un rato.`
-              : `Faltan ${String(datos.ingles.faltan)} textos por traducir: sin Fogón, escríbelos tú.`}
+            {fogon
+              ? `Fogón está traduciendo ${String(traduccion.faltan)} textos: salen aquí en un rato.`
+              : `Faltan ${String(traduccion.faltan)} textos por traducir: sin Fogón, escríbelos tú.`}
           </p>
         )}
         {error !== null && <ErrorEnCristiano error={error} />}
@@ -166,7 +182,7 @@ export function LaCartaEnIngles({
           <div>
             <div className="grid grid-cols-2 gap-[14px] text-[11.5px] font-extrabold tracking-[0.08em] text-texto-tenue">
               <span>ESPAÑOL</span>
-              <span>ENGLISH</span>
+              <span>{NOMBRE_DE_LA_LENGUA[lengua].toUpperCase()}</span>
             </div>
             {lasQueSeVen.map((f) => {
               const corregida = f.nombre.corregida || f.descripcion?.corregida === true;
@@ -195,7 +211,7 @@ export function LaCartaEnIngles({
                       </em>
                     )}
                     <input
-                      aria-label={`${f.nombre.es}, en inglés`}
+                      aria-label={`${f.nombre.es}, en ${suNombre}`}
                       value={loQueDice(f.nombre)}
                       disabled={!puede}
                       placeholder="Sin traducir"
@@ -209,7 +225,7 @@ export function LaCartaEnIngles({
                     />
                     {f.descripcion !== null && (
                       <input
-                        aria-label={`${f.descripcion.es}, en inglés`}
+                        aria-label={`${f.descripcion.es}, en ${suNombre}`}
                         value={loQueDice(f.descripcion)}
                         disabled={!puede}
                         placeholder="Sin traducir"

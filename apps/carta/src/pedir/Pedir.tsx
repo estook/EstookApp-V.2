@@ -15,8 +15,10 @@ import {
   cuantasUnidades,
   elCarritoDeAhora,
   guardarElCarrito,
+  guardarLaLengua,
   guardarMiPedido,
   leerElCarrito,
+  leerLaLengua,
   leerMiPedido,
   type ElCarrito,
 } from './elCarrito.ts';
@@ -80,7 +82,9 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
   const [comoVa, setComoVa] = useState<ComoVa>({ que: 'cargando' });
   const [ahora, setAhora] = useState<LaTiendaAhora | null>(null);
   const [donde, setDonde] = useState<Donde>(dondeEsta);
-  const [lenguaElegida, setLenguaElegida] = useState<LenguaDeLaCarta | null>(null);
+  const [lenguaElegida, setLenguaElegida] = useState<LenguaDeLaCarta | null>(() =>
+    leerLaLengua(direccion),
+  );
   const [carrito, setCarrito] = useState<ElCarrito>(() => leerElCarrito(direccion));
   const [comoElegido, setComoElegido] = useState<'recoge' | 'domicilio' | null>(null);
   const [datos, setDatos] = useState<LosDatos>(SIN_DATOS);
@@ -350,7 +354,10 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
             if (p.grupos.length > 0) setAbierto(p);
             else setCarrito((antes) => anadir(antes, p.id, [], 1));
           }}
-          alCambiarLaLengua={setLenguaElegida}
+          alCambiarLaLengua={(nueva) => {
+            setLenguaElegida(nueva);
+            guardarLaLengua(direccion, nueva);
+          }}
         />
         {cuantas > 0 && (
           <div className="to-abajo">

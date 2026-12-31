@@ -4,7 +4,7 @@ import { IconoAnadir, IconoIdioma, IconoTelefono } from '@estook/iconos';
 import { cuantasUnidades, type ElCarrito } from './elCarrito.ts';
 import type { LaTienda, LaTiendaAhora, PlatoEnLaTienda } from './laTienda.ts';
 import { usarElHabla } from './ganchos/usarElHabla.ts';
-import { LosAlergenos, elNombre, euros, laDescripcion, laSeccion } from './piezas.tsx';
+import { LosAlergenos, elNombre, euros, laDescripcion, loQuePone } from './piezas.tsx';
 
 /** **Elige**: la portada con el nombre del local, cómo se lo lleva, las secciones y los platos. */
 export function LaCartaDePedir({
@@ -138,7 +138,7 @@ export function LaCartaDePedir({
                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}
             >
-              {laSeccion(s, lengua)}
+              {loQuePone(s, lengua)}
             </button>
           ))}
         </nav>
@@ -146,7 +146,7 @@ export function LaCartaDePedir({
 
       {tienda.secciones.map((s) => (
         <section key={s.id} id={`seccion-${s.id}`} className="to-seccion">
-          <h2>{laSeccion(s, lengua)}</h2>
+          <h2>{loQuePone(s, lengua)}</h2>
           <ul>
             {s.platos.map((p) => {
               const nombre = elNombre(p, lengua);

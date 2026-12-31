@@ -1,11 +1,13 @@
 import {
   PLATOS_DE_UN_PEDIDO_ONLINE,
   UNIDADES_DE_UN_PLATO_ONLINE,
+  esUnaLenguaDeLaCarta,
   laCuentaDelPedidoOnline,
   loQueFaltaPorElegir,
   losAlergenosJuntos,
   type Alergeno,
   type LaCuentaDelPedidoOnline,
+  type LenguaDeLaCarta,
 } from '@estook/dominio';
 import {
   laLlaveDelEnlace,
@@ -152,12 +154,31 @@ export function losBilletes(totalCentimos: number): readonly number[] {
 // ═══ Lo que se guarda en su móvil ════════════════════════════════════════════
 
 /**
- * Lo que el cliente está pidiendo, para que recargar la página no lo borre: **el carrito y nada más**. Sin
+ * Lo que el cliente está pidiendo, para que recargar la página no lo borre: **el carrito y el
+ * idioma que ha elegido, y nada más**. Sin
  * nombre, ni teléfono, ni dirección. Se va al cerrar la pestaña (Ley 34/2002, art. 22.2: es lo que hace falta
  * para lo que ha pedido, y no necesita permiso). En un marco dentro de otra web puede no dejar: entonces no
  * se guarda y todo lo demás funciona igual.
  */
 const clave = (local: string) => `estook.pedir.${local}`;
+
+/** El idioma que ha elegido él, para que recargar no se lo cambie. Sin elegir, el de su móvil. */
+export function guardarLaLengua(local: string, lengua: LenguaDeLaCarta): void {
+  try {
+    window.sessionStorage.setItem(`${clave(local)}.lengua`, lengua);
+  } catch {
+    // Sin sitio donde guardarlo: vale mientras la página esté abierta.
+  }
+}
+
+export function leerLaLengua(local: string): LenguaDeLaCarta | null {
+  try {
+    const suya = window.sessionStorage.getItem(`${clave(local)}.lengua`);
+    return esUnaLenguaDeLaCarta(suya) ? suya : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * El pedido en marcha de quien pide **dentro de la web del local**: al recargarla, el marco pierde su

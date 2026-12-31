@@ -52,6 +52,8 @@ Quitando las repetidas, unas **14.000 frases y 90.000 palabras**, por cuatro idi
 
 ## 4 · Quién lo traduce
 
+> **Cambiado por Richi el 31-dic** ([0266](0266-las-cartas-en-catalan-gallego-y-euskera.md)): no hace falta que lo repase una persona. Lo traduce y lo comprueba la IA, con la lista de palabras delante. Lo de abajo queda como se escribió.
+
 La primera versión la hace la IA con la lista de palabras delante. **Y no sale nada sin que lo repase alguien que lo hable y conozca un bar.** Un «marchar» mal dicho, un sábado a las diez, es un plato que no sale. El gallego y el euskera son los de más riesgo.
 
 **No hace falta repasar las 14.000 a mano antes de empezar**: primero las del TPV y la cocina, que se leen con prisa; después, lo demás. **Cuesta tiempo o dinero, y no se ha pedido precio a nadie.** Un idioma sin repasar no se enseña en Ajustes.
@@ -73,5 +75,5 @@ En [el camino](../MAPA-de-modulos.md), en dos entregas, **justo antes de la últ
 ## 6 · Lo que decide Richi
 
 - **En el TPV, un idioma por aparato.** Es lo que se recomienda.
-- **Quién repasa cada idioma.** Vale un cliente, un amigo o un traductor. No corre prisa.
+- ~~**Quién repasa cada idioma.**~~ Decidido: la IA ([0266](0266-las-cartas-en-catalan-gallego-y-euskera.md)).
 - **Ajustes › Idioma, mientras tanto.** Hoy deja elegir y no pasa nada. Se propone un arreglo pequeño: que solo salga el castellano hasta que haya otro terminado.

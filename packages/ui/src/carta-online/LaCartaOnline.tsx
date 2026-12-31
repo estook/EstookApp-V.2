@@ -1,41 +1,57 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  Fragment,
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import {
   ALERGENOS,
   COLOR_DE_LA_TIENDA_DE_SERIE,
   DIRECCION_DE_ESTOOK,
-  NOMBRE_CORTO_DEL_ALERGENO,
-  NOMBRE_DEL_ALERGENO_EN_INGLES,
+  NOMBRE_DEL_ALERGENO_EN,
+  NOMBRE_DE_LA_LENGUA,
   SIN_FILTRO,
   centimos,
   conSimbolo,
   cuantoFiltra,
   elEnlaceDeLaTienda,
   elTextoSobreElColor,
+  enLaLengua,
   enEuros,
   esUnaBodega,
   laBodega,
   laFormaDelLogo,
+  lasLenguasDe,
   pasaElFiltro,
   type Alergeno,
   type Distintivo,
   type ElFiltroDeLaCarta,
-  type IdiomaDeLaCarta,
+  type EnOtraLengua,
   type LaCartaOnlineQueSeEnsena,
+  type LenguaDeLaCarta,
   type MenuDeLaCartaOnline,
   type PlatoDeLaCartaOnline,
   type SeccionDeLaCartaOnline,
+  type Traducido,
 } from '@estook/dominio';
 import {
   ICONO_DEL_ALERGENO,
   IconoCerrar,
   IconoEstrella,
   IconoFiltros,
+  IconoIdioma,
   IconoParaLlevar,
   IconoPicante,
   IconoVegano,
   IconoVegetariano,
 } from '@estook/iconos';
 import { EL_ICONO } from '../secciones/iconos.ts';
+import { TEXTOS_DE_LA_CARTA, type TextosDeLaCarta } from './textos.ts';
 
 /**
  * **La carta online** (M12; la 0185, apartado 6; la 0194): lo que ve el cliente al abrir el QR, con
@@ -49,120 +65,13 @@ export interface LaCartaOnlineProps {
   readonly carta: LaCartaOnlineQueSeEnsena;
   /** Lo agotado ahora mismo, si quien la enseña lo pregunta cada poco; si no, lo de cuando se leyó. */
   readonly agotadosAhora?: ReadonlySet<string> | null;
-  /** El idioma con que se abre (el del móvil); el cliente lo cambia con «ES · EN». */
-  readonly idioma?: IdiomaDeLaCarta;
+  /** El idioma con que se abre (el del móvil); el cliente lo cambia arriba. */
+  readonly idioma?: LenguaDeLaCarta;
 }
 
 /** Los precios: con el euro detrás (`9,50 €`), o solo la cifra (la Clásica). */
 const euros = (n: number): string => conSimbolo(centimos(n));
 const cifra = (n: number): string => enEuros(centimos(n));
-
-// ═══ Los textos, en los dos idiomas ═════════════════════════════════════════
-
-const TEXTOS = {
-  es: {
-    abiertoHasta: (h: string) => `Abierto · hasta las ${h}`,
-    abiertoHastaCorto: (h: string) => `Abierto hasta las ${h}`,
-    abierto: 'Abierto ahora',
-    abreA: (h: string) => `Cerrado · abre a las ${h}`,
-    cerrado: 'Cerrado ahora',
-    enGoogle: (v: string) => `★ ${v} en Google`,
-    filtro: 'Alérgenos y dietas',
-    sugerencias: 'Sugerencias del chef',
-    sugerencia: 'Sugerencia del chef',
-    destacados: 'Destacados',
-    agotado: 'Agotado hoy',
-    reservar: 'Reservar mesa',
-    llamar: 'Llamar',
-    web: 'Su web',
-    paraLlevar: 'Para llevar',
-    pedir: 'Pedir para llevar',
-    envio: (e: string) => `Envío a domicilio ${e}`,
-    envioGratis: 'Envío gratis',
-    minimo: (e: string) => `Pedido mínimo ${e}`,
-    ivaIncluido: 'IVA incluido',
-    preciosIva: 'Precios en euros, IVA incluido',
-    carta: 'Carta',
-    bodega: 'Bodega',
-    copa: 'COPA',
-    botella: 'BOTELLA',
-    alergenos: 'ALÉRGENOS',
-    paraBeber: 'Para beber',
-    laCarta: 'La carta',
-    laCartaOElMenu: 'La carta o el menú del día',
-    conPan: 'Con pan',
-    conCafe: 'Con café',
-    conPanYCafe: 'Con pan y café',
-    filtroTitulo: 'Alérgenos y dietas',
-    filtroFrase: 'Escondemos los platos que llevan lo que marques.',
-    filtroAviso: 'Si tienes una alergia, díselo también al personal.',
-    sinEsto: 'Sin',
-    dieta: 'Dieta',
-    vegetariano: 'Vegetariano',
-    vegano: 'Vegano',
-    quitar: 'Quitar filtro',
-    ver: (n: number) => (n === 1 ? 'Ver 1 plato' : `Ver ${String(n)} platos`),
-    nadaConElFiltro: 'Ningún plato de la carta pasa este filtro.',
-    comoLlegar: 'Cómo llegar',
-    hechaCon: 'Carta hecha con Estook',
-    cerrar: 'Cerrar',
-    picante: 'Picante',
-    alergenosDelPlato: 'Alérgenos',
-    sinAlergenos: 'No tiene alérgenos apuntados. Si tienes una alergia, pregunta al personal.',
-  },
-  en: {
-    abiertoHasta: (h: string) => `Open · until ${h}`,
-    abiertoHastaCorto: (h: string) => `Open until ${h}`,
-    abierto: 'Open now',
-    abreA: (h: string) => `Closed · opens at ${h}`,
-    cerrado: 'Closed now',
-    enGoogle: (v: string) => `★ ${v} on Google`,
-    filtro: 'Allergens & diets',
-    sugerencias: "Chef's suggestions",
-    sugerencia: "Chef's suggestion",
-    destacados: 'Featured',
-    agotado: 'Sold out today',
-    reservar: 'Book a table',
-    llamar: 'Call',
-    web: 'Website',
-    paraLlevar: 'Takeaway',
-    pedir: 'Order takeaway',
-    envio: (e: string) => `Delivery ${e}`,
-    envioGratis: 'Free delivery',
-    minimo: (e: string) => `Minimum order ${e}`,
-    ivaIncluido: 'VAT included',
-    preciosIva: 'Prices in euros, VAT included',
-    carta: 'Menu',
-    bodega: 'Wine list',
-    copa: 'GLASS',
-    botella: 'BOTTLE',
-    alergenos: 'ALLERGENS',
-    paraBeber: 'Drinks',
-    laCarta: 'Menu',
-    laCartaOElMenu: 'The menu or the set menu',
-    conPan: 'Bread included',
-    conCafe: 'Coffee included',
-    conPanYCafe: 'Bread and coffee included',
-    filtroTitulo: 'Allergens & diets',
-    filtroFrase: 'We hide the dishes that contain what you tick.',
-    filtroAviso: 'If you have an allergy, please also tell our staff.',
-    sinEsto: 'Without',
-    dieta: 'Diet',
-    vegetariano: 'Vegetarian',
-    vegano: 'Vegan',
-    quitar: 'Clear filter',
-    ver: (n: number) => (n === 1 ? 'Show 1 dish' : `Show ${String(n)} dishes`),
-    nadaConElFiltro: 'No dish on the menu passes this filter.',
-    comoLlegar: 'Directions',
-    hechaCon: 'Menu made with Estook',
-    cerrar: 'Close',
-    picante: 'Spicy',
-    alergenosDelPlato: 'Allergens',
-    sinAlergenos: 'No allergens listed. If you have an allergy, please ask our staff.',
-  },
-} as const;
-
-type Textos = (typeof TEXTOS)[IdiomaDeLaCarta];
 
 /** Las etiquetas de sección de la Desenfadada, por turnos (las de su maqueta: amarillo, verde, morado…). */
 const ETIQUETAS: readonly (readonly [string, string, string])[] = [
@@ -176,8 +85,8 @@ const ETIQUETAS: readonly (readonly [string, string, string])[] = [
 // ═══ Lo que se usa en los cuatro ════════════════════════════════════════════
 
 interface ElContexto {
-  readonly t: Textos;
-  readonly idioma: IdiomaDeLaCarta;
+  readonly t: TextosDeLaCarta;
+  readonly idioma: LenguaDeLaCarta;
   readonly carta: LaCartaOnlineQueSeEnsena;
   readonly estaAgotado: (p: PlatoDeLaCartaOnline) => boolean;
   readonly abrir: (p: PlatoDeLaCartaOnline) => void;
@@ -255,16 +164,16 @@ function eurosCortos(n: number): string {
   return n % 100 === 0 ? `${String(n / 100)} €` : euros(n);
 }
 
-function laValoracion(v: number, idioma: IdiomaDeLaCarta): string {
+function laValoracion(v: number, idioma: LenguaDeLaCarta): string {
   const texto = v.toFixed(1);
-  return idioma === 'es' ? texto.replace('.', ',') : texto;
+  return idioma === 'en' ? texto : texto.replace('.', ',');
 }
 
 function elPrecio(centimos: number | null): string {
   return centimos === null ? '' : euros(centimos);
 }
 
-function comoEstaHoy(carta: LaCartaOnlineQueSeEnsena, t: Textos, corto: boolean) {
+function comoEstaHoy(carta: LaCartaOnlineQueSeEnsena, t: TextosDeLaCarta, corto: boolean) {
   const a = carta.local.abierto;
   if (a === null) return null;
   if (a.abierto) {
@@ -274,48 +183,85 @@ function comoEstaHoy(carta: LaCartaOnlineQueSeEnsena, t: Textos, corto: boolean)
   return { abierto: false, texto: a.hora === null ? t.cerrado : t.abreA(a.hora) };
 }
 
+/** El idioma que se lee, para lo pequeño que se repite en cada plato. */
+const LaLengua = createContext<Pick<ElContexto, 't' | 'idioma'>>({
+  t: TEXTOS_DE_LA_CARTA.es,
+  idioma: 'es',
+});
+
 /** Los iconos pequeños de un plato: sus alérgenos, si es vegano o vegetariano, y lo que pica. */
 function LosIconos({ plato }: { readonly plato: PlatoDeLaCartaOnline }) {
+  const { t, idioma } = useContext(LaLengua);
   if (plato.alergenos.length === 0 && plato.distintivos.length === 0 && plato.picante === 0) {
     return null;
   }
   return (
     <span className="alg">
       {plato.distintivos.includes('vegano') ? (
-        <IconoVegano size={15} titulo="Vegano" />
+        <IconoVegano size={15} titulo={t.vegano} />
       ) : plato.distintivos.includes('vegetariano') ? (
-        <IconoVegetariano size={15} titulo="Vegetariano" />
+        <IconoVegetariano size={15} titulo={t.vegetariano} />
       ) : null}
-      {plato.picante > 0 && <IconoPicante size={15} titulo="Picante" />}
+      {plato.picante > 0 && <IconoPicante size={15} titulo={t.picante} />}
       {plato.alergenos.map((a) => {
         const Icono = ICONO_DEL_ALERGENO[a];
         return Icono === undefined ? null : (
-          <Icono key={a} size={15} titulo={NOMBRE_CORTO_DEL_ALERGENO[a]} />
+          <Icono key={a} size={15} titulo={NOMBRE_DEL_ALERGENO_EN[idioma][a]} />
         );
       })}
     </span>
   );
 }
 
+/**
+ * El idioma de la carta. **Con dos, «ES · EN» y un toque**; con más, el que se lee y la lista del móvil, como en
+ * la tienda online: cinco en fila no caben en la cabecera.
+ */
 function ElIdioma({
+  lenguas,
   idioma,
   cambiar,
-  className,
 }: {
-  readonly idioma: IdiomaDeLaCarta;
-  readonly cambiar: () => void;
-  readonly className?: string;
+  readonly lenguas: readonly LenguaDeLaCarta[];
+  readonly idioma: LenguaDeLaCarta;
+  readonly cambiar: (a: LenguaDeLaCarta) => void;
 }) {
+  const otra = lenguas.find((l) => l !== 'es');
+  if (lenguas.length === 2 && otra !== undefined) {
+    const siguiente = idioma === 'es' ? otra : 'es';
+    return (
+      <button
+        type="button"
+        className="idioma-bt"
+        onClick={() => {
+          cambiar(siguiente);
+        }}
+        aria-label={TEXTOS_DE_LA_CARTA[siguiente].leerEn}
+      >
+        <span className={idioma === 'es' ? '' : 'no'}>ES</span> ·{' '}
+        <span className={idioma === otra ? '' : 'no'}>{otra.toUpperCase()}</span>
+      </button>
+    );
+  }
   return (
-    <button
-      type="button"
-      className={`idioma-bt ${className ?? ''}`}
-      onClick={cambiar}
-      aria-label={idioma === 'es' ? 'Read in English' : 'Leer en español'}
-    >
-      <span className={idioma === 'es' ? '' : 'no'}>ES</span> ·{' '}
-      <span className={idioma === 'en' ? '' : 'no'}>EN</span>
-    </button>
+    <label className="idioma-bt varios">
+      <IconoIdioma size={14} aria-hidden />
+      <span aria-hidden>{idioma.toUpperCase()}</span>
+      <select
+        aria-label={TEXTOS_DE_LA_CARTA[idioma].cambiarIdioma}
+        value={idioma}
+        onChange={(e) => {
+          const nueva = lenguas.find((l) => l === e.target.value);
+          if (nueva !== undefined) cambiar(nueva);
+        }}
+      >
+        {lenguas.map((l) => (
+          <option key={l} value={l}>
+            {NOMBRE_DE_LA_LENGUA[l]}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -420,9 +366,17 @@ function ElBotonDelFiltro({
 
 const NINGUNA: readonly SeccionDeLaCartaOnline[] = [];
 
+/** La descripción en el idioma que se ve. Con el nombre traducido y ella no, la castellana. */
+function laDescripcionEn(
+  p: Traducido<EnOtraLengua> & { readonly descripcion: string | null },
+  lengua: LenguaDeLaCarta,
+): string | null {
+  return enLaLengua(p, lengua)?.descripcion ?? p.descripcion;
+}
+
 /** El nombre del menú en el idioma que se ve. */
 function elNombreDelMenu(menu: MenuDeLaCartaOnline, c: ElContexto): string {
-  return c.idioma === 'en' && menu.en !== null ? menu.en : menu.nombre;
+  return enLaLengua(menu, c.idioma) ?? menu.nombre;
 }
 
 /**
@@ -484,11 +438,11 @@ function ElMenuDelDia({ menu, c }: { readonly menu: MenuDeLaCartaOnline; readonl
       </header>
       {menu.partes.map((parte) => (
         <div key={parte.nombre} className="parte-m">
-          <h3>{idioma === 'en' && parte.en !== null ? parte.en : parte.nombre}</h3>
+          <h3>{enLaLengua(parte, idioma) ?? parte.nombre}</h3>
           <ul>
             {parte.platos.map((p, i) => (
               <li key={`${p.nombre}-${String(i)}`} className={p.agotado ? 'agotado' : ''}>
-                <span>{idioma === 'en' && p.en !== null ? p.en : p.nombre}</span>
+                <span>{enLaLengua(p, idioma) ?? p.nombre}</span>
                 {p.suplementoCentimos > 0 && <em>+{euros(p.suplementoCentimos)}</em>}
               </li>
             ))}
@@ -502,7 +456,11 @@ function ElMenuDelDia({ menu, c }: { readonly menu: MenuDeLaCartaOnline; readonl
 // ═══ La pieza ═══════════════════════════════════════════════════════════════
 
 export function LaCartaOnline({ carta, agotadosAhora = null, idioma = 'es' }: LaCartaOnlineProps) {
-  const [lengua, setLengua] = useState<IdiomaDeLaCarta>(carta.idiomas ? idioma : 'es');
+  const lenguas = lasLenguasDe(carta);
+  const deEntrada = lenguas.includes(idioma) ? idioma : 'es';
+  const [elegida, setLengua] = useState<LenguaDeLaCarta>(deEntrada);
+  // Si el local quita la que se está viendo, vuelve el castellano.
+  const lengua = lenguas.includes(elegida) ? elegida : 'es';
   const [filtro, setFiltro] = useState<ElFiltroDeLaCarta>(SIN_FILTRO);
   const [hojaDelFiltro, setHojaDelFiltro] = useState(false);
   const [abierto, setAbierto] = useState<PlatoDeLaCartaOnline | null>(null);
@@ -511,11 +469,10 @@ export function LaCartaOnline({ carta, agotadosAhora = null, idioma = 'es' }: La
   const menu = carta.menus.find((m) => m.id === menuId) ?? null;
 
   useEffect(() => {
-    setLengua(carta.idiomas ? idioma : 'es');
-  }, [carta.idiomas, idioma]);
+    setLengua(deEntrada);
+  }, [deEntrada]);
 
-  const t = TEXTOS[lengua];
-  const ingles = lengua === 'en';
+  const t = TEXTOS_DE_LA_CARTA[lengua];
 
   const estaAgotado = (p: PlatoDeLaCartaOnline): boolean =>
     agotadosAhora === null ? p.agotado : agotadosAhora.has(p.id);
@@ -542,18 +499,14 @@ export function LaCartaOnline({ carta, agotadosAhora = null, idioma = 'es' }: La
     carta,
     estaAgotado,
     abrir: setAbierto,
-    nombre: (p) => (ingles && p.en !== null ? p.en.nombre : p.nombre),
-    descripcion: (p) => (ingles && p.en !== null ? p.en.descripcion : p.descripcion),
-    seccion: (s) => (ingles && s.en !== null ? s.en : s.nombre),
+    nombre: (p) => enLaLengua(p, lengua)?.nombre ?? p.nombre,
+    descripcion: (p) => laDescripcionEn(p, lengua),
+    seccion: (s) => enLaLengua(s, lengua) ?? s.nombre,
     menu,
     verMenu: setMenuId,
   };
 
-  const cambiarIdioma = carta.idiomas
-    ? () => {
-        setLengua((l) => (l === 'es' ? 'en' : 'es'));
-      }
-    : null;
+  const cambiarIdioma = lenguas.length > 1 ? setLengua : null;
 
   const filtrado = cuantoFiltra(filtro) > 0;
   const cuerpo = (() => {
@@ -585,7 +538,7 @@ export function LaCartaOnline({ carta, agotadosAhora = null, idioma = 'es' }: La
       lang={lengua}
     >
       <div className="co-pagina">
-        {cuerpo}
+        <LaLengua.Provider value={{ t, idioma: lengua }}>{cuerpo}</LaLengua.Provider>
         {carta.diseno !== 'clasica' && menu === null && (
           <ElBotonDelFiltro
             c={c}
@@ -636,7 +589,8 @@ export function LaCartaOnline({ carta, agotadosAhora = null, idioma = 'es' }: La
 interface DisenoProps {
   readonly c: ElContexto;
   readonly secciones: readonly SeccionDeLaCartaOnline[];
-  readonly cambiarIdioma: (() => void) | null;
+  /** Nulo: sale solo en castellano. */
+  readonly cambiarIdioma: ((a: LenguaDeLaCarta) => void) | null;
   readonly filtrado: boolean;
 }
 
@@ -695,7 +649,9 @@ function Desenfadada({ c, secciones, cambiarIdioma }: DisenoProps) {
         {local.valoracion !== null && (
           <span>{t.enGoogle(laValoracion(local.valoracion, idioma))}</span>
         )}
-        {cambiarIdioma !== null && <ElIdioma idioma={idioma} cambiar={cambiarIdioma} />}
+        {cambiarIdioma !== null && (
+          <ElIdioma lenguas={lasLenguasDe(carta)} idioma={idioma} cambiar={cambiarIdioma} />
+        )}
       </div>
       <ElCambio c={c} />
       {secciones.length > 1 && (
@@ -810,7 +766,9 @@ function ConFotos({ c, secciones, cambiarIdioma }: DisenoProps) {
         className="heroe"
         style={portada?.foto ? { backgroundImage: `url("${portada.foto}")` } : undefined}
       >
-        {cambiarIdioma !== null && <ElIdioma idioma={idioma} cambiar={cambiarIdioma} />}
+        {cambiarIdioma !== null && (
+          <ElIdioma lenguas={lasLenguasDe(carta)} idioma={idioma} cambiar={cambiarIdioma} />
+        )}
         <h1>{local.nombre}</h1>
         {linea !== '' && <small>{linea}</small>}
       </header>
@@ -942,21 +900,21 @@ function Clasica({
         <div className="idi" style={{ marginTop: -8, marginBottom: 16 }}>
           {cambiarIdioma !== null && (
             <>
-              <button
-                type="button"
-                className={idioma === 'es' ? 'si' : ''}
-                onClick={idioma === 'es' ? undefined : cambiarIdioma}
-              >
-                ESPAÑOL
-              </button>
-              <span>·</span>
-              <button
-                type="button"
-                className={idioma === 'en' ? 'si' : ''}
-                onClick={idioma === 'en' ? undefined : cambiarIdioma}
-              >
-                ENGLISH
-              </button>
+              {lasLenguasDe(carta).map((l, i) => (
+                <Fragment key={l}>
+                  {i > 0 && <span>·</span>}
+                  <button
+                    type="button"
+                    className={idioma === l ? 'si' : ''}
+                    aria-current={idioma === l}
+                    onClick={() => {
+                      cambiarIdioma(l);
+                    }}
+                  >
+                    {l === 'es' ? 'ESPAÑOL' : NOMBRE_DE_LA_LENGUA[l].toUpperCase()}
+                  </button>
+                </Fragment>
+              ))}
             </>
           )}
           {cambiarIdioma !== null && carta.botones.filtro && <span>·</span>}
@@ -1028,12 +986,9 @@ function Clasica({
                     }}
                   >
                     <span>
-                      {idioma === 'en' && f.en !== null ? f.en.nombre : f.nombre}
-                      {(idioma === 'en' && f.en !== null ? f.en.descripcion : f.descripcion) !==
-                        null && (
-                        <small>
-                          {idioma === 'en' && f.en !== null ? f.en.descripcion : f.descripcion}
-                        </small>
+                      {enLaLengua(f, idioma)?.nombre ?? f.nombre}
+                      {laDescripcionEn(f, idioma) !== null && (
+                        <small>{laDescripcionEn(f, idioma)}</small>
                       )}
                     </span>
                     <span>
@@ -1082,7 +1037,9 @@ function DeNoche({ c, secciones, cambiarIdioma }: DisenoProps) {
             </small>
           )}
         </div>
-        {cambiarIdioma !== null && <ElIdioma idioma={idioma} cambiar={cambiarIdioma} />}
+        {cambiarIdioma !== null && (
+          <ElIdioma lenguas={lasLenguasDe(carta)} idioma={idioma} cambiar={cambiarIdioma} />
+        )}
       </header>
       <div className="titulo-d">{titulo}</div>
       <ElCambio c={c} />
@@ -1211,9 +1168,7 @@ function ElPlatoAbierto({
                 return (
                   <span key={a}>
                     {Icono !== undefined && <Icono size={15} />}
-                    {idioma === 'en'
-                      ? NOMBRE_DEL_ALERGENO_EN_INGLES[a]
-                      : NOMBRE_CORTO_DEL_ALERGENO[a]}
+                    {NOMBRE_DEL_ALERGENO_EN[idioma][a]}
                   </span>
                 );
               })}
@@ -1243,8 +1198,8 @@ function LaHojaDelFiltro({
   carta,
   cerrar,
 }: {
-  readonly t: Textos;
-  readonly idioma: IdiomaDeLaCarta;
+  readonly t: TextosDeLaCarta;
+  readonly idioma: LenguaDeLaCarta;
   readonly filtro: ElFiltroDeLaCarta;
   readonly carta: LaCartaOnlineQueSeEnsena;
   readonly cerrar: (filtro: ElFiltroDeLaCarta) => void;
@@ -1308,7 +1263,7 @@ function LaHojaDelFiltro({
                 }}
               >
                 {Icono !== undefined && <Icono size={16} />}
-                {idioma === 'en' ? NOMBRE_DEL_ALERGENO_EN_INGLES[a] : NOMBRE_CORTO_DEL_ALERGENO[a]}
+                {NOMBRE_DEL_ALERGENO_EN[idioma][a]}
               </button>
             );
           })}
@@ -1349,10 +1304,10 @@ export function LaCartaSubida({
   idioma = 'es',
 }: {
   readonly carta: LaCartaOnlineQueSeEnsena;
-  readonly idioma?: IdiomaDeLaCarta;
+  readonly idioma?: LenguaDeLaCarta;
 }) {
-  const lengua: IdiomaDeLaCarta = carta.idiomas ? idioma : 'es';
-  const t = TEXTOS[lengua];
+  const lengua: LenguaDeLaCarta = lasLenguasDe(carta).includes(idioma) ? idioma : 'es';
+  const t = TEXTOS_DE_LA_CARTA[lengua];
   const { local } = carta;
   const c: ElContexto = {
     t,
@@ -1372,31 +1327,19 @@ export function LaCartaSubida({
         <ElLogo logo={local.logo} nombre={local.nombre} clase="lg" />
         <h1>{local.nombre}</h1>
         {local.valoracion !== null && (
-          <p className="val">
-            {lengua === 'es'
-              ? `★ ${laValoracion(local.valoracion, lengua)} de 5 en Google`
-              : `★ ${laValoracion(local.valoracion, lengua)} out of 5 on Google`}
-          </p>
+          <p className="val">{t.valoracion(laValoracion(local.valoracion, lengua))}</p>
         )}
         <div className="hojas-s">
           {carta.paginas.map((pagina, i) => (
             <img
               key={pagina}
               src={pagina}
-              alt={
-                lengua === 'es'
-                  ? `La carta, página ${String(i + 1)} de ${String(carta.paginas.length)}`
-                  : `Menu, page ${String(i + 1)} of ${String(carta.paginas.length)}`
-              }
+              alt={t.pagina(i + 1, carta.paginas.length)}
               loading={i === 0 ? 'eager' : 'lazy'}
             />
           ))}
         </div>
-        <p className="aviso-alg">
-          {lengua === 'es'
-            ? 'Pregunta al personal por los alérgenos de cada plato.'
-            : 'Please ask our staff about the allergens in each dish.'}
-        </p>
+        <p className="aviso-alg">{t.preguntaPorEllos}</p>
         <ElBotonDePedir c={c} />
         <ElPie c={c} />
       </div>

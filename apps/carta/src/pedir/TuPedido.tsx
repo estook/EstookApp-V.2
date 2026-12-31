@@ -18,7 +18,7 @@ import { laCuenta, losBilletes, type LineaParaVer } from './elCarrito.ts';
 import { EstaCerrada } from './LaCartaDePedir.tsx';
 import type { LaTienda, LaTiendaAhora } from './laTienda.ts';
 import { usarElHabla } from './ganchos/usarElHabla.ts';
-import { elNombre, euros, losAlergenosEnLetra } from './piezas.tsx';
+import { elNombre, euros, loQuePone, losAlergenosEnLetra } from './piezas.tsx';
 
 export interface LosDatos {
   readonly nombre: string;
@@ -183,7 +183,7 @@ export function TuPedido({
               <span>
                 {nombre}
                 {l.elegidas.length > 0 && (
-                  <small>{l.elegidas.map((o) => o.nombre).join(', ')}</small>
+                  <small>{l.elegidas.map((o) => loQuePone(o, lengua)).join(', ')}</small>
                 )}
                 {l.alergenos.length > 0 && (
                   <small>

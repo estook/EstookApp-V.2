@@ -348,8 +348,37 @@ describe('un plato con opciones', () => {
     // Sin contar lo que suma la opción, no es el precio.
     expect(queFalla((await con([opcion], 1100)).resultado)).toBe('ha_cambiado');
     expect(queFalla((await con([opcion, opcion], 1300)).resultado)).toBe('ha_cambiado');
-    const { pedido, resultado } = await con([opcion], 1200);
+    // Quien pide en catalán lo lee en catalán; a la cocina le llega en castellano, como siempre (0266).
+    const [suLocal] = await bar.comoDuena<{ organizacion_id: string }>(
+      'select organizacion_id from estook.local where id = $1',
+      [bar.local],
+    );
+    for (const [entidad, entidadId, texto] of [
+      ['plato', bar.plato['Hamburguesa'], 'Hamburguesa de la casa, en català'],
+      ['opcion', opcion, 'Formatge'],
+    ]) {
+      await bar.comoDuena(
+        `insert into estook.traduccion (organizacion_id, entidad, entidad_id, campo, idioma, texto)
+         values ($1, $2, $3, 'nombre', 'ca', $4)`,
+        [suLocal?.organizacion_id, entidad, entidadId, texto],
+      );
+    }
+    const { pedido, resultado } = await pedir({
+      platos: [{ plato_id: bar.plato['Hamburguesa'], cantidad: 1, opciones: [opcion] }],
+      total_centimos: 1200,
+      lengua: 'ca',
+    });
     expect(resultado.estado).toBe('ok');
+    expect(await comoVa(pedido)).toMatchObject({
+      platos: [
+        {
+          nombre: 'Hamburguesa',
+          enSuIdioma: 'Hamburguesa de la casa, en català',
+          opciones: ['Queso'],
+          opcionesEnSuIdioma: ['Formatge'],
+        },
+      ],
+    });
     const { cuentaId } = await aceptar(pedido);
     expect(
       await bar.comoDuena(
@@ -358,6 +387,14 @@ describe('un plato con opciones', () => {
         [cuentaId, bar.plato['Hamburguesa']],
       ),
     ).toEqual([{ precio: 1200, opciones: expect.stringContaining('Queso') as string }]);
+    // En la cuenta, ni rastro del idioma: el ticket y la cocina, como cualquier otra.
+    expect(
+      await bar.comoDuena(
+        `select opciones::text as opciones from estook.linea_de_cuenta
+          where cuenta_id = $1 and opciones::text like '%Formatge%'`,
+        [cuentaId],
+      ),
+    ).toEqual([]);
     await bar.hacerEnLaCaja('quitar_grupo_de_opciones', { grupo_id: grupoId });
   });
 });

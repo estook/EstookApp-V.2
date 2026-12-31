@@ -76,9 +76,10 @@ const tienda = (platos: readonly PlatoEnLaTienda[], mas: Partial<LaTienda> = {})
 const PUNTO = {
   id: 'g',
   nombre: 'Punto',
+  en: null,
   minimo: 1,
   maximo: 1,
-  opciones: [{ id: 'o', nombre: 'Al punto', precioCentimos: 0, alergenos: [] }],
+  opciones: [{ id: 'o', nombre: 'Al punto', en: null, precioCentimos: 0, alergenos: [] }],
 };
 
 describe('el carrito', () => {
@@ -101,7 +102,7 @@ describe('el carrito', () => {
   });
 
   it('una opción que descuenta más que el plato no lo deja en negativo', () => {
-    const menos = { id: 'm', nombre: 'Sin nada', precioCentimos: -5000, alergenos: [] };
+    const menos = { id: 'm', nombre: 'Sin nada', en: null, precioCentimos: -5000, alergenos: [] };
     expect(elPrecioDe(plato('a'), [menos])).toBe(0);
   });
 

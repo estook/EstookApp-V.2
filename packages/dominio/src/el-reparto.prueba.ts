@@ -36,13 +36,12 @@ describe('el cambio de quien reparte (0255)', () => {
   });
 
   it('nunca ofrece menos de lo que falta, y siempre tres distintas de menor a mayor', () => {
-    for (let falta = 1; falta <= 30000; falta += 1) {
-      const c = lasCantidadesDeCambio(falta);
-      expect(c).toHaveLength(3);
-      expect(Math.min(...c)).toBeGreaterThan(falta);
-      expect([...c].sort((a, b) => a - b)).toEqual(c);
-      expect(new Set(c).size).toBe(3);
-    }
+    // Se juntan las que fallan y se mira una vez: 120.000 `expect` seguidos rozaban los cinco segundos.
+    const mal = Array.from({ length: 30_000 }, (_, i) => i + 1).filter((falta) => {
+      const [una = 0, dos = 0, tres = 0, ...mas] = lasCantidadesDeCambio(falta);
+      return !(falta < una && una < dos && dos < tres && mas.length === 0);
+    });
+    expect(mal).toEqual([]);
     expect(lasCantidadesDeCambio(1350)).toEqual([2000, 3000, 5000]);
     expect(lasCantidadesDeCambio(0)).toEqual([1000, 2000, 3000, 5000]);
   });

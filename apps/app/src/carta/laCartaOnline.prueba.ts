@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { losAjustesDeSerie } from '@estook/dominio';
-import { loQueSeEnsenaEnCorto, type LaCartaOnlineDelLocal } from './laCartaOnline.ts';
+import {
+  conLaLengua,
+  lasLenguasEnCorto,
+  loQueFalta,
+  loQueSeEnsenaEnCorto,
+  paraGuardar,
+  type LaCartaOnlineDelLocal,
+} from './laCartaOnline.ts';
 
 const conSecciones = (cuantas: number) =>
   ({
@@ -35,5 +42,43 @@ describe('lo que se enseña en el QR, en una línea', () => {
         idiomas: false,
       }),
     ).toEqual({ titulo: '1 de tus 2 secciones', nota: '1 sección · en castellano' });
+  });
+});
+
+describe('las lenguas de la carta (0266)', () => {
+  const conTodo = { ...serie, lenguas: ['es', 'en'] as const };
+
+  it('se dicen en castellano, y en su orden', () => {
+    expect(lasLenguasEnCorto({ ...serie, lenguas: ['es'] })).toBe('castellano');
+    expect(lasLenguasEnCorto({ ...serie, lenguas: ['en', 'es', 'ca'] })).toBe(
+      'castellano, catalán e inglés',
+    );
+    expect(lasLenguasEnCorto({ ...serie, lenguas: ['es', 'eu'] })).toBe('castellano y euskera');
+  });
+
+  it('poner una no quita las demás, y quitar el inglés lo dice también como antes', () => {
+    const conCatalan = { ...conTodo, ...conLaLengua(conTodo, 'ca', true) };
+    expect(paraGuardar(conCatalan)).toMatchObject({
+      idiomas: true,
+      idiomas_elegidos: ['en', 'ca'],
+    });
+    const sinIngles = { ...conCatalan, ...conLaLengua(conCatalan, 'en', false) };
+    expect(paraGuardar(sinIngles)).toMatchObject({ idiomas: false, idiomas_elegidos: ['ca'] });
+  });
+
+  it('con una API de antes, solo el inglés, y no se le manda lo que no entiende', () => {
+    expect(conLaLengua(serie, 'ca', true)).toEqual({});
+    expect(conLaLengua(serie, 'en', false)).toEqual({ idiomas: false });
+    expect(paraGuardar(serie)).not.toHaveProperty('idiomas_elegidos');
+  });
+
+  it('lo que falta es de las lenguas puestas', () => {
+    const datos = {
+      ingles: { textos: [], faltan: 5 },
+      otras: { ca: { textos: [], faltan: 3 } },
+    };
+    expect(loQueFalta(datos, ['es', 'ca'])).toBe(3);
+    expect(loQueFalta(datos, ['es', 'ca', 'en'])).toBe(8);
+    expect(loQueFalta({ ingles: datos.ingles }, ['es', 'en'])).toBe(5);
   });
 });

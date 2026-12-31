@@ -334,35 +334,42 @@ export const NOMBRE_DE_LA_LENGUA: Readonly<Record<LenguaDeLaCarta, string>> = {
   en: 'English',
 };
 
-/**
- * **Los que se enseñan hoy.** Las frases fijas están escritas en los cinco, y **un idioma no sale hasta que
- * lo repasa alguien que lo habla** (0262, apartado 5; 0263, apartado 4). Al repasarse uno, se añade aquí y
- * sale en todas partes: en la carta, en la tienda, en sus correos y en lo que traduce Fogón.
- */
-export const LENGUAS_REPASADAS: readonly LenguaDeLaCarta[] = ['es', 'en'];
+/** Y en castellano, para quien los elige en «Los idiomas de tu carta». */
+export const LA_LENGUA_EN_CASTELLANO: Readonly<Record<LenguaDeLaCarta, string>> = {
+  es: 'Castellano',
+  ca: 'Catalán',
+  gl: 'Gallego',
+  eu: 'Euskera',
+  en: 'Inglés',
+};
+
+/** A los que se traduce la carta, que se escribe en castellano. */
+export const LENGUAS_A_TRADUCIR = ['ca', 'gl', 'eu', 'en'] as const;
+export type LenguaTraducida = (typeof LENGUAS_A_TRADUCIR)[number];
+
+/** Las que no son el inglés (0266): lo que se añadió después, y una app o una API de antes no conoce. */
+export type OtraLengua = Exclude<LenguaTraducida, 'en'>;
 
 export function esUnaLenguaDeLaCarta(valor: unknown): valor is LenguaDeLaCarta {
   return typeof valor === 'string' && (LENGUAS_DE_LA_CARTA as readonly string[]).includes(valor);
 }
 
 /**
- * Los idiomas en que sale la carta de un local: el castellano y los que eligió, si ya están repasados.
+ * Los idiomas en que sale la carta de un local: el castellano y los que eligió.
  * `elegidos` nulo es quien no ha tocado nada desde antes de la 0215: el inglés, si lo tenía.
  */
 export function lasLenguasQueSalen(
   elegidos: readonly LenguaDeLaCarta[] | null,
   conIngles: boolean,
-  repasados: readonly LenguaDeLaCarta[] = LENGUAS_REPASADAS,
 ): readonly LenguaDeLaCarta[] {
   const suyos = elegidos ?? (conIngles ? ['en'] : []);
-  return LENGUAS_DE_LA_CARTA.filter(
-    (i) => i === 'es' || (suyos.includes(i) && repasados.includes(i)),
-  );
+  return LENGUAS_DE_LA_CARTA.filter((i) => i === 'es' || suyos.includes(i));
 }
 
 /**
  * **El idioma que le sale a un cliente**: el primero de su móvil que tenga la carta. Quien no habla ninguno
- * de los nuestros lee antes el inglés que el castellano, si lo hay.
+ * de los nuestros lee antes el inglés que el castellano, si lo hay; y quien lo tiene en catalán, gallego o
+ * euskera, en una carta que no lo tiene, el castellano y no el inglés.
  */
 export function laLenguaDelCliente(
   losDeSuMovil: readonly string[],
@@ -372,6 +379,7 @@ export function laLenguaDelCliente(
     const corto = suyo.toLowerCase().split('-')[0];
     const hallado = losDeLaCarta.find((i) => i === corto);
     if (hallado !== undefined) return hallado;
+    if (corto === 'ca' || corto === 'gl' || corto === 'eu') return 'es';
   }
   return losDeSuMovil.length > 0 && losDeLaCarta.includes('en') ? 'en' : 'es';
 }

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { crearCliente } from '@estook/cliente-api';
 import {
   DIRECCION_DE_ESTOOK,
-  elIdiomaDelMovil,
+  laLenguaDelCliente,
+  lasLenguasDe,
   laCartaDeLaDireccion,
   laFormaDelLogo,
   tieneAlgoQueEnsenar,
@@ -189,7 +190,7 @@ function LaDeEstook({
   readonly que: 'estook' | 'subida';
 }) {
   const [agotados, setAgotados] = useState<ReadonlySet<string> | null>(null);
-  const idioma = elIdiomaDelMovil(navigator.languages);
+  const idioma = laLenguaDelCliente(navigator.languages, lasLenguasDe(online));
 
   useEffect(() => {
     if (que !== 'estook' || API === '') return;

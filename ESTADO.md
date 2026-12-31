@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 31 de diciembre de 2026 · **En producción, todo hasta la #379: 214 migraciones y la API** (mirado el 31-dic). La caja para Windows, en la 1.19.0.
+Última actualización: 31 de diciembre de 2026 · **En producción, todo hasta la #384: 215 migraciones y la API** (mirado el 31-dic). La caja para Windows, en la 1.19.0.
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -10,8 +10,8 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **Los pedidos online, parte 1, construidos** (31-dic, [0265](docs/decisiones/0265-pedidos-online-parte-1.md)), en su pull request, con la **migración 0215** y la **API**: la tienda de cada local, para recoger y a domicilio, pagando en el local o en la puerta. **Falta que Richi los fusione, migre, despliegue y pruebe**, con [sus pasos](docs/pasos/pasos-de-los-pedidos-online-1.md) (la 142). La **parte 2, pagar online**, espera a la reunión con Tapaya.
-- **El catalán, el gallego y el euskera de la tienda** están escritos y no se ofrecen: falta que Richi diga quién los repasa.
+- **Los pedidos online, parte 1, en producción** (31-dic, [0265](docs/decisiones/0265-pedidos-online-parte-1.md), #384, con la migración 0215 y la API): la tienda de cada local, para recoger y a domicilio, pagando en el local o en la puerta. **Falta que Richi los pruebe**, con [sus pasos](docs/pasos/pasos-de-los-pedidos-online-1.md) desde el apartado 2 (la 142).
+- **Las cartas y la tienda, en catalán, gallego y euskera** (31-dic, [0266](docs/decisiones/0266-las-cartas-en-catalan-gallego-y-euskera.md)): construido, en su pull request, **sin migración y con la API**. Falta que Richi lo fusione, despliegue y pruebe, con [sus pasos](docs/pasos/pasos-de-las-cartas-en-cinco-idiomas.md) (la 143).
 - **Los idiomas en toda la app y el TPV** (31-dic, pedido por Richi): estudiado en la [0263](docs/decisiones/0263-los-idiomas-en-toda-la-aplicacion.md), con su puesto casi al final. **Hoy, Ajustes › Idioma guarda lo elegido y no cambia nada**: falta que Richi diga si se arregla ya.
 - **Los logos de Uber Eats y Glovo, los de verdad** ([0264](docs/decisiones/0264-los-logos-de-uber-eats-y-glovo.md), #382): fusionados el 31-dic, sin migración ni API. Falta que Richi los mire.
 - **Un solo cobro y la venta rápida con su número** ([0260](docs/decisiones/0260-un-solo-cobro-y-la-rapida-con-su-numero.md), aprobada por Richi con [su maqueta](docs/maquetas/un-solo-cobro-y-las-rapidas.html)): en producción desde el 31-dic (#379), con la migración 0214 y la API. Falta que Richi lo pruebe. El servidor todavía acepta un efectivo sin PIN, por las cajas sin actualizar (0260, apartado 4).
@@ -44,8 +44,8 @@
 
 |             |                                                                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **`main`**  | Todo fusionado hasta la **#382** (31-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
-| **Base**    | Supabase, **214 de 214** migraciones (31-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
+| **`main`**  | Todo fusionado hasta la **#384** (31-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
+| **Base**    | Supabase, **215 de 215** migraciones (31-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
 | **API**     | Con todo lo de `main` (31-dic)                                                                                                                               |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar        |
 | **La caja** | Para Windows, la 1.19.0 (31-dic), con las librerías al día                                                                                                   |
@@ -56,7 +56,7 @@
 
 ## 2 · Lo que es de Richi
 
-**Ahora, lo primero:** los pedidos online, parte 1: fusionar, migrar la 0215, desplegar la API y probarlos, con [sus pasos](docs/pasos/pasos-de-los-pedidos-online-1.md) (la 142).
+**Ahora, lo primero:** las cartas en cinco idiomas: fusionar, desplegar la API y probarlas, con [sus pasos](docs/pasos/pasos-de-las-cartas-en-cinco-idiomas.md) (la 143). Y probar los pedidos online, ya desplegados, con [los suyos](docs/pasos/pasos-de-los-pedidos-online-1.md) desde el apartado 2 (la 142).
 
 **Y lo ya desplegado:**
 
@@ -99,8 +99,8 @@
 
 **Los menús** (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta. Detrás, **pagar online** (el 2), cuando Tapaya conteste.
 
-**La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin, el contrato, el cliente que vuelve, la rentabilidad, las cuatro del reparto y la del cobro son catorce; con los pedidos online, quince. No se hace hasta que él la pida.
+**La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin, el contrato, el cliente que vuelve, la rentabilidad, las cuatro del reparto y la del cobro son catorce; con los pedidos online y las cartas en cinco idiomas, dieciséis. No se hace hasta que él la pida.
 
-Las reseñas se construyen cuando Google conteste. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 142), va antes.
+Las reseñas se construyen cuando Google conteste. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 143), va antes.
 
-**Lo que decidió la IA por su cuenta**: en los pedidos online, en la 0265, apartados 4 y 5; en el cobro, en la 0260, apartados 4 y 5; en las librerías, en la 0258, apartado 3; en el reparto, en la 0257 y la 0256, apartado 4, y en la 0255, apartado 5; en Para llevar, en la 0254, apartado 4; en el admin, de la 0246 a la 0252; en Servicio y Negocio, en la 0243, la 0242 y la 0241, apartado 4; en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en las cartas en cinco idiomas, en la 0266, apartado 3; en los pedidos online, en la 0265, apartados 4 y 5; en el cobro, en la 0260, apartados 4 y 5; en las librerías, en la 0258, apartado 3; en el reparto, en la 0257 y la 0256, apartado 4, y en la 0255, apartado 5; en Para llevar, en la 0254, apartado 4; en el admin, de la 0246 a la 0252; en Servicio y Negocio, en la 0243, la 0242 y la 0241, apartado 4; en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

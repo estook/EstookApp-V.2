@@ -51,7 +51,7 @@ import { avisarDeLoSinResolver } from './appcc.ts';
 import { avisarDeLosPapeles } from './appcc-sanidad.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import { revisarDeNoche } from './fogon-revisa.ts';
-import { traducirLasCartas } from './la-carta-en-ingles.ts';
+import { traducirLasCartas } from './la-carta-traducida.ts';
 
 /**
  * El reloj (0016, montado en la 0048).
@@ -404,7 +404,7 @@ export async function latir(
       ),
     );
 
-    // Cada hora, Fogón traduce al inglés lo nuevo de las cartas online que lo enseñan (0194).
+    // Cada hora, Fogón traduce lo nuevo de las cartas, a las lenguas de cada local (0194 y 0266).
     await sinPararElReloj(contexto, 'traducir las cartas', () =>
       traducirLasCartas(
         contexto,

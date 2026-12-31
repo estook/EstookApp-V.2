@@ -1,33 +1,38 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import {
-  NOMBRE_CORTO_DEL_ALERGENO,
-  NOMBRE_DEL_ALERGENO_EN_INGLES,
+  NOMBRE_DEL_ALERGENO_EN,
   centimos,
   conSimbolo,
+  enLaLengua,
   type Alergeno,
   type LenguaDeLaCarta,
+  type Traducido,
 } from '@estook/dominio';
 import { ICONO_DEL_ALERGENO, IconoCerrar } from '@estook/iconos';
 import { usarElHabla } from './ganchos/usarElHabla.ts';
-import type { PlatoEnLaTienda, SeccionEnLaTienda } from './laTienda.ts';
+import type { PlatoEnLaTienda } from './laTienda.ts';
 
 export const euros = (n: number): string => conSimbolo(centimos(n));
 
 export function elNombre(p: PlatoEnLaTienda, lengua: LenguaDeLaCarta): string {
-  return lengua === 'en' ? (p.en?.nombre ?? p.nombre) : p.nombre;
+  return enLaLengua(p, lengua)?.nombre ?? p.nombre;
 }
 export function laDescripcion(p: PlatoEnLaTienda, lengua: LenguaDeLaCarta): string | null {
-  return lengua === 'en' ? (p.en?.descripcion ?? p.descripcion) : p.descripcion;
+  return enLaLengua(p, lengua)?.descripcion ?? p.descripcion;
 }
-export function laSeccion(s: SeccionEnLaTienda, lengua: LenguaDeLaCarta): string {
-  return lengua === 'en' ? (s.en ?? s.nombre) : s.nombre;
+/** El nombre de una sección, de una pregunta del plato o de una de sus opciones. */
+export function loQuePone(
+  cosa: Traducido<string> & { readonly nombre: string },
+  lengua: LenguaDeLaCarta,
+): string {
+  return enLaLengua(cosa, lengua) ?? cosa.nombre;
 }
 
 export function losAlergenosEnLetra(
   alergenos: readonly Alergeno[],
   lengua: LenguaDeLaCarta,
 ): string {
-  const nombres = lengua === 'en' ? NOMBRE_DEL_ALERGENO_EN_INGLES : NOMBRE_CORTO_DEL_ALERGENO;
+  const nombres = NOMBRE_DEL_ALERGENO_EN[lengua];
   return alergenos.map((a) => nombres[a].toLowerCase()).join(', ');
 }
 

@@ -1,6 +1,12 @@
-import { ALERGENOS, type Alergeno } from './referencia.ts';
+import { ALERGENOS, NOMBRE_CORTO_DEL_ALERGENO, type Alergeno } from './referencia.ts';
 import type { ColorDeLaBotonera, IconoDeLaSeccion } from './botonera.ts';
 import type { HorarioDeLaSemana } from './la-carta-en-las-plataformas.ts';
+import {
+  lasLenguasQueSalen,
+  type LenguaDeLaCarta,
+  type LenguaTraducida,
+  type OtraLengua,
+} from './pedir-online.ts';
 
 /**
  * **La carta online** (M12, adelantada en la 0185, apartado 6; su maqueta aprobada, la segunda vuelta
@@ -43,8 +49,10 @@ export interface AjustesDeLaCartaOnline {
   readonly alergenos: boolean;
   /** Lo agotado sale apagado («Agotado hoy»); si no, no sale. */
   readonly agotados: boolean;
-  /** En el idioma del móvil: hoy, el inglés (Richi, 18-dic). */
+  /** Si sale en inglés. Es lo que entiende una app o una API de antes de la 0266. */
   readonly idiomas: boolean;
+  /** Todas en las que sale, con el castellano (0266). Una API de antes no lo manda: `lasLenguasDe`. */
+  readonly lenguas?: readonly LenguaDeLaCarta[];
   readonly botonReservar: boolean;
   readonly botonAlergenos: boolean;
   readonly botonLlamar: boolean;
@@ -87,12 +95,52 @@ export const TOPE_DE_LO_DE_LLEVAR = 50_000;
 
 export type Distintivo = 'vegetariano' | 'vegano';
 
-export interface EnIngles {
+export interface EnOtraLengua {
   readonly nombre: string;
   readonly descripcion: string | null;
 }
 
-export interface PlatoDeLaCartaOnline {
+/**
+ * **Lo mismo, traducido.** El inglés va en `en`, donde siempre; lo demás, en `otras` (0266), que una API de
+ * antes no manda. Se lee con `enLaLengua`, nunca a mano.
+ */
+export interface Traducido<T> {
+  readonly en: T | null;
+  readonly otras?: Readonly<Partial<Record<OtraLengua, T>>>;
+}
+
+/** Lo traducido a una lengua; nulo en castellano o si todavía no lo está: sale el castellano. */
+export function enLaLengua<T>(cosa: Traducido<T>, lengua: LenguaDeLaCarta): T | null {
+  if (lengua === 'es') return null;
+  return lengua === 'en' ? cosa.en : (cosa.otras?.[lengua] ?? null);
+}
+
+/** Reparte unas traducciones entre `en` y `otras`. */
+export function traducido<T>(suyas: Readonly<Partial<Record<LenguaTraducida, T>>>): Traducido<T> {
+  const { en, ...otras } = suyas;
+  return { en: en ?? null, ...(Object.keys(otras).length === 0 ? {} : { otras }) };
+}
+
+/** Deja solo las lenguas que salen: lo que el local ha quitado no viaja al móvil del cliente. */
+export function soloEnLasLenguas<T>(
+  cosa: Traducido<T>,
+  lenguas: readonly LenguaDeLaCarta[],
+): Traducido<T> {
+  const otras = Object.fromEntries(
+    Object.entries(cosa.otras ?? {}).filter(([l]) => (lenguas as readonly string[]).includes(l)),
+  );
+  return { en: lenguas.includes('en') ? cosa.en : null, otras };
+}
+
+/** En qué lenguas sale: con una API de antes, el castellano y el inglés si está puesto. */
+export function lasLenguasDe(carta: {
+  readonly idiomas: boolean;
+  readonly lenguas?: readonly LenguaDeLaCarta[];
+}): readonly LenguaDeLaCarta[] {
+  return carta.lenguas ?? lasLenguasQueSalen(null, carta.idiomas);
+}
+
+export interface PlatoDeLaCartaOnline extends Traducido<EnOtraLengua> {
   readonly id: string;
   readonly nombre: string;
   readonly descripcion: string | null;
@@ -119,13 +167,11 @@ export interface PlatoDeLaCartaOnline {
     readonly nombre: string;
     readonly entero: boolean;
   } | null;
-  readonly en: EnIngles | null;
 }
 
-export interface SeccionDeLaCartaOnline {
+export interface SeccionDeLaCartaOnline extends Traducido<string> {
   readonly id: string;
   readonly nombre: string;
-  readonly en: string | null;
   /** Un tipo de Bebidas (0190): «De noche» los pone delante. */
   readonly esBebida: boolean;
   readonly icono: IconoDeLaSeccion;
@@ -133,26 +179,23 @@ export interface SeccionDeLaCartaOnline {
   readonly platos: readonly PlatoDeLaCartaOnline[];
 }
 
-export interface PlatoDelMenuOnline {
+export interface PlatoDelMenuOnline extends Traducido<string> {
   readonly nombre: string;
-  readonly en: string | null;
   readonly suplementoCentimos: number;
   readonly agotado: boolean;
 }
 
-export interface MenuDeLaCartaOnline {
+/** El menú del día, con su nombre traducido («Set menu»), de Fogón o corregido a mano (0195). */
+export interface MenuDeLaCartaOnline extends Traducido<string> {
   readonly id: string;
   readonly nombre: string;
-  /** Su nombre en inglés («Set menu»), de Fogón o corregido a mano (0195). */
-  readonly en: string | null;
   readonly precioCentimos: number | null;
   readonly entraPan: boolean;
   readonly entraCafe: boolean;
-  readonly partes: readonly {
+  readonly partes: readonly (Traducido<string> & {
     readonly nombre: string;
-    readonly en: string | null;
     readonly platos: readonly PlatoDelMenuOnline[];
-  }[];
+  })[];
 }
 
 /** Si está abierto ahora, y hasta cuándo; o cuándo abre hoy. Nulo: no se sabe su horario. */
@@ -211,6 +254,8 @@ export interface LaCartaOnlineQueSeEnsena {
   /** Lo agotado sale apagado; si no, no sale (tampoco lo que se agota con la carta abierta). */
   readonly agotados: boolean;
   readonly idiomas: boolean;
+  /** Las lenguas entre las que elige el cliente (0266). Una API de antes no lo manda: `lasLenguasDe`. */
+  readonly lenguas?: readonly LenguaDeLaCarta[];
   readonly botones: LosBotonesDeLaCarta;
   /** Nulo si el local no lo enseña, o si ya sale el botón de pedir. Con los dos vacíos, sin cifras. */
   readonly paraLlevar: {
@@ -221,7 +266,7 @@ export interface LaCartaOnlineQueSeEnsena {
 
 /**
  * **Lo que se enseña**, con lo que eligió el local: fuera lo oculto, lo agotado si no se enseña, los
- * alérgenos si no se enseñan y el inglés si no lo quiere; sin secciones vacías; y los botones que
+ * alérgenos si no se enseñan y las lenguas que no quiere; sin secciones vacías; y los botones que
  * tienen a dónde llevar (Llamar sin teléfono no sale, ni Reservar sin reservas por internet).
  */
 export function laQueSeEnsena(
@@ -229,29 +274,31 @@ export function laQueSeEnsena(
   ajustes: AjustesDeLaCartaOnline,
 ): LaCartaOnlineQueSeEnsena {
   const ocultas = new Set(ajustes.ocultas);
+  const lenguas = lasLenguasDe(ajustes);
   const elPlato = (p: PlatoDeLaCartaOnline): PlatoDeLaCartaOnline => ({
     ...p,
+    ...soloEnLasLenguas(p, lenguas),
     alergenos: ajustes.alergenos ? p.alergenos : [],
-    en: ajustes.idiomas ? p.en : null,
   });
   const secciones = entera.secciones
     .filter((s) => !ocultas.has(s.id))
     .map((s) => ({
       ...s,
-      en: ajustes.idiomas ? s.en : null,
+      ...soloEnLasLenguas(s, lenguas),
       platos: s.platos.filter((p) => ajustes.agotados || !p.agotado).map(elPlato),
     }))
     .filter((s) => s.platos.length > 0);
   const menus = (ajustes.menuDelDia ? entera.menus : [])
     .map((m) => ({
       ...m,
+      ...soloEnLasLenguas(m, lenguas),
       partes: m.partes
         .map((parte) => ({
           ...parte,
-          en: ajustes.idiomas ? parte.en : null,
+          ...soloEnLasLenguas(parte, lenguas),
           platos: parte.platos
             .filter((p) => ajustes.agotados || !p.agotado)
-            .map((p) => ({ ...p, en: ajustes.idiomas ? p.en : null })),
+            .map((p) => ({ ...p, ...soloEnLasLenguas(p, lenguas) })),
         }))
         .filter((parte) => parte.platos.length > 0),
     }))
@@ -267,6 +314,7 @@ export function laQueSeEnsena(
     alergenos: ajustes.alergenos,
     agotados: ajustes.agotados,
     idiomas: ajustes.idiomas,
+    lenguas,
     botones: {
       reservar: ajustes.botonReservar ? local.reservar : null,
       llamar: ajustes.botonLlamar ? local.telefono : null,
@@ -367,11 +415,10 @@ export function losAlergenosJuntos(...listas: readonly (readonly string[])[]): A
 
 // ═══ La bodega, por copa y por botella ═══════════════════════════════════════
 
-export interface FilaDeLaBodega {
+export interface FilaDeLaBodega extends Traducido<EnOtraLengua> {
   readonly clave: string;
   readonly nombre: string;
   readonly descripcion: string | null;
-  readonly en: EnIngles | null;
   readonly copa: PlatoDeLaCartaOnline | null;
   readonly botella: PlatoDeLaCartaOnline | null;
 }
@@ -393,6 +440,7 @@ export function laBodega(platos: readonly PlatoDeLaCartaOnline[]): FilaDeLaBodeg
     nombre: p.nombre,
     descripcion: p.descripcion,
     en: p.en,
+    ...(p.otras === undefined ? {} : { otras: p.otras }),
     copa: p.producto?.entero === true ? null : p,
     botella: p.producto?.entero === true ? p : null,
   });
@@ -407,6 +455,7 @@ export function laBodega(platos: readonly PlatoDeLaCartaOnline[]): FilaDeLaBodeg
       nombre: botella.nombre,
       descripcion: botella.descripcion ?? copa.descripcion,
       en: botella.en,
+      ...(botella.otras === undefined ? {} : { otras: botella.otras }),
       copa,
       botella,
     };
@@ -421,44 +470,97 @@ export function esUnaBodega(platos: readonly PlatoDeLaCartaOnline[]): boolean {
 }
 
 /**
- * **Los catorce en inglés**, cortos como los de la sala (`NOMBRE_CORTO_DEL_ALERGENO`): los del anexo II
- * del Reglamento (UE) 1169/2011 en su versión inglesa, en una palabra o dos.
+ * **Los catorce, en cada lengua**, cortos como los de la sala. En inglés, los del anexo II del Reglamento (UE)
+ * 1169/2011. Ese reglamento no existe en catalán, gallego ni euskera: el catalán es el de la guía de la Agència
+ * de Salut Pública de Catalunya; el euskera, el de las páginas de salud del Gobierno Vasco y ELIKA; y el
+ * gallego, el que llevan los menús de los comedores escolares.
  */
-export const NOMBRE_DEL_ALERGENO_EN_INGLES: Readonly<Record<Alergeno, string>> = {
-  gluten: 'Gluten',
-  crustaceos: 'Crustaceans',
-  huevos: 'Egg',
-  pescado: 'Fish',
-  cacahuetes: 'Peanuts',
-  soja: 'Soy',
-  lacteos: 'Milk',
-  frutos_de_cascara: 'Nuts',
-  apio: 'Celery',
-  mostaza: 'Mustard',
-  sesamo: 'Sesame',
-  sulfitos: 'Sulphites',
-  altramuces: 'Lupin',
-  moluscos: 'Molluscs',
+export const NOMBRE_DEL_ALERGENO_EN: Readonly<
+  Record<LenguaDeLaCarta, Readonly<Record<Alergeno, string>>>
+> = {
+  es: NOMBRE_CORTO_DEL_ALERGENO,
+  ca: {
+    gluten: 'Gluten',
+    crustaceos: 'Crustacis',
+    huevos: 'Ou',
+    pescado: 'Peix',
+    cacahuetes: 'Cacauet',
+    soja: 'Soja',
+    lacteos: 'Llet',
+    frutos_de_cascara: 'Fruits secs',
+    apio: 'Api',
+    mostaza: 'Mostassa',
+    sesamo: 'Sèsam',
+    sulfitos: 'Sulfits',
+    altramuces: 'Tramussos',
+    moluscos: 'Mol·luscs',
+  },
+  gl: {
+    gluten: 'Glute',
+    crustaceos: 'Crustáceos',
+    huevos: 'Ovo',
+    pescado: 'Peixe',
+    cacahuetes: 'Cacahuete',
+    soja: 'Soia',
+    lacteos: 'Leite',
+    frutos_de_cascara: 'Froitos secos',
+    apio: 'Apio',
+    mostaza: 'Mostaza',
+    sesamo: 'Sésamo',
+    sulfitos: 'Sulfitos',
+    altramuces: 'Altramuces',
+    moluscos: 'Moluscos',
+  },
+  eu: {
+    gluten: 'Glutena',
+    crustaceos: 'Krustazeoak',
+    huevos: 'Arrautza',
+    pescado: 'Arraina',
+    cacahuetes: 'Kakahuetea',
+    soja: 'Soja',
+    lacteos: 'Esnea',
+    frutos_de_cascara: 'Fruitu lehorrak',
+    apio: 'Apioa',
+    mostaza: 'Ziapea',
+    sesamo: 'Sesamoa',
+    sulfitos: 'Sulfitoak',
+    altramuces: 'Lupinuak',
+    moluscos: 'Moluskuak',
+  },
+  en: {
+    gluten: 'Gluten',
+    crustaceos: 'Crustaceans',
+    huevos: 'Egg',
+    pescado: 'Fish',
+    cacahuetes: 'Peanuts',
+    soja: 'Soy',
+    lacteos: 'Milk',
+    frutos_de_cascara: 'Nuts',
+    apio: 'Celery',
+    mostaza: 'Mustard',
+    sesamo: 'Sesame',
+    sulfitos: 'Sulphites',
+    altramuces: 'Lupin',
+    moluscos: 'Molluscs',
+  },
 };
-
-// ═══ El idioma ═══════════════════════════════════════════════════════════════
-
-export type IdiomaDeLaCarta = 'es' | 'en';
-
-/**
- * **El idioma del móvil** (M12: «en el idioma del móvil»): en castellano quien lo tiene en castellano o
- * en otra lengua de España; los demás, en inglés, que es la que hay (Richi, 18-dic: primero el inglés).
- */
-export function elIdiomaDelMovil(idiomas: readonly string[]): IdiomaDeLaCarta {
-  const primero = (idiomas[0] ?? 'es').toLowerCase();
-  return /^(es|ca|gl|eu)\b/.test(primero) ? 'es' : 'en';
-}
 
 // ═══ Lo que le falta por traducir a Fogón ════════════════════════════════════
 
-/** Un texto de la carta para traducir: el nombre de un plato, su descripción, una sección, el nombre de un menú o una de sus partes. */
+/** De qué es un texto que se traduce. Las opciones de un plato y sus grupos, desde la 0266. */
+export const ENTIDADES_TRADUCIDAS = [
+  'plato',
+  'seccion_de_carta',
+  'seccion_de_menu',
+  'menu',
+  'grupo_de_opciones',
+  'opcion',
+] as const;
+export type EntidadTraducida = (typeof ENTIDADES_TRADUCIDAS)[number];
+
+/** Un texto de la carta para traducir: un nombre o la descripción de un plato. */
 export interface TextoParaTraducir {
-  readonly entidad: 'plato' | 'seccion_de_carta' | 'seccion_de_menu' | 'menu';
+  readonly entidad: EntidadTraducida;
   readonly entidadId: string;
   readonly campo: 'nombre' | 'descripcion';
   readonly texto: string;

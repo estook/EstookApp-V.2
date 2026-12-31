@@ -41,7 +41,7 @@ Lo pidió Richi al ver la maqueta: «te falla el repartidor y quitas el online, 
 1. **«Entrega» lleva también el horario** y las formas de pago en la puerta, en la app. No estaban y hacían falta.
 2. **«Online, con tarjeta» no se enseña**: es de la parte 2.
 3. **Glovo no sale en «Elegir platos»**: su carta la lleva Glovo · 2, sin hacer.
-4. **Catalán, gallego y euskera están escritos y no se ofrecen** hasta que los repase alguien que los hable. Se encienden en una línea.
+4. ~~**Catalán, gallego y euskera están escritos y no se ofrecen** hasta que los repase alguien que los hable.~~ Salen desde la [0266](0266-las-cartas-en-catalan-gallego-y-euskera.md).
 5. **«Tus tiendas»** tiene el interruptor, el «hasta cuándo» y el domicilio, por lo que pidió Richi. La maqueta ya lo enseña.
 6. **Quien pide a domicilio ve su dirección** en «cómo va», para darse cuenta si se equivocó antes de que lo acepten.
 
@@ -90,5 +90,5 @@ Medido en este ordenador, con una base que atiende de una en una: es el peor cas
 ## 9 · Lo que falta
 
 - **La parte 2, pagar online**: espera a la reunión con Tapaya, hacia el 8 de enero.
-- **Quién repasa** el catalán, el gallego y el euskera (Richi).
+- ~~**Quién repasa** el catalán, el gallego y el euskera (Richi).~~ Decidido el mismo día: los comprueba la IA ([0266](0266-las-cartas-en-catalan-gallego-y-euskera.md)).
 - **La foto del local al mandar el enlace por WhatsApp**: hoy sale la de Estook. Necesita que la web esté en otro servidor (la mudanza).

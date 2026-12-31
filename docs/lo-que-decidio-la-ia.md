@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Las cartas en catalán, gallego y euskera (31-dic), en la [0266](decisiones/0266-las-cartas-en-catalan-gallego-y-euskera.md), apartado 3: que el idioma de la zona se recomiende y no se ponga solo, que a un móvil en catalán sin catalán en la carta le salga el castellano, las horas sueltas en euskera, y que la tienda recuerde el idioma elegido.
 - Los pedidos online, parte 1 (31-dic), en la [0265](decisiones/0265-pedidos-online-parte-1.md), apartados 2, 4 y 5: cómo se mantiene una pausa sin fin en Uber y Glovo, que el envase por plato no cuente las bebidas, que la nota sea para quien reparte, que un pedido aceptado no lo cancele el cliente, que no haya «aceptar solos», los topes contra bromas y que tres idiomas esperen a quien los repase.
 - Los logos de Uber Eats y Glovo (31-dic), en la [0264](decisiones/0264-los-logos-de-uber-eats-y-glovo.md), apartado 3: que la cocina, el papel y la campana sigan con palabras; y el recorte del fondo liso, para que el nombre se lea en pequeño.
 - Un solo cobro y la rápida con su número (30-dic), en la [0260](decisiones/0260-un-solo-cobro-y-la-rapida-con-su-numero.md), apartados 4 y 5: que el PIN vaya al final, que el servidor aún acepte un efectivo sin PIN por las cajas de antes, «En marcha» en «Ahora», dónde queda «Pedir» en una rápida y que sin internet el número llegue al subir.

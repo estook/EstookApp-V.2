@@ -145,7 +145,7 @@ export function loQueSeSale(page: Page) {
       }
       return false;
     };
-    return Array.from(document.querySelectorAll<HTMLElement>('main *, dialog[open] *'))
+    return Array.from(document.querySelectorAll<HTMLElement>('main *, .co *, dialog[open] *'))
       .filter((e) => {
         const r = e.getBoundingClientRect();
         return (

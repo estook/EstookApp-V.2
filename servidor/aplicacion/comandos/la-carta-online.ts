@@ -1,13 +1,20 @@
 import { z } from 'zod';
 import {
   DISENOS_DE_LA_CARTA,
+  ENTIDADES_TRADUCIDAS,
+  LENGUAS_A_TRADUCIR,
   LENGUAS_DE_LA_CARTA,
   TOPE_DE_LO_DE_LLEVAR,
   claveDelTexto,
+  laLenguaQueSePropone,
+  lasLenguasDe,
   loQueFaltaPorTraducir,
   losAjustesDeSerie,
   type AjustesDeLaCartaOnline,
+  type EntidadTraducida,
   type LaCartaOnlineEntera,
+  type LenguaDeLaCarta,
+  type LenguaTraducida,
 } from '@estook/dominio';
 import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { loQueEnsenaElLocal, siReservaPorInternet } from '../consultas/carta.ts';
@@ -15,12 +22,13 @@ import { elLocalDeLaCarta, puedeEditarLaCarta } from '../consultas/mi-carta.ts';
 import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { hayPedidosOnlineEnLaBase } from '../el-envase.ts';
 import { comoEstaFogon } from '../fogon.ts';
-import { traducirLoQueFalta, type LoTraducido } from '../la-carta-en-ingles.ts';
+import { traducirLoQueFalta, type LoTraducido } from '../la-carta-traducida.ts';
 import {
   LOCAL_SIN_DATOS,
   hayCartaOnlineEnLaBase,
   laCartaEntera,
   lasGuardadas,
+  loQueSeTraduce,
   losAjustesDeLaCartaOnline,
   siEstaAbierto,
 } from '../la-carta-online.ts';
@@ -32,9 +40,9 @@ import { enNombreDelSistema } from '../pago.ts';
  * **Carta › Carta online › Tu QR y tu web** (M12; la 0185, apartado 6; la 0194; la maqueta aprobada el
  * 18-dic).
  *
- *   la_carta_online           lo que eligió el local, la carta entera para la vista previa y el inglés
+ *   la_carta_online           lo que eligió el local, la carta entera para la vista previa y sus traducciones
  *   guardar_la_carta_online   el diseño, qué abre el QR, qué se enseña, los botones y Para llevar
- *   corregir_el_ingles        «La carta en inglés» › Guardar: lo corregido, Fogón ya no lo toca
+ *   corregir_el_ingles        «La carta en inglés», «en catalán»… › Guardar: lo corregido, Fogón ya no lo toca
  *   traducir_la_carta         Fogón traduce lo que falta (también lo hace el reloj, cada hora)
  *
  * El QR y la dirección siguen donde estaban (`mi_local`, `TuCartaYSuQr`); la carta subida, también
@@ -81,17 +89,24 @@ async function tieneCartaSubida(contexto: Contexto, localId: string): Promise<bo
 
 // ═══ La pantalla ══════════════════════════════════════════════════════════════
 
-/** Un texto de la carta con su inglés, para «La carta en inglés». */
-export interface TextoEnIngles {
-  readonly entidad: 'plato' | 'seccion_de_carta' | 'seccion_de_menu' | 'menu';
+/** Un texto de la carta con su traducción, para «La carta en catalán», «en inglés»… */
+export interface TextoTraducido {
+  readonly entidad: EntidadTraducida;
   readonly entidadId: string;
   readonly campo: 'nombre' | 'descripcion';
   readonly es: string;
+  /** Lo traducido. Se llama así desde que solo había inglés (0194), y las apps de antes lo leen. */
   readonly en: string | null;
   /** Una persona la dio por buena o la escribió. */
   readonly revisada: boolean;
   /** La escribió una persona: Fogón ya no la toca. */
   readonly corregida: boolean;
+}
+
+export interface LaTraduccion {
+  readonly textos: readonly TextoTraducido[];
+  /** Lo que Fogón todavía no ha traducido (o se cambió después). */
+  readonly faltan: number;
 }
 
 export interface LaCartaOnlineDelLocal {
@@ -102,11 +117,11 @@ export interface LaCartaOnlineDelLocal {
   /** La carta entera, para que la vista previa aplique los ajustes mientras se cambian. */
   readonly carta: LaCartaOnlineEntera;
   readonly tieneCartaSubida: boolean;
-  readonly ingles: {
-    readonly textos: readonly TextoEnIngles[];
-    /** Lo que Fogón todavía no ha traducido (o se cambió después). */
-    readonly faltan: number;
-  };
+  readonly ingles: LaTraduccion;
+  /** Lo mismo en las demás lenguas que tiene puestas (0266). */
+  readonly otras: Readonly<Partial<Record<LenguaTraducida, LaTraduccion>>>;
+  /** La lengua que se le propone por dónde está; nula fuera de Cataluña, Baleares, Galicia y el País Vasco. */
+  readonly propuesta: LenguaDeLaCarta | null;
   /** Si Fogón puede traducir ahora en este local. */
   readonly fogon: boolean;
 }
@@ -132,7 +147,7 @@ export const laCartaOnlineDelLocal = consulta<Record<string, never>, LaCartaOnli
       direccion === null ? Promise.resolve(null) : siSePideOnline(contexto, direccion),
       siEstaAbierto(contexto, localId),
     ]);
-    const { entera, textos, traducciones } = await laCartaEntera(
+    const leida = await laCartaEntera(
       contexto,
       localId,
       {
@@ -143,16 +158,12 @@ export const laCartaOnlineDelLocal = consulta<Record<string, never>, LaCartaOnli
       },
       ensena?.paginas ?? [],
     );
-    const faltan = loQueFaltaPorTraducir(textos, lasGuardadas(traducciones)).length;
-    return {
-      abierta,
-      puedeEditar,
-      ajustes,
-      carta: entera,
-      tieneCartaSubida: subida,
-      ingles: {
+    const { textos, traducciones } = await loQueSeTraduce(contexto, localId, leida);
+    const laTraduccionA = (lengua: LenguaTraducida): LaTraduccion => {
+      const suyas = traducciones.get(lengua);
+      return {
         textos: textos.map((t) => {
-          const ya = traducciones.get(claveDelTexto(t));
+          const ya = suyas?.get(claveDelTexto(t));
           return {
             entidad: t.entidad,
             entidadId: t.entidadId,
@@ -163,8 +174,27 @@ export const laCartaOnlineDelLocal = consulta<Record<string, never>, LaCartaOnli
             corregida: ya !== undefined && !ya.propuesta_por_ia,
           };
         }),
-        faltan,
-      },
+        faltan: loQueFaltaPorTraducir(textos, lasGuardadas(traducciones, lengua)).length,
+      };
+    };
+    const lenguas = lasLenguasDe(ajustes);
+    const [donde] = await contexto.sql<{ codigo_postal: string | null }[]>`
+      select codigo_postal from estook.local where id = ${localId}::uuid
+    `;
+    return {
+      abierta,
+      puedeEditar,
+      ajustes,
+      carta: leida.entera,
+      tieneCartaSubida: subida,
+      ingles: laTraduccionA('en'),
+      otras: Object.fromEntries(
+        LENGUAS_A_TRADUCIR.filter((l) => l !== 'en' && lenguas.includes(l)).map((l) => [
+          l,
+          laTraduccionA(l),
+        ]),
+      ),
+      propuesta: laLenguaQueSePropone(donde?.codigo_postal ?? null),
       fogon: fogon.habla,
     };
   },
@@ -244,13 +274,26 @@ export const guardarLaCartaOnline = comando<EntradaGuardarLaCartaOnline, Ajustes
           actualizado_en = now(), actualizado_por = excluded.actualizado_por
       `,
     );
-    if (entrada.idiomas_elegidos !== undefined && (await hayPedidosOnlineEnLaBase(contexto))) {
-      const elegidos = LENGUAS_DE_LA_CARTA.filter((l) => entrada.idiomas_elegidos?.includes(l));
+    if (await hayPedidosOnlineEnLaBase(contexto)) {
+      // Una app de antes solo sabe del inglés: lo pone o lo quita, y las demás se quedan como estén.
+      const [antes] = await enNombreDelSistema(
+        contexto,
+        () => contexto.sql<{ elegidos: string[] | null }[]>`
+          select idiomas_elegidos::text[] as elegidos
+            from estook.carta_online where local_id = ${localId}::uuid
+        `,
+      );
+      const pedidos = entrada.idiomas_elegidos ?? [
+        ...(antes?.elegidos ?? []).filter((l) => l !== 'en'),
+        ...(entrada.idiomas ? ['en'] : []),
+      ];
+      const elegidos = LENGUAS_A_TRADUCIR.filter((l) => pedidos.includes(l));
       await enNombreDelSistema(
         contexto,
         () => contexto.sql`
           update estook.carta_online
-             set idiomas_elegidos = ${comoLista(elegidos)}::text::estook.idioma[]
+             set idiomas_elegidos = ${comoLista(elegidos)}::text::estook.idioma[],
+                 idiomas = ${elegidos.includes('en')}
            where local_id = ${localId}::uuid
         `,
       );
@@ -291,15 +334,17 @@ export async function ponerElEnvioYElMinimo(
   await anotarEnElLocal(contexto, 'cambiar_la_carta_online', localId, envio);
 }
 
-// ═══ El inglés ════════════════════════════════════════════════════════════════
+// ═══ Corregir la traducción ═══════════════════════════════════════════════════
 
 export const entradaCorregirElIngles = z
   .object({
+    /** A cuál. Una app de antes no lo dice: el inglés. */
+    lengua: z.enum(LENGUAS_A_TRADUCIR).optional(),
     textos: z
       .array(
         z
           .object({
-            entidad: z.enum(['plato', 'seccion_de_carta', 'seccion_de_menu', 'menu']),
+            entidad: z.enum(ENTIDADES_TRADUCIDAS),
             entidad_id: z.guid(),
             campo: z.enum(['nombre', 'descripcion']),
             en: z.string().trim().min(1).max(600),
@@ -314,7 +359,7 @@ export const entradaCorregirElIngles = z
 export type EntradaCorregirElIngles = z.infer<typeof entradaCorregirElIngles>;
 
 /**
- * «La carta en inglés» › Guardar: **lo que se ve se da por bueno**. Lo que se cambió queda como de una
+ * «La carta en inglés», «en catalán»… › Guardar: **lo que se ve se da por bueno**. Lo que se cambió queda como de una
  * persona y Fogón ya no lo toca; lo que no, queda revisado. Solo textos de la carta de este local.
  */
 export const corregirElIngles = comando<EntradaCorregirElIngles, { readonly guardados: number }>({
@@ -325,13 +370,19 @@ export const corregirElIngles = comando<EntradaCorregirElIngles, { readonly guar
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaCarta(contexto);
     await laBaseEstaAlDia(contexto);
-    const { textos, traducciones } = await laCartaEntera(contexto, localId, LOCAL_SIN_DATOS, []);
+    const lengua = entrada.lengua ?? 'en';
+    const { textos, traducciones } = await loQueSeTraduce(
+      contexto,
+      localId,
+      await laCartaEntera(contexto, localId, LOCAL_SIN_DATOS, []),
+    );
+    const guardadas = traducciones.get(lengua);
     const deLaCarta = new Map(textos.map((t) => [claveDelTexto(t), t]));
     const filas = entrada.textos.flatMap((t) => {
       const clave = claveDelTexto({ entidad: t.entidad, entidadId: t.entidad_id, campo: t.campo });
       const suyo = deLaCarta.get(clave);
       if (suyo === undefined) return [];
-      const antes = traducciones.get(clave);
+      const antes = guardadas?.get(clave);
       // Sin cambiar lo que propuso Fogón, sigue siendo de Fogón (y revisado); cambiado, de una persona.
       const deFogon = antes !== undefined && antes.propuesta_por_ia && antes.texto === t.en;
       return [
@@ -357,7 +408,7 @@ export const corregirElIngles = comando<EntradaCorregirElIngles, { readonly guar
           (organizacion_id, entidad, entidad_id, campo, idioma, texto, del_texto,
            propuesta_por_ia, aprobada, aprobada_por, aprobada_en)
         select ${laOrganizacionDeLaSesion(contexto)}::uuid, f.entidad, f.entidad_id::uuid, f.campo,
-               'en', f.texto, f.del_texto, f.de_fogon, true, ${contexto.personaId}::uuid, now()
+               ${lengua}::estook.idioma, f.texto, f.del_texto, f.de_fogon, true, ${contexto.personaId}::uuid, now()
           from jsonb_to_recordset(${JSON.stringify(filas)}::text::jsonb)
                as f(entidad text, entidad_id text, campo text, texto text, del_texto text,
                     de_fogon boolean)
@@ -367,7 +418,10 @@ export const corregirElIngles = comando<EntradaCorregirElIngles, { readonly guar
                aprobada_por = excluded.aprobada_por, aprobada_en = excluded.aprobada_en
       `,
     );
-    await anotarEnElLocal(contexto, 'corregir_el_ingles', localId, { textos: filas.length });
+    await anotarEnElLocal(contexto, 'corregir_el_ingles', localId, {
+      lengua,
+      textos: filas.length,
+    });
     return { guardados: filas.length };
   },
 });

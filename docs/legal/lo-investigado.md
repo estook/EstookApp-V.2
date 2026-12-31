@@ -484,6 +484,7 @@ En la [ley de consumidores](https://www.boe.es/buscar/act.php?id=BOE-A-2007-2055
 - **CITADO.** El Tribunal Constitucional da por bueno ese artículo 128-1 si se entiende que no excluye el castellano, y dice que entre particulares no se puede imponer el uso de una lengua «de modo general, inmediato y directo» ([Sentencia 88/2017](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2017-8473), fundamentos 4 y 5). Esa sentencia no trata del artículo 32.3 de la ley de 1998.
 - **INTERPRETACIÓN.** Una carta es un documento de oferta de servicios: en Cataluña conviene tenerla en los dos idiomas, **y vale también para la carta del QR**, que hoy solo sabe castellano e inglés.
 - **CITADO.** En Galicia, quien compra puede usar cualquiera de las dos lenguas, y es la Administración la que fomenta que las ofertas estén en gallego ([Ley 2/2012, art. 46](https://www.boe.es/buscar/act.php?id=BOE-A-2012-5595)). **PENDIENTE**: el País Vasco, la Comunidad Valenciana, Baleares y Navarra no se han mirado.
+- **CITADO.** «Las facturas podrán expedirse en cualquier lengua». Hacienda puede pedir la traducción al castellano o a otra lengua oficial de las expedidas «en una lengua no oficial» ([RD 1619/2012, art. 12.2](https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696)). Una en catalán, gallego o euskera no la necesita; una en inglés, si la piden, sí. Es para los idiomas de Estook ([0263](../decisiones/0263-los-idiomas-en-toda-la-aplicacion.md)).
 
 ## Lo que sí o sí necesita a un profesional, y cuándo
 

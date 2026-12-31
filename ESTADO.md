@@ -10,7 +10,8 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **Pedir online, decidido y con su puesto** (31-dic; #381, solo documentos): lo decidido y dónde entra, en la [0262](docs/decisiones/0262-pedir-online-lo-decidido-y-donde-encaja.md); cómo funciona, en la [0261](docs/decisiones/0261-los-pedidos-online-la-investigacion.md). **Nada construido.** Va después de Los menús, en tres entregas. Falta su maqueta, probar en el entorno de Tapaya que se puede retener y cobrar después, y sus respuestas.
+- **Pedir online, decidido y con su puesto** (31-dic; #381, solo documentos): lo decidido y dónde entra, en la [0262](docs/decisiones/0262-pedir-online-lo-decidido-y-donde-encaja.md); cómo funciona, en la [0261](docs/decisiones/0261-los-pedidos-online-la-investigacion.md). **Nada construido.** Va después de Los menús, en tres entregas. **[Su maqueta](docs/maquetas/pedidos-online.html) está hecha y espera el sí de Richi**; con él se aprueban los cambios a Carta online (0262, apartado 11). Después: la maqueta de «Para llevar» en el TPV, y probar en el entorno de Tapaya que se puede retener y cobrar después.
+- **Los idiomas en toda la app y el TPV** (31-dic, pedido por Richi): estudiado en la [0263](docs/decisiones/0263-los-idiomas-en-toda-la-aplicacion.md), con su puesto casi al final. **Hoy, Ajustes › Idioma guarda lo elegido y no cambia nada**: falta que Richi diga si se arregla ya.
 - **Un solo cobro y la venta rápida con su número** ([0260](docs/decisiones/0260-un-solo-cobro-y-la-rapida-con-su-numero.md), aprobada por Richi con [su maqueta](docs/maquetas/un-solo-cobro-y-las-rapidas.html)): en producción desde el 31-dic (#379), con la migración 0214 y la API. Falta que Richi lo pruebe. El servidor todavía acepta un efectivo sin PIN, por las cajas sin actualizar (0260, apartado 4).
 - **Las librerías, al día** ([0258](docs/decisiones/0258-las-librerias-al-dia.md)): en producción desde el 31-dic (#378), con la caja 1.19.0 publicada. Falta que Richi lo pruebe.
 - **El reparto del local** ([0253](docs/decisiones/0253-el-reparto-del-local-la-propuesta.md)). **En producción, las cuatro primeras** (#373 a #377; [0254](docs/decisiones/0254-para-llevar-claro-y-en-orden.md), [0255](docs/decisiones/0255-quien-lo-lleva-y-su-dinero.md), [0256](docs/decisiones/0256-el-movil-que-solo-reparte.md) y [0257](docs/decisiones/0257-lo-que-ahorra-teclear.md)), por probar. **La 5 no se empieza**: espera a Tapaya, y la reunión se ha aplazado a hacia el 8 de enero (0253, apartado 13).
@@ -92,7 +93,7 @@
 
 ## 3 · El siguiente paso
 
-**Los menús** (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta. Detrás va **Pedir online** (del 2 al 4), y su maqueta se puede ir haciendo a la vez.
+**Los menús** (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta. Detrás va **Pedir online** (del 2 al 4), con su maqueta hecha.
 
 **La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin, el contrato, el cliente que vuelve, la rentabilidad, las cuatro del reparto y la del cobro son catorce. No se hace hasta que él la pida.
 

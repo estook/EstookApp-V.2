@@ -271,7 +271,7 @@ Lo del envase (apartado 11) se puede hacer suelto y antes, porque le hace falta 
 
 ## 13 · «Pedidos online», la pantalla de Estook
 
-En **Carta › Carta online**. **Dónde entra, cómo se enciende y cómo se ve, rehecho en la [0262](0262-pedir-online-lo-decidido-y-donde-encaja.md)** (apartados 3 a 6): ya no es una pestaña más, y se llama «Pedir online». Lo del momento (pausar, avisar de retraso, aceptar solos) va en Estook TPV, donde está lo de Uber. Con su maqueta antes del código.
+En **Carta › Carta online**. **Dónde entra, cómo se enciende y cómo se ve, rehecho en la [0262](0262-pedir-online-lo-decidido-y-donde-encaja.md)** (apartados 3 a 6), con su maqueta: los platos se marcan en «Elegir platos», y aquí va lo de la tienda. Lo del momento (pausar, avisar de retraso, aceptar solos) va en Estook TPV, donde está lo de Uber. Con su maqueta antes del código.
 
 - **Lo que se ve al entrar**: encendido o apagado, y «Ponlo en tu web».
 - **Qué se vende**: todo lo de la carta, y se quitan categorías o platos. El precio de llevar, el mismo que en sala si no se toca.

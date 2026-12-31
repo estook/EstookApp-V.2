@@ -1,35 +1,37 @@
 # 0262 · Pedir online: lo que decidió Richi y cómo entra sin recargar la app
 
-**31 de diciembre de 2026.** Richi contestó a [la investigación](0261-los-pedidos-online-la-investigacion.md) y pidió auditar sus dudas, ver cómo lo hacen otros y darle un puesto en el camino. **Sigue siendo solo un documento: no se ha tocado ni código, ni la base, ni el TPV.** Aquí está lo decidido, lo contestado y lo que se propone para la maqueta. Cómo funciona por dentro, con Tapaya, la cocina y el almacén, sigue en la 0261.
+**31 de diciembre de 2026.** Richi contestó a [la investigación](0261-los-pedidos-online-la-investigacion.md) y pidió auditar sus dudas, ver cómo lo hacen otros y darle un puesto en el camino. **Sigue siendo solo un documento: no se ha tocado ni código, ni la base, ni el TPV.** Ese mismo día leyó la primera propuesta y dio la suya, que es la que manda ahora (apartado 3). Aquí está lo decidido, lo contestado y lo que enseña la maqueta. Cómo funciona por dentro, con Tapaya, la cocina y el almacén, sigue en la 0261.
 
 ## En corto
 
 - **Decidido**: con Tapaya; Pro, pedir y pagar en el local; Pay, pagar online; una página aparte de la carta, y el local elige cómo ponerla en su web.
 - **Lo de Hacienda no nos toca, y Richi tenía razón.** La OCDE, que escribió las normas que copia Europa, contesta justo a nuestro caso: quien pone el programa con el que una tienda vende en su propia web **no es una plataforma**. Deja de frenar.
-- **No se añade otra pestaña.** Carta online pasa a empezar por una lista corta, **«Dónde se ve tu carta»**: en tus mesas, Pedir online, Uber Eats y Glovo. **Solo sale lo que ese local usa**, y lo común (logo, color, fotos, alérgenos, agotados) se pone una vez.
+- **La forma es la de Richi**: las pestañas se quedan, con una más, «Pedidos online». Y un botón, **«Elegir platos»**, abre una página con una fila por plato y una marca por sitio. El precio de cada uno se pone en su pestaña. **Con su [maqueta](../maquetas/pedidos-online.html), a la espera de su sí.**
+- **Nada viene apagado de fábrica**: el local dice con qué platos empieza.
 - **El color del local, que hoy no se usa en la carta online, manda en la página de pedir**, con su logo, una portada y los cuatro diseños que ya hay.
-- **Gallego, catalán, euskera e inglés se pueden hacer, y no es difícil**: la base ya los admite. En Cataluña, además, hay una ley que pide el catalán.
+- **Las cartas, en catalán, gallego, euskera e inglés**: no es difícil, la base ya los admite. En Cataluña, además, hay una ley que pide el catalán. Y **toda la app y el TPV también**: es otra obra, mucho más grande, y va en la [0263](0263-los-idiomas-en-toda-la-aplicacion.md).
 - **Sin caja abierta, no se puede pedir.** Se abre y se cierra sola con la caja: nadie tiene que acordarse.
 - **Su puesto: justo después de «Los menús»**, en tres entregas.
 
 ## 1 · Lo que decidió Richi
 
-| Qué                     | Decidido el 31-dic                                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------------------------- |
-| **Con quién se cobra**  | Con Tapaya                                                                                              |
-| **En qué plan**         | **Pro**: pedir y pagar en el local. **Pay**: además, pagar online                                       |
-| **Dónde se pide**       | En una página aparte: «en carta online aparece toda la carta, incluidas copas, y tú no vas a enviarlas» |
-| **Cómo llega a su web** | El restaurante elige entre varias formas                                                                |
-| **El envase**           | Su precio, como una opción de «Pedir online»                                                            |
-| **En el TPV**           | En «Para llevar», con la etiqueta «WEB» **y la forma de pago**                                          |
-| **Cuándo se puede**     | Solo con la caja abierta y encendida, y con un botón para abrirla                                       |
-| **Cómo se cobra**       | «La mejor forma, la más profesional»: apartado 7                                                        |
-| **Los idiomas**         | Gallego, catalán e inglés, que se cambian en los ajustes: apartado 5                                    |
-| **Su aspecto**          | Que puedan elegir logo, colores y demás: apartado 4                                                     |
-| **Cómo entra**          | «No meterlo a cañón»: que se integre, quede bonito y no asuste. Mirando cómo lo hacen otros: apartado 3 |
-| **Cuándo se construye** | En el puesto que aconseje la IA: apartado 9                                                             |
+| Qué                     | Decidido el 31-dic                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Con quién se cobra**  | Con Tapaya                                                                                               |
+| **En qué plan**         | **Pro**: pedir y pagar en el local. **Pay**: además, pagar online                                        |
+| **Dónde se pide**       | En una página aparte: «en carta online aparece toda la carta, incluidas copas, y tú no vas a enviarlas»  |
+| **Cómo llega a su web** | El restaurante elige entre varias formas                                                                 |
+| **El envase**           | Su precio, como una opción de «Pedir online»                                                             |
+| **En el TPV**           | En «Para llevar», con la etiqueta «WEB» **y la forma de pago**                                           |
+| **Cuándo se puede**     | Solo con la caja abierta y encendida, y con un botón para abrirla                                        |
+| **Cómo se cobra**       | «La mejor forma, la más profesional»: apartado 7                                                         |
+| **Los idiomas**         | Catalán, gallego, euskera, inglés y español, en las cartas (apartado 5) y en toda la app y el TPV (0263) |
+| **Los platos**          | Se marcan una vez en «Elegir platos», y cada sitio lleva su precio: apartado 3                           |
+| **Su aspecto**          | Que puedan elegir logo, colores y demás: apartado 4                                                      |
+| **Cómo entra**          | «No meterlo a cañón»: que se integre, quede bonito y no asuste. Mirando cómo lo hacen otros: apartado 3  |
+| **Cuándo se construye** | En el puesto que aconseje la IA: apartado 9                                                              |
 
-Se llama **«Pedir online»**, como lo escribió él. En la 0261 salía como «Pedidos online».
+La pestaña se llama **«Pedidos online»**, como la nombra él, y el botón que toca el cliente, **«Pedir online»**.
 
 ## 2 · Sus dudas, contestadas
 
@@ -72,57 +74,67 @@ Los de **a domicilio** esperan en la otra mitad, **«Para repartir»**, en naran
 
 ## 3 · Dónde entra, sin que asuste
 
-### Cómo está hoy
+> **Rehecho el mismo 31-dic**, con lo que contestó Richi al leer la primera propuesta: que las pestañas se quedan, que los platos se elijan en una página aparte y que nada venga apagado por suposición. **Su maqueta, para que la apruebe**: [`pedidos-online.html`](../maquetas/pedidos-online.html).
 
-**Carta › Carta online** enseña «Tu QR y tu web» y, si la tienda está conectada, una pestaña más: «Uber Eats». Glovo tendrá la suya. Con «Pedir online» serían **cuatro pestañas**: en un móvil habría que arrastrarlas para verlas todas, y dos dirían casi lo mismo («tu web» y «pedir online»). Richi lo vio venir.
+### Lo que propuso Richi
+
+- **Las pestañas de arriba a la derecha se quedan**, y se añade una: «Pedidos online», con lo suyo: el logo, el color y cómo ponerla en su web.
+- **Un botón, «Elegir platos»**, que abre otra página: las secciones, dentro los platos, y en cada plato **tres marcas**: Pedidos online, Uber Eats y Glovo. Las tres, dos, una o ninguna.
+- **El plato marcado sale en la pestaña de cada sitio**, y ahí se le cambia el precio.
+- **Lo del QR no se toca**: su móvil, sus diseños y la carta subida en PDF o en fotos. «Una cosa es la carta online y otra, los pedidos».
+
+### Las opciones, comparadas
+
+| Opción                                                       | Lo bueno                                                    | Lo malo                                                                                                     |
+| ------------------------------------------------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Encender los platos dentro de cada pestaña** (hoy, Uber)   | Ya está hecho                                               | Con tres sitios son tres listas iguales. Para saber dónde se vende un plato hay que mirar en las tres       |
+| **En la ficha de cada plato**                                | Bien para uno suelto                                        | Una carta de 60 platos son 60 fichas                                                                        |
+| **La lista «Dónde se ve tu carta»** (la primera propuesta)   | Pocas pestañas                                              | Una pantalla más que explicar, y seguía habiendo que elegir los platos en cada sitio                        |
+| **«Elegir platos», y el precio en su pestaña** (la de Richi) | Se ve de un vistazo dónde se vende todo, y se marca una vez | En el móvil hay que medir que quepan los tres. **Medido: caben**, con marcas de 48 píxeles, buenas de tocar |
+
+**Gana la de Richi, y no por ser la suya**: es la misma forma a la que ha llegado Toast. En su página para cambiar muchos platos a la vez, cada fila es un plato y cada casilla, un sitio donde se vende.
 
 ### Cómo lo hacen otros
 
 Leído en su ayuda el 31-dic:
 
-| Quién        | Cómo lo ordena                                                                                                                                      | Qué se copia                                       |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| **Square**   | «Canales › Pedidos online»: **una sola página**, con el móvil del cliente al lado, que cambia a la vez que se toca. Se elige el logo y **un** color | Una página y la vista previa al lado               |
-| **Shopify**  | Una lista de «canales de venta». **Solo salen los que se han añadido.** Al añadir uno, entran todos los productos y se quitan los que no            | Lo que no se usa, no se ve                         |
-| **Toast**    | Una carta, y en cada plato se marca dónde sale (local, quiosco, online, plataformas). Si se esconde una sección, se esconde lo de dentro            | Una sola carta, y se quita lo que no va            |
-| **Last.app** | «Tienda online» arranca diciendo si **está abierta o cerrada**. Separa lo de cada día (en el TPV) de lo que se prepara (en el panel)                | El estado, lo primero; y lo del momento, en el TPV |
-| **Wix**      | Los pedidos son un añadido de los menús, que se configura por pasos: cuándo, cómo se entrega, los impuestos y el final de la compra                 | Se enciende por pasos, no con una pantalla enorme  |
-
-**Lo que se repite**: cada sitio donde se vende tiene su página, y la carta se escribe una sola vez. Last.app deja además poner una carta («catálogo») distinta en cada uno: da más juego, y son varias que mantener. Eso no se copia.
+| Quién        | Cómo lo ordena                                                                                                                                            | Qué se copia                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| **Toast**    | Una sola carta. Dónde sale cada plato se marca en su ficha, **o en una tabla con una casilla por sitio**, para cambiar muchos a la vez                    | La tabla de casillas                           |
+| **Square**   | En Uber, el precio es el de la carta más un tanto por ciento o una cantidad. Los pedidos online, en **una sola página**, con el móvil del cliente al lado | El tanto por ciento, y la vista previa al lado |
+| **Shopify**  | Una lista de «canales de venta». **Solo salen los que se han añadido**                                                                                    | Lo que no se usa, no se ve                     |
+| **Last.app** | «Tienda online» arranca diciendo si **está abierta o cerrada**                                                                                            | El estado, lo primero                          |
 
 ### Lo que se propone
 
-**«Carta online» empieza por una lista, «Dónde se ve tu carta»**, en renglones con su color y su dibujo, sin tarjetas grandes (los números, de ejemplo):
+**1 · Carta online, por fuera.** Las cuatro pestañas: «Tu QR y tu web», «Pedidos online», «Uber Eats» y «Glovo». En el móvil, con su dibujo y el nombre corto, para que se lean las cuatro sin arrastrar. **Uber y Glovo solo salen si están conectados**, como hoy. Encima de todo, una línea: «Lo que vendes fuera del local», cuántos platos hay en cada sitio y el botón **«Elegir platos»**.
 
-| Renglón          | Qué dice                                                                 | Cuándo sale            |
-| ---------------- | ------------------------------------------------------------------------ | ---------------------- |
-| **En tus mesas** | «Tu QR · 84 platos»                                                      | Siempre                |
-| **Pedir online** | «Abierta · 41 platos», o «Recibe pedidos en tu web» si no se ha empezado | Con Pro o Pay          |
-| **Uber Eats**    | «3 cambios por subir»                                                    | Solo si está conectado |
-| **Glovo**        | Lo mismo                                                                 | Solo si está conectado |
+**2 · «Elegir platos».** Una fila por plato y una casilla por sitio, cada uno con su color. Y lo que se le ha añadido a la idea:
 
-- **Se toca uno y se entra en lo suyo.** Dentro no se ve nada de los demás.
-- **Debajo, «Igual en todos»**: el logo, el color, las fotos, los alérgenos y lo agotado. Se ponen una vez.
-- **El bar que solo tiene el QR** no ve ni Uber, ni Glovo, ni la lista: entra directo en su QR, como hoy, con una línea al final que ofrece «Pedir online».
-- **No es otra carta que mantener.** Es la misma, con lo que no se vende fuera apagado. Un plato nuevo o un precio cambiado llega a todos.
-- **Con Gestión no sale**: no lleva Estook TPV.
+- **«Todos»**, para marcar una sección entera de una vez.
+- **El precio de cada sitio, junto a su marca.** Los tres precios de un plato se ven juntos sin abrir nada. En naranja, el que se ha puesto a mano.
+- **Un plato nuevo sale con «Nuevo» y sin marcar.** Nada se pone a la venta solo. Hoy, en Uber, un plato nuevo entra marcado, y espera a que alguien pulse «Subir». Lo que ya esté en Uber se queda como está.
+- **Se guarda solo**, como el resto de Carta online.
 
-**Esto cambia una pantalla que Richi aprobó** (las pestañas de la [0192](0192-m29-2-uber-eats-en-carta-online.md)). Por eso va en la maqueta, y no se toca sin su sí.
+**3 · La pestaña de cada sitio.** Solo salen los platos marcados, con el precio para tocarlo. El precio de fábrica es el de la sala, más el tanto por ciento que diga el local; el que se cambia a mano queda fijo. Es lo que ya hace Uber.
+
+- **Uber Eats se queda como está, menos los interruptores**, que pasan a «Elegir platos». Con ellos en los dos sitios, habría dos maneras de hacer lo mismo.
+- **«Pedidos online»** lleva además, al lado: el logo y el color, cómo se entrega, el envío, el mínimo, el envase y cómo se paga. El envío y el mínimo hoy están en «Los botones» del QR, y vienen aquí. **Son los mismos** que en Ajustes › Reparto del TPV ([0257](0257-lo-que-ahorra-teclear.md)), no otros. **Quien no tenga «Pedidos online»** (el plan de gestión, o quien solo reparte por teléfono) los sigue viendo en «Los botones».
+
+**4 · «Tu marca y tu web».** Se abre con «Ponla en tu web», y son tres pasos: tu marca, cómo la quieres (un botón, dentro de tu página, un enlace o un QR) y copiarlo. Al lado se ve cómo queda. Para quien no quiera tocar nada, **«Enviar a quien lleva mi web»** manda el código con sus instrucciones.
+
+**5 · «Tu QR y tu web»** sigue igual, con un cambio: «Qué se enseña» se recoge en una línea con un botón «Cambiar», que abre las secciones de hoy y los idiomas.
+
+### La primera vez
+
+Una sola pregunta, **«¿Con qué platos empiezas?»**: con toda la carta, con los mismos que en Uber Eats, o eligiéndolos uno a uno. **Nada viene apagado porque lo suponga Estook.** La primera propuesta apagaba lo que va en vaso o en taza, y Richi tenía razón: hay quien vende cafés en su web y no en Uber.
+
+- **El alcohol** no se apaga: al ponerlo a la venta, se recuerda lo que pide la ley (J4).
+- **Un plato sin sus alérgenos puestos** lo avisa en su fila. Al pedir, tienen que verse antes de pagar (J2).
 
 ### Y en Estook TPV
 
-El mismo problema: cada tienda pone su botón arriba, y con la web serían tres. **Se propone uno solo, «Tiendas»**, que dice «3 abiertas» o «Glovo en pausa», y al tocarlo salen «Tu web», «Uber Eats» y «Glovo», cada una con lo suyo de hoy, y **«Pausar todas»**, que es lo que hace falta un sábado a las diez. Quien solo tiene una, la ve como ahora. También cambia lo aprobado (la [0183](0183-m29-1-2-uber-eats-los-pedidos.md)), y va en la maqueta.
-
-### Encender «Pedir online»
-
-Cuatro pasos cortos, con todo ya puesto, para que se pueda decir que sí a los cuatro:
-
-1. **Qué vendes.** La carta entera, con **lo que se sirve en vaso o en taza apagado**: copas, cócteles, vino por copa, cañas y cafés. Se quita o se pone una sección o un plato. Avisa de los que no tienen puestos los alérgenos.
-2. **Cuándo y cómo.** El horario de pedir, lo que se tarda, para recoger, y qué pagos valen.
-3. **Cómo se ve.** El logo y el color, que ya están puestos, y uno de los cuatro diseños.
-4. **Ponlo en tu web.** El enlace, el QR, Google, el botón o el código (0261, apartado 4).
-
-Después, una sola página con la tienda del cliente al lado, igual que la carta online de hoy, y lo raro plegado.
+Cada tienda pone hoy su botón arriba, y con la web serían tres. **Se propone uno solo, «Tiendas»**, que dice «3 abiertas» o «Glovo en pausa», y al tocarlo salen «Tu web», «Uber Eats» y «Glovo», cada una con lo suyo de hoy, y **«Pausar todas»**. Quien solo tiene una, la ve como ahora. Cambia lo aprobado (la [0183](0183-m29-1-2-uber-eats-los-pedidos.md)) y **no está en esta maqueta**: irá en la del TPV, cuando esté aprobada esta.
 
 ## 4 · Su aspecto: qué puede elegir el local
 
@@ -141,9 +153,9 @@ Después, una sola página con la tienda del cliente al lado, igual que la carta
 
 **De paso, el mismo color para la carta del QR**: es la misma pieza. Como cambia lo aprobado, va en la maqueta, apagado para quien ya la tiene.
 
-## 5 · Los idiomas
+## 5 · Los idiomas de las cartas
 
-**No es difícil**, y casi todo está preparado. Se entiende que Richi habla de la página donde se pide. La app de Estook por dentro es otra cosa, mucho más grande, y no entra aquí.
+**Los idiomas de Estook por dentro, la app y el TPV, son la [0263](0263-los-idiomas-en-toda-la-aplicacion.md).** Aquí, lo que lee el cliente: la carta del QR y la página de pedir. **No es difícil**, y casi todo está preparado.
 
 | Qué                                 | Cómo está                                                                                                                                                       | Lo que falta                                                                              |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -167,7 +179,7 @@ Después, una sola página con la tienda del cliente al lado, igual que la carta
 - **Al abrir la caja, abre la tienda**, si es hora de pedir. **Al cerrarla, cierra.** Es el botón que pedía Richi, y es el que ya tocan cada día.
 - **Con la caja cerrada**, en «Para llevar» sale «Tu web · Cerrada: abre la caja para recibir pedidos», y el botón **«Abrir caja»** ahí mismo.
 - **Si la caja se apaga o se queda sin internet**, la tienda se cierra sola en unos minutos, y vuelve sola. El TPV ya sabe si un aparato está vivo: da señales y, a los dos minutos sin ellas, deja de contar.
-- **«Pausar»**, 15 minutos, 30, una hora o hasta mañana, como en Uber. También desde el móvil del encargado, en Carta › Pedir online.
+- **«Pausar»**, 15 minutos, 30, una hora o hasta mañana, como en Uber. También desde el móvil del encargado, en Carta › Carta online › Pedidos online.
 - **Lo que ve el cliente** con la tienda cerrada: la carta igual, «Abrimos a las 20:00» y el teléfono. No puede pagar.
 - **Al cerrar la caja con pedidos de la web a medias**, avisa de cuáles son.
 
@@ -188,7 +200,7 @@ Después, una sola página con la tienda del cliente al lado, igual que la carta
 
 ## 8 · El envase
 
-En «Pedir online», una opción: **«No lo cobro»**, **«Un precio por pedido»** o **«Un precio por plato»**. Sale en su renglón, en el carrito, en el ticket y en la cuenta, y nunca escondido en el precio.
+En «Pedidos online», una opción, con el precio que quiera el local: **«No lo cobro»**, **«Un precio por pedido»** o **«Un precio por plato»**. Sale en su renglón, en el carrito, en el ticket y en la cuenta, y nunca escondido en el precio.
 
 - **Por qué en su renglón**: con el plástico de un solo uso, la ley obliga a cobrarlo y a que se vea en el ticket (J3). Con cartón, lo decide el local.
 - **Vale también para lo de llevar que se apunta en el TPV**: es la misma obligación. Se pone una vez, como el envío.
@@ -218,17 +230,18 @@ En [el camino](../MAPA-de-modulos.md) van los números. **Justo después de «Lo
 
 | Antes                                     | Ahora                                                                 |
 | ----------------------------------------- | --------------------------------------------------------------------- |
-| Una pestaña más en Carta online           | Una lista corta que solo enseña lo que se usa                         |
+| Una pestaña más, con su lista de platos   | «Elegir platos»: una marca por sitio, y todos los precios a la vista  |
 | Un botón de tienda más en el TPV          | Uno solo, «Tiendas», con «Pausar todas»                               |
 | «El diseño y los colores de la carta»     | El color no se usaba: ahora sí, con portada, frase y botón a su gusto |
-| Castellano e inglés                       | Los cinco, y también en el QR                                         |
+| Castellano e inglés                       | Los cinco, en el QR y al pedir. La app y el TPV, en la 0263           |
 | Preguntar a Hacienda antes de ofrecerlo   | Contestado: no nos toca                                               |
-| Todo lo de la carta, y se quita lo que no | Lo que va en vaso o en taza, apagado de fábrica                       |
+| Todo lo de la carta, y se quita lo que no | El local dice con qué empieza: todo, lo de Uber o uno a uno           |
 | La tienda cierra si no hay nadie          | Abre y cierra sola con la caja, y dice por qué está cerrada           |
 
 ## 11 · Lo que falta, y de quién es
 
-- **La maqueta**, de la IA, antes de una sola línea de código: la lista de Carta online, los cuatro pasos, la página del cliente en el móvil y en el ordenador, el botón en una web, y «Para llevar» con «WEB» y «Tiendas». Richi decide ahí los tres cambios a lo aprobado: la lista de Carta online, «Tiendas» y el color en la carta del QR.
+- **El sí de Richi a la [maqueta](../maquetas/pedidos-online.html)**, antes de una sola línea de código. Con él aprueba tres cambios a lo que ya aprobó: los interruptores de Uber pasan a «Elegir platos» (la [0192](0192-m29-2-uber-eats-en-carta-online.md)), un plato nuevo ya no entra solo en Uber, y el envío y el mínimo se van de «Los botones» a «Pedidos online» (la [0194](0194-la-carta-online.md)).
+- **La maqueta del TPV**, de la IA, después de ese sí: «Para llevar» con «WEB» y «Tiendas». Y el color del local en la carta del QR.
 - **Probar que se puede retener** con la página de Tapaya, en su entorno de pruebas.
 - **La reunión con Tapaya**, de Richi, hacia el 8 de enero: [las preguntas](../estook-tpv-android-y-el-cobro.md), 12.6.
 
@@ -238,7 +251,7 @@ Leídas el 31 de diciembre de 2026. Lo legal, con sus enlaces, en [lo investigad
 
 - Square · [El perfil de pedidos online](https://squareup.com/help/us/en/article/8566-set-up-an-online-ordering-profile)
 - Shopify · [Los canales de venta](https://help.shopify.com/en/manual/online-sales-channels/manage) · [Retener y cobrar](https://help.shopify.com/en/manual/payments/payment-authorization)
+- Square · [Los precios en Uber Eats](https://squareup.com/help/us/en/article/8515-set-up-uber-eats-integration-with-square)
 - Toast · [Dónde sale cada plato](https://support.toasttab.com/en/article/How-to-Manage-your-Menu-Visibility-Settings)
 - Last.app · [La tienda online](https://help.last.app/lastadmin/ajustes-tienda-online.html) · [Traducir la carta](https://help.last.app/lastadmin/traduciendo-tu-catalogo.html)
-- Wix · [Los pedidos de restaurantes](https://support.wix.com/es/article/wix-restaurants-agregar-y-configurar-pedidos-de-wix-restaurants)
 - Stripe · [Retener fondos](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method)

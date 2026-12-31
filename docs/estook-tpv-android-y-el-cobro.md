@@ -623,6 +623,8 @@ prueba en su entorno de pruebas antes de programarlo.
 
 - **Se pide para el local, para internet o para las dos cosas** (`capability` 2, 3 o 1), y cada una se aprueba aparte. **Hoy
   Estook pide solo el local** (`SOLO_EN_TIENDA`).
+- **Dicho llano**: es un formulario con dos casillas, el local e internet, y Estook marca solo la primera. Marcar la segunda después
+  no se puede: habría que hacer el alta otra vez.
 - **Una vez mandada al procesador, no se puede cambiar** (error `PROC-0003`). Por eso conviene pedir las dos **desde el primer
   restaurante de verdad**. Hoy solo está dado de alta IKATZ, en pruebas.
 - **Pide la web del negocio, y la dirección tiene que llevar `www`.** Quien no tenga web puede dar
@@ -650,8 +652,8 @@ En la reunión de hacia el 8 de enero, por orden de importancia:
 
 14. **La tarifa por internet, por escrito**: si es una sola o cambia con las tarjetas de empresa y las de fuera de Europa, y si
     lleva IVA.
-15. **Retener con su página y cobrar al aceptar**: si funciona con tarjeta, Apple Pay y Google Pay, cuántos días aguanta, y **si
-    soltarlo cuesta algo**.
+15. **Retener con su página y cobrar al aceptar**: si funciona con tarjeta, Apple Pay y Google Pay, cuántos días aguanta, **si
+    soltarlo cuesta algo**, y cuánto tarda el cliente en dejar de verlo en su banco.
 16. **Si su página de pago está en castellano**, y si va a estar en catalán, gallego y euskera.
 17. **El alta con las dos cosas a la vez**: si retrasa la aprobación, qué pasa si aprueban una y la otra no, y si de verdad no se
     puede añadir internet después.

@@ -458,8 +458,11 @@ En la [ley de consumidores](https://www.boe.es/buscar/act.php?id=BOE-A-2007-2055
 ### J5 · Si Estook es una «plataforma» para Hacienda (DAC7)
 
 - **CITADO.** Es plataforma «cualquier software, incluidos los sitios web», que «permita a los vendedores ponerse en contacto con otros usuarios» para vender bienes, entre otras cosas. No lo es el que **solo** procesa pagos, **solo** anuncia o **solo** lleva a otra página ([Real Decreto 117/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-1771) y [la Agencia Tributaria](https://sede.agenciatributaria.gob.es/Sede/todas-gestiones/impuestos-tasas/declaraciones-informativas/modelo-238-decl_____informacion-parte-operadores-plataformas/preguntas-frecuentes/cuestiones-generales.html)). Quien lo es informa cada año de sus vendedores con el **modelo 238**, y se da de alta con el **040**.
-- **PENDIENTE, y va antes de ofrecerlo a nadie.** Estook firma con el restaurante, le pone la página y ahí se vende: leído al pie de la letra, **podría entrar**. A favor de que no: cada página es de un solo vendedor, que vende a su nombre, y nadie busca restaurantes en Estook. No se ha encontrado que la Agencia lo conteste. **Hay que preguntarlo** (una consulta vinculante a Tributos, o un asesor).
-- Si toca, hace falta de cada restaurante su nombre, dirección, NIF, la cuenta donde cobra y lo vendido.
+- **CITADO.** La OCDE, que escribió las normas en las que se basa Europa ([Directiva (UE) 2021/514](https://www.boe.es/doue/2021/104/L00001-00026.pdf), considerando 16), contesta a este caso en [sus preguntas frecuentes](https://www.oecd.org/content/dam/oecd/en/topics/policy-issues/tax-transparency-and-international-co-operation/model-reporting-rules-for-digital-platforms-faqs.pdf) (sección I, 16, añadida en octubre de 2023): un programa que facilita el diseño, el mantenimiento y el funcionamiento de webs de comercios, con pagos y gestión, **no es una plataforma** mientras no reparta entre los vendedores oportunidades de contactar con usuarios.
+- **CITADO.** Dicen lo mismo la Hacienda alemana, para esta misma norma europea ([sus preguntas](https://www.bzst.de/SharedDocs/Downloads/DE/Digitale_Plattformbetreiber/FAQ_PStTG.pdf?__blob=publicationFile&v=4), 2.29), y la británica, para la suya, que sale de la OCDE ([IEIM901110](https://www.gov.uk/hmrc-internal-manuals/international-exchange-of-information/ieim901110)). Y las [reglas de la OCDE puestas al día en diciembre de 2026](https://www.oecd.org/content/dam/oecd/en/publications/reports/2026/12/model-rules-for-reporting-by-digital-platforms-2026-update_31b9ebf7/f91f6d6e-en.pdf) siguen pidiendo ese reparto de oportunidades.
+- **INTERPRETACIÓN. Con «Pedir online», Estook no es plataforma**: cada página es de un solo restaurante, que vende a su nombre, y quien entra ya sabe a quién compra. Que Estook no toque el dinero ayuda, pero no es lo que decide.
+- **PENDIENTE, y no frena.** No se ha encontrado que la Agencia Tributaria española publique esa misma respuesta. Se le confirma al asesor cuando lo haya.
+- **Dejaría de valer** si Estook enseñara varios restaurantes juntos para elegir, en una web o en una app: hay que volver a mirarlo **antes** de hacer algo así, igual que J6.
 
 ### J6 · No ser un «mercado en línea»
 
@@ -474,6 +477,14 @@ En la [ley de consumidores](https://www.boe.es/buscar/act.php?id=BOE-A-2007-2055
 
 - Los de siempre en «Para llevar»: el nombre, el teléfono y, si se le lleva, la calle. **El restaurante es el responsable y Estook, su encargado** (C). Se borran solos a los ocho meses, como ya se hace. El correo es nuevo: solo para avisar de ese pedido. **La tarjeta no pasa por Estook.**
 
+### J9 · En qué idiomas
+
+- **CITADO.** Al vender a distancia, al menos en castellano (J1).
+- **CITADO.** En Cataluña, «los documentos de oferta de servicios para las personas usuarias y consumidoras de los establecimientos abiertos al público deben estar redactados, al menos, en catalán» ([Ley 1/1998, art. 32.3](https://www.boe.es/buscar/act.php?id=BOE-A-1998-2989)). Y quien compra tiene derecho a recibir en catalán la información necesaria para consumir, sobre todo la de salud y seguridad ([Ley 22/2010, art. 128-1.2](https://www.boe.es/buscar/act.php?id=BOE-A-2010-13115)).
+- **CITADO.** El Tribunal Constitucional da por bueno ese artículo 128-1 si se entiende que no excluye el castellano, y dice que entre particulares no se puede imponer el uso de una lengua «de modo general, inmediato y directo» ([Sentencia 88/2017](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2017-8473), fundamentos 4 y 5). Esa sentencia no trata del artículo 32.3 de la ley de 1998.
+- **INTERPRETACIÓN.** Una carta es un documento de oferta de servicios: en Cataluña conviene tenerla en los dos idiomas, **y vale también para la carta del QR**, que hoy solo sabe castellano e inglés.
+- **CITADO.** En Galicia, quien compra puede usar cualquiera de las dos lenguas, y es la Administración la que fomenta que las ofertas estén en gallego ([Ley 2/2012, art. 46](https://www.boe.es/buscar/act.php?id=BOE-A-2012-5595)). **PENDIENTE**: el País Vasco, la Comunidad Valenciana, Baleares y Navarra no se han mirado.
+
 ## Lo que sí o sí necesita a un profesional, y cuándo
 
 | Qué                                                                             | Cuándo                                      |
@@ -483,6 +494,5 @@ En la [ley de consumidores](https://www.boe.es/buscar/act.php?id=BOE-A-2007-2055
 | Revisar el planteamiento fiscal y la declaración responsable                    | Antes de **encender la facturación** (M20B) |
 | El contrato de los vendedores, su retención y qué pasa cuando se van            | Antes del **primer pago a un vendedor**     |
 | Propinas, invitaciones y quién factura un pedido de reparto                     | Antes de **M20C** y de **M29**              |
-| Si Estook es una «plataforma» para Hacienda con los pedidos online (J5)         | Antes de **ofrecer los pedidos online**     |
 
 **Hasta entonces no hace falta asesor para seguir construyendo**: H, I, A3, A4, M8, M9 y M10 no dependen de ninguna de estas respuestas.

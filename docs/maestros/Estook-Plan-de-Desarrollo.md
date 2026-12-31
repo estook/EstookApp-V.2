@@ -461,6 +461,30 @@ Cada entrega se da por buena funcionando, probada en móvil real y con datos de 
 
 > **La inteligencia no es un módulo del final**: cada cosa se construye ya con ella dentro. Y siempre igual: los números los calcula la base, Fogón propone y una persona confirma.
 
+## Pedir online
+
+### Pedir online, desde la web del restaurante
+
+_Decidido con Richi el 31-dic: [0262](../decisiones/0262-pedir-online-lo-decidido-y-donde-encaja.md), **que manda**, y por dentro la [0261](../decisiones/0261-los-pedidos-online-la-investigacion.md). Tapaya, en [su documento](../estook-tpv-android-y-el-cobro.md), apartado 12; lo legal, en [lo investigado](../legal/lo-investigado.md), J. **Con su maqueta aprobada antes de construir**, una para las tres entregas._
+
+**Falta.**
+
+- **Antes de nada**: la maqueta, y probar en el entorno de pruebas de Tapaya que se puede retener y cobrar después con su página.
+- **1 · Para recoger** (Pro): la página de pedir de cada local, con las opciones de cada plato, el carrito y los alérgenos siempre a la vista, pagando en el local · «Dónde se ve tu carta» en Carta online, y «Pedir online» en cuatro pasos · su logo, su color, la portada y el diseño · los idiomas, también en la carta del QR · el envase, que vale para todo lo de llevar · «WEB» y la forma de pago en Para llevar, con aceptar, rechazar, pausar y caducar · un solo botón «Tiendas» · la página del pedido y sus correos · el enlace, el QR, Google, el botón y el código para su web.
+- **2 · Pagar online** (Pay): el alta en Tapaya con las dos casillas, retener al pedir, cobrar al aceptar, soltar y devolver, y «Pagado en la web» en la caja, el cierre y la gestoría.
+- **3 · A domicilio**: hasta dónde se reparte y el envío gratis desde un importe. Si Tapaya tarda, va antes que la 2.
+
+**Reglas.**
+
+- **Estook no toca el dinero ni cobra nada por pedido.** Vende el restaurante, y se dice en la página.
+- **Sin una caja abierta y encendida no se puede pedir**, y **nunca se cobra un pedido que nadie ha aceptado**.
+- **No es otro sistema de pedidos**: al aceptar nace una cuenta de «Para llevar» como las demás. Ni otra carta que mantener: es la misma, con lo que no se vende fuera apagado.
+- **Los precios los pone el servidor**, y pedir dos veces lo mismo no hace dos pedidos.
+- **Ningún buscador de restaurantes**: Estook pasaría a ser una plataforma (J5 y J6).
+- **Lo que no se usa, no se ve**: quien solo tiene el QR no nota que esto existe, salvo una línea.
+
+**Terminado cuando.** Un pedido hecho desde una web de prueba suena en el TPV, sale en cocina, se cobra y baja del almacén una sola vez, aunque el aviso se repita; cortar internet en cualquier punto no cobra dos veces ni pierde un pedido; y una página en catalán se entiende entera, con la letra legible sobre el color del local.
+
 ## Servicio y Negocio
 
 ### M21 · Servicio y Negocio, por rehacer

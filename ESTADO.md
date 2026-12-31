@@ -10,7 +10,7 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **Los pedidos online, investigados y sin decidir** ([0261](docs/decisiones/0261-los-pedidos-online-la-investigacion.md), 31-dic; #381, solo documentos). Nada construido. Falta que Richi conteste tres cosas (su apartado 15) y las respuestas de Tapaya. Lo siguiente, si dice que sí, es la fase 0: probar en su entorno de pruebas que se puede retener y cobrar después, y la maqueta.
+- **Pedir online, decidido y con su puesto** (31-dic; #381, solo documentos): lo decidido y dónde entra, en la [0262](docs/decisiones/0262-pedir-online-lo-decidido-y-donde-encaja.md); cómo funciona, en la [0261](docs/decisiones/0261-los-pedidos-online-la-investigacion.md). **Nada construido.** Va después de Los menús, en tres entregas. Falta su maqueta, probar en el entorno de Tapaya que se puede retener y cobrar después, y sus respuestas.
 - **Un solo cobro y la venta rápida con su número** ([0260](docs/decisiones/0260-un-solo-cobro-y-la-rapida-con-su-numero.md), aprobada por Richi con [su maqueta](docs/maquetas/un-solo-cobro-y-las-rapidas.html)): en producción desde el 31-dic (#379), con la migración 0214 y la API. Falta que Richi lo pruebe. El servidor todavía acepta un efectivo sin PIN, por las cajas sin actualizar (0260, apartado 4).
 - **Las librerías, al día** ([0258](docs/decisiones/0258-las-librerias-al-dia.md)): en producción desde el 31-dic (#378), con la caja 1.19.0 publicada. Falta que Richi lo pruebe.
 - **El reparto del local** ([0253](docs/decisiones/0253-el-reparto-del-local-la-propuesta.md)). **En producción, las cuatro primeras** (#373 a #377; [0254](docs/decisiones/0254-para-llevar-claro-y-en-orden.md), [0255](docs/decisiones/0255-quien-lo-lleva-y-su-dinero.md), [0256](docs/decisiones/0256-el-movil-que-solo-reparte.md) y [0257](docs/decisiones/0257-lo-que-ahorra-teclear.md)), por probar. **La 5 no se empieza**: espera a Tapaya, y la reunión se ha aplazado a hacia el 8 de enero (0253, apartado 13).
@@ -31,7 +31,7 @@
 **Lo que hay que saber al tocar algo:**
 
 - **El alta en Tapaya pide hoy solo cobrar en el local** (`SOLO_EN_TIENDA`), y su documentación dice que internet no se puede añadir después. **Se decide antes de dar de alta al primer restaurante de verdad** ([lo leído](docs/estook-tpv-android-y-el-cobro.md), 12.4).
-- **Los envases de plástico de lo de llevar** se cobran aparte y salen en el ticket, por ley, y Estook no tiene dónde ponerlo ([lo investigado](docs/legal/lo-investigado.md), J3). Propuesto en la 0261, sin puesto.
+- **Los envases de plástico de lo de llevar** se cobran aparte y salen en el ticket, por ley, y Estook no tiene dónde ponerlo ([lo investigado](docs/legal/lo-investigado.md), J3). Va con la primera entrega de Pedir online (0262, apartado 8).
 - **La ficha de Google de IKATZ está unida a un Burger King**: en IKATZ no se pulsa «Usar lo de Google», y sus reseñas serían las de otro.
 - **La tienda de prueba de Uber**, «Estook Test Restaurant», conectada a IKATZ desde el 16-dic. Su contraseña está en el gestor de contraseñas de Richi.
 
@@ -84,7 +84,7 @@
 | **El alta de autónomo**                                                                                                                             | Cuando entre el primer cliente que pague                                                                           |
 | **Las facturas de la cuota conformes a VeriFactu**                                                                                                  | El 6 de octubre de 2028, como los restaurantes (Anexo 1.2). Falta ver en el BOE el acuerdo que confirma el decreto |
 
-**Sin decidir, y es de Richi**: los pedidos online ([0261](docs/decisiones/0261-los-pedidos-online-la-investigacion.md), apartado 15), y lo demás en una sola lista, con su ejemplo y su recomendación, en [el informe final](docs/auditorias/auditoria-2026-12-25-parte-6-el-informe-final.md), apartado 5, **del 13 al 19**.
+**Sin decidir, y es de Richi**: en una sola lista, con su ejemplo y su recomendación, en [el informe final](docs/auditorias/auditoria-2026-12-25-parte-6-el-informe-final.md), apartado 5, **del 13 al 19**.
 
 **Cuando quiera:** quitar «Automatically expose new tables» en Supabase, regenerar las claves de Google que pasaron por un chat, y preguntar a Just Eat, en `integrations@justeattakeaway.com`, si en España se puede trabajar sin su tablet.
 
@@ -92,7 +92,7 @@
 
 ## 3 · El siguiente paso
 
-**Los menús** (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta.
+**Los menús** (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta. Detrás va **Pedir online** (del 2 al 4), y su maqueta se puede ir haciendo a la vez.
 
 **La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin, el contrato, el cliente que vuelve, la rentabilidad, las cuatro del reparto y la del cobro son catorce. No se hace hasta que él la pida.
 

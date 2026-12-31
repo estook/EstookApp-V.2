@@ -1,6 +1,6 @@
 # 0261 · Los pedidos online: la investigación y la propuesta
 
-**31 de diciembre de 2026.** Lo pidió Richi: que un restaurante reciba pedidos desde su propia web, pagados por internet, y que entren solos en Estook TPV. **Solo es investigación: no se ha tocado ni una línea de código, ni la base, ni el TPV.** Nada de esto está decidido: lo que falta por contestar está en el apartado 15.
+**31 de diciembre de 2026.** Lo pidió Richi: que un restaurante reciba pedidos desde su propia web, pagados por internet, y que entren solos en Estook TPV. **Solo es investigación: no se ha tocado ni una línea de código, ni la base, ni el TPV.** **Richi contestó ese mismo día**: lo decidido, sus dudas y dónde entra en la app están en la [0262](0262-pedir-online-lo-decidido-y-donde-encaja.md), que manda sobre lo de aquí.
 
 Retoma lo que se aparcó el día antes ([0253](0253-el-reparto-del-local-la-propuesta.md), apartado 12). Lo que se leyó de Tapaya, con sus fuentes, está en [su documento](../estook-tpv-android-y-el-cobro.md), apartado 12; lo legal, en [lo investigado](../legal/lo-investigado.md), J.
 
@@ -11,7 +11,7 @@ Retoma lo que se aparcó el día antes ([0253](0253-el-reparto-del-local-la-prop
 - **Un solo motor y varias puertas**: el enlace, el botón, el QR, Google, y un trozo de código para la web del local, igual que el de las reservas, que ya funciona.
 - **Tapaya lo hace, y no hace falta esperar a la app de Android.** El dinero va directo al restaurante y Estook no lo toca ni cobra nada. Publican **0,90 % + 0,20 € por pago por internet**: en un pedido de 25 €, 0,43 €.
 - **Se retiene al pedir y se cobra al aceptar.** Si el local rechaza o no contesta, se suelta: ni cobro, ni devolución, ni ticket que corregir. Hay que probarlo en su entorno de pruebas antes de darlo por bueno.
-- **Lo que más lo condiciona no es el código**: la tarifa y unas respuestas de Tapaya, y una consulta a Hacienda sobre si Estook tendría que informar de lo que vende cada local.
+- **Lo que más lo condiciona no es el código**: la tarifa y unas respuestas de Tapaya.
 
 ## 1 · ¿Es viable con lo que hay?
 
@@ -224,19 +224,19 @@ sequenceDiagram
 
 ## 11 · Problemas, dependencias y lo que hay que resolver antes
 
-| Qué                                                                                                                                                                                                        | Cómo se resuelve                                                                                                                                |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **La tarifa y las dudas de Tapaya**                                                                                                                                                                        | En la reunión de hacia el 8 de enero, con las preguntas ya escritas (su documento, 12.6)                                                        |
-| **Su pago por internet es muy nuevo.** El paquete para meterlo en una web va por la versión 0.7                                                                                                            | Se empieza por su página, que es lo más sencillo y no depende de ese paquete                                                                    |
-| **Hacienda y las plataformas (DAC7).** Quien pone un programa para que otros vendan puede tener que informar cada enero de lo que vende cada uno. **La definición es tan amplia que Estook podría entrar** | **Hay que preguntarlo antes de ofrecerlo a nadie** (lo legal, J5). Si toca, es una declaración al año, con datos que casi todos tiene ya Estook |
-| **Un cobro necesita una caja abierta**                                                                                                                                                                     | Encaja con el apartado 7: sin caja abierta, la tienda no recibe                                                                                 |
-| **El horario.** Hoy la carta solo sabe el de Google, y la cocina no abre a la vez que el bar                                                                                                               | Un horario propio para pedir, como el que ya tiene la carta en Uber                                                                             |
-| **Los alérgenos.** La carta deja esconderlos                                                                                                                                                               | En la página de pedir salen siempre. Y antes de encenderla, Estook dice qué platos no los tienen puestos                                        |
-| **El alcohol.** No se vende a menores, y en Madrid no se puede vender a distancia de noche, de 22:00 a 8:00 si el ayuntamiento no dice otra cosa                                                           | Preguntar la edad al pedirlo y una hora límite para el alcohol, que pone el local                                                               |
-| **Los envases de plástico de un solo uso** se cobran aparte y salen en el ticket, desde 2023. **Le pasa ya a lo de «Para llevar» de hoy**, y Estook no tiene dónde ponerlo                                 | Una línea «Envase», igual que la del envío. Vale para lo de hoy y para la web                                                                   |
-| **A domicilio, sin nadie al teléfono**, alguien puede pedir desde muy lejos                                                                                                                                | Hace falta decir hasta dónde se reparte: por códigos postales, lo más sencillo. Por eso va después de lo de recoger                             |
-| **Demasiados pedidos a la vez** en plena cena                                                                                                                                                              | «Pausar 20 o 40 minutos» y «Hoy vamos con más retraso», como con Uber. El tope de pedidos por franja, más adelante                              |
-| **No convertirse en un portal.** Una página de Estook con todos los restaurantes para buscar sería un mercado en línea, con más obligaciones                                                               | Cada local tiene su página y no hay buscador. Se dice claro quién vende: el restaurante, con sus datos                                          |
+| Qué                                                                                                                                                                                                | Cómo se resuelve                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **La tarifa y las dudas de Tapaya**                                                                                                                                                                | En la reunión de hacia el 8 de enero, con las preguntas ya escritas (su documento, 12.6)                            |
+| **Su pago por internet es muy nuevo.** El paquete para meterlo en una web va por la versión 0.7                                                                                                    | Se empieza por su página, que es lo más sencillo y no depende de ese paquete                                        |
+| **Hacienda y las plataformas (DAC7).** Quien pone un programa para que otros vendan puede tener que informar cada enero de lo que vende cada uno. La definición es tan amplia que hubo que mirarlo | **No nos toca**: la OCDE contesta a este mismo caso (lo legal, J5). Mientras no haya un buscador de restaurantes    |
+| **Un cobro necesita una caja abierta**                                                                                                                                                             | Encaja con el apartado 7: sin caja abierta, la tienda no recibe                                                     |
+| **El horario.** Hoy la carta solo sabe el de Google, y la cocina no abre a la vez que el bar                                                                                                       | Un horario propio para pedir, como el que ya tiene la carta en Uber                                                 |
+| **Los alérgenos.** La carta deja esconderlos                                                                                                                                                       | En la página de pedir salen siempre. Y antes de encenderla, Estook dice qué platos no los tienen puestos            |
+| **El alcohol.** No se vende a menores, y en Madrid no se puede vender a distancia de noche, de 22:00 a 8:00 si el ayuntamiento no dice otra cosa                                                   | Preguntar la edad al pedirlo y una hora límite para el alcohol, que pone el local                                   |
+| **Los envases de plástico de un solo uso** se cobran aparte y salen en el ticket, desde 2023. **Le pasa ya a lo de «Para llevar» de hoy**, y Estook no tiene dónde ponerlo                         | Una línea «Envase», igual que la del envío. Vale para lo de hoy y para la web                                       |
+| **A domicilio, sin nadie al teléfono**, alguien puede pedir desde muy lejos                                                                                                                        | Hace falta decir hasta dónde se reparte: por códigos postales, lo más sencillo. Por eso va después de lo de recoger |
+| **Demasiados pedidos a la vez** en plena cena                                                                                                                                                      | «Pausar 20 o 40 minutos» y «Hoy vamos con más retraso», como con Uber. El tope de pedidos por franja, más adelante  |
+| **No convertirse en un portal.** Una página de Estook con todos los restaurantes para buscar sería un mercado en línea, con más obligaciones                                                       | Cada local tiene su página y no hay buscador. Se dice claro quién vende: el restaurante, con sus datos              |
 
 ## 12 · Lo que recomiendo
 
@@ -251,12 +251,11 @@ flowchart LR
   F2 --> F3["3 · A domicilio"]
   F3 --> F4["4 · Lo fino"]
   R["Reunión con Tapaya<br/>hacia el 8 de enero"] -.-> F2
-  H["Consulta DAC7"] -.->|"antes de ofrecerlo"| F2
 ```
 
 | Fase                                 | Qué lleva                                                                                                                                                                                                                                                                     | Terminada cuando                                                                                                           |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| **0 · Dejarlo atado**                | Las respuestas de Tapaya; probar en su entorno de pruebas que se puede retener y cobrar después; la consulta de Hacienda; y **la maqueta** de la página, del TPV y de los ajustes, que aprueba Richi                                                                          | Se sabe si se retiene o se cobra y se devuelve, y la maqueta está aprobada                                                 |
+| **0 · Dejarlo atado**                | Las respuestas de Tapaya; probar en su entorno de pruebas que se puede retener y cobrar después; y **la maqueta** de la página, del TPV y de los ajustes, que aprueba Richi                                                                                                   | Se sabe si se retiene o se cobra y se devuelve, y la maqueta está aprobada                                                 |
 | **1 · Pedir para recoger**           | La página con las opciones y el carrito, pagando en el local; «WEB» en «Para llevar», con aceptar, rechazar, pausar y caducar; la página del pedido y sus correos; «Pedidos online» con lo básico; y las puertas: enlace, QR, Google, botón y código. **No depende de nadie** | Un pedido hecho desde una web de prueba sale en cocina, se cobra al recogerlo y baja del almacén una vez, aunque se repita |
 | **2 · Pagar online**                 | Tapaya por internet: el alta con los dos canales, retener, cobrar, soltar y devolver; «Pagado en la web» en la caja, el cierre y la gestoría                                                                                                                                  | Cortar internet en cualquier punto no cobra dos veces, no pierde un pedido y no cobra uno que nadie aceptó                 |
 | **3 · A domicilio**                  | Hasta dónde se reparte, el envío, el mínimo y el envío gratis desde un importe. Lo demás ya está hecho en el reparto                                                                                                                                                          | Un pedido pagado llega al móvil de quien reparte, y no le pide cobrarlo                                                    |
@@ -266,19 +265,19 @@ Lo del envase (apartado 11) se puede hacer suelto y antes, porque le hace falta 
 
 ### Cuándo
 
-El orden lo decide Richi y vive en [el camino](../MAPA-de-modulos.md). Lo que propongo: **la 1 después de «Los menús», y la 2 en cuanto Tapaya cierre la tarifa, antes que la app de Android**. Comparten el alta y la caja, pero la de internet no necesita ningún aparato, y así el primer cobro con Tapaya es el más fácil de probar. **Todo antes de la Auditoría 2**, que es la que revisa lo que toca dinero, para no hacerla dos veces.
+**Ya tiene puesto**: Richi dejó que lo pusiera la IA, y vive en [el camino](../MAPA-de-modulos.md). **La 1 después de «Los menús», y la 2 en cuanto Tapaya cierre la tarifa, antes que la app de Android**. Comparten el alta y la caja, pero la de internet no necesita ningún aparato, y así el primer cobro con Tapaya es el más fácil de probar. **Todo antes de la Auditoría 2**, que es la que revisa lo que toca dinero, para no hacerla dos veces.
 
 **A favor de no dejarlo para después de vender**: los cinco de la competencia mirados en España lo tienen, y GloriaFood, uno de los botones de pedidos más conocidos (su complemento está en más de 6.000 webs de WordPress), **cierra el 30 de abril de 2027**, según su propia web. Quien lo use tendrá que cambiarse a algo. **En contra**: alarga el camino hasta vender.
 
 ## 13 · «Pedidos online», la pantalla de Estook
 
-En **Carta › Carta online**, en una pestaña junto a la de Uber Eats: la misma idea y en el mismo sitio. Lo del momento (pausar, avisar de retraso, aceptar solos) va en Estook TPV, donde está lo de Uber. Con su maqueta antes del código.
+En **Carta › Carta online**. **Dónde entra, cómo se enciende y cómo se ve, rehecho en la [0262](0262-pedir-online-lo-decidido-y-donde-encaja.md)** (apartados 3 a 6): ya no es una pestaña más, y se llama «Pedir online». Lo del momento (pausar, avisar de retraso, aceptar solos) va en Estook TPV, donde está lo de Uber. Con su maqueta antes del código.
 
 - **Lo que se ve al entrar**: encendido o apagado, y «Ponlo en tu web».
 - **Qué se vende**: todo lo de la carta, y se quitan categorías o platos. El precio de llevar, el mismo que en sala si no se toca.
 - **Cuándo**: el horario de pedir, lo que se tarda y con cuánta antelación.
 - **Cómo**: para recoger, a domicilio, y qué pagos se aceptan. Pagar online, solo con la cuenta de Tapaya aprobada.
-- **Cómo se ve**: el diseño y los colores de la carta, sin elegirlos otra vez.
+- **Cómo se ve**: 0262, apartado 4.
 
 **Se enciende con lo mínimo ya puesto**: la carta, el horario de Google y los 15 minutos de preparación que ya usa «Para llevar».
 
@@ -298,7 +297,9 @@ Leído el 31-dic en sus webs. Son precios publicados, y pueden cambiar.
 
 **Lo que más se repite, y se copia**: una página propia antes que un programa metido en otra web; el pedido entra en el TPV sin teclearlo; se puede pausar; y, en Qamarero y en Toast, la tienda se cierra si no hay nadie al otro lado. **Dónde gana Estook**: la comisión es la del pago y nada más. Con la tarifa publicada, y sin contar cuotas, es la más baja de las miradas desde unos 20 € de pedido; por debajo, la de SumUp.
 
-## 15 · Lo que tiene que decidir Richi
+## 15 · Lo que tenía que decidir Richi
+
+**Contestado el 31-dic** ([0262](0262-pedir-online-lo-decidido-y-donde-encaja.md), apartado 1): sí a la 2 y a la 3, y la 1 la dejó en manos de la IA.
 
 1. **Cuándo.** Recomiendo la fase 1 después de «Los menús», y la 2 antes que la app de Android.
 2. **En qué plan.** Recomiendo que **pedir y pagar en el local vaya en Pro (69 €)** y **pagar online en Pay (79 €)**, que es el que lleva Tapaya. Pay podría estrenarse antes de tener la app de Android, si Richi cambia lo que dice la 0161 (no ofrecerlo hasta acabar las tres entregas).
@@ -311,7 +312,7 @@ Lo demás de esta propuesta (los 10 minutos, los colores, los textos) se ve en l
 - **Leído en el código**: la carta, las reservas, «Para llevar», Uber Eats y Glovo, el cobro, el almacén, el reparto, las opciones, los aparatos y el alta de Tapaya.
 - **Comprobado por internet, sin claves**: que la página de pago de Tapaya no se deja meter en otra web, que `www.estook.com/carta/…` lleva a `estook.com` y que `reservas.js` se sirve bien a otras webs.
 - **Solo leído, sin probar**: todo lo demás de Tapaya. **No se ha hecho ningún pago de prueba.**
-- **Sin confirmar**: la tarifa real, retener con su página, el castellano, y si a Estook le toca informar a Hacienda.
+- **Sin confirmar**: la tarifa real, retener con su página y el castellano.
 
 ## Fuentes
 

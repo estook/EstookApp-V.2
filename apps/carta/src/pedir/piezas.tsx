@@ -1,32 +1,15 @@
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import {
   NOMBRE_CORTO_DEL_ALERGENO,
   NOMBRE_DEL_ALERGENO_EN_INGLES,
   centimos,
   conSimbolo,
-  laFrase,
   type Alergeno,
-  type FraseDeLaTienda,
   type LenguaDeLaCarta,
 } from '@estook/dominio';
 import { ICONO_DEL_ALERGENO, IconoCerrar } from '@estook/iconos';
+import { usarElHabla } from './ganchos/usarElHabla.ts';
 import type { PlatoEnLaTienda, SeccionEnLaTienda } from './laTienda.ts';
-
-export type Decir = (
-  frase: FraseDeLaTienda,
-  datos?: Readonly<Record<string, string | number>>,
-) => string;
-
-/** El idioma en que se lee la tienda, y cómo se dice cada cosa en él. */
-export interface ElHabla {
-  readonly lengua: LenguaDeLaCarta;
-  readonly di: Decir;
-}
-export function elHabla(lengua: LenguaDeLaCarta, local: string): ElHabla {
-  return { lengua, di: (frase, datos) => laFrase(lengua, frase, { local, ...datos }) };
-}
-export const Habla = createContext<ElHabla>(elHabla('es', ''));
-export const usarElHabla = () => useContext(Habla);
 
 export const euros = (n: number): string => conSimbolo(centimos(n));
 

@@ -3,7 +3,8 @@ import { NOMBRE_DE_LA_LENGUA, type LenguaDeLaCarta } from '@estook/dominio';
 import { IconoAnadir, IconoIdioma, IconoTelefono } from '@estook/iconos';
 import { cuantasUnidades, type ElCarrito } from './elCarrito.ts';
 import type { LaTienda, LaTiendaAhora, PlatoEnLaTienda } from './laTienda.ts';
-import { LosAlergenos, elNombre, euros, laDescripcion, laSeccion, usarElHabla } from './piezas.tsx';
+import { usarElHabla } from './ganchos/usarElHabla.ts';
+import { LosAlergenos, elNombre, euros, laDescripcion, laSeccion } from './piezas.tsx';
 
 /** **Elige**: la portada con el nombre del local, cómo se lo lleva, las secciones y los platos. */
 export function LaCartaDePedir({

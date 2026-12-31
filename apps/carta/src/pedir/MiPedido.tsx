@@ -20,7 +20,8 @@ import {
   type PasoDelPedido,
 } from './laTienda.ts';
 import { LaPortada } from './LaCartaDePedir.tsx';
-import { euros, usarElHabla } from './piezas.tsx';
+import { usarElHabla } from './ganchos/usarElHabla.ts';
+import { euros } from './piezas.tsx';
 
 type Cliente = ReturnType<typeof crearCliente>;
 

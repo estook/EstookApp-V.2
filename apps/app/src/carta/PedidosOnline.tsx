@@ -34,7 +34,7 @@ import {
   SenalDeOnline,
 } from '@estook/ui';
 import { ElHorarioDeLaTienda } from './ElHorarioDeLaTienda.tsx';
-import { usarLosCambiosDeLaTienda, type Hacer } from './usarLosCambiosDeLaTienda.ts';
+import { usarLosCambiosDeLaTienda, type Hacer } from '../ganchos/usarLosCambiosDeLaTienda.ts';
 import {
   comoSeDiceLaTienda,
   enEurosParaEscribir,

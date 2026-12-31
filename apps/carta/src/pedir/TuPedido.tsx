@@ -17,7 +17,8 @@ import {
 import { laCuenta, losBilletes, type LineaParaVer } from './elCarrito.ts';
 import { EstaCerrada } from './LaCartaDePedir.tsx';
 import type { LaTienda, LaTiendaAhora } from './laTienda.ts';
-import { elNombre, euros, losAlergenosEnLetra, usarElHabla } from './piezas.tsx';
+import { usarElHabla } from './ganchos/usarElHabla.ts';
+import { elNombre, euros, losAlergenosEnLetra } from './piezas.tsx';
 
 export interface LosDatos {
   readonly nombre: string;

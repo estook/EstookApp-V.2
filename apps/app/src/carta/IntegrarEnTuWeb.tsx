@@ -22,14 +22,15 @@ import {
   IconoMovil,
   IconoVincular,
 } from '@estook/iconos';
-import { Boton, ErrorEnCristiano, Hoja, clases } from '@estook/ui';
+import { Boton, ErrorEnCristiano, Hoja, clases, usarElReloj } from '@estook/ui';
 import { reducirFoto } from '@estook/ui/foto';
 import { bajar, elPngDelQr, laMatriz, type MatrizDelQr } from '@estook/ui/qr';
 import { puedeEditar } from '@estook/permisos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { losPlatosDe, laPortadaDe, type MiTiendaOnline } from './laTiendaOnline.ts';
 import { LaVistaDeTuTienda } from './LaVistaDeTuTienda.tsx';
-import { usarLosCambiosDeLaTienda } from './usarLosCambiosDeLaTienda.ts';
+import { usarLoQueSeGuarda } from '../ganchos/usarLoQueSeGuarda.ts';
+import { usarLosCambiosDeLaTienda } from '../ganchos/usarLosCambiosDeLaTienda.ts';
 import { CabeceraDeDentro, LogoDelLocal, Segmentos } from './piezasDeCartaOnline.tsx';
 
 /**
@@ -92,6 +93,7 @@ export function IntegrarEnTuWeb({
 }) {
   const { permisos } = usarSesion();
   const { hacer, error } = usarLosCambiosDeLaTienda();
+  const elMes = new Date(usarElReloj(60_000)).toLocaleDateString('es-ES', { month: 'long' });
   const [puerta, setPuerta] = useState<PuertaDeLaTienda>('web');
   const [forma, setForma] = useState<FormaEnSuWeb>('boton');
   const [donde, setDonde] = useState<'ordenador' | 'movil'>('ordenador');
@@ -218,10 +220,7 @@ export function IntegrarEnTuWeb({
             <LaPortada tienda={tienda} puede={puede} hacer={hacer} />
           </Paso>
 
-          <Paso
-            titulo="2 · Dónde la pones"
-            nota={`Pedidos de ${new Date().toLocaleDateString('es-ES', { month: 'long' })}`}
-          >
+          <Paso titulo="2 · Dónde la pones" nota={`Pedidos de ${elMes}`}>
             <div role="radiogroup" aria-label="Dónde la pones">
               {PUERTAS_DE_LA_TIENDA.map((p) => {
                 const elegida = p === puerta;
@@ -570,25 +569,6 @@ function LaPortada({
       )}
     </Linea>
   );
-}
-
-/** Se ve lo elegido al momento; si no se guarda, vuelve lo de antes. */
-function usarLoQueSeGuarda<T>(
-  guardado: T,
-  guardar: (nuevo: T) => Promise<boolean>,
-): readonly [T, (nuevo: T) => void] {
-  const [elegido, setElegido] = useState<{ readonly valor: T } | null>(null);
-  return [
-    elegido === null ? guardado : elegido.valor,
-    (valor) => {
-      const este = { valor };
-      setElegido(este);
-      void guardar(valor).finally(() => {
-        // Si mientras se ha elegido otro, manda el último.
-        setElegido((ahora) => (ahora === este ? null : ahora));
-      });
-    },
-  ];
 }
 
 function Paso({

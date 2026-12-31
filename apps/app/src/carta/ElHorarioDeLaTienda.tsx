@@ -9,7 +9,7 @@ import {
 import { IconoAnadir, IconoCerrar } from '@estook/iconos';
 import { Boton, Botones, Hoja, Interruptor } from '@estook/ui';
 import type { MiTiendaOnline } from './laTiendaOnline.ts';
-import type { Hacer } from './usarLosCambiosDeLaTienda.ts';
+import type { Hacer } from '../ganchos/usarLosCambiosDeLaTienda.ts';
 
 /**
  * **A qué horas se puede pedir online** (0265): el horario de Google, o el que ponga el local, con uno o dos

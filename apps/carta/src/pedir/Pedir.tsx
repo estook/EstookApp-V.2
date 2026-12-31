@@ -30,7 +30,8 @@ import {
   type LaTiendaAhora,
   type PlatoEnLaTienda,
 } from './laTienda.ts';
-import { Habla, elHabla, euros } from './piezas.tsx';
+import { Habla, elHabla } from './ganchos/usarElHabla.ts';
+import { euros } from './piezas.tsx';
 import './pedir.css';
 
 /**

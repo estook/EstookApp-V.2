@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { losAjustesDeSerie, type SeccionDeLaCartaOnline } from '@estook/dominio';
+import { losAjustesDeSerie } from '@estook/dominio';
 import { loQueSeEnsenaEnCorto, type LaCartaOnlineDelLocal } from './laCartaOnline.ts';
 
 const conSecciones = (cuantas: number) =>
@@ -29,7 +29,7 @@ describe('lo que se enseña en el QR, en una línea', () => {
     expect(
       loQueSeEnsenaEnCorto(conSecciones(2), {
         ...serie,
-        ocultas: ['1' as unknown as SeccionDeLaCartaOnline['id']],
+        ocultas: ['1'],
         menuDelDia: false,
         alergenos: false,
         idiomas: false,

@@ -7,14 +7,8 @@ import {
 import { IconoAnadir, IconoHecho, IconoQuitar } from '@estook/iconos';
 import type { GrupoEnLaTienda, PlatoEnLaTienda } from './laTienda.ts';
 import { elPrecioDe, lasElegidas } from './elCarrito.ts';
-import {
-  LaHoja,
-  elNombre,
-  euros,
-  laDescripcion,
-  losAlergenosEnLetra,
-  usarElHabla,
-} from './piezas.tsx';
+import { usarElHabla } from './ganchos/usarElHabla.ts';
+import { LaHoja, elNombre, euros, laDescripcion, losAlergenosEnLetra } from './piezas.tsx';
 
 /** **Un plato abierto**: su foto, lo que lleva, sus alérgenos, sus opciones y cuántos. */
 export function ElegirElPlato({

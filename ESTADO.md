@@ -10,6 +10,8 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
+- **Pedir online, decidido y con su puesto** (31-dic; #381, solo documentos): lo decidido y dónde entra, en la [0262](docs/decisiones/0262-pedir-online-lo-decidido-y-donde-encaja.md); cómo funciona, en la [0261](docs/decisiones/0261-los-pedidos-online-la-investigacion.md). **Nada construido.** Va tras Los menús. **[Su maqueta](docs/maquetas/pedidos-online.html) está hecha y espera el sí de Richi**; con él se aprueban los cambios a Carta online (0262, apartado 11). Le gusta; pidió los logos de verdad, que valga sin web y saber de dónde viene cada pedido: puesto. Después: la maqueta de «Para llevar» en el TPV, y probar en el entorno de Tapaya que se puede retener y cobrar después.
+- **Los idiomas en toda la app y el TPV** (31-dic, pedido por Richi): estudiado en la [0263](docs/decisiones/0263-los-idiomas-en-toda-la-aplicacion.md), con su puesto casi al final. **Hoy, Ajustes › Idioma guarda lo elegido y no cambia nada**: falta que Richi diga si se arregla ya.
 - **Un solo cobro y la venta rápida con su número** ([0260](docs/decisiones/0260-un-solo-cobro-y-la-rapida-con-su-numero.md), aprobada por Richi con [su maqueta](docs/maquetas/un-solo-cobro-y-las-rapidas.html)): en producción desde el 31-dic (#379), con la migración 0214 y la API. Falta que Richi lo pruebe. El servidor todavía acepta un efectivo sin PIN, por las cajas sin actualizar (0260, apartado 4).
 - **Las librerías, al día** ([0258](docs/decisiones/0258-las-librerias-al-dia.md)): en producción desde el 31-dic (#378), con la caja 1.19.0 publicada. Falta que Richi lo pruebe.
 - **El reparto del local** ([0253](docs/decisiones/0253-el-reparto-del-local-la-propuesta.md)). **En producción, las cuatro primeras** (#373 a #377; [0254](docs/decisiones/0254-para-llevar-claro-y-en-orden.md), [0255](docs/decisiones/0255-quien-lo-lleva-y-su-dinero.md), [0256](docs/decisiones/0256-el-movil-que-solo-reparte.md) y [0257](docs/decisiones/0257-lo-que-ahorra-teclear.md)), por probar. **La 5 no se empieza**: espera a Tapaya, y la reunión se ha aplazado a hacia el 8 de enero (0253, apartado 13).
@@ -29,6 +31,8 @@
 
 **Lo que hay que saber al tocar algo:**
 
+- **El alta en Tapaya pide hoy solo cobrar en el local** (`SOLO_EN_TIENDA`), y su documentación dice que internet no se puede añadir después. **Se decide antes de dar de alta al primer restaurante de verdad** ([lo leído](docs/estook-tpv-android-y-el-cobro.md), 12.4).
+- **Los envases de plástico de lo de llevar** se cobran aparte y salen en el ticket, por ley, y Estook no tiene dónde ponerlo ([lo investigado](docs/legal/lo-investigado.md), J3). Va con la primera entrega de Pedir online (0262, apartado 8).
 - **La ficha de Google de IKATZ está unida a un Burger King**: en IKATZ no se pulsa «Usar lo de Google», y sus reseñas serían las de otro.
 - **La tienda de prueba de Uber**, «Estook Test Restaurant», conectada a IKATZ desde el 16-dic. Su contraseña está en el gestor de contraseñas de Richi.
 
@@ -38,7 +42,7 @@
 
 |             |                                                                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **`main`**  | Todo fusionado hasta la **#379** (31-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
+| **`main`**  | Todo fusionado hasta la **#380** (31-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
 | **Base**    | Supabase, **214 de 214** migraciones (31-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
 | **API**     | Con todo lo de `main` (31-dic)                                                                                                                               |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar        |
@@ -62,7 +66,7 @@
 7. **Probar, por orden**: una sola lista, en [las pruebas pendientes](docs/pruebas-pendientes.md), apartado 0. Las once primeras filas son lo que hace falta antes de vender.
 8. **El correo de Estook**: verificado en Resend el 20-dic. Pedir «He olvidado mi contraseña» y ver que llega.
 9. **Uber**: si no se hizo antes del 18-dic, contestar a su caso con el aviso de la pausa, cómo se quita un retraso, cómo se acaba un pedido de prueba y las ofertas (los textos, en la [0189](docs/decisiones/0189-conectar-uber-sin-quedarse-atascado.md), apartado 5, y en [la 69](docs/pasos/pasos-de-uber-en-carta-online.md)).
-10. **Tapaya**, en la reunión de hacia el 8 de enero: cerrar la tarifa y preguntarles [lo que falta](docs/estook-tpv-android-y-el-cobro.md) (apartado 11.4, del 8 al 13), y la prueba con el móvil de su madre. En su panel, solo «Plugin», y los logos y el naranja en «App Theme» ([0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md), [0161](docs/decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md)).
+10. **Tapaya**, en la reunión de hacia el 8 de enero: cerrar la tarifa, **también la de internet**, y preguntarles [lo que falta](docs/estook-tpv-android-y-el-cobro.md) (11.4, del 8 al 13, y 12.6, del 14 al 21), y la prueba con el móvil de su madre. En su panel, solo «Plugin», y los logos y el naranja en «App Theme» ([0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md), [0161](docs/decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md)).
 11. **Pequeñas**: borrar la clave «Estook pruebas»; poner `CORREO_REMITENTE` a `Estook <info@estook.com>` en Supabase; el logo de 1906 y la foto de las croquetas a 320 px o más, para Uber; y contestar los cambios que la IA hizo a la maqueta de la pausa del 8-nov (0142, sección 8) y cuánto dura el logo al abrir (0130).
 
 **IMPORTANTE, que no se olvide: el titular de Estook.** Richi se da de alta (autónomo o S.L.) **cuando llegue el primer cliente que pague, no antes** (3-dic): el código no depende de eso. Giulietta (M28) es un piloto en **NO VERI\*FACTU**: con su certificado digital, la prueba 49 hecha y la declaración responsable, que lleva el nombre y el NIF de quien hace Estook (hoy, Richi, que la firma en el admin; 0173). **Cobrar con tarjeta no se ofrece a nadie** hasta acabar Estook Pay · 2 y el piloto (0161).
@@ -81,7 +85,7 @@
 | **El alta de autónomo**                                                                                                                             | Cuando entre el primer cliente que pague                                                                           |
 | **Las facturas de la cuota conformes a VeriFactu**                                                                                                  | El 6 de octubre de 2028, como los restaurantes (Anexo 1.2). Falta ver en el BOE el acuerdo que confirma el decreto |
 
-**Sin decidir, y es de Richi**: una sola lista, con su ejemplo y su recomendación, en [el informe final](docs/auditorias/auditoria-2026-12-25-parte-6-el-informe-final.md), apartado 5, **del 13 al 19**.
+**Sin decidir, y es de Richi**: en una sola lista, con su ejemplo y su recomendación, en [el informe final](docs/auditorias/auditoria-2026-12-25-parte-6-el-informe-final.md), apartado 5, **del 13 al 19**.
 
 **Cuando quiera:** quitar «Automatically expose new tables» en Supabase, regenerar las claves de Google que pasaron por un chat, y preguntar a Just Eat, en `integrations@justeattakeaway.com`, si en España se puede trabajar sin su tablet.
 
@@ -89,7 +93,7 @@
 
 ## 3 · El siguiente paso
 
-**Los menús** (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta.
+**Los menús** (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta. Detrás va **Pedir online** (del 2 al 4), con su maqueta hecha.
 
 **La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin, el contrato, el cliente que vuelve, la rentabilidad, las cuatro del reparto y la del cobro son catorce. No se hace hasta que él la pida.
 

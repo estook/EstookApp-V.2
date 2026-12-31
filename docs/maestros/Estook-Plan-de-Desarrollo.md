@@ -461,6 +461,52 @@ Cada entrega se da por buena funcionando, probada en móvil real y con datos de 
 
 > **La inteligencia no es un módulo del final**: cada cosa se construye ya con ella dentro. Y siempre igual: los números los calcula la base, Fogón propone y una persona confirma.
 
+## Pedir online
+
+### Pedir online, desde la web del restaurante
+
+_Decidido con Richi el 31-dic: [0262](../decisiones/0262-pedir-online-lo-decidido-y-donde-encaja.md), **que manda**, y por dentro la [0261](../decisiones/0261-los-pedidos-online-la-investigacion.md). Tapaya, en [su documento](../estook-tpv-android-y-el-cobro.md), apartado 12; lo legal, en [lo investigado](../legal/lo-investigado.md), J. **Su [maqueta](../maquetas/pedidos-online.html), a la espera del sí de Richi**: sin él no se construye._
+
+**Falta.**
+
+- **Antes de nada**: el sí a la maqueta, la de «Para llevar» en el TPV, y probar en el entorno de pruebas de Tapaya que se puede retener y cobrar después con su página.
+- **1 · Para recoger** (Pro): la página de pedir de cada local, con las opciones de cada plato, el carrito y los alérgenos siempre a la vista, pagando en el local · «Elegir platos», con una marca por sitio (Pedidos online, Uber Eats y Glovo), y el precio de cada uno en su pestaña · la pestaña «Pedidos online» · su logo, su color, la portada y el diseño · los idiomas, también en la carta del QR · el envase, que vale para todo lo de llevar · «WEB» y la forma de pago en Para llevar, con aceptar, rechazar, pausar y caducar · un solo botón «Tiendas» · la página del pedido y sus correos · una tienda con cuatro puertas (su enlace, Google, el QR y su web), y cada pedido guarda por cuál entró · la foto y el nombre del local al mandar el enlace.
+- **2 · Pagar online** (Pay): el alta en Tapaya con las dos casillas, retener al pedir, cobrar al aceptar, soltar y devolver, y «Pagado en la web» en la caja, el cierre y la gestoría.
+- **3 · A domicilio**: hasta dónde se reparte y el envío gratis desde un importe. Si Tapaya tarda, va antes que la 2.
+
+**Reglas.**
+
+- **Estook no toca el dinero ni cobra nada por pedido.** Vende el restaurante, y se dice en la página.
+- **Sin una caja abierta y encendida no se puede pedir**, y **nunca se cobra un pedido que nadie ha aceptado**.
+- **No es otro sistema de pedidos**: al aceptar nace una cuenta de «Para llevar» como las demás. Ni otra carta que mantener: es la misma, y se marca qué platos se venden en cada sitio.
+- **No hace falta tener web**: el enlace es una página entera.
+- **Nada se apaga ni se pone a la venta por suposición**: el local dice con qué empieza, y un plato nuevo sale sin marcar.
+- **Los precios los pone el servidor**, y pedir dos veces lo mismo no hace dos pedidos.
+- **Ningún buscador de restaurantes**: Estook pasaría a ser una plataforma (J5 y J6).
+- **Lo que no se usa, no se ve**: Uber y Glovo solo salen si están conectados. **El QR sigue como está**: su móvil, sus diseños y la carta subida.
+
+**Terminado cuando.** Un pedido hecho desde una web de prueba suena en el TPV, sale en cocina, se cobra y baja del almacén una sola vez, aunque el aviso se repita; cortar internet en cualquier punto no cobra dos veces ni pierde un pedido; y una página en catalán se entiende entera, con la letra legible sobre el color del local.
+
+## Los idiomas
+
+### Los idiomas, en la app y en Estook TPV
+
+_Pedido por Richi el 31-dic: [0263](../decisiones/0263-los-idiomas-en-toda-la-aplicacion.md). Las cartas que lee el cliente no van aquí: van con «Pedir online», entrega 1._
+
+**Falta.**
+
+- **Antes de nada**: la lista de palabras de hostelería en cada idioma, y quién repasa cada uno.
+- **1 · Estook TPV**: el sistema para traducir, el ajuste por aparato, lo que comparte con la app y lo que contesta el servidor.
+- **2 · La app**: por persona, con los avisos, los correos y el ticket en el idioma principal del local.
+
+**Reglas.**
+
+- **Un idioma sin repasar por alguien que lo hable no se enseña.**
+- **Si falta una frase, sale en castellano**, nunca un hueco. Cada aparato carga solo su idioma.
+- **Lo que va a Hacienda, a Sanidad y a la gestoría, en castellano.** Un ticket ya emitido no cambia de idioma.
+
+**Terminado cuando.** Se atiende una mesa entera, de la comanda al cierre, en cada idioma, sin una frase en otro y sin que nada se salga de su sitio, en el móvil y en el ordenador; y una pantalla nueva sin traducir no pasa las pruebas.
+
 ## Servicio y Negocio
 
 ### M21 · Servicio y Negocio, por rehacer

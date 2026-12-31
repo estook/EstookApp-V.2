@@ -3,7 +3,7 @@
 **Investigado el 6 de noviembre de 2026**, a petición de Richi. Las fuentes están al final, con su
 fecha. **Nada de esto se ha probado todavía con un aparato de verdad.** Lo marcado **[VERIFICAR]**
 no se programa hasta comprobarlo con el proveedor o con el aparato en la mano (regla 13 del Plan).
-La decisión que sale de aquí es la [0134](decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md), **ya contestada por Richi el mismo día** (apartado 8). **El 11-nov Richi reabrió con qué proveedor se cobra y cuánto cobra Estook: apartado 9**, que manda sobre «Stripe primero». **El 17-nov, los dos aparatos, los precios de cada proveedor y el precio de Pro: apartado 10.** **El 2-dic Richi eligió Tapaya y los precios nuevos (Pro 69 €, Pay 79 €): apartado 11, que manda sobre todo lo anterior** ([0160](decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)).
+La decisión que sale de aquí es la [0134](decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md), **ya contestada por Richi el mismo día** (apartado 8). **El 11-nov Richi reabrió con qué proveedor se cobra y cuánto cobra Estook: apartado 9**, que manda sobre «Stripe primero». **El 17-nov, los dos aparatos, los precios de cada proveedor y el precio de Pro: apartado 10.** **El 2-dic Richi eligió Tapaya y los precios nuevos (Pro 69 €, Pay 79 €): apartado 11, que manda sobre todo lo anterior** ([0160](decisiones/0160-estook-pay-1-los-precios-y-tapaya.md)). **El 31-dic, cobrar por internet con Tapaya, para los pedidos online: apartado 12.**
 
 ## En corto
 
@@ -574,6 +574,94 @@ hay que preguntar:
 12. **Cuánto tarda en aprobarse un autónomo** español de verdad, y qué pasa si lo rechazan.
 13. **A quién llama el bar** si no puede cobrar un sábado por la noche, y si contestan en castellano.
 
+## 12 · Cobrar por internet con Tapaya, para los pedidos online
+
+**Leído el 31 de diciembre de 2026**, para la [0261](decisiones/0261-los-pedidos-online-la-investigacion.md). Es otra cosa que
+el apartado 11, que solo mira cobrar en el local. **No se ha hecho ningún pago de prueba**: lo marcado **[VERIFICAR]** se
+prueba en su entorno de pruebas antes de programarlo.
+
+### 12.1 Qué tienen
+
+- **Pago por internet, en marcha** en los mismos 36 países que el cobro en el local, España entre ellos. Tarjeta, Apple Pay y
+  Google Pay. **Bizum no sale en su documentación.**
+- **No necesita Android, ni NFC, ni terminal, ni nuestra app.**
+- **Dos formas.** _Hosted Checkout_: el cliente va a una página de Tapaya. _Embedded Checkout_: los campos de la tarjeta dentro
+  de la nuestra, con su programa `@tapayadot/checkout` (versión 0.7.0, del 17-nov: muy nuevo).
+
+| Qué                             | Su página                                                                       | Los campos en la nuestra                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Meterla en la web del local** | No: lo prohíbe (`X-Frame-Options: DENY` y `frame-ancestors 'none'`, comprobado) | Dentro de `estook.com`, sí                                                                  |
+| **Apple Pay**                   | Sin hacer nada                                                                  | Hay que registrar cada dominio y servir un fichero suyo                                     |
+| **Idiomas**                     | El del navegador. **Sin confirmar que esté el castellano**                      | Inglés, checo, eslovaco y lituano. Los rótulos se pueden cambiar a mano                     |
+| **La seguridad de la carta**    | No se toca                                                                      | Hay que dejar entrar el programa y el marco de `js.tapaya.com` (`politica-de-seguridad.ts`) |
+| **Recomendado**                 | **Sí, para empezar**                                                            | Solo si lo primero se queda corto                                                           |
+
+### 12.2 El camino de un pago
+
+1. **Se crea** desde el servidor (`POST /merchant/checkout-sessions`), con la clave de Estook y, en cada petición, de qué local
+   es (`X-Tapaya-Merchant-Token`, que en Estook es el identificador del local). Lleva el importe en céntimos, el IVA por tipos,
+   lo que se compra y el número del pedido, **que es único: un pedido se paga una vez**. Contesta con la dirección de su página.
+2. **Dura 30 minutos.** Si la tarjeta no pasa, el cliente prueba otra en la misma página. Estook puede cerrarla antes (`expire`).
+3. **Vuelve** a una dirección apuntada antes en la cuenta de Estook, **una a una y sin comodines**: siempre a `estook.com`.
+4. **Que vuelva no prueba que haya pagado.** Se pregunta desde el servidor y se comparan el pedido, el importe, la moneda y el
+   estado. Solo `successful` es cobrado; `authorized` es retenido.
+5. **El aviso** llega aparte, a la misma puerta que los del alta y con la misma firma (`X-Tapaya-Signature`), que Estook ya
+   comprueba. Puede repetirse y llegar desordenado, y hay que contestar en menos de diez segundos: se guarda y se hace después.
+   Los que hacen falta: `payment.online.authorized`, `succeeded`, `failed`, `canceled` y los de `refund`, y
+   `checkout.session.completed` y `expired`. **Además, un repaso** que pregunte por los que se quedaron a medias.
+
+### 12.3 Retener y cobrar al aceptar
+
+- **Está previsto**: `captureMethod: 'manual'`, y como ejemplo pone los pedidos que se preparan al momento («Made-to-order goods»).
+  Después, cobrar (`capture`, una vez, todo o una parte: lo demás se suelta) o soltar (`cancel`), antes de que venza
+  (`authorizationExpiresAt`).
+- **[VERIFICAR]** que valga con su página: la referencia de la API describe cobrar y soltar para pagos «con tarjeta guardada». Es
+  lo primero que se prueba, porque de eso cuelga el diseño (0261, apartado 8).
+- **Devolver**: entero o en partes, hasta lo cobrado. Puede quedar pendiente unos momentos.
+
+### 12.4 El alta
+
+- **Se pide para el local, para internet o para las dos cosas** (`capability` 2, 3 o 1), y cada una se aprueba aparte. **Hoy
+  Estook pide solo el local** (`SOLO_EN_TIENDA`).
+- **Dicho llano**: es un formulario con dos casillas, el local e internet, y Estook marca solo la primera. Marcar la segunda después
+  no se puede: habría que hacer el alta otra vez.
+- **Una vez mandada al procesador, no se puede cambiar** (error `PROC-0003`). Por eso conviene pedir las dos **desde el primer
+  restaurante de verdad**. Hoy solo está dado de alta IKATZ, en pruebas.
+- **Pide la web del negocio, y la dirección tiene que llevar `www`.** Quien no tenga web puede dar
+  `https://www.estook.com/carta/<local>`, que lleva a su carta (comprobado).
+- También pregunta cuándo se cobra, cuánto se tarda en entregar, si se recoge o se envía y el importe más alto.
+
+### 12.5 El dinero
+
+- **Tarifa publicada para plataformas como Estook: 0,90 % + 0,20 € por pago por internet** (en el local, 0,90 % + 0,10 €), «un
+  precio por pago, sea la tarjeta que sea». Sin alta, sin cuota mensual, y cero por devolver, por un pago rechazado y por
+  ingresar. A partir de cierto volumen, a medida. **No cuadra con su panel de pruebas**, que pone más a las tarjetas de empresa
+  ([0160](decisiones/0160-estook-pay-1-los-precios-y-tapaya.md), sección 3).
+- **Para un comercio suelto**, con su propia app: 1,39 % las europeas y 2,49 % las demás.
+- **Lo ingresa al restaurante a los dos días** (D+2) y le factura a él. Estook podría añadir una comisión suya, y **la deja a
+  cero** (regla 2 de `CLAUDE.md`).
+- **Una reclamación al banco** cuesta su tasa aunque se gane, y se contesta en 14 a 21 días. Por internet responde el restaurante,
+  salvo que el pago llevara la comprobación del banco (3-D Secure), que Tapaya intenta siempre. Pasar del 0,9 % de reclamaciones
+  mete al comercio en un programa de vigilancia.
+
+Los ejemplos con importes, y la comparación con otros, en la 0261, apartado 6.
+
+### 12.6 Lo que hay que preguntar, además de 11.4
+
+En la reunión de hacia el 8 de enero, por orden de importancia:
+
+14. **La tarifa por internet, por escrito**: si es una sola o cambia con las tarjetas de empresa y las de fuera de Europa, y si
+    lleva IVA.
+15. **Retener con su página y cobrar al aceptar**: si funciona con tarjeta, Apple Pay y Google Pay, cuántos días aguanta, **si
+    soltarlo cuesta algo**, y cuánto tarda el cliente en dejar de verlo en su banco.
+16. **Si su página de pago está en castellano**, y si va a estar en catalán, gallego y euskera.
+17. **El alta con las dos cosas a la vez**: si retrasa la aprobación, qué pasa si aprueban una y la otra no, y si de verdad no se
+    puede añadir internet después.
+18. **Si al devolver un pedido devuelven su comisión.**
+19. **Bizum por internet**: si lo van a tener, y cuándo.
+20. **El importe mínimo por internet**, y si guardan una parte del dinero a los negocios nuevos.
+21. **Cuántas peticiones deja su API**, para una cena de sábado con muchos locales a la vez.
+
 ## Fuentes
 
 Leídas el 6 de noviembre de 2026.
@@ -615,3 +703,7 @@ Leídas el 17 de noviembre de 2026, para el apartado 10.
 Leídas el 2 de diciembre de 2026, para el apartado 11.
 
 - Tapaya · [Documentación](https://docs.tapaya.com) (por su servidor MCP: Cloud Accept, Card Terminal, el alta de comercios, los webhooks, los pagos a comercios y a plataformas) · [OpenAPI](https://api.tapaya.com/openapi/v1.json)
+
+Leídas el 31 de diciembre de 2026, para el apartado 12.
+
+- Tapaya · [Documentación](https://docs.tapaya.com) (el pago por internet, la modalidad de plataforma, retener y cobrar después, las devoluciones, los avisos y el alta) · [OpenAPI](https://api.tapaya.com/openapi/v1.json) · [Precios](https://tapaya.com/en/pricing) · [Tiendas online](https://tapaya.com/en/eshops) · el paquete [`@tapayadot/checkout`](https://www.npmjs.com/package/@tapayadot/checkout)

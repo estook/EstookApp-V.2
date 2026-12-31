@@ -17,6 +17,7 @@ import {
   leToca,
   PARA_QUIEN_EN_LETRA,
   paraQuienDe,
+  avisoDePedidoOnline,
   avisoDePedidoQueNoLlega,
   cuandoPuedeSonar,
   esCuandoSuena,
@@ -41,6 +42,7 @@ import { correoDelChatParaMandar } from './correos.ts';
 import { comoLista } from './listas.ts';
 import { irAlPedido } from './lo-que-avisa.ts';
 import { aparte, comoSiFuera } from './lo-que-avisa-el-reloj.ts';
+import { caducarElPedido, elPedidoOnline, mandarElCorreoDelPedido } from './pedidos-online.ts';
 import { cancelarSiNoConfirmo, recordarLaReserva } from './reservas-web.ts';
 
 /**
@@ -1098,7 +1100,10 @@ interface Programado {
     | 'calendario.nota'
     | 'reserva.sin_confirmar'
     | 'reserva.recordatorio'
-    | 'appcc.tiempo';
+    | 'appcc.tiempo'
+    | 'pedido_online.espera'
+    | 'pedido_online.caduca'
+    | 'pedido_online.correo';
   readonly clave: string;
   readonly cuando: Date;
   readonly organizacion_id: string;
@@ -1251,6 +1256,25 @@ async function elPedidoQueNoLlega(contexto: Contexto, p: Programado): Promise<nu
   );
 }
 
+/** Un pedido online que sigue sin contestar a los dos minutos (0265). */
+async function elPedidoOnlineQueEspera(contexto: Contexto, p: Programado): Promise<number> {
+  const pedido = await elPedidoOnline(contexto, p.clave);
+  if (pedido === null || pedido.estado !== 'nuevo') return 0;
+  return avisar(
+    contexto,
+    {
+      tipo: 'pedido_online.espera',
+      organizacionId: p.organizacion_id,
+      localId: p.local_id,
+      clave: p.clave,
+      texto: () => avisoDePedidoOnline(p.nombre, pedido.totalCentimos),
+      ir: '/carta/carta-online?en=online',
+      quien: null,
+    },
+    await aQuien(contexto, p.local_id, 'pedido_online.espera'),
+  );
+}
+
 async function recordarQueConfirme(contexto: Contexto, p: Programado): Promise<number> {
   if (p.persona_id === null) return 0;
   const mensajeId = p.clave.split(':')[0] ?? '';
@@ -1331,7 +1355,13 @@ export async function hacerLoProgramado(contexto: Contexto): Promise<number> {
     const programado = { ...p, cuando: new Date(p.cuando) };
     // Lo que se pasó de largo (el reloj estuvo parado) no se avisa tarde: se da por
     // hecho. «Entras en cinco minutos» a los diez ya no sirve; lo demás aguanta más.
-    const margen = p.tipo === 'turno.entras' || p.tipo === 'appcc.tiempo' ? 10 * MINUTO : 2 * HORA;
+    const margen =
+      p.tipo === 'turno.entras' || p.tipo === 'appcc.tiempo' || p.tipo === 'pedido_online.espera'
+        ? 10 * MINUTO
+        : // Lo que nadie aceptó se anula siempre, por tarde que vuelva el reloj.
+          p.tipo === 'pedido_online.caduca'
+          ? Number.POSITIVE_INFINITY
+          : 2 * HORA;
     const tarde = contexto.ahora.getTime() - programado.cuando.getTime() > margen;
     if (!tarde) {
       // Cada uno con el contexto de su punto de guardado (lección 225).
@@ -1350,7 +1380,14 @@ export async function hacerLoProgramado(contexto: Contexto): Promise<number> {
                     ? (c: Contexto) => recordarLaReserva(c, programado.clave)
                     : p.tipo === 'appcc.tiempo'
                       ? (c: Contexto) => elTiempoDelAppcc(c, programado)
-                      : (c: Contexto) => elPedidoQueNoLlega(c, programado);
+                      : p.tipo === 'pedido_online.espera'
+                        ? (c: Contexto) => elPedidoOnlineQueEspera(c, programado)
+                        : p.tipo === 'pedido_online.caduca'
+                          ? async (c: Contexto) =>
+                              (await caducarElPedido(c, programado.clave)) ? 1 : 0
+                          : p.tipo === 'pedido_online.correo'
+                            ? (c: Contexto) => mandarElCorreoDelPedido(c, programado.clave)
+                            : (c: Contexto) => elPedidoQueNoLlega(c, programado);
       const hecho = await aparte(contexto, `avisar al móvil (${p.tipo})`, hacer);
       if (hecho !== null) hechos += hecho;
     }

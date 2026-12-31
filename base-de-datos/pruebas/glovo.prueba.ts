@@ -460,6 +460,28 @@ describe('Glovo: la tienda y los demás', () => {
     expect((await elTablero()).glovo.tienda?.cerradaHasta).toBeNull();
   });
 
+  it('hasta que la abra yo (0265): el reloj la renueva, y al abrirla ya no', async () => {
+    losDatos(
+      await api.ejecutar(await enLaCaja(), 'cerrar_la_tienda_de_glovo', { pausa: 'a_mano' }),
+    );
+    expect((await elTablero()).glovo.tienda).toMatchObject({ cerradaSinFin: true });
+    const van = lo.cierres.length;
+    await comoDuena(
+      "update estook.tienda_de_glovo set cerrada_hasta = now() + interval '1 hour' where codigo = $1",
+      [codigo],
+    );
+    await api.despachador.latir(quien(), SECRETO_DEL_RELOJ);
+    expect(lo.cierres).toHaveLength(van + 1);
+    expect(lo.cierres.at(-1)?.tienda).toBe(codigo);
+    losDatos(await api.ejecutar(await enLaCaja(), 'abrir_la_tienda_de_glovo', {}));
+    expect((await elTablero()).glovo.tienda).toMatchObject({
+      cerradaHasta: null,
+      cerradaSinFin: false,
+    });
+    await api.despachador.latir(quien(), SECRETO_DEL_RELOJ);
+    expect(lo.cierres).toHaveLength(van + 2);
+  });
+
   it('si Glovo no deja cerrar, el aviso habla de la tienda y dice lo que contestó Glovo (0189)', async () => {
     const espia = vi
       .spyOn(glovo, 'cerrar')

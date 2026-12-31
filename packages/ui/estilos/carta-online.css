@@ -110,6 +110,31 @@
   place-items: center;
 }
 
+/* «Pedir para llevar» (0265): del color del local, abajo del todo; el del filtro, justo encima. */
+.co .pedir-llevar {
+  position: sticky;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  min-height: 48px;
+  margin: 12px auto 0;
+  padding: 0 24px;
+  border-radius: 99px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.6);
+}
+.co.con-pedir .filtro {
+  bottom: calc(74px + env(safe-area-inset-bottom));
+}
+
 /* El final: los botones, Para llevar y dónde está. */
 .co .pie {
   display: flex;

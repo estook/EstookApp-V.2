@@ -63,6 +63,11 @@ function recorrer(carpeta) {
 }
 for (const carpeta of DONDE_MIRAR) recorrer(join(RAIZ, carpeta));
 
+/** Fuera las frases de otro idioma (`const CA: LasFrases = {`): «anos» en gallego está bien escrito (0265). */
+function sinOtrosIdiomas(texto) {
+  return texto.replace(/^const (EN|CA|GL|EU)\b[^=]*= \{[\s\S]*?^\};/gm, ' ');
+}
+
 /** Fuera los comentarios: ahí se escribe sin tildes a propósito. */
 function sinComentarios(texto) {
   return texto.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$/gm, ' ');
@@ -135,7 +140,7 @@ for (const fichero of ficheros) {
   if (linea >= 0) {
     rotos.push(`${fichero.replace(RAIZ, '').replaceAll('\\', '/')}:${String(linea + 1)}`);
   }
-  const limpio = sinComentarios(entero);
+  const limpio = sinComentarios(sinOtrosIdiomas(entero));
 
   const trozos = [
     ...[...limpio.matchAll(/>([^<>{}]{4,})</g)].map((m) => m[1]),

@@ -2,7 +2,7 @@ import {
   elPaseHaSalido,
   elTituloDeLaRapida,
   enSuOrden,
-  esElEnvio,
+  esUnSuplementoDelPedido,
   horaDeCorte,
   jornadaDe,
   loQueQuedaPorServir,
@@ -270,11 +270,11 @@ export async function elCalendarioDelLocal(
 }
 
 /**
- * Un plato de la base, como lo entiende el dominio. **El envío a domicilio no espera a nadie** (0257): no se
- * manda ni sale de ningún sitio, así que nunca queda «por mandar» ni «por servir».
+ * Un plato de la base, como lo entiende el dominio. **El envío y el envase no esperan a nadie** (0257, 0265): no se
+ * mandan ni salen de ningún sitio, así que nunca quedan «por mandar» ni «por servir».
  */
 export function comoPlatoDeLaMesa(linea: FilaDeLinea): PlatoDeLaMesa {
-  const envio = esElEnvio({
+  const suplemento = esUnSuplementoDelPedido({
     platoId: linea.plato_id,
     menuId: linea.menu_id,
     nombre: linea.nombre,
@@ -282,8 +282,8 @@ export function comoPlatoDeLaMesa(linea: FilaDeLinea): PlatoDeLaMesa {
   return {
     destino: linea.destino,
     pase: linea.pase,
-    mandado: envio || linea.mandada_en !== null,
-    salio: envio || linea.salio_en !== null,
+    mandado: suplemento || linea.mandada_en !== null,
+    salio: suplemento || linea.salio_en !== null,
     quitado: linea.quitada_en !== null,
     cantidad: linea.cantidad,
   };

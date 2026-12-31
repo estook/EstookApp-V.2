@@ -27,6 +27,8 @@ import type {
   QuienLoPrepara,
   SistemaDelAparato,
   UnidadDeUso,
+  PorQueNoSePide,
+  PuertaDeLaTienda,
 } from '@estook/dominio';
 
 export type LoSiguiente =
@@ -973,6 +975,8 @@ export interface PedidoParaLlevar {
   /** Solo de Glovo (0184). Una API de antes no lo manda. */
   readonly glovo?: LoDeGlovo | null;
   readonly codigo?: string | null;
+  /** Por dónde entró, si es de la tienda online (0265). Una API de antes no lo dice. */
+  readonly puerta?: PuertaDeLaTienda | null;
   readonly nombre: string | null;
   readonly como: ComoSeLlevaElPedido;
   readonly telefono: string | null;
@@ -1011,6 +1015,8 @@ export interface PedidoParaLlevar {
   readonly unidades: number;
   /** El envío que lleva sumado (0257). Nulo: no lleva. Una API de antes no lo dice. */
   readonly envioCentimos?: number | null;
+  /** Lo que lleva de envase, entero (0265). Nulo: no lleva. */
+  readonly envaseCentimos?: number | null;
   readonly totalCentimos: number;
   readonly pendienteCentimos: number;
   readonly pagada: boolean;
@@ -1148,6 +1154,8 @@ export interface GlovoEnElTablero {
   readonly tienda: {
     readonly aceptarSolos: boolean;
     readonly cerradaHasta: string | null;
+    /** Hasta que la abra el local (0265). Una API de antes no lo sabe. */
+    readonly cerradaSinFin?: boolean;
   } | null;
   readonly nuevos: readonly PedidoDeGlovoEnNuevos[];
   readonly cancelados: readonly PedidoDeGlovoEnNuevos[];
@@ -1157,6 +1165,8 @@ export interface LaTiendaDeUberEnElTablero {
   readonly nombre: string;
   readonly aceptarSolos: boolean;
   readonly pausadaHasta: string | null;
+  /** Hasta que la abra el local (0265). Una API de antes no lo sabe. */
+  readonly pausadaSinFin?: boolean;
   readonly retrasoMinutos: number | null;
   readonly retrasoHasta: string | null;
 }
@@ -1169,6 +1179,55 @@ export interface UberEnElTablero {
   readonly cancelados: readonly PedidoDeUberEnNuevos[];
 }
 
+/** Un pedido de la tienda online (0265): espera a que lo acepten, o se ha anulado hace nada. */
+export interface PedidoOnlineEnNuevos {
+  readonly id: string;
+  readonly como: ComoSeLlevaElPedido;
+  readonly nombre: string | null;
+  readonly telefono: string | null;
+  readonly direccion: string | null;
+  readonly piso: string | null;
+  readonly codigoPostal: string | null;
+  readonly nota: string | null;
+  readonly formaPrevista: FormaPrevistaDeLlevar | null;
+  readonly pagaCon: number | null;
+  /** A qué hora lo quiere. Nula: lo antes posible. */
+  readonly paraLas: string | null;
+  readonly platos: readonly {
+    readonly nombre: string;
+    readonly cantidad: number;
+    readonly opciones: readonly string[];
+    readonly importeCentimos: number;
+  }[];
+  readonly envaseCentimos: number;
+  readonly envioCentimos: number;
+  readonly totalCentimos: number;
+  readonly puerta: PuertaDeLaTienda;
+  readonly llegoEn: string;
+  /** Cuándo se anula solo si nadie lo acepta. */
+  readonly caducaEn: string;
+  readonly canceladoEn: string | null;
+  readonly caducado: boolean;
+}
+
+/** La tienda online del local (0265). Una pausa sin hora: hasta que la abra el local. */
+export interface LaTiendaOnlineEnElTablero {
+  readonly abierta: boolean;
+  readonly porque: PorQueNoSePide | null;
+  readonly abreALas: string | null;
+  readonly pausa: { readonly hasta: string | null } | null;
+  readonly recoger: boolean;
+  readonly aDomicilio: boolean;
+  readonly pausaDelDomicilio: { readonly hasta: string | null } | null;
+}
+
+export interface OnlineEnElTablero {
+  /** Nula: el local no la ha empezado. */
+  readonly tienda: LaTiendaOnlineEnElTablero | null;
+  readonly nuevos: readonly PedidoOnlineEnNuevos[];
+  readonly anulados: readonly PedidoOnlineEnNuevos[];
+}
+
 export interface LoDeLlevar {
   readonly minutosDePreparacion: number;
   readonly minutosDelAmbar: number;
@@ -1176,6 +1235,8 @@ export interface LoDeLlevar {
   readonly uber?: UberEnElTablero;
   /** Glovo (0184). Una API de antes no lo manda. */
   readonly glovo?: GlovoEnElTablero;
+  /** Los pedidos online (0265). Una API de antes no lo manda. */
+  readonly online?: OnlineEnElTablero;
   /** Dónde suena el aviso de un pedido nuevo: en todos los aparatos o solo en la caja. */
   readonly suenaEn?: 'todos' | 'caja';
   /** Si la API sabe volver a imprimir un pedido (0185, 7). Una de antes no, y el botón no sale. */
@@ -1217,6 +1278,13 @@ export interface ElReparto {
   readonly apuntarElReparto?: boolean | null;
   /** El envío y el pedido mínimo (0257). Nulo o sin él: aún no se guardan; los de dentro, sin poner. */
   readonly envio?: ElEnvioDeLlevar | null;
+  /** Hasta dónde se reparte lo que se pide online (0265). Nulo o sin él: aún no se guarda. */
+  readonly online?: HastaDondeSeReparte | null;
+}
+
+export interface HastaDondeSeReparte {
+  readonly codigosPostales: readonly string[];
+  readonly envioGratisDesde: number | null;
 }
 
 /** Lo que se suma a lo que va a domicilio, y lo menos que se lleva. Los mismos de la carta online. */

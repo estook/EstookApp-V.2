@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   ALERGENOS,
+  COLOR_DE_LA_TIENDA_DE_SERIE,
   DIRECCION_DE_ESTOOK,
   NOMBRE_CORTO_DEL_ALERGENO,
   NOMBRE_DEL_ALERGENO_EN_INGLES,
@@ -8,6 +9,8 @@ import {
   centimos,
   conSimbolo,
   cuantoFiltra,
+  elEnlaceDeLaTienda,
+  elTextoSobreElColor,
   enEuros,
   esUnaBodega,
   laBodega,
@@ -27,6 +30,7 @@ import {
   IconoCerrar,
   IconoEstrella,
   IconoFiltros,
+  IconoParaLlevar,
   IconoPicante,
   IconoVegano,
   IconoVegetariano,
@@ -72,6 +76,7 @@ const TEXTOS = {
     llamar: 'Llamar',
     web: 'Su web',
     paraLlevar: 'Para llevar',
+    pedir: 'Pedir para llevar',
     envio: (e: string) => `Envío a domicilio ${e}`,
     envioGratis: 'Envío gratis',
     minimo: (e: string) => `Pedido mínimo ${e}`,
@@ -121,6 +126,7 @@ const TEXTOS = {
     llamar: 'Call',
     web: 'Website',
     paraLlevar: 'Takeaway',
+    pedir: 'Order takeaway',
     envio: (e: string) => `Delivery ${e}`,
     envioGratis: 'Free delivery',
     minimo: (e: string) => `Minimum order ${e}`,
@@ -372,6 +378,25 @@ function ElPie({ c }: { readonly c: ElContexto }) {
   );
 }
 
+/** El otro botón que flota: «Pedir para llevar», del color del local, que abre su tienda online (0265). */
+function ElBotonDePedir({ c }: { readonly c: ElContexto }) {
+  const { botones, local } = c.carta;
+  // Una API de antes no lo manda.
+  const pedir = (botones as Partial<typeof botones>).pedir ?? null;
+  if (pedir === null) return null;
+  const color = pedir.color ?? local.colorDeMarca ?? COLOR_DE_LA_TIENDA_DE_SERIE;
+  return (
+    <a
+      className="pedir-llevar"
+      href={elEnlaceDeLaTienda(pedir.direccion, 'qr')}
+      style={{ background: color, color: elTextoSobreElColor(color) }}
+    >
+      <IconoParaLlevar size={18} />
+      {c.t.pedir}
+    </a>
+  );
+}
+
 /** El botón que flota: «Alérgenos y dietas», con cuántas cosas filtra. */
 function ElBotonDelFiltro({
   c,
@@ -555,7 +580,10 @@ export function LaCartaOnline({ carta, agotadosAhora = null, idioma = 'es' }: La
   const letra = { desenfadada: 'a', con_fotos: 'b', clasica: 'c', de_noche: 'd' }[carta.diseno];
 
   return (
-    <div className={`co co-${letra}`} lang={lengua}>
+    <div
+      className={`co co-${letra} ${carta.botones.pedir == null ? '' : 'con-pedir'}`}
+      lang={lengua}
+    >
       <div className="co-pagina">
         {cuerpo}
         {carta.diseno !== 'clasica' && menu === null && (
@@ -576,6 +604,7 @@ export function LaCartaOnline({ carta, agotadosAhora = null, idioma = 'es' }: La
             }}
           />
         )}
+        <ElBotonDePedir c={c} />
         <ElPie c={c} />
       </div>
 
@@ -1368,6 +1397,7 @@ export function LaCartaSubida({
             ? 'Pregunta al personal por los alérgenos de cada plato.'
             : 'Please ask our staff about the allergens in each dish.'}
         </p>
+        <ElBotonDePedir c={c} />
         <ElPie c={c} />
       </div>
     </div>

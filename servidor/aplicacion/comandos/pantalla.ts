@@ -11,7 +11,7 @@ import { tocarElServicio } from '../al-segundo.ts';
 import { vistoElPedidoCancelado } from '../el-almacen-de-las-plataformas.ts';
 import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { laBarraDelLocal, laCocinaDelLocal, type SalidaLaCocina } from '../consultas/sala.ts';
-import { losMinutosDeLlevar } from '../consultas/para-llevar.ts';
+import { losMinutosDeLlevar } from '../los-minutos-de-llevar.ts';
 import { apuntarEnLaMesa, elLocalDelServicio, lasCuentas } from '../sala.ts';
 import {
   comoSaleLaCocina,

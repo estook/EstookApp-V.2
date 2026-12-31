@@ -10,7 +10,7 @@ import {
   conSusLetras,
   elDesglose,
   elTipoDeLaLinea,
-  esElEnvio,
+  esUnSuplementoDelPedido,
   lasLetrasDelLocal,
   lasLineasConSuTipo,
   loQueProponeEstook,
@@ -94,7 +94,7 @@ export function comoSeCobra(
     importe: l.precioCentimos * l.cantidad,
     categoria,
     precioDeCarta: l.precioDeCartaCentimos ?? suyo?.precioDeCartaCentimos ?? null,
-    esElEnvio: esElEnvio(l),
+    esElEnvio: esUnSuplementoDelPedido(l),
   };
 }
 

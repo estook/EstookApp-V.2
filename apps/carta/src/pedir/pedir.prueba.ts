@@ -1,0 +1,181 @@
+import { describe, expect, it } from 'vitest';
+import type { ErrorDeLaApi } from '@estook/cliente-api';
+import {
+  anadir,
+  cuantasUnidades,
+  elCarritoDeAhora,
+  elPrecioDe,
+  laCuenta,
+  losBilletes,
+  type ElCarrito,
+} from './elCarrito.ts';
+import { loQueSeManda, porQueNoEntro } from './elEnvioDelPedido.ts';
+import {
+  elEnlaceDeMiPedido,
+  laLlaveDelEnlace,
+  unaLlaveNueva,
+  type LaTienda,
+  type PlatoEnLaTienda,
+} from './laTienda.ts';
+import { SIN_DATOS, loPrimeroQueFalta } from './TuPedido.tsx';
+
+const plato = (id: string, mas: Partial<PlatoEnLaTienda> = {}): PlatoEnLaTienda => ({
+  id,
+  nombre: id,
+  descripcion: null,
+  en: null,
+  precioCentimos: 1000,
+  foto: null,
+  miniatura: null,
+  alergenos: [],
+  distintivos: [],
+  picante: 0,
+  agotado: false,
+  deBeber: false,
+  alcohol: false,
+  grupos: [],
+  ...mas,
+});
+
+const tienda = (platos: readonly PlatoEnLaTienda[], mas: Partial<LaTienda> = {}): LaTienda => ({
+  direccion: 'casa-lola',
+  nombre: 'Casa Lola',
+  telefono: null,
+  mapa: null,
+  web: null,
+  logo: null,
+  color: '#c0271a',
+  diseno: 'desenfadada',
+  portada: null,
+  frase: null,
+  lenguas: ['es'],
+  secciones: [{ id: 's', nombre: 'Todo', en: null, platos }],
+  recoger: true,
+  aDomicilio: true,
+  formasEnLaPuerta: ['efectivo'],
+  codigosPostales: ['48001'],
+  envase: { como: 'pedido', centimos: 50 },
+  envioCentimos: 250,
+  envioGratisDesde: 4000,
+  pedidoMinimoCentimos: 1500,
+  vende: { nombre: 'Casa Lola', nif: null, direccion: null, telefono: null },
+  ahora: {
+    abierta: true,
+    porque: null,
+    abreALas: null,
+    sinDomicilio: false,
+    listoEn: 15,
+    llegaEn: 35,
+    horasDeRecoger: [],
+    horasDeLlegar: [],
+    agotados: [],
+  },
+  ...mas,
+});
+
+const PUNTO = {
+  id: 'g',
+  nombre: 'Punto',
+  minimo: 1,
+  maximo: 1,
+  opciones: [{ id: 'o', nombre: 'Al punto', precioCentimos: 0, alergenos: [] }],
+};
+
+describe('el carrito', () => {
+  it('junta lo igual, separa lo que lleva otras opciones, y nunca pasa del tope', () => {
+    let c: ElCarrito = anadir([], 'a', [], 1);
+    c = anadir(c, 'a', [], 2);
+    c = anadir(c, 'a', ['x'], 1);
+    expect(c.map((l) => l.cantidad)).toEqual([3, 1]);
+    expect(cuantasUnidades(c, 'a')).toBe(4);
+    expect(anadir(c, 'a', [], -3)).toHaveLength(1);
+    expect(cuantasUnidades(anadir([], 'a', [], 9999))).toBeLessThan(100);
+  });
+
+  it('lo que se agota, se quita o pide elegir algo nuevo sale del carrito, y dice cuál', () => {
+    const t = tienda([plato('a'), plato('b'), plato('c', { grupos: [PUNTO] })]);
+    const c = ['a', 'b', 'c', 'ya_no'].reduce<ElCarrito>((s, id) => anadir(s, id, [], 1), []);
+    const { lineas, fuera } = elCarritoDeAhora(c, t, ['b']);
+    expect(lineas.map((l) => l.platoId)).toEqual(['a']);
+    expect(fuera.map((f) => f.nombre)).toEqual(['b', 'c', null]);
+  });
+
+  it('una opción que descuenta más que el plato no lo deja en negativo', () => {
+    const menos = { id: 'm', nombre: 'Sin nada', precioCentimos: -5000, alergenos: [] };
+    expect(elPrecioDe(plato('a'), [menos])).toBe(0);
+  });
+
+  it('la cuenta: el envase siempre, el envío solo a casa, y gratis desde donde diga el local', () => {
+    const t = tienda([plato('a')]);
+    const lineas = (n: number) => elCarritoDeAhora(anadir([], 'a', [], n), t, []).lineas;
+    expect(laCuenta(lineas(2), t, 'recoge').totalCentimos).toBe(2050);
+    expect(laCuenta(lineas(2), t, 'domicilio').totalCentimos).toBe(2300);
+    expect(laCuenta(lineas(4), t, 'domicilio').totalCentimos).toBe(4050);
+    expect(laCuenta(lineas(1), t, 'domicilio').faltaParaElMinimo).toBe(500);
+  });
+
+  it('con qué billetes se paga: solo los que cubren la cuenta', () => {
+    expect(losBilletes(2150)).toEqual([5000, 10000]);
+    expect(losBilletes(12000)).toEqual([]);
+  });
+});
+
+describe('lo que falta por escribir', () => {
+  const bien = { ...SIN_DATOS, nombre: 'Laura', telefono: '600111222' };
+  const t = tienda([]);
+  it('para recoger, nombre y teléfono; a domicilio, también dónde y cómo paga', () => {
+    expect(loPrimeroQueFalta(SIN_DATOS, 'recoge', t)).toBe('nombre');
+    expect(loPrimeroQueFalta(bien, 'recoge', t)).toBeNull();
+    expect(loPrimeroQueFalta({ ...bien, correo: 'laura@' }, 'recoge', t)).toBe('correo');
+    expect(loPrimeroQueFalta(bien, 'domicilio', t)).toBe('codigo_postal');
+    expect(loPrimeroQueFalta({ ...bien, codigoPostal: '28001' }, 'domicilio', t)).toBe(
+      'codigo_postal',
+    );
+    const aCasa = { ...bien, codigoPostal: '48001', calle: 'Mayor, 1' };
+    expect(loPrimeroQueFalta(aCasa, 'domicilio', t)).toBe('como_pagas');
+    expect(loPrimeroQueFalta({ ...aCasa, forma: 'efectivo' }, 'domicilio', t)).toBeNull();
+  });
+});
+
+describe('lo que se manda, y lo que contesta', () => {
+  it('para recoger no viaja la dirección, aunque la hubiera escrito', () => {
+    const t = tienda([plato('a')]);
+    const enviado = loQueSeManda({
+      llave: unaLlaveNueva(),
+      tienda: t,
+      lineas: elCarritoDeAhora(anadir([], 'a', [], 1), t, []).lineas,
+      como: 'recoge',
+      datos: { ...SIN_DATOS, nombre: ' Laura ', telefono: '600111222', calle: 'Mayor, 1' },
+      lengua: 'es',
+      puerta: 'web',
+    });
+    expect(enviado).toMatchObject({ nombre: 'Laura', total_centimos: 1050, puerta: 'web' });
+    expect(Object.keys(enviado)).not.toContain('calle');
+    expect(Object.keys(enviado)).not.toContain('correo');
+  });
+
+  const fallo = (codigo: string, detalle?: Record<string, unknown>) =>
+    porQueNoEntro({ codigo, ...(detalle === undefined ? {} : { detalle }) } as ErrorDeLaApi);
+  it('sin red no se sabe si entró: se reintenta el mismo pedido; con un «no», otro', () => {
+    expect(fallo('sin_conexion')).toMatchObject({ frase: 'sin_conexion', seSabe: false });
+    expect(fallo('no_se_puede', { que: 'sin_domicilio' })).toMatchObject({
+      frase: 'sin_domicilio',
+      leerOtraVez: true,
+      seSabe: true,
+    });
+    expect(fallo('no_se_puede', { que: 'agotado', plato: 'Croquetas' })).toMatchObject({
+      datos: { plato: 'Croquetas' },
+    });
+    expect(fallo('demasiados_intentos').frase).toBe('demasiados');
+  });
+});
+
+describe('el enlace de su pedido', () => {
+  it('va y vuelve, no se repite, y con otra forma no se usa', () => {
+    const una = unaLlaveNueva();
+    expect(laLlaveDelEnlace(elEnlaceDeMiPedido(una))).toEqual(una);
+    expect(new Set(Array.from({ length: 200 }, () => unaLlaveNueva().clave)).size).toBe(200);
+    expect(laLlaveDelEnlace('#/mi-pedido?p=1&c=2')).toBeNull();
+    expect(laLlaveDelEnlace('#/pedido')).toBeNull();
+  });
+});

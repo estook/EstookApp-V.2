@@ -8,7 +8,7 @@ import { API, APP, ejecutarEnLaApi, entrarEnLaApp, tokenDe } from './en-la-app.t
  *
  *   · **En los tres tamaños**: el enlace y el QR arriba, y la carta tal cual la verá el cliente: en el
  *     ordenador, en el teléfono de la derecha; en el móvil, con «Ver tu carta», a pantalla completa.
- *     Nada se sale de la pantalla.
+ *     Lo que se enseña, en una línea, y con «Cambiar» se elige (0265). Nada se sale de la pantalla.
  *   · **Solo en el escritorio**, porque cambia la carta de Bar Centro y los tres proyectos van a la
  *     vez contra la misma API: Para llevar con su envío y su mínimo, y el diseño, se guardan al
  *     momento, salen en la carta del QR, y se deja todo como estaba.
@@ -75,17 +75,30 @@ test('la carta online enseña el enlace, el QR y la carta tal cual la verá el c
   await expect(enlace.getByRole('button', { name: 'Copiar' })).toBeVisible();
   await nadaSeSale(page);
 
+  // Las tarjetas de la maqueta, en los tres tamaños; las secciones y los idiomas, detrás de «Cambiar».
+  await expect(page.getByRole('region', { name: 'Los botones' })).toBeVisible();
+  const queSeEnsena = page.getByRole('region', { name: 'Qué se enseña' });
+  if (await queSeEnsena.getByRole('radio', { name: 'La carta de Estook' }).isChecked()) {
+    await expect(queSeEnsena).toContainText('en castellano');
+    await queSeEnsena.getByRole('button', { name: 'Cambiar' }).click();
+    const hoja = page.getByRole('dialog', { name: 'Qué se enseña en el QR' });
+    await expect(hoja.getByRole('switch', { name: 'Menú del día' })).toBeVisible();
+    await expect(hoja.getByRole('region', { name: 'Los idiomas de tu carta' })).toContainText(
+      'Siempre',
+    );
+    await nadaSeSale(page);
+    await hoja.getByRole('button', { name: 'Cerrar' }).last().click();
+    await expect(hoja).toHaveCount(0);
+  }
+
   if (info.project.name === 'escritorio') {
-    // En el ordenador, las tarjetas de la maqueta y el teléfono a la derecha.
-    await expect(page.getByRole('region', { name: 'Qué se enseña' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Los botones' })).toBeVisible();
+    // En el ordenador, el teléfono a la derecha.
     const telefono = page.getByRole('complementary', { name: 'Así la ve tu cliente' });
     await expect(telefono.getByRole('heading', { level: 1, name: 'Bar Centro' })).toBeVisible();
     return;
   }
 
-  // En el móvil, lo que se elige va plegado, y «Ver tu carta» la abre a pantalla completa.
-  await expect(page.getByRole('region', { name: 'Qué se enseña' })).toHaveCount(0);
+  // En el móvil, «Ver tu carta» la abre a pantalla completa.
   await page.getByRole('button', { name: 'Ver tu carta' }).click();
   const enGrande = page.getByRole('dialog', { name: 'Tu carta, como la ve tu cliente' });
   await expect(enGrande.getByRole('heading', { level: 1, name: 'Bar Centro' })).toBeVisible();

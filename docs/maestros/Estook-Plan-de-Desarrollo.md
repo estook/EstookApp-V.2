@@ -465,14 +465,16 @@ Cada entrega se da por buena funcionando, probada en móvil real y con datos de 
 
 ### Pedir online, desde la web del restaurante
 
-_Decidido con Richi el 31-dic: [0262](../decisiones/0262-pedir-online-lo-decidido-y-donde-encaja.md), **que manda**, y por dentro la [0261](../decisiones/0261-los-pedidos-online-la-investigacion.md). Tapaya, en [su documento](../estook-tpv-android-y-el-cobro.md), apartado 12; lo legal, en [lo investigado](../legal/lo-investigado.md), J. **Su [maqueta](../maquetas/pedidos-online.html), a la espera del sí de Richi**: sin él no se construye._
+_Decidido con Richi el 31-dic: [0262](../decisiones/0262-pedir-online-lo-decidido-y-donde-encaja.md), **que manda**, y por dentro la [0261](../decisiones/0261-los-pedidos-online-la-investigacion.md). Tapaya, en [su documento](../estook-tpv-android-y-el-cobro.md), apartado 12; lo legal, en [lo investigado](../legal/lo-investigado.md), J. Sus maquetas, aprobadas: [la tienda](../maquetas/pedidos-online.html) y [la caja](../maquetas/pedidos-online-en-la-caja.html)._
+
+**Hecho.** La parte 1 ([0265](../decisiones/0265-pedidos-online-parte-1.md)): la tienda de cada local, para recoger y a domicilio, pagando en el local o en la puerta; «Elegir platos», «Pedidos online» e «Integrar en tu web»; el envase; «ONLINE» en Para llevar; y «Tus tiendas», donde cada canal se para por su lado.
 
 **Falta.**
 
-- **Antes de nada**: el sí a la maqueta, la de «Para llevar» en el TPV, y probar en el entorno de pruebas de Tapaya que se puede retener y cobrar después con su página.
-- **1 · Para recoger** (Pro): la página de pedir de cada local, con las opciones de cada plato, el carrito y los alérgenos siempre a la vista, pagando en el local · «Elegir platos», con una marca por sitio (Pedidos online, Uber Eats y Glovo), y el precio de cada uno en su pestaña · la pestaña «Pedidos online» · su logo, su color, la portada y el diseño · los idiomas, también en la carta del QR · el envase, que vale para todo lo de llevar · «WEB» y la forma de pago en Para llevar, con aceptar, rechazar, pausar y caducar · un solo botón «Tiendas» · la página del pedido y sus correos · una tienda con cuatro puertas (su enlace, Google, el QR y su web), y cada pedido guarda por cuál entró · la foto y el nombre del local al mandar el enlace.
+- **Antes de nada**: probar en el entorno de pruebas de Tapaya que se puede retener y cobrar después con su página, y su tarifa por internet.
 - **2 · Pagar online** (Pay): el alta en Tapaya con las dos casillas, retener al pedir, cobrar al aceptar, soltar y devolver, y «Pagado en la web» en la caja, el cierre y la gestoría.
-- **3 · A domicilio**: hasta dónde se reparte y el envío gratis desde un importe. Si Tapaya tarda, va antes que la 2.
+- **El catalán, el gallego y el euskera de la tienda**: escritos y sin enseñar, hasta que alguien que los hable los repase.
+- **La foto y el nombre del local al mandar el enlace**: con la mudanza (M27), que hoy la web da la misma página a todos.
 
 **Reglas.**
 
@@ -484,14 +486,15 @@ _Decidido con Richi el 31-dic: [0262](../decisiones/0262-pedir-online-lo-decidid
 - **Los precios los pone el servidor**, y pedir dos veces lo mismo no hace dos pedidos.
 - **Ningún buscador de restaurantes**: Estook pasaría a ser una plataforma (J5 y J6).
 - **Lo que no se usa, no se ve**: Uber y Glovo solo salen si están conectados. **El QR sigue como está**: su móvil, sus diseños y la carta subida.
+- **Quien está al otro lado ve la verdad**: una tienda parada lo dice, y si no se ha podido parar, sale abierta.
 
-**Terminado cuando.** Un pedido hecho desde una web de prueba suena en el TPV, sale en cocina, se cobra y baja del almacén una sola vez, aunque el aviso se repita; cortar internet en cualquier punto no cobra dos veces ni pierde un pedido; y una página en catalán se entiende entera, con la letra legible sobre el color del local.
+**Terminado cuando.** Un pedido hecho desde una web de prueba suena en el TPV, sale en cocina, se cobra y baja del almacén una sola vez, aunque el aviso se repita (**hecho** en la parte 1, pagando en el local); cortar internet en cualquier punto no cobra dos veces ni pierde un pedido; y una página en catalán se entiende entera, con la letra legible sobre el color del local.
 
 ## Los idiomas
 
 ### Los idiomas, en la app y en Estook TPV
 
-_Pedido por Richi el 31-dic: [0263](../decisiones/0263-los-idiomas-en-toda-la-aplicacion.md). Las cartas que lee el cliente no van aquí: van con «Pedir online», entrega 1._
+_Pedido por Richi el 31-dic: [0263](../decisiones/0263-los-idiomas-en-toda-la-aplicacion.md). Las cartas que lee el cliente no van aquí: van con «Pedir online», parte 1, ya hecha._
 
 **Falta.**
 

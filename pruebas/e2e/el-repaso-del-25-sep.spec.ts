@@ -270,10 +270,6 @@ async function laQueSubiste(page: Page) {
   await expect(page.getByRole('region', { name: 'Tu enlace y tu QR' })).toBeVisible({
     timeout: 15_000,
   });
-  // En el móvil (menos de 1024 de ancho), «Qué se enseña» va plegado: se abre primero.
-  if ((page.viewportSize()?.width ?? 1280) < 1024) {
-    await page.locator('summary', { hasText: 'Qué se enseña' }).click();
-  }
   await page
     .getByRole('radiogroup', { name: 'El QR abre' })
     .getByRole('radio', { name: 'Tu carta subida' })

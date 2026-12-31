@@ -1123,6 +1123,7 @@ export {
   avisoDeConfirmar,
   avisoDeFichajeCorregido,
   avisoDeFichajeSinApuntar,
+  avisoDePedidoOnline,
   avisoDePedidoQueNoLlega,
   avisoDePedidoEmpezado,
   avisoDePedidoListo,
@@ -2085,10 +2086,13 @@ export type {
 
 // ── Para llevar del local (M29 · 1 · 1, 0181) ───────────────────────────────────
 export {
+  NOMBRE_DEL_ENVASE,
   NOMBRE_DEL_ENVIO,
   PASO_DEL_ENVIO,
   PASO_DEL_PEDIDO_MINIMO,
+  esElEnvase,
   esElEnvio,
+  esUnSuplementoDelPedido,
   loQueFaltaParaElMinimo,
 } from './el-envio.ts';
 export {
@@ -2142,6 +2146,8 @@ export {
   MOTIVOS_DE_RECHAZO_DE_UBER,
   NOMBRE_DEL_MOTIVO_DE_RECHAZO,
   NOMBRE_DE_LA_PAUSA,
+  HORAS_ANTES_DE_RENOVAR_LA_PAUSA,
+  HORAS_DE_UNA_PAUSA_A_MANO,
   PAUSAS_DE_UBER,
   RETRASOS_DE_UBER,
   SEGUNDOS_ANTES_DE_QUE_LLAME_UBER,
@@ -2477,3 +2483,57 @@ export type {
   UnPeriodoDeNegocio,
   UnTramoDelRitmo,
 } from './periodo-de-negocio.ts';
+
+// ── Pedidos online (0265) ────────────────────────────────────────────────────────
+export {
+  CODIGOS_POSTALES_COMO_MUCHO,
+  COLORES_DE_LA_TIENDA,
+  COLOR_DE_LA_TIENDA_DE_SERIE,
+  COMO_SE_COBRA_EL_ENVASE,
+  LENGUAS_DE_LA_CARTA,
+  LENGUAS_REPASADAS,
+  LETRAS_DE_LA_FRASE_DE_LA_TIENDA,
+  MINUTOS_DE_LA_SENAL_DE_LA_CAJA,
+  MINUTOS_PARA_ACEPTAR_ONLINE,
+  MINUTOS_PARA_AVISAR_DEL_PEDIDO,
+  NOMBRE_DE_COMO_SE_COBRA_EL_ENVASE,
+  NOMBRE_DE_LA_LENGUA,
+  NOMBRE_DE_LA_PUERTA,
+  PASO_DEL_ENVASE,
+  PEDIDOS_SIN_CONTESTAR_POR_LOCAL,
+  PEDIDOS_SIN_CONTESTAR_POR_TELEFONO,
+  PLATOS_DE_UN_PEDIDO_ONLINE,
+  PUERTAS_DE_LA_TIENDA,
+  TEXTOS_DEL_BOTON_DE_PEDIR,
+  TOPE_DEL_ENVASE,
+  UNIDADES_DE_UN_PLATO_ONLINE,
+  comoEstaLaTienda,
+  cuantosEnvases,
+  elCodigoParaSuWeb,
+  elEnlaceDeLaTienda,
+  esUnCodigoPostal,
+  esUnaLenguaDeLaCarta,
+  laCuentaDelPedidoOnline,
+  laLenguaDelCliente,
+  laLenguaQueSePropone,
+  laPuertaDe,
+  laTiendaDeLaDireccion,
+  lasHorasParaPedir,
+  lasLenguasQueSalen,
+  losCodigosPostalesDe,
+  seLlegaA,
+  yaTraeSuEnvase,
+} from './pedir-online.ts';
+export type {
+  ComoEstaLaTienda,
+  ComoSeCobraElEnvase,
+  ElEnvaseDelLocal,
+  FormaEnSuWeb,
+  LaCuentaDelPedidoOnline,
+  LenguaDeLaCarta,
+  LoQueAbreLaTienda,
+  PorQueNoSePide,
+  PuertaDeLaTienda,
+} from './pedir-online.ts';
+export { FRASES_DE_LA_TIENDA, laFrase } from './frases-de-la-tienda.ts';
+export type { FraseDeLaTienda } from './frases-de-la-tienda.ts';

@@ -1,4 +1,4 @@
-import { NOMBRE_DEL_ENVIO, esElEnvio } from '@estook/dominio';
+import { NOMBRE_DEL_ENVIO, esElEnvio, esUnSuplementoDelPedido } from '@estook/dominio';
 import type { Contexto } from './contrato.ts';
 import { hayCartaOnlineEnLaBase } from './la-carta-online.ts';
 import { loCobradoDeUna, loQueQuedaDe } from './lo-cobrado.ts';
@@ -13,7 +13,8 @@ import { losPlatos, type FilaDeLinea } from './sala.ts';
  * **El envío es una línea de la cuenta** que pone Estook al apuntar un pedido a domicilio y quita al pasar a
  * «Lo recoge». Así sale en el ticket, en la gestoría y en las ventas sin que nadie lo teclee, y con ello
  * se cobra, se parte la cuenta y se devuelve como lo demás. **No es un plato**: no va a la cocina, no baja
- * del almacén y no sale en lo que más se vende (`esElEnvio` lo aparta en cada uno de esos sitios).
+ * del almacén y no sale en lo que más se vende (`esUnSuplementoDelPedido` lo aparta en cada uno de esos sitios, igual que el
+ * envase, 0265).
  *
  * **Su línea se llama como su cuenta** (el mismo número): el aparato la sabe sin preguntar, también sin
  * internet, y repetir la orden no suma dos envíos. **Nunca se «manda»**: no hay a quién.
@@ -52,6 +53,13 @@ export function esLaLineaDelEnvio(
   return esElEnvio({ platoId: l.plato_id, menuId: l.menu_id, nombre: l.nombre });
 }
 
+/** Si esa línea es el envío o el envase (0265): lo que se cobra y no es un plato. */
+export function esLaLineaDeUnSuplemento(
+  l: Pick<FilaDeLinea, 'plato_id' | 'menu_id' | 'nombre'>,
+): boolean {
+  return esUnSuplementoDelPedido({ platoId: l.plato_id, menuId: l.menu_id, nombre: l.nombre });
+}
+
 /**
  * **Suma el envío a un pedido a domicilio.** Con internet, lo que cuesta hoy en el local; lo que se apuntó
  * sin internet, lo que se le dijo al cliente entonces (`dicho`). Sin envío, o gratis, no hay línea.
@@ -66,7 +74,17 @@ export async function sumarElEnvio(
     (contexto.hechoHaceMs ?? null) === null
       ? (await elEnvioDelLocal(contexto, localId)).envioCentimos
       : (dicho ?? null);
-  if (centimos === null || centimos <= 0) return;
+  await ponerLaLineaDelEnvio(contexto, localId, cuentaId, centimos ?? 0);
+}
+
+/** El renglón del envío, con lo que se le dijo al cliente. Repetirlo no suma dos. */
+export async function ponerLaLineaDelEnvio(
+  contexto: Contexto,
+  localId: string,
+  cuentaId: string,
+  centimos: number,
+): Promise<void> {
+  if (centimos <= 0) return;
   await contexto.sql`
     insert into estook.linea_de_cuenta
       (id, cuenta_id, local_id, nombre, cantidad, precio_centimos, destino, pedida_en, pedida_por)

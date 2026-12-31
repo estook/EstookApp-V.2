@@ -10,7 +10,8 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **Pedir online, decidido y sin programar** (#381, en main): la [0262](docs/decisiones/0262-pedir-online-lo-decidido-y-donde-encaja.md) y, por dentro, la [0261](docs/decisiones/0261-los-pedidos-online-la-investigacion.md). **[Su maqueta](docs/maquetas/pedidos-online.html) le gusta a Richi** (31-dic); pidió cambiar un botón, y ya dice «Integrar en tu web». **Espera su OK para empezar**, y para hacerlo en dos partes (0262, apartado 9). Con él, lo primero es la maqueta de «Para llevar» en el TPV.
+- **Los pedidos online, parte 1, construidos** (31-dic, [0265](docs/decisiones/0265-pedidos-online-parte-1.md)), en su pull request, con la **migración 0215** y la **API**: la tienda de cada local, para recoger y a domicilio, pagando en el local o en la puerta. **Falta que Richi los fusione, migre, despliegue y pruebe**, con [sus pasos](docs/pasos/pasos-de-los-pedidos-online-1.md) (la 142). La **parte 2, pagar online**, espera a la reunión con Tapaya.
+- **El catalán, el gallego y el euskera de la tienda** están escritos y no se ofrecen: falta que Richi diga quién los repasa.
 - **Los idiomas en toda la app y el TPV** (31-dic, pedido por Richi): estudiado en la [0263](docs/decisiones/0263-los-idiomas-en-toda-la-aplicacion.md), con su puesto casi al final. **Hoy, Ajustes › Idioma guarda lo elegido y no cambia nada**: falta que Richi diga si se arregla ya.
 - **Los logos de Uber Eats y Glovo, los de verdad** ([0264](docs/decisiones/0264-los-logos-de-uber-eats-y-glovo.md), #382): fusionados el 31-dic, sin migración ni API. Falta que Richi los mire.
 - **Un solo cobro y la venta rápida con su número** ([0260](docs/decisiones/0260-un-solo-cobro-y-la-rapida-con-su-numero.md), aprobada por Richi con [su maqueta](docs/maquetas/un-solo-cobro-y-las-rapidas.html)): en producción desde el 31-dic (#379), con la migración 0214 y la API. Falta que Richi lo pruebe. El servidor todavía acepta un efectivo sin PIN, por las cajas sin actualizar (0260, apartado 4).
@@ -33,7 +34,7 @@
 **Lo que hay que saber al tocar algo:**
 
 - **El alta en Tapaya pide hoy solo cobrar en el local** (`SOLO_EN_TIENDA`), y su documentación dice que internet no se puede añadir después. **Se decide antes de dar de alta al primer restaurante de verdad** ([lo leído](docs/estook-tpv-android-y-el-cobro.md), 12.4).
-- **Los envases de plástico de lo de llevar** se cobran aparte y salen en el ticket, por ley, y Estook no tiene dónde ponerlo ([lo investigado](docs/legal/lo-investigado.md), J3). Va con la primera entrega de Pedir online (0262, apartado 8).
+- **Los envases de plástico de lo de llevar** se cobran aparte y salen en el ticket, por ley ([lo investigado](docs/legal/lo-investigado.md), J3). Con la 0265 ya se puede, en Carta online › Pedidos online › Envase; **en la venta rápida, todavía no**.
 - **La ficha de Google de IKATZ está unida a un Burger King**: en IKATZ no se pulsa «Usar lo de Google», y sus reseñas serían las de otro.
 - **La tienda de prueba de Uber**, «Estook Test Restaurant», conectada a IKATZ desde el 16-dic. Su contraseña está en el gestor de contraseñas de Richi.
 
@@ -43,7 +44,7 @@
 
 |             |                                                                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **`main`**  | Todo fusionado hasta la **#380** (31-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
+| **`main`**  | Todo fusionado hasta la **#382** (31-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
 | **Base**    | Supabase, **214 de 214** migraciones (31-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
 | **API**     | Con todo lo de `main` (31-dic)                                                                                                                               |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar        |
@@ -55,7 +56,9 @@
 
 ## 2 · Lo que es de Richi
 
-**Ahora:**
+**Ahora, lo primero:** los pedidos online, parte 1: fusionar, migrar la 0215, desplegar la API y probarlos, con [sus pasos](docs/pasos/pasos-de-los-pedidos-online-1.md) (la 142).
+
+**Y lo ya desplegado:**
 
 0. **Probar el cobro**, ya desplegado, con [sus pasos](docs/pasos/pasos-de-un-solo-cobro.md) desde el apartado 2 (la 140), y **que lo demás sigue igual con las librerías nuevas**, con [los suyos](docs/pasos/pasos-de-las-librerias-al-dia.md) desde el 4 (la 139). Y **probar el reparto**, ya desplegado y por orden: [la 1](docs/pasos/pasos-del-reparto-1.md) (la 135), [la 2](docs/pasos/pasos-del-reparto-2.md) (la 136), [la 3](docs/pasos/pasos-del-reparto-3.md) (la 137) y [la 4](docs/pasos/pasos-del-reparto-4.md) (la 138). La 2 viene apagada: se enciende en Ajustes › Reparto.
 1. **Probar Servicio y Negocio**, ya desplegado y por orden: [la 1](docs/pasos/pasos-de-servicio-y-negocio-1.md) (la 124), [la 2](docs/pasos/pasos-de-servicio-y-negocio-2.md) (la 125) y [la 3](docs/pasos/pasos-de-servicio-y-negocio-3.md) (la 126). Y **pedir a Google las reseñas**, con [estos](docs/pasos/pasos-de-servicio-y-negocio-4.md) (la 127).
@@ -94,10 +97,10 @@
 
 ## 3 · El siguiente paso
 
-**Los menús** (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta. Detrás va **Pedir online** (del 2 al 4), con su maqueta hecha.
+**Los menús** (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta. Detrás, **pagar online** (el 2), cuando Tapaya conteste.
 
-**La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin, el contrato, el cliente que vuelve, la rentabilidad, las cuatro del reparto y la del cobro son catorce. No se hace hasta que él la pida.
+**La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin, el contrato, el cliente que vuelve, la rentabilidad, las cuatro del reparto y la del cobro son catorce; con los pedidos online, quince. No se hace hasta que él la pida.
 
-Las reseñas se construyen cuando Google conteste. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 140), va antes.
+Las reseñas se construyen cuando Google conteste. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 142), va antes.
 
-**Lo que decidió la IA por su cuenta**: en el cobro, en la 0260, apartados 4 y 5; en las librerías, en la 0258, apartado 3; en el reparto, en la 0257 y la 0256, apartado 4, y en la 0255, apartado 5; en Para llevar, en la 0254, apartado 4; en el admin, de la 0246 a la 0252; en Servicio y Negocio, en la 0243, la 0242 y la 0241, apartado 4; en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en los pedidos online, en la 0265, apartados 4 y 5; en el cobro, en la 0260, apartados 4 y 5; en las librerías, en la 0258, apartado 3; en el reparto, en la 0257 y la 0256, apartado 4, y en la 0255, apartado 5; en Para llevar, en la 0254, apartado 4; en el admin, de la 0246 a la 0252; en Servicio y Negocio, en la 0243, la 0242 y la 0241, apartado 4; en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

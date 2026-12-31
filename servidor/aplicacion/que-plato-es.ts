@@ -1,7 +1,7 @@
 import {
   centimos,
   esDeBebidas,
-  esElEnvio,
+  esUnSuplementoDelPedido,
   porFraccion,
   repartirElTotalDelPedido,
   sinAcentos,
@@ -171,7 +171,7 @@ export async function conSuPlato(
   localId: string,
   todas: readonly LineaVendida[],
 ): Promise<VentaDeUnPlato[]> {
-  const vendidas = todas.filter((l) => !esElEnvio(l));
+  const vendidas = todas.filter((l) => !esUnSuplementoDelPedido(l));
   const sinPlato = vendidas.filter((l) => l.platoId === null && l.menuId === null);
   if (sinPlato.length === 0) return vendidas.map((l) => ({ ...l, importeDelPedido: null }));
   const [carta, filas] = await Promise.all([

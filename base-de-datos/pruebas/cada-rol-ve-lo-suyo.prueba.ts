@@ -49,6 +49,7 @@ const DELATAN: Record<string, RegExp> = {
  */
 const LA_CARTA = new Set([
   'mi_carta',
+  'mi_tienda_online',
   'un_plato',
   'el_equilibrio_de_la_carta',
   // La carta online (0194): la del QR, con los precios de la sala; ni costes ni recetas.

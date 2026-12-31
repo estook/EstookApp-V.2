@@ -1,6 +1,6 @@
 import {
   enMilesimasEnteras,
-  esElEnvio,
+  esUnSuplementoDelPedido,
   esUnidadDeUso,
   horaDeCorte,
   jornadaDe,
@@ -316,9 +316,9 @@ async function restarUnCobro(contexto: Contexto, localId: string, cobroId: strin
        )
      order by x.pedida_en, x.id
   `;
-  // El envío no es un plato: no baja nada ni sale en «Por producto» (0257).
+  // El envío y el envase no son platos: no bajan nada ni salen en «Por producto» (0257, 0265).
   const deLaCarta = lineas.filter(
-    (l) => !esElEnvio({ platoId: l.plato_id, menuId: l.menu_id, nombre: l.nombre }),
+    (l) => !esUnSuplementoDelPedido({ platoId: l.plato_id, menuId: l.menu_id, nombre: l.nombre }),
   );
   if (deLaCarta.length === 0) return;
 

@@ -1,19 +1,17 @@
 import { z } from 'zod';
 import {
-  MINUTOS_DEL_AMBAR_PARA_LLEVAR,
-  MINUTOS_DE_PREPARACION,
-  MINUTOS_DE_REPARTO,
   lasCifrasDelTelefono,
   laHoraDeLlegada,
   laHoraDeSalida,
   comoEsElCanal,
   type ComoSeLleva,
+  type PorQueNoSePide,
+  type PuertaDeLaTienda,
 } from '@estook/dominio';
 import { consulta, type Contexto } from '../contrato.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { elHorarioEnUber, type ElHorarioEnUber } from '../la-carta-en-uber.ts';
 import { elLocalDelServicio, laJornadaDeHoy, type FilaDeLinea } from '../sala.ts';
-import { hayNumeroDeLlevar } from '../el-numero-de-llevar.ts';
 import {
   elRepartoDe,
   hayReparto,
@@ -33,8 +31,17 @@ import {
   type LaConexionAMedias,
 } from '../uber-eats.ts';
 import { esLaLineaDelTotal as esElTotalDelPedido } from '../que-plato-es.ts';
-import { elEnvioDelLocal, esLaLineaDelEnvio, type ElEnvioDelLocal } from '../el-envio.ts';
+import {
+  elEnvioDelLocal,
+  esLaLineaDeUnSuplemento,
+  esLaLineaDelEnvio,
+  type ElEnvioDelLocal,
+} from '../el-envio.ts';
+import { esLaLineaDelEnvase, hayPedidosOnlineEnLaBase } from '../el-envase.ts';
 import { hayCartaOnlineEnLaBase } from '../la-carta-online.ts';
+import { comoEstaLaTiendaAhora, laTiendaGuardada, type UnaPausa } from '../la-tienda-online.ts';
+import { losDelTablero, type PedidoOnline } from '../pedidos-online.ts';
+import { losMinutosDeLlevar } from '../los-minutos-de-llevar.ts';
 
 /**
  * **Para llevar** (M29 · 1 · 1; decisiones 0180 y 0181): el tablero de lo que sale del local.
@@ -46,54 +53,6 @@ import { hayCartaOnlineEnLaBase } from '../la-carta-online.ts';
  *
  * Siempre del local de la sesión: un pedido o un cliente de otro local no sale nunca.
  */
-
-/** Los dos minutos de Para llevar, de los ajustes del TPV; sin fila, los de fábrica. */
-export interface LosMinutosDeLlevar {
-  readonly preparacion: number;
-  readonly ambar: number;
-  /** Lo que se tarda en llegar a casa del cliente (0253). Nulo con la base de antes de la 0211. */
-  readonly reparto: number | null;
-  /** «Apuntar quién lleva cada pedido» (0255). Apagado de fábrica, y con la base de antes. */
-  readonly apuntarElReparto: boolean;
-  /** Dónde suena el aviso de un pedido nuevo de una plataforma (0183). */
-  readonly suenaEn: 'todos' | 'caja';
-  /** Si se imprime en cocina al aceptarlo (0183). */
-  readonly imprimirAlAceptar: boolean;
-}
-
-export async function losMinutosDeLlevar(
-  contexto: Contexto,
-  localId: string,
-): Promise<LosMinutosDeLlevar> {
-  // De la fila entera (`to_jsonb`): con la API desplegada antes de migrar, los de fábrica (lección 225).
-  const filas = await enNombreDelSistema(
-    contexto,
-    () => contexto.sql<
-      {
-        fila: {
-          minutos_de_preparacion?: number;
-          minutos_del_ambar_para_llevar?: number;
-          minutos_de_reparto?: number;
-          apuntar_el_reparto?: boolean;
-          aviso_de_llevar_suena_en?: 'todos' | 'caja';
-          imprimir_al_aceptar?: boolean;
-        };
-      }[]
-    >`
-      select to_jsonb(a) as fila from estook.ajustes_del_tpv a where a.local_id = ${localId}::uuid
-    `,
-  );
-  const fila = filas[0]?.fila;
-  return {
-    preparacion: fila?.minutos_de_preparacion ?? MINUTOS_DE_PREPARACION,
-    ambar: fila?.minutos_del_ambar_para_llevar ?? MINUTOS_DEL_AMBAR_PARA_LLEVAR,
-    reparto:
-      fila?.minutos_de_reparto ?? ((await hayNumeroDeLlevar(contexto)) ? MINUTOS_DE_REPARTO : null),
-    apuntarElReparto: fila?.apuntar_el_reparto ?? false,
-    suenaEn: fila?.aviso_de_llevar_suena_en ?? 'todos',
-    imprimirAlAceptar: fila?.imprimir_al_aceptar ?? true,
-  };
-}
 
 export type FormaPrevista = 'efectivo' | 'tarjeta' | 'bizum';
 
@@ -137,6 +96,8 @@ export interface PedidoParaLlevar {
   /** Solo de Glovo: el código de recogida, la alergia y su hora. */
   readonly glovo: LoDeGlovo | null;
   readonly codigo: string | null;
+  /** Por dónde entró, si es de la tienda online (0265). Nulo: lo apuntó el local. */
+  readonly puerta: PuertaDeLaTienda | null;
   /** El número del día (0253). Nulo en lo de una plataforma y en lo de antes. */
   readonly numero: number | null;
   /** Si salió de la venta rápida: el cliente está delante (0253). */
@@ -166,6 +127,8 @@ export interface PedidoParaLlevar {
   readonly unidades: number;
   /** El envío que lleva sumado (0257). Nulo: no lleva, o es gratis. */
   readonly envioCentimos: number | null;
+  /** Lo que lleva de envase, entero (0265). Nulo: no lleva. */
+  readonly envaseCentimos: number | null;
   readonly totalCentimos: number;
   readonly pendienteCentimos: number;
   readonly pagada: boolean;
@@ -177,6 +140,7 @@ export interface PedidoQueSalio {
   readonly cuentaId: string;
   readonly plataforma: Plataforma | null;
   readonly codigo: string | null;
+  readonly puerta: PuertaDeLaTienda | null;
   readonly numero: number | null;
   readonly deLaRapida: boolean;
   readonly nombre: string | null;
@@ -210,6 +174,8 @@ export interface LaTiendaEnElTablero {
   readonly nombre: string;
   readonly aceptarSolos: boolean;
   readonly pausadaHasta: string | null;
+  /** «Hasta que la abra yo» (0265). */
+  readonly pausadaSinFin: boolean;
   readonly retrasoMinutos: number | null;
   readonly retrasoHasta: string | null;
 }
@@ -239,6 +205,51 @@ export interface PedidoDeGlovoEnNuevos {
 export interface LaTiendaDeGlovoEnElTablero {
   readonly aceptarSolos: boolean;
   readonly cerradaHasta: string | null;
+  readonly cerradaSinFin: boolean;
+}
+
+/** Un pedido de la tienda online que aún no se ha aceptado, o que se ha anulado hace nada (0265). */
+export interface PedidoOnlineEnNuevos {
+  readonly id: string;
+  readonly como: ComoSeLleva;
+  readonly nombre: string | null;
+  readonly telefono: string | null;
+  readonly direccion: string | null;
+  readonly piso: string | null;
+  readonly codigoPostal: string | null;
+  readonly nota: string | null;
+  readonly formaPrevista: FormaPrevista | null;
+  readonly pagaCon: number | null;
+  /** A qué hora lo quiere: la de recogerlo o la de llegar. Nula: lo antes posible. */
+  readonly paraLas: string | null;
+  readonly platos: readonly {
+    readonly nombre: string;
+    readonly cantidad: number;
+    readonly opciones: readonly string[];
+    readonly importeCentimos: number;
+  }[];
+  readonly envaseCentimos: number;
+  readonly envioCentimos: number;
+  readonly totalCentimos: number;
+  readonly puerta: PuertaDeLaTienda;
+  readonly llegoEn: string;
+  /** Cuándo se anula solo si nadie lo acepta. */
+  readonly caducaEn: string;
+  readonly canceladoEn: string | null;
+  /** Lo anulado: si lo canceló el cliente o nadie lo aceptó a tiempo. */
+  readonly caducado: boolean;
+}
+
+/** La tienda online del local, para el botón «Tiendas»; nula si no la ha empezado. */
+export interface LaTiendaOnlineEnElTablero {
+  readonly abierta: boolean;
+  readonly porque: PorQueNoSePide | null;
+  readonly abreALas: string | null;
+  readonly pausa: UnaPausa | null;
+  /** Si el local reparte online, y si el reparto está en pausa. */
+  readonly recoger: boolean;
+  readonly aDomicilio: boolean;
+  readonly pausaDelDomicilio: UnaPausa | null;
 }
 
 export interface SalidaLoDeLlevar {
@@ -262,6 +273,12 @@ export interface SalidaLoDeLlevar {
     readonly tienda: LaTiendaDeGlovoEnElTablero | null;
     readonly nuevos: readonly PedidoDeGlovoEnNuevos[];
     readonly cancelados: readonly PedidoDeGlovoEnNuevos[];
+  };
+  /** Los pedidos online (0265). Una API de antes no lo manda. */
+  readonly online: {
+    readonly tienda: LaTiendaOnlineEnElTablero | null;
+    readonly nuevos: readonly PedidoOnlineEnNuevos[];
+    readonly anulados: readonly PedidoOnlineEnNuevos[];
   };
   readonly suenaEn: 'todos' | 'caja';
   /** Esta API sabe volver a imprimir un pedido (0185, 7): con una de antes, el botón no sale. */
@@ -424,6 +441,7 @@ async function loDeUberEnElTablero(
       nombre: tienda.nombre,
       aceptarSolos: tienda.aceptarSolos,
       pausadaHasta: tienda.pausadaHasta,
+      pausadaSinFin: tienda.pausadaSinFin,
       retrasoMinutos: tienda.retrasoMinutos,
       retrasoHasta: tienda.retrasoHasta,
     },
@@ -521,7 +539,11 @@ async function loDeGlovoEnElTablero(
       tienda:
         tienda === null
           ? null
-          : { aceptarSolos: tienda.aceptarSolos, cerradaHasta: tienda.cerradaHasta },
+          : {
+              aceptarSolos: tienda.aceptarSolos,
+              cerradaHasta: tienda.cerradaHasta,
+              cerradaSinFin: tienda.cerradaSinFin,
+            },
       nuevos: filas.filter((f) => f.estado === 'nuevo').map(enNuevos),
       cancelados: filas
         .filter((f) => f.estado === 'cancelado' && f.cuenta_id === null)
@@ -545,6 +567,83 @@ function laTarjetaDeGlovo(f: FilaDeGlovo): LoDeGlovo {
     pagaElRepartidor: f.paga_el_repartidor,
     cubiertos: f.cubiertos,
   };
+}
+
+/**
+ * **Lo de la tienda online en el tablero** (0265): si está abierta, lo que espera a que lo acepten y lo que se
+ * ha anulado hace menos de veinte minutos, para que quien ya lo había visto sepa qué ha pasado.
+ */
+async function loOnlineEnElTablero(
+  contexto: Contexto,
+  localId: string,
+): Promise<SalidaLoDeLlevar['online']> {
+  const guardada = await laTiendaGuardada(contexto, localId);
+  if (guardada.empezadaEn === null) return { tienda: null, nuevos: [], anulados: [] };
+  const [ahora, pedidos] = await Promise.all([
+    comoEstaLaTiendaAhora(contexto, localId, guardada),
+    losDelTablero(contexto, localId),
+  ]);
+  const enNuevos = (p: PedidoOnline): PedidoOnlineEnNuevos => ({
+    id: p.id,
+    como: p.como,
+    nombre: p.nombre,
+    telefono: p.telefono,
+    direccion: p.direccion,
+    piso: p.piso,
+    codigoPostal: p.codigoPostal,
+    nota: p.nota,
+    formaPrevista: p.formaPrevista,
+    pagaCon: p.pagaCon,
+    paraLas: p.paraLas,
+    platos: p.platos.map((l) => ({
+      nombre: l.nombre,
+      cantidad: l.cantidad,
+      opciones: l.opciones.map((o) => o.nombre),
+      importeCentimos: l.cantidad * l.precioCentimos,
+    })),
+    envaseCentimos: p.envaseCantidad * p.envaseCentimos,
+    envioCentimos: p.envioCentimos,
+    totalCentimos: p.totalCentimos,
+    puerta: p.puerta,
+    llegoEn: p.llegoEn,
+    caducaEn: p.caducaEn,
+    canceladoEn: p.canceladoEn,
+    caducado: p.estado === 'caducado',
+  });
+  return {
+    tienda: {
+      abierta: ahora.abierta,
+      porque: ahora.porque,
+      abreALas: ahora.abreALas,
+      pausa: ahora.pausa,
+      recoger: guardada.recoger,
+      aDomicilio: guardada.aDomicilio && guardada.codigosPostales.length > 0,
+      pausaDelDomicilio: ahora.pausaDelDomicilio,
+    },
+    nuevos: pedidos.filter((p) => p.estado === 'nuevo').map(enNuevos),
+    anulados: pedidos.filter((p) => p.estado !== 'nuevo').map(enNuevos),
+  };
+}
+
+/** Por dónde entró cada cuenta que viene de la tienda online. */
+async function lasPuertasDe(
+  contexto: Contexto,
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, PuertaDeLaTienda>> {
+  if (ids.length === 0 || !(await hayPedidosOnlineEnLaBase(contexto))) return new Map();
+  const filas = await contexto.sql<{ cuenta_id: string; puerta: PuertaDeLaTienda }[]>`
+    select cuenta_id::text as cuenta_id, puerta from estook.pedido_online
+     where cuenta_id = any (${`{${ids.join(',')}}`}::uuid[])
+  `;
+  return new Map(filas.map((f) => [f.cuenta_id, f.puerta]));
+}
+
+/** Lo que lleva de envase una cuenta, entero. */
+function loQueLlevaDeEnvase(suyos: readonly FilaDeLinea[]): number | null {
+  const suma = suyos
+    .filter((l) => l.quitada_en === null && esLaLineaDelEnvase(l))
+    .reduce((n, l) => n + l.cantidad * l.precio_centimos, 0);
+  return suma === 0 ? null : suma;
 }
 
 export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
@@ -573,31 +672,41 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
           )),
     );
     const repartos = deLlevar.filter((c) => c.fila.tipo === 'reparto').map((c) => c.fila.id);
-    const [entregas, deUber, uber, deGlovo, repartidos, gente] = await Promise.all([
-      lasEntregas(
-        contexto,
-        localId,
-        deLlevar.filter((c) => c.fila.tipo === 'para_llevar').map((c) => c.fila.id),
-      ),
-      losCodigosDeUber(
-        contexto,
-        deLlevar.filter((c) => c.fila.tipo === 'reparto').map((c) => c.fila.id),
-      ),
-      loDeUberEnElTablero(contexto, localId),
-      loDeGlovoEnElTablero(contexto, localId, repartos),
-      elRepartoDe(
-        contexto,
-        deLlevar.filter((c) => c.fila.tipo === 'para_llevar').map((c) => c.fila.id),
-      ),
-      laGenteDelReparto(contexto, localId),
-    ]);
+    const [entregas, deUber, uber, deGlovo, repartidos, gente, online, puertas] = await Promise.all(
+      [
+        lasEntregas(
+          contexto,
+          localId,
+          deLlevar.filter((c) => c.fila.tipo === 'para_llevar').map((c) => c.fila.id),
+        ),
+        losCodigosDeUber(
+          contexto,
+          deLlevar.filter((c) => c.fila.tipo === 'reparto').map((c) => c.fila.id),
+        ),
+        loDeUberEnElTablero(contexto, localId),
+        loDeGlovoEnElTablero(contexto, localId, repartos),
+        elRepartoDe(
+          contexto,
+          deLlevar.filter((c) => c.fila.tipo === 'para_llevar').map((c) => c.fila.id),
+        ),
+        laGenteDelReparto(contexto, localId),
+        loOnlineEnElTablero(contexto, localId),
+        lasPuertasDe(
+          contexto,
+          deLlevar.filter((c) => c.fila.tipo === 'para_llevar').map((c) => c.fila.id),
+        ),
+      ],
+    );
 
     const pedidos = deLlevar.map(({ fila, cuenta }): PedidoParaLlevar => {
       const suyos = platos.get(fila.id) ?? [];
       const reparto = fila.tipo === 'reparto';
       // De una plataforma, la línea de lo que pagó el cliente no es un plato (0183).
       const vivos = suyos.filter(
-        (l) => l.quitada_en === null && !(reparto && esLaLineaDelTotal(l)) && !esLaLineaDelEnvio(l),
+        (l) =>
+          l.quitada_en === null &&
+          !(reparto && esLaLineaDelTotal(l)) &&
+          !esLaLineaDeUnSuplemento(l),
       );
       const entrega = entregas.get(fila.id);
       const mandadoEn = lasHorasMasAntigua(vivos.map((l) => l.mandada_en));
@@ -612,6 +721,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
         plataforma: glovo !== undefined ? 'glovo' : reparto ? 'uber_eats' : null,
         glovo: glovo === undefined ? null : laTarjetaDeGlovo(glovo),
         codigo: glovo?.codigo ?? deUber.codigos.get(fila.id) ?? null,
+        puerta: puertas.get(fila.id) ?? null,
         numero: reparto ? null : (fila.numero_de_llevar ?? null),
         deLaRapida: fila.de_la_rapida === true,
         nombre: fila.nombre,
@@ -664,6 +774,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
         unidades: vivos.filter((l) => l.parte_de === null).reduce((n, l) => n + l.cantidad, 0),
         envioCentimos:
           suyos.find((l) => l.quitada_en === null && esLaLineaDelEnvio(l))?.precio_centimos ?? null,
+        envaseCentimos: loQueLlevaDeEnvase(suyos),
         totalCentimos: cuenta.totalCentimos,
         // Lo de una plataforma lo pagó el cliente allí: aquí no se cobra.
         pendienteCentimos: reparto ? 0 : cuenta.pendienteCentimos,
@@ -746,6 +857,10 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
       contexto,
       salieron.map((s) => s.cuenta_id),
     );
+    const suPuerta = await lasPuertasDe(
+      contexto,
+      salieron.filter((s) => s.tipo === 'para_llevar').map((s) => s.cuenta_id),
+    );
     const yaFuera = salieron.map((s): PedidoQueSalio => ({
       cuentaId: s.cuenta_id,
       plataforma: deGlovoSalieron.has(s.cuenta_id)
@@ -754,6 +869,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
           ? ('uber_eats' as const)
           : null,
       codigo: null,
+      puerta: suPuerta.get(s.cuenta_id) ?? null,
       numero: s.tipo === 'reparto' ? null : s.numero,
       deLaRapida: s.de_la_rapida === true,
       nombre: s.nombre,
@@ -770,6 +886,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
       ...envio,
       uber,
       glovo: deGlovo.enElTablero,
+      online,
       suenaEn: minutos.suenaEn,
       reimprime: true,
       cambiaLosDatos: true,
@@ -783,6 +900,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
           cuentaId: p.cuentaId,
           plataforma: null,
           codigo: null,
+          puerta: p.puerta,
           numero: p.numero,
           deLaRapida: false,
           nombre: p.nombre,
@@ -860,16 +978,29 @@ export interface ElReparto {
   readonly apuntarElReparto: boolean | null;
   /** Nulo: la base aún no lo guarda. Lo de dentro, nulo: el local no lo ha puesto (0257). */
   readonly envio: ElEnvioDelLocal | null;
+  /** Hasta dónde se reparte lo que se pide online (0265). Nulo: el local no ha empezado su tienda. */
+  readonly online: {
+    readonly codigosPostales: readonly string[];
+    readonly envioGratisDesde: number | null;
+  } | null;
 }
 
 export async function elRepartoDelLocal(contexto: Contexto, localId: string): Promise<ElReparto> {
   const lo = await losMinutosDeLlevar(contexto, localId);
+  const tienda = await laTiendaGuardada(contexto, localId);
   return {
     minutosDeReparto: lo.reparto,
     apuntarElReparto: (await hayReparto(contexto)) ? lo.apuntarElReparto : null,
     envio: (await hayCartaOnlineEnLaBase(contexto))
       ? await elEnvioDelLocal(contexto, localId)
       : null,
+    online:
+      tienda.empezadaEn === null
+        ? null
+        : {
+            codigosPostales: tienda.codigosPostales,
+            envioGratisDesde: tienda.envioGratisDesde,
+          },
   };
 }
 

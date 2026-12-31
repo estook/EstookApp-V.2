@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, resolve, relative, isAbsolute } from 'node:path';
+import { importacionesDe, sinComentarios } from './importaciones-de-deno.mjs';
 
 /**
  * Comprueba que la API se puede desplegar, sin desplegarla.
@@ -46,60 +47,6 @@ const MAPA = resolve(RAIZ, 'supabase/functions/api/deno.json');
 
 /** Lo que Deno sabe traerse solo, sin que nadie se lo declare. */
 const ESQUEMAS_QUE_DENO_ENTIENDE = ['node:', 'npm:', 'jsr:', 'http:', 'https:', 'data:'];
-
-/**
- * Quita comentarios sin romper las cadenas.
- *
- * Hace falta de verdad: este codigo esta lleno de comentarios que citan
- * importaciones («el catalogo de `@estook/permisos` manda»), y un buscador tonto
- * las contaria como si fueran codigo.
- */
-function sinComentarios(texto) {
-  let fuera = '';
-  let i = 0;
-  while (i < texto.length) {
-    const dos = texto.slice(i, i + 2);
-    if (dos === '//') {
-      while (i < texto.length && texto[i] !== '\n') i += 1;
-      continue;
-    }
-    if (dos === '/*') {
-      i += 2;
-      while (i < texto.length && texto.slice(i, i + 2) !== '*/') i += 1;
-      i += 2;
-      continue;
-    }
-    const c = texto[i];
-    if (c === '"' || c === "'" || c === '`') {
-      fuera += c;
-      i += 1;
-      while (i < texto.length && texto[i] !== c) {
-        if (texto[i] === '\\') {
-          fuera += texto.slice(i, i + 2);
-          i += 2;
-          continue;
-        }
-        fuera += texto[i];
-        i += 1;
-      }
-      fuera += c;
-      i += 1;
-      continue;
-    }
-    fuera += c;
-    i += 1;
-  }
-  return fuera;
-}
-
-function importacionesDe(texto) {
-  const limpio = sinComentarios(texto);
-  const encontradas = new Set();
-  for (const m of limpio.matchAll(/\bfrom\s*['"]([^'"]+)['"]/g)) encontradas.add(m[1]);
-  for (const m of limpio.matchAll(/\bimport\s*\(\s*['"]([^'"]+)['"]/g)) encontradas.add(m[1]);
-  for (const m of limpio.matchAll(/^\s*import\s+['"]([^'"]+)['"]/gm)) encontradas.add(m[1]);
-  return [...encontradas];
-}
 
 const fallos = [];
 const visto = new Set();

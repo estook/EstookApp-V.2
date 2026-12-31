@@ -303,6 +303,8 @@ export const INTENTOS_DE_LA_WEB_DE_RESERVAS = {
   reservar: 10,
   buscar: 20,
   avisame: 5,
+  // Pedidos online (0265): el mismo freno y la misma tabla. Una familia entera pide desde la misma wifi.
+  pedir: 30,
 } as const;
 /**
  * **Búsquedas por teléfono que no encuentran nada, en todo un local y en una hora** (0210): el tope por

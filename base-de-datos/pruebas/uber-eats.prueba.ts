@@ -1350,6 +1350,45 @@ describe('Uber Eats: la tienda', () => {
     expect((await elTablero()).uber.tienda?.retrasoMinutos).toBe(20);
   });
 
+  it('hasta que la abra yo (0265): Uber recibe un día, el reloj la renueva, y al abrirla ya no', async () => {
+    const antes = lo.pausas.length;
+    losDatos(await api.ejecutar(await enLaCaja(), 'pausar_la_tienda_de_uber', { pausa: 'a_mano' }));
+    expect(lo.pausas).toHaveLength(antes + 1);
+    expect((await elTablero()).uber.tienda).toMatchObject({ pausadaSinFin: true });
+    // Con el día casi entero por delante, el reloj no la toca.
+    await api.despachador.latir(quien(), SECRETO_DEL_RELOJ);
+    expect(lo.pausas).toHaveLength(antes + 1);
+    const quedaPoco = () =>
+      comoDuena(
+        "update estook.tienda_de_uber set pausada_hasta = now() + interval '1 hour' where local_id = $1",
+        [barCentro],
+      );
+    await quedaPoco();
+    await api.despachador.latir(quien(), SECRETO_DEL_RELOJ);
+    expect(lo.pausas).toHaveLength(antes + 2);
+    const hasta = Date.parse((await elTablero()).uber.tienda?.pausadaHasta ?? '');
+    expect(hasta - Date.now()).toBeGreaterThan(23 * 3_600_000);
+    // Uber no contesta: se queda con la hora que tiene Uber, y se vuelve a probar en la vuelta siguiente.
+    await quedaPoco();
+    const espia = vi.spyOn(uberDeMentira, 'pausar').mockRejectedValueOnce(new Error('sin red'));
+    await api.despachador.latir(quien(), SECRETO_DEL_RELOJ);
+    espia.mockRestore();
+    expect((await elTablero()).uber.tienda).toMatchObject({ pausadaSinFin: true });
+    await api.despachador.latir(quien(), SECRETO_DEL_RELOJ);
+    expect(lo.pausas).toHaveLength(antes + 3);
+    // Abierta, o en pausa con su hora: el reloj ya no la toca.
+    losDatos(await api.ejecutar(await enLaCaja(), 'abrir_la_tienda_de_uber', {}));
+    expect((await elTablero()).uber.tienda).toMatchObject({
+      pausadaHasta: null,
+      pausadaSinFin: false,
+    });
+    losDatos(await api.ejecutar(await enLaCaja(), 'pausar_la_tienda_de_uber', { pausa: '30' }));
+    const ahora = lo.pausas.length;
+    await api.despachador.latir(quien(), SECRETO_DEL_RELOJ);
+    expect(lo.pausas).toHaveLength(ahora);
+    losDatos(await api.ejecutar(await enLaCaja(), 'abrir_la_tienda_de_uber', {}));
+  });
+
   it('si Uber no deja pausar, el aviso habla de la tienda y dice lo que contestó Uber (0189)', async () => {
     const espia = vi
       .spyOn(uberDeMentira, 'pausar')

@@ -85,6 +85,7 @@ export const LOCAL_SIN_DATOS: ElLocalDeLaCartaOnline = {
   colorDeMarca: null,
   logo: null,
   reservar: null,
+  pedir: null,
 };
 
 export async function hayCartaOnlineEnLaBase(contexto: Contexto): Promise<boolean> {
@@ -154,7 +155,7 @@ export async function losAjustesDeLaCartaOnline(
 // ═══ La carta entera ════════════════════════════════════════════════════════
 
 /** Los minutos desde medianoche en la hora del local. */
-function elMinutoEnElLocal(ahora: Date, zonaHoraria: string): number {
+export function elMinutoEnElLocal(ahora: Date, zonaHoraria: string): number {
   const partes = new Intl.DateTimeFormat('en-GB', {
     timeZone: zonaHoraria,
     hour: '2-digit',

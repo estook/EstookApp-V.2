@@ -21,8 +21,11 @@ export const NOMBRE_DEL_MOTIVO_DE_RECHAZO: Readonly<Record<MotivoDeRechazoDeUber
   otro: 'Otro motivo',
 };
 
-/** «Pausar la tienda en Uber Eats» (maqueta): 15 min, 30, 1 hora o hasta mañana. */
-export const PAUSAS_DE_UBER = ['15', '30', '60', 'manana'] as const;
+/**
+ * Hasta cuándo se pausa una tienda (Uber Eats, Glovo o la online): 15 min, 30, 1 hora, hasta mañana o, desde
+ * la 0265, hasta que la abra el local.
+ */
+export const PAUSAS_DE_UBER = ['15', '30', '60', 'manana', 'a_mano'] as const;
 export type PausaDeUber = (typeof PAUSAS_DE_UBER)[number];
 
 export const NOMBRE_DE_LA_PAUSA: Readonly<Record<PausaDeUber, string>> = {
@@ -30,6 +33,7 @@ export const NOMBRE_DE_LA_PAUSA: Readonly<Record<PausaDeUber, string>> = {
   '30': '30 min',
   '60': '1 h',
   manana: 'Hasta mañana',
+  a_mano: 'Hasta que la abra yo',
 };
 
 /** «Vamos con retraso»: +10, +20 o +30 minutos (Uber no deja más de 30), durante una hora. */
@@ -42,9 +46,17 @@ export const SEGUNDOS_ANTES_DE_QUE_LLAME_UBER = 90;
 
 const MINUTO = 60_000;
 
+/** Lo que se le dice a Uber y a Glovo cuando la pausa no tiene hora. */
+export const HORAS_DE_UNA_PAUSA_A_MANO = 24;
+/** El reloj pasa cada hora: con seis de margen, si la plataforma falla se vuelve a probar varias veces. */
+export const HORAS_ANTES_DE_RENOVAR_LA_PAUSA = 6;
+
 /**
  * **Hasta cuándo se pausa**: los minutos elegidos desde ahora; «hasta mañana», hasta la hora de corte
  * de la jornada siguiente del local (cuando empieza su día), que es cuando vuelve a abrir.
+ *
+ * **«Hasta que la abra yo»** no tiene hora, pero Uber y Glovo la exigen siempre: se les da un día entero y el
+ * reloj la renueva antes de que venza (`HORAS_ANTES_DE_RENOVAR_LA_PAUSA`).
  */
 export function hastaCuandoSePausa(
   pausa: PausaDeUber,
@@ -52,6 +64,7 @@ export function hastaCuandoSePausa(
   laJornadaSiguienteEmpiezaMs: number,
 ): number {
   if (pausa === 'manana') return laJornadaSiguienteEmpiezaMs;
+  if (pausa === 'a_mano') return ahoraMs + HORAS_DE_UNA_PAUSA_A_MANO * 60 * MINUTO;
   return ahoraMs + Number(pausa) * MINUTO;
 }
 

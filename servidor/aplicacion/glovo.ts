@@ -115,6 +115,8 @@ export interface LaTiendaDeGlovo {
   /** Cuándo llegó el primer pedido; nulo: «Esperando a Glovo». */
   readonly activaEn: string | null;
   readonly cerradaHasta: string | null;
+  /** «Hasta que la abra yo» (0265): el reloj la renueva en Glovo. */
+  readonly cerradaSinFin: boolean;
 }
 
 /** La tienda de Glovo del local, o nula. Con la API antes de migrar, nula. */
@@ -134,13 +136,16 @@ export async function laTiendaDeGlovo(
         conectada_por: string | null;
         activa_en: string | null;
         cerrada_hasta: string | null;
+        pausada_sin_fin: boolean;
       }[]
     >`
       select t.codigo, t.entorno, t.aceptar_solos,
              to_char(t.conectada_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as conectada_en,
              p.nombre as conectada_por,
              to_char(t.activa_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as activa_en,
-             to_char(t.cerrada_hasta at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as cerrada_hasta
+             to_char(t.cerrada_hasta at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as cerrada_hasta,
+             -- De la fila entera: con la API antes que la 0215 no hay columna (lección 225).
+             coalesce((to_jsonb(t) ->> 'pausada_sin_fin')::boolean, false) as pausada_sin_fin
         from estook.tienda_de_glovo t
         left join estook.persona p on p.id = t.conectada_por
        where t.local_id = ${localId}::uuid
@@ -155,6 +160,7 @@ export async function laTiendaDeGlovo(
     conectadaPor: t.conectada_por,
     activaEn: t.activa_en,
     cerradaHasta: t.cerrada_hasta,
+    cerradaSinFin: t.pausada_sin_fin && t.cerrada_hasta !== null,
   };
 }
 

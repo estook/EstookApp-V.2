@@ -1,5 +1,7 @@
 import {
   elCambioDelRepartidor,
+  NOMBRE_DE_LA_PUERTA,
+  NOMBRE_DEL_ENVASE,
   NOMBRE_DEL_ENVIO,
   NOMBRE_DEL_MOTIVO_DE_NO_ENTREGAR,
 } from '@estook/dominio';
@@ -22,6 +24,7 @@ import { irA, irALaMesa } from '../navegar.ts';
 import { ElBotonDeAcabados, ElNumero, type LoQueSeHaceConEl } from './ElResguardo.tsx';
 import { comoVaElReparto, elTipo, hablaDeAlergia, NOMBRE_DEL_TIPO } from './lasFases.ts';
 import { elNombreDelPedido } from './logica.ts';
+import { enMinuscula, EtiquetaOnline } from './LoOnline.tsx';
 import { ElCodigoDeGlovo, LaAlergiaDeGlovo, PagoEnLaRecogida } from './LoDeGlovo.tsx';
 
 /**
@@ -104,7 +107,10 @@ export function LaVentanaDelPedido({
             />
           )}
           <h2 className="min-w-0 flex-1 letra-[20px] font-extrabold leading-[1.2]">
-            <span className="[overflow-wrap:anywhere]">{nombre}</span>
+            <span className="flex flex-wrap items-center gap-x-e2 gap-y-1">
+              <span className="min-w-0 [overflow-wrap:anywhere]">{nombre}</span>
+              {p.puerta != null && <EtiquetaOnline />}
+            </span>
             <small className="mt-[2px] block letra-[13.5px] font-semibold text-texto-tenue">
               {tipo === 'rapida'
                 ? 'Rápida, para llevar'
@@ -117,6 +123,7 @@ export function LaVentanaDelPedido({
                       : r !== null && como === 'en_la_calle'
                         ? `Lo lleva ${r.nombre}`
                         : 'A domicilio'}
+              {p.puerta != null && ` · Entró por ${enMinuscula(NOMBRE_DE_LA_PUERTA[p.puerta])}`}
             </small>
           </h2>
           <button
@@ -334,6 +341,13 @@ export function LaVentanaDelPedido({
                   )}
                 </li>
               ))}
+              {p.envaseCentimos != null && (
+                <li className="flex items-baseline gap-[10px] border-b border-[var(--linea-vidrio)] py-2">
+                  <b className="min-w-3" />
+                  <span className="min-w-0 flex-1">{NOMBRE_DEL_ENVASE}</span>
+                  <span className="shrink-0 tabular-nums">{eurosConSimbolo(p.envaseCentimos)}</span>
+                </li>
+              )}
               {p.envioCentimos != null && (
                 <li className="flex items-baseline gap-[10px] border-b border-[var(--linea-vidrio)] py-2">
                   <b className="min-w-3" />

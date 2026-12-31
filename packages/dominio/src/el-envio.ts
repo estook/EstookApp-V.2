@@ -18,6 +18,30 @@ export function esElEnvio(linea: {
   return linea.platoId === null && linea.menuId === null && linea.nombre === NOMBRE_DEL_ENVIO;
 }
 
+/** **El envase** (0265), en su renglón: con el plástico de un solo uso, la ley pide que se vea en el ticket. */
+export const NOMBRE_DEL_ENVASE = 'Envase';
+
+export function esElEnvase(linea: {
+  readonly platoId: string | null;
+  readonly menuId: string | null;
+  readonly nombre: string;
+}): boolean {
+  return linea.platoId === null && linea.menuId === null && linea.nombre === NOMBRE_DEL_ENVASE;
+}
+
+/**
+ * **Lo que se suma a un pedido y no es un plato**: el envío y el envase. Van en la cuenta y en el ticket, al
+ * tipo de lo que se envía o se envasa (Ley del IVA, art. 78.Dos, 1.º y 6.º), y no se cocinan, no bajan del
+ * almacén ni salen en lo que más se vende.
+ */
+export function esUnSuplementoDelPedido(linea: {
+  readonly platoId: string | null;
+  readonly menuId: string | null;
+  readonly nombre: string;
+}): boolean {
+  return esElEnvio(linea) || esElEnvase(linea);
+}
+
 /** De cuánto en cuánto suben y bajan en Ajustes › Reparto, en céntimos. */
 export const PASO_DEL_ENVIO = 50;
 export const PASO_DEL_PEDIDO_MINIMO = 100;

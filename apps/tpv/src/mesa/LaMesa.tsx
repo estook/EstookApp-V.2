@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { comoSeVende, esElEnvio } from '@estook/dominio';
+import { comoSeVende, esUnSuplementoDelPedido } from '@estook/dominio';
 import { puedeEditar } from '@estook/permisos';
 import { Aviso, Boton, Cargando, ErrorEnCristiano, Hoja, usarMedia } from '@estook/ui';
 import {
@@ -454,7 +454,9 @@ export function LaMesa({ cuentaId }: { readonly cuentaId: string }) {
   const rapidaSinMandar =
     esLaRapida &&
     envios.length === 0 &&
-    datos.platos.every((p) => p.estado === 'sin_mandar' || p.estado === 'quitado' || esElEnvio(p));
+    datos.platos.every(
+      (p) => p.estado === 'sin_mandar' || p.estado === 'quitado' || esUnSuplementoDelPedido(p),
+    );
   // **El IVA plegado de lo de llevar** (0185, 1 · 2): cada línea con el suyo, como saldrá en el ticket.
   // En la mesa y en la barra todo va al mismo tipo y no se enseña. Solo si cuadra con el total: sin
   // nada pagado ni nada pedido sin internet, que aún no se sabe qué es.

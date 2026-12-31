@@ -870,6 +870,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'como_esta_fogon',
       'como_esta_la_jornada',
       'como_le_suena',
+      // Pedidos online (0265): cómo va un pedido, solo con su id y su llave. Lee la cuenta y si está listo.
+      'como_va_el_pedido_online',
       'contestar_donde_tributa',
       'crear_cuenta_con_negocio',
       'credencial_para_entrar',

@@ -17,6 +17,7 @@ import type {
   LoDeLlevar,
   PedidoDeGlovoEnNuevos,
   PedidoDeUberEnNuevos,
+  PedidoOnlineEnNuevos,
   PedidoParaLlevar,
 } from '../datos/tipos.ts';
 import type { LasFasesDeAhora, Pestana } from '../ganchos/usarLasFases.ts';
@@ -39,13 +40,19 @@ import { laHoraDeListo } from './logica.ts';
 import { yaSeMira, type DondeSinVer } from './loNuevo.ts';
 import { TarjetaCanceladaDeGlovo, TarjetaNuevaDeGlovo } from './LoDeGlovo.tsx';
 import { TarjetaCanceladaDeUber, TarjetaNuevaDeUber } from './LoDeUber.tsx';
+import {
+  cuandoEstaListo,
+  TarjetaAnuladaOnline,
+  TarjetaNuevaOnline,
+  TuTiendaEstaCerrada,
+} from './LoOnline.tsx';
 
 /**
  * **Las tres fases de Para llevar** (0253; maqueta aprobada el 30-dic): Nuevos, En curso y Acabados, siempre
  * las mismas y en su sitio. Desde 1024 px, las tres a la vez; por debajo (la tablet de pie y el móvil), en
  * pestañas.
  *
- *   Nuevos     lo que hay que aceptar de Uber Eats y Glovo y, abajo, lo programado
+ *   Nuevos     lo que hay que aceptar de la tienda online, Uber Eats y Glovo y, abajo, lo programado
  *   En curso   por hora de salida; con más de cinco, los primeros en grande y el resto en una línea
  *   Acabados   «Por recoger» y «Para repartir», cada uno su pestaña si hay de los dos; y lo entregado hoy
  *
@@ -64,6 +71,11 @@ export interface LoDeAceptar {
   readonly alVerElDeGlovo: (p: PedidoDeGlovoEnNuevos) => void;
   readonly alAceptarElDeGlovo: (p: PedidoDeGlovoEnNuevos) => void;
   readonly alCancelarElDeGlovo: (p: PedidoDeGlovoEnNuevos) => void;
+  readonly alVerElOnline: (p: PedidoOnlineEnNuevos) => void;
+  readonly alAceptarElOnline: (p: PedidoOnlineEnNuevos) => void;
+  readonly alRechazarElOnline: (p: PedidoOnlineEnNuevos) => void;
+  /** «Abrir caja», con la tienda online cerrada por eso. Nulo: este aparato no la abre. */
+  readonly alAbrirLaCaja: (() => void) | null;
 }
 
 const LA_MITAD: Readonly<Record<Mitad, { largo: string; corto: string; dibujo: Icono }>> = {
@@ -73,6 +85,12 @@ const LA_MITAD: Readonly<Record<Mitad, { largo: string; corto: string; dibujo: I
 
 /** Lo que tarda en volver a contar un toque después de moverse la lista. */
 const QUIETO = 400;
+
+/** «tu tienda, Uber Eats y Glovo». */
+function enUnaLista(nombres: readonly string[]): string {
+  if (nombres.length < 2) return nombres.join('');
+  return `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1) ?? ''}`;
+}
 
 type ComoVa = '' | 'entra' | 'mal' | 'urge';
 
@@ -227,9 +245,14 @@ export function LasFases({
   const conUber = uber?.tienda != null;
   const conGlovo = glovo?.tienda != null;
   const listoALas = laHoraDeListo(ahora, lo.minutosDePreparacion, uber?.tienda ?? null);
-  const conectadas = [conUber ? 'Uber Eats' : null, conGlovo ? 'Glovo' : null].filter(
-    (x) => x !== null,
-  );
+  const online = lo.online;
+  const conOnline = online?.tienda != null;
+  const sinCaja = online?.tienda?.porque === 'sin_caja' && online.tienda.pausa === null;
+  const conectadas = [
+    conOnline ? 'tu tienda' : null,
+    conUber ? 'Uber Eats' : null,
+    conGlovo ? 'Glovo' : null,
+  ].filter((x) => x !== null);
 
   const elDe = (p: PedidoParaLlevar, fase: Fase, fino = false) => (
     <Resguardo
@@ -246,15 +269,40 @@ export function LasFases({
     />
   );
 
-  const cancelados = (uber?.cancelados.length ?? 0) + (glovo?.cancelados.length ?? 0);
+  const cancelados =
+    (uber?.cancelados.length ?? 0) +
+    (glovo?.cancelados.length ?? 0) +
+    (online?.anulados.length ?? 0);
   const laDeNuevos = (
     <Lista
       ids={programados.map((p) => p.cuentaId)}
       mira="programado"
       // Lo de aceptar va a todo lo ancho: es lo que hay que hacer ya.
     >
-      {(conGlovo || conUber) && porAceptar + cancelados > 0 && (
+      {sinCaja && <TuTiendaEstaCerrada alAbrirLaCaja={aceptar.alAbrirLaCaja} />}
+      {porAceptar + cancelados > 0 && (
         <div className="a-lo-ancho flex flex-col gap-[14px] p-[6px]">
+          {online?.nuevos.map((pedido) => (
+            <TarjetaNuevaOnline
+              key={pedido.id}
+              p={pedido}
+              diferencia={diferencia}
+              listoALas={cuandoEstaListo(pedido, lo, ahora)}
+              haciendo={haciendo === pedido.id}
+              alAbrir={() => {
+                aceptar.alVerElOnline(pedido);
+              }}
+              alRechazar={() => {
+                aceptar.alRechazarElOnline(pedido);
+              }}
+              alAceptar={() => {
+                aceptar.alAceptarElOnline(pedido);
+              }}
+            />
+          ))}
+          {online?.anulados.map((pedido) => (
+            <TarjetaAnuladaOnline key={pedido.id} p={pedido} />
+          ))}
           {conGlovo &&
             glovo.nuevos.map((pedido) => (
               <TarjetaNuevaDeGlovo
@@ -300,10 +348,10 @@ export function LasFases({
         </div>
       )}
       {/* **Nuevos, para los pedidos** (Richi, 13-dic, 0186): sin la tarjeta de «Conectar». */}
-      {porAceptar + cancelados === 0 && (
+      {porAceptar + cancelados === 0 && !sinCaja && (
         <p className="fase-nada a-lo-ancho">
           {conectadas.length > 0
-            ? `Nada por aceptar. Los pedidos de ${conectadas.join(' y ')} suenan aquí al entrar.`
+            ? `Nada por aceptar. Los pedidos de ${enUnaLista(conectadas)} suenan aquí al entrar.`
             : tresColumnas
               ? 'Nada por aceptar.'
               : 'Nada por aceptar. Uber Eats y Glovo se conectan en Ajustes › Integraciones.'}
@@ -448,9 +496,9 @@ export function LasFases({
         color="text-[#d93a2b]"
         numero={<Cuenta n={porAceptar} como="urge" />}
         debajo={
-          conGlovo && !conUber
+          conGlovo && !conUber && !conOnline
             ? 'Aceptar o cancelar'
-            : conUber
+            : conUber || conOnline
               ? 'Aceptar o rechazar'
               : 'De las plataformas'
         }

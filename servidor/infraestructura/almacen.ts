@@ -77,6 +77,11 @@ export function claveDelLogo(localId: string, extension: string, ahora: Date): s
   return `${CUBO_DE_LA_MARCA}/${localId}/logo-${ahora.getTime()}.${extension}`;
 }
 
+/** La portada de la tienda online (0265), en el mismo cubo: es de la marca del local. */
+export function claveDeLaPortada(localId: string, extension: string, ahora: Date): string {
+  return `${CUBO_DE_LA_MARCA}/${localId}/portada-${ahora.getTime()}.${extension}`;
+}
+
 // ── Las fotos de producto (entrega V, punto 5) ───────────────────────────────
 
 /** El cubo de las fotos de producto. Se crea con `pnpm almacen:preparar`, como el de la marca. */

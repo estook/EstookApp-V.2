@@ -532,7 +532,7 @@ test('uber eats: conectar, aceptar, listo, pedido recogido, rechazar y pausar', 
   // ── Entra un pedido: suena, con su cuenta atrás ──
   // La tienda, arriba; en el móvil, en «Nuevos», debajo de las pestañas.
   await verLaColumna('Nuevos');
-  await expect(page.getByRole('button', { name: 'Uber Eats: Abierta' })).toBeVisible({
+  await expect(page.getByRole('button', { name: /^Tus tiendas: Abierta/ })).toBeVisible({
     timeout: 15_000,
   });
   await expect(page.getByText(/^Nada por aceptar/)).toBeVisible({ timeout: 15_000 });
@@ -593,29 +593,22 @@ test('uber eats: conectar, aceptar, listo, pedido recogido, rechazar y pausar', 
   await expect(elOtro).toHaveCount(0);
 
   // ── La tienda: con retraso, pausada 30 min y abierta otra vez ──
-  await page.getByRole('button', { name: /^Uber Eats: / }).click();
-  await page
-    .getByRole('menu', { name: 'La tienda en Uber Eats' })
-    .getByRole('menuitem', { name: 'Retraso de 20 min' })
-    .click();
-  await expect(page.getByRole('button', { name: 'Uber Eats: Con retraso' })).toContainText(
-    '+20 min',
-    { timeout: 15_000 },
-  );
-  const tienda = page.getByRole('button', { name: /^Uber Eats: / });
-  await tienda.click();
-  const menu = page.getByRole('menu', { name: 'La tienda en Uber Eats' });
-  await menu.getByRole('menuitem', { name: 'Pausar 30 min' }).click();
-  await expect(page.getByRole('button', { name: 'Uber Eats: Pausada' })).toBeVisible({
-    timeout: 15_000,
-  });
+  const arriba = page.getByRole('button', { name: /^Tus tiendas: / });
+  await arriba.click();
+  const tiendas = page.getByRole('dialog', { name: 'Tus tiendas' });
+  const uber = tiendas.getByRole('region', { name: 'Uber Eats' });
+  await uber.getByRole('button', { name: /^Vamos con retraso/ }).click();
+  await uber.getByRole('button', { name: 'Retraso de 20 min' }).click();
+  await expect(uber).toContainText('+20 min · hasta las', { timeout: 15_000 });
+  await uber.getByRole('switch').click();
+  await uber.getByRole('button', { name: '30 min', exact: true }).click();
+  await expect(uber).toContainText('En pausa · se abre sola', { timeout: 15_000 });
   await foto('u7-pausada');
-  await page.getByRole('button', { name: 'Uber Eats: Pausada' }).click();
-  await menu.getByRole('menuitem', { name: /^Volver a abrir/ }).click();
+  await expect(arriba).toHaveAccessibleName(/^Tus tiendas: Uber Eats, en pausa/);
+  await uber.getByRole('switch').click();
   // Abierta otra vez, y el retraso sigue hasta su hora: quitarlo antes no se programa ([VERIFICAR]).
-  await expect(page.getByRole('button', { name: 'Uber Eats: Con retraso' })).toBeVisible({
-    timeout: 15_000,
-  });
+  await expect(uber).toContainText('+20 min · hasta las', { timeout: 15_000 });
+  await expect(arriba).toHaveAccessibleName(/^Tus tiendas: Con retraso/);
 });
 
 /** «2026-12-12 21:52:00»: la hora como la manda Glovo, en la del local (aquí, UTC+1), dentro de `min`. */
@@ -696,7 +689,7 @@ test('glovo: conectar, aceptar, +5, listo, pedido recogido, cancelar y cerrar', 
   const pedido = await entraUnPedidoDeGlovo(request, codigo);
   await abrirSinQueSeCaiga(page, `${TPV}#/llevar`);
   await verLaColumna('Nuevos');
-  await expect(page.getByRole('button', { name: 'Glovo: Abierta' })).toBeVisible({
+  await expect(page.getByRole('button', { name: /^Tus tiendas: Abierta/ })).toBeVisible({
     timeout: 15_000,
   });
   const am = page.getByRole('article', { name: 'Glovo: A M, #BA7DWBUL' });
@@ -756,18 +749,18 @@ test('glovo: conectar, aceptar, +5, listo, pedido recogido, cancelar y cerrar', 
   await expect(kl).toHaveCount(0);
 
   // ── La tienda: cerrada 30 min y abierta otra vez ──
-  await page.getByRole('button', { name: 'Glovo: Abierta' }).click();
-  const menu = page.getByRole('menu', { name: 'La tienda en Glovo' });
-  await menu.getByRole('menuitem', { name: 'Cerrar 30 min' }).click();
-  await expect(page.getByRole('button', { name: 'Glovo: Cerrada' })).toBeVisible({
-    timeout: 15_000,
-  });
+  const arriba = page.getByRole('button', { name: /^Tus tiendas: / });
+  await arriba.click();
+  const glovo = page
+    .getByRole('dialog', { name: 'Tus tiendas' })
+    .getByRole('region', { name: 'Glovo' });
+  await glovo.getByRole('switch').click();
+  await glovo.getByRole('button', { name: '30 min', exact: true }).click();
+  await expect(glovo).toContainText('En pausa · se abre sola', { timeout: 15_000 });
+  await expect(arriba).toHaveAccessibleName(/^Tus tiendas: Glovo, en pausa/);
   await foto('g6-cerrada');
-  await page.getByRole('button', { name: 'Glovo: Cerrada' }).click();
-  await menu.getByRole('menuitem', { name: /^Volver a abrir/ }).click();
-  await expect(page.getByRole('button', { name: 'Glovo: Abierta' })).toBeVisible({
-    timeout: 15_000,
-  });
+  await glovo.getByRole('switch').click();
+  await expect(glovo).toContainText('Abierta · con su horario', { timeout: 15_000 });
 });
 
 /**

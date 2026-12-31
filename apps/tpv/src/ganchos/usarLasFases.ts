@@ -31,7 +31,8 @@ function lasListas(lo: LoDeLlevar | undefined, ahora: number) {
   };
   const porAceptar =
     (lo.uber?.tienda == null ? 0 : lo.uber.nuevos.length) +
-    (lo.glovo?.tienda == null ? 0 : lo.glovo.nuevos.length);
+    (lo.glovo?.tienda == null ? 0 : lo.glovo.nuevos.length) +
+    (lo.online?.nuevos.length ?? 0);
   return {
     programados,
     enCurso,

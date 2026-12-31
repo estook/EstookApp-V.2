@@ -333,11 +333,6 @@ export function elEstadoDeGlovo(glovo: LasIntegraciones['glovo']): {
     : { texto: 'Conectado', clase: 'text-bien' };
 }
 
-/** Si todavía falta para esa hora: la tienda de Glovo, cerrada un rato. */
-export function esperaLaHora(hasta: string | null | undefined, ahoraMs: number): boolean {
-  return hasta != null && Date.parse(hasta) > ahoraMs;
-}
-
 /** Un plato en palabras, como lo dice el servidor: «2 × Hamburguesa». */
 export function elPlatoEnPalabras(plato: {
   readonly nombre: string;

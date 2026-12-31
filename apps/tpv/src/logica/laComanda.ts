@@ -1,9 +1,10 @@
-import { PASE_DEL_POSTRE, esElEnvio } from '@estook/dominio';
+import { PASE_DEL_POSTRE, esUnSuplementoDelPedido } from '@estook/dominio';
 import type { LaMesa } from '../datos/tipos.ts';
 import type { Borrador } from './comanda.ts';
 import {
   CAFES_Y_COPAS,
   NADA_AL_FINAL,
+  comoSeLlamaElSuplemento,
   deLaApi,
   delBorrador,
   esDelFinal,
@@ -61,7 +62,7 @@ function aDondeVa(
   },
   alFinal: ReadonlySet<string>,
 ): DeDonde {
-  if (esElEnvio(l)) return 'envio';
+  if (esUnSuplementoDelPedido(l)) return 'envio';
   if (l.menuId !== null && l.parteDe === null) return 'menus';
   if (l.destino !== 'cocina') return esDelFinal(l, alFinal) ? 'al_final' : 'bebidas';
   return l.pase ?? 1;
@@ -132,7 +133,9 @@ export function losPasesDeLaComanda(
           ? porPases
             ? elNombreDeLaPestana(donde)
             : 'Cocina'
-          : EL_NOMBRE[donde],
+          : donde === 'envio'
+            ? comoSeLlamaElSuplemento(platos.filter(esUnSuplementoDelPedido))
+            : EL_NOMBRE[donde],
       pestana:
         donde === 'menus' || donde === 'envio' ? null : donde === 'al_final' ? 'bebidas' : donde,
       como,
@@ -147,7 +150,6 @@ const EL_NOMBRE = {
   bebidas: 'Bebidas',
   menus: 'Menús',
   al_final: CAFES_Y_COPAS,
-  envio: 'Envío',
 } as const;
 
 function peso(donde: DeDonde): number {

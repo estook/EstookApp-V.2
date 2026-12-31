@@ -51,13 +51,13 @@ const SIN_GUARDAR: LaCartaEnUberGuardada = {
   horarioSubido: null,
 };
 
-function comoRedondeo(valor: number): RedondeoEnLaPlataforma {
+export function comoRedondeo(valor: number): RedondeoEnLaPlataforma {
   return (REDONDEOS_EN_LA_PLATAFORMA as readonly number[]).includes(valor)
     ? (valor as RedondeoEnLaPlataforma)
     : 10;
 }
 
-function comoHorario(valor: unknown): HorarioDeLaSemana | null {
+export function comoHorario(valor: unknown): HorarioDeLaSemana | null {
   if (!Array.isArray(valor)) return null;
   const horario = valor as HorarioDeLaSemana;
   try {

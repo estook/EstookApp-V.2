@@ -197,6 +197,7 @@ export type { BarraDeArribaDelOrdenadorProps } from './navegacion/BarraDeArribaD
 export { LogoDelLocal } from './navegacion/LogoDelLocal.tsx';
 export type { LogoDelLocalProps } from './navegacion/LogoDelLocal.tsx';
 export { LogoDePlataforma } from './componentes/LogoDePlataforma.tsx';
+export { SenalDeOnline } from './componentes/SenalDeOnline.tsx';
 export type {
   LogoDePlataformaProps,
   PlataformaDeReparto,

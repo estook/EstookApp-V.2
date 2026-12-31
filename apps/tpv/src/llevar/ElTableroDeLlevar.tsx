@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { elEstadoDeLaTienda, type FormaDePago, type MotivoDeRechazoDeUber } from '@estook/dominio';
+import { type FormaDePago, type MotivoDeRechazoDeUber } from '@estook/dominio';
 import { IconoAnadir } from '@estook/iconos';
 import { puedeEditar } from '@estook/permisos';
 import {
@@ -30,6 +30,7 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 import type {
   PedidoDeGlovoEnNuevos,
   PedidoDeUberEnNuevos,
+  PedidoOnlineEnNuevos,
   PedidoParaLlevar,
 } from '../datos/tipos.ts';
 import { empezarOSeguir } from '../reparto/empezar.ts';
@@ -45,7 +46,6 @@ import {
   elClienteDe,
   elNombreDelPedido,
   elPlatoEnPalabras,
-  esperaLaHora,
   laFormaDeEntrada,
   laHoraDeListo,
   loQueLaCocinaNoHaTachado,
@@ -55,12 +55,11 @@ import {
   type LoReimpreso,
 } from './logica.ts';
 import { aceptadoAqui, yaSeMira } from './loNuevo.ts';
-import { HojaDeRechazarElPedido, HojaDelPedidoDeUber, LaTiendaDeUber } from './LoDeUber.tsx';
-import {
-  HojaDeCancelarElPedidoDeGlovo,
-  HojaDelPedidoDeGlovo,
-  LaTiendaDeGlovo,
-} from './LoDeGlovo.tsx';
+import { HojaDeRechazarElPedido, HojaDelPedidoDeUber } from './LoDeUber.tsx';
+import { cuandoEstaListo, HojaDelPedidoOnline } from './LoOnline.tsx';
+import { lasTiendasDe } from './lasTiendas.ts';
+import { BotonDeTusTiendas, HojaDeTusTiendas, hayAlgunaParada } from './TusTiendas.tsx';
+import { HojaDeCancelarElPedidoDeGlovo, HojaDelPedidoDeGlovo } from './LoDeGlovo.tsx';
 
 /** Lo que se queda a la vista lo que se acaba de hacer: «Ane, listo». */
 const LO_QUE_DURA_LA_NOTICIA = 6_000;
@@ -103,6 +102,10 @@ export function ElTableroDeLlevar() {
   // Glovo (0184): el pedido abierto en su hoja, y el que se va a cancelar.
   const [viendoGlovo, setViendoGlovo] = useState<PedidoDeGlovoEnNuevos | null>(null);
   const [cancelando, setCancelando] = useState<PedidoDeGlovoEnNuevos | null>(null);
+  // La tienda online (0265): el pedido abierto en su hoja, y el que se va a rechazar.
+  const [viendoOnline, setViendoOnline] = useState<PedidoOnlineEnNuevos | null>(null);
+  const [rechazandoOnline, setRechazandoOnline] = useState<PedidoOnlineEnNuevos | null>(null);
+  const [enTusTiendas, setEnTusTiendas] = useState(false);
   /** Lo del reparto que está abierto (0255): quién lo lleva, su dinero, anular lo que vuelve. */
   const [delReparto, setDelReparto] = useState<HojaDeLaCaja | null>(null);
   const datos = lo.data;
@@ -280,6 +283,31 @@ export function ElTableroDeLlevar() {
     setCancelando(null);
     setViendoGlovo(null);
     if (hecho.ok) setNoticia(`#${pedido.codigo} cancelado: Glovo se lo dice al cliente.`);
+    else setFallo(hecho.error);
+  }
+
+  async function aceptarOnline(pedido: PedidoOnlineEnNuevos) {
+    setHaciendo(pedido.id);
+    setFallo(null);
+    setNoticia(null);
+    const hecho = await ejecutar<{ cuentaId: string }>('aceptar_pedido_online', { id: pedido.id });
+    setHaciendo(null);
+    setViendoOnline(null);
+    if (hecho.ok) {
+      aceptadoAqui(hecho.datos.cuentaId);
+      setNoticia(`${pedido.nombre ?? 'El pedido'}, aceptado: ya está en cocina.`);
+    } else setFallo(hecho.error);
+  }
+
+  async function rechazarOnline(pedido: PedidoOnlineEnNuevos, motivo: MotivoDeRechazoDeUber) {
+    setHaciendo(pedido.id);
+    setFallo(null);
+    setNoticia(null);
+    const hecho = await ejecutar('rechazar_pedido_online', { id: pedido.id, motivo });
+    setHaciendo(null);
+    setRechazandoOnline(null);
+    setViendoOnline(null);
+    if (hecho.ok) setNoticia(`${pedido.nombre ?? 'El pedido'}, rechazado: el cliente ya lo ve.`);
     else setFallo(hecho.error);
   }
 
@@ -471,16 +499,34 @@ export function ElTableroDeLlevar() {
           alVerElDeGlovo: setViendoGlovo,
           alAceptarElDeGlovo: (pedido) => void aceptarGlovo(pedido),
           alCancelarElDeGlovo: setCancelando,
+          alVerElOnline: setViendoOnline,
+          alAceptarElOnline: (pedido) => void aceptarOnline(pedido),
+          alRechazarElOnline: setRechazandoOnline,
+          alAbrirLaCaja: enLaCaja
+            ? () => {
+                irA('caja/abrir');
+              }
+            : null,
         }}
       />
     );
   const uber = datos?.uber;
   const glovo = datos?.glovo;
-  const conTiendas =
-    (uber?.tienda != null || glovo?.tienda != null) &&
-    (pestana === 'nuevos' ||
-      esperaLaHora(glovo?.tienda?.cerradaHasta, lo.ahora) ||
-      (uber?.tienda != null && elEstadoDeLaTienda(uber.tienda, lo.ahora).es !== 'abierta'));
+  const tiendas = datos === undefined ? [] : lasTiendasDe(datos, lo.ahora);
+  const conTiendas = tiendas.length > 0 && (pestana === 'nuevos' || hayAlgunaParada(tiendas));
+  const sinConectar = [
+    ...(uber?.tienda == null && uber?.abierto === true ? [LAS_PLATAFORMAS[0]] : []),
+    ...(glovo?.tienda == null && glovo?.abierto === true ? [LAS_PLATAFORMAS[1]] : []),
+  ];
+  const elBotonDeLasTiendas = (
+    <BotonDeTusTiendas
+      tiendas={tiendas}
+      ahora={lo.ahora}
+      alAbrir={() => {
+        setEnTusTiendas(true);
+      }}
+    />
+  );
   const listoALas = laHoraDeListo(
     lo.ahora,
     datos?.minutosDePreparacion ?? 15,
@@ -507,36 +553,29 @@ export function ElTableroDeLlevar() {
           Para llevar
         </h1>
         {tresColumnas ? (
-          <>
-            {uber?.tienda != null && datos !== undefined && (
-              <LaTiendaDeUber
-                tienda={uber.tienda}
-                ahora={lo.ahora}
-                minutos={datos.minutosDePreparacion}
-                alFallar={setFallo}
+          tiendas.length > 0 ? (
+            elBotonDeLasTiendas
+          ) : (
+            <>
+              <LasPlataformas
+                alIr={aIntegraciones}
+                uber={
+                  uber?.tienda != null
+                    ? 'conectada'
+                    : uber?.abierto === true
+                      ? 'sin_conectar'
+                      : 'proximamente'
+                }
+                glovo={
+                  glovo?.tienda != null
+                    ? 'conectada'
+                    : glovo?.abierto === true
+                      ? 'sin_conectar'
+                      : 'proximamente'
+                }
               />
-            )}
-            {glovo?.tienda != null && (
-              <LaTiendaDeGlovo tienda={glovo.tienda} ahora={lo.ahora} alFallar={setFallo} />
-            )}
-            <LasPlataformas
-              alIr={aIntegraciones}
-              uber={
-                uber?.tienda != null
-                  ? 'conectada'
-                  : uber?.abierto === true
-                    ? 'sin_conectar'
-                    : 'proximamente'
-              }
-              glovo={
-                glovo?.tienda != null
-                  ? 'conectada'
-                  : glovo?.abierto === true
-                    ? 'sin_conectar'
-                    : 'proximamente'
-              }
-            />
-          </>
+            </>
+          )
         ) : (
           <LasPestanas fases={fases} ahora={lo.ahora} pestana={pestana} alCambiar={setPestana} />
         )}
@@ -555,19 +594,7 @@ export function ElTableroDeLlevar() {
       {/* En el móvil y la tablet de pie, las tiendas van en «Nuevos». Con una cerrada o con retraso, en
           todas: es fácil olvidarse de volver a abrirla. */}
       {!tresColumnas && datos !== undefined && conTiendas && (
-        <div className="las-tiendas-en-el-movil mx-e3 mt-e1 flex flex-wrap gap-e2">
-          {uber?.tienda != null && (
-            <LaTiendaDeUber
-              tienda={uber.tienda}
-              ahora={lo.ahora}
-              minutos={datos.minutosDePreparacion}
-              alFallar={setFallo}
-            />
-          )}
-          {glovo?.tienda != null && (
-            <LaTiendaDeGlovo tienda={glovo.tienda} ahora={lo.ahora} alFallar={setFallo} />
-          )}
-        </div>
+        <div className="mx-e3 mt-e1 flex">{elBotonDeLasTiendas}</div>
       )}
       {fallo !== null && (
         <div className="mx-e3 mt-e3">
@@ -651,6 +678,43 @@ export function ElTableroDeLlevar() {
           }}
         />
       )}
+      {enTusTiendas && (
+        <HojaDeTusTiendas
+          tiendas={tiendas}
+          ahora={lo.ahora}
+          sinConectar={sinConectar}
+          alConectar={aIntegraciones}
+          alCerrar={() => {
+            setEnTusTiendas(false);
+          }}
+        />
+      )}
+      {viendoOnline !== null && rechazandoOnline === null && datos !== undefined && (
+        <HojaDelPedidoOnline
+          p={viendoOnline}
+          diferencia={lo.diferencia}
+          listoALas={cuandoEstaListo(viendoOnline, datos, lo.ahora)}
+          haciendo={haciendo === viendoOnline.id}
+          alCerrar={() => {
+            setViendoOnline(null);
+          }}
+          alRechazar={() => {
+            setRechazandoOnline(viendoOnline);
+          }}
+          alAceptar={() => void aceptarOnline(viendoOnline)}
+        />
+      )}
+      {rechazandoOnline !== null && (
+        <HojaDeRechazarElPedido
+          p={{ cliente: rechazandoOnline.nombre }}
+          deUber={false}
+          haciendo={haciendo === rechazandoOnline.id}
+          alCerrar={() => {
+            setRechazandoOnline(null);
+          }}
+          alRechazar={(motivo) => void rechazarOnline(rechazandoOnline, motivo)}
+        />
+      )}
       {viendo !== null && rechazando === null && (
         <HojaDelPedidoDeUber
           p={viendo}
@@ -723,10 +787,10 @@ export function ElTableroDeLlevar() {
  * ([lo investigado](../../../../docs/legal/lo-investigado.md), F5) y aquí no entra hasta que diga que
  * en España se trabaja sin ella. En Ajustes › Integraciones sigue en «Próximamente».
  */
-const LAS_PLATAFORMAS: readonly { id: PlataformaDeReparto; nombre: string }[] = [
+const LAS_PLATAFORMAS = [
   { id: 'uber_eats', nombre: 'Uber Eats' },
   { id: 'glovo', nombre: 'Glovo' },
-];
+] as const;
 
 type EstadoDeLaPlataforma = 'conectada' | 'sin_conectar' | 'proximamente';
 

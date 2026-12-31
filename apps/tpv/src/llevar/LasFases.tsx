@@ -12,7 +12,7 @@ import {
   IconoSinEmpezar as IconoEntregado,
   type Icono,
 } from '@estook/iconos';
-import { usarMedia } from '@estook/ui';
+import { LogoDePlataforma, usarMedia } from '@estook/ui';
 import type {
   LoDeLlevar,
   PedidoDeGlovoEnNuevos,
@@ -37,8 +37,8 @@ import {
 } from './lasFases.ts';
 import { laHoraDeListo } from './logica.ts';
 import { yaSeMira, type DondeSinVer } from './loNuevo.ts';
-import { LogoDeGlovo, TarjetaCanceladaDeGlovo, TarjetaNuevaDeGlovo } from './LoDeGlovo.tsx';
-import { LogoDeUber, TarjetaCanceladaDeUber, TarjetaNuevaDeUber } from './LoDeUber.tsx';
+import { TarjetaCanceladaDeGlovo, TarjetaNuevaDeGlovo } from './LoDeGlovo.tsx';
+import { TarjetaCanceladaDeUber, TarjetaNuevaDeUber } from './LoDeUber.tsx';
 
 /**
  * **Las tres fases de Para llevar** (0253; maqueta aprobada el 30-dic): Nuevos, En curso y Acabados, siempre
@@ -656,13 +656,9 @@ function LaEntregada({
   });
   const dentro = (
     <>
-      {tipo === 'uber_eats' ? (
+      {tipo === 'uber_eats' || tipo === 'glovo' ? (
         <span className="logo-en-la-fila">
-          <LogoDeUber tam={30} />
-        </span>
-      ) : tipo === 'glovo' ? (
-        <span className="logo-en-la-fila">
-          <LogoDeGlovo tam={30} />
+          <LogoDePlataforma id={tipo} tam={30} />
         </span>
       ) : (
         <ElNumero tipo={tipo} numero={s.numero} />

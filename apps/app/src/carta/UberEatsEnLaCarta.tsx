@@ -25,6 +25,7 @@ import {
   ErrorEnCristiano,
   Hoja,
   Interruptor,
+  LogoDePlataforma,
   aCentimos,
   comoEuros,
   elColorDelTipo,
@@ -110,7 +111,7 @@ export function UberEatsEnLaCarta({ carta }: { readonly carta: LaCartaEnUber }) 
         aria-label="La subida a Uber Eats"
         className="flex flex-wrap items-center gap-e3 rounded-grande border border-borde bg-superficie px-e4 py-e3 [background-image:linear-gradient(100deg,rgba(6,193,103,0.13),transparent_60%)]"
       >
-        <LogoDeUber />
+        <LogoDePlataforma id="uber_eats" tam={46} />
         <div className="min-w-0 flex-1">
           <b className="block truncate text-[16px]">
             <span className="hidden sm:inline">
@@ -248,19 +249,6 @@ export function UberEatsEnLaCarta({ carta }: { readonly carta: LaCartaEnUber }) 
         />
       )}
     </div>
-  );
-}
-
-/** El logo de Uber Eats, como en la caja (el cuadro negro con «Eats» en verde). */
-function LogoDeUber({ tam = 46 }: { readonly tam?: number }) {
-  return (
-    <span
-      aria-hidden
-      className="grid shrink-0 place-items-center content-center bg-black text-center font-extrabold leading-none text-white"
-      style={{ width: tam, height: tam, borderRadius: tam * 0.3, fontSize: tam * 0.26 }}
-    >
-      Uber<em className="not-italic text-[#06c167]">Eats</em>
-    </span>
   );
 }
 
@@ -682,7 +670,7 @@ function HojaDeTraer({
         ) : (
           <>
             <p className="flex items-center gap-e3 text-secundario text-texto-suave">
-              <LogoDeUber tam={44} />
+              <LogoDePlataforma id="uber_eats" tam={44} />
               Ya tienes {platos.length} platos en Uber. Estook los junta con los tuyos.
             </p>
             <div className="flex flex-wrap gap-e2">
@@ -874,7 +862,7 @@ function HojaDeSubir({
     <Hoja abierta alCerrar={alCerrar} titulo="Subir a Uber Eats" pie={pie}>
       <div className="flex flex-col gap-e3 pt-e2">
         <p className="flex items-center gap-e3 text-secundario text-texto-suave">
-          <LogoDeUber tam={44} />
+          <LogoDePlataforma id="uber_eats" tam={44} />
           {carta.subida === null
             ? `${losCambiosEnUnaFrase(carta.cambios.length).replace(' sin subir', '')} · la primera subida`
             : `${losCambiosEnUnaFrase(carta.cambios.length).replace(' sin subir', '')} desde ${elMomento(carta.subida.en, ahora)}`}

@@ -196,6 +196,11 @@ export { BarraDeArribaDelOrdenador } from './navegacion/BarraDeArribaDelOrdenado
 export type { BarraDeArribaDelOrdenadorProps } from './navegacion/BarraDeArribaDelOrdenador.tsx';
 export { LogoDelLocal } from './navegacion/LogoDelLocal.tsx';
 export type { LogoDelLocalProps } from './navegacion/LogoDelLocal.tsx';
+export { LogoDePlataforma } from './componentes/LogoDePlataforma.tsx';
+export type {
+  LogoDePlataformaProps,
+  PlataformaDeReparto,
+} from './componentes/LogoDePlataforma.tsx';
 
 export { RuedaDeApps } from './navegacion/RuedaDeApps.tsx';
 export type { RuedaDeAppsProps } from './navegacion/RuedaDeApps.tsx';

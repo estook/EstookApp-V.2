@@ -692,25 +692,9 @@
   display: none;
 }
 
-/* Los logos: lo del local en su naranja; las plataformas, con sus colores. */
+/* El logo de lo del local, en su naranja. Los de las plataformas, en `LogoDePlataforma` (0264). */
 .logo-del-local {
   background-image: linear-gradient(140deg, #ff9a3d, #ff6a00);
-  color: #fff;
-}
-.logo-uber {
-  background-color: #000;
-  color: #fff;
-}
-.logo-uber b {
-  display: block;
-  color: #06c167;
-}
-.logo-glovo {
-  background-color: #ffc244;
-  color: #00a082;
-}
-.logo-just-eat {
-  background-color: #ff8000;
   color: #fff;
 }
 
@@ -891,7 +875,7 @@
   min-width: 64px;
   padding: 4px 10px 5px;
   border-radius: 13px;
-  background: #ffc244;
+  background: #ffce14;
   color: #1d1300;
   box-shadow:
     inset 0 0 0 1px rgb(0 0 0 / 0.08),

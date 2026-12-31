@@ -9,10 +9,9 @@ import {
   IconoReloj,
   IconoUbicacion,
 } from '@estook/iconos';
-import { ErrorEnCristiano, Hoja, Interruptor } from '@estook/ui';
+import { ErrorEnCristiano, Hoja, Interruptor, LogoDePlataforma } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { LasIntegraciones } from '../datos/tipos.ts';
-import { LogoDeGlovo } from '../llevar/LoDeGlovo.tsx';
 
 /**
  * **Glovo en Ajustes › Integraciones** (M29 · Glovo · 1, decisión 0184; maqueta del 12-dic):
@@ -65,7 +64,7 @@ export function LaTarjetaDeGlovo({
   return (
     <section aria-label="Glovo" className="flex flex-col gap-e4 rounded-mayor bg-superficie p-e5">
       <span className="flex items-center gap-e2 text-seccion font-bold">
-        <LogoDeGlovo tam={26} />
+        <LogoDePlataforma id="glovo" tam={26} />
         Glovo
       </span>
       {error !== null && <ErrorEnCristiano error={error} />}

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { puedeEditar, puedeVer } from '@estook/permisos';
-import { Cargando } from '@estook/ui';
+import { Cargando, LogoDePlataforma } from '@estook/ui';
 import { IconoMovil } from '@estook/iconos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { TuCartaSubida } from '../pantallas/TuCartaSubida.tsx';
@@ -53,12 +53,7 @@ export function CartaOnline() {
               setBuscar({ en: 'uber' }, { replace: true });
             }}
           >
-            <span
-              aria-hidden
-              className="grid size-[18px] place-items-center rounded-[5px] bg-black text-[11px] font-extrabold text-[#06c167]"
-            >
-              U
-            </span>
+            <LogoDePlataforma id="uber_eats" tam={22} />
             Uber Eats
             {(uber.data?.cambios.length ?? 0) > 0 && (
               <i aria-hidden className="size-[7px] rounded-full bg-naranja" />

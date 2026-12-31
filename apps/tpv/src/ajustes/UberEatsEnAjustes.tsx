@@ -8,10 +8,9 @@ import {
   IconoPersona,
   IconoUbicacion,
 } from '@estook/iconos';
-import { ErrorEnCristiano, Hoja, Interruptor } from '@estook/ui';
+import { ErrorEnCristiano, Hoja, Interruptor, LogoDePlataforma } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { UberEnLasIntegraciones } from '../datos/tipos.ts';
-import { LogoDeUber } from '../llevar/LoDeUber.tsx';
 import { irA } from '../navegar.ts';
 
 /**
@@ -71,7 +70,7 @@ export function LaTarjetaDeUber({
       className="flex flex-col gap-e4 rounded-mayor bg-superficie p-e5"
     >
       <span className="flex items-center gap-e2 text-seccion font-bold">
-        <LogoDeUber tam={26} />
+        <LogoDePlataforma id="uber_eats" tam={26} />
         Uber Eats
       </span>
       {error !== null && <ErrorEnCristiano error={error} />}
@@ -219,7 +218,7 @@ export function HojaDeConectarUber({
             onClick={() => void entrar()}
             className={`${boton} inline-flex items-center justify-center gap-e2 bg-black text-white`}
           >
-            <LogoDeUber tam={30} />
+            <LogoDePlataforma id="uber_eats" tam={30} />
             {paso === 'elige'
               ? 'Entrar con otra cuenta'
               : paso === 'esperando'

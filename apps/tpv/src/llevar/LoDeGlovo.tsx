@@ -22,7 +22,7 @@ import {
   IconoReloj,
   type Icono,
 } from '@estook/iconos';
-import { Hoja } from '@estook/ui';
+import { Hoja, LogoDePlataforma } from '@estook/ui';
 import { usarAcciones, usarLaCarta } from '../ganchos/usarLaSala.ts';
 import { elIvaDeUnPedidoDeFuera, elIvaDeUnPlatoDeFuera } from '../logica/elIva.ts';
 import { ElIvaDeLaLinea, ElIvaPlegado, VerElIva } from '../rapida/ElIvaPlegado.tsx';
@@ -44,19 +44,6 @@ import { eurosConSimbolo, laHora } from '../logica/texto.ts';
  *   · **«Cancelar»** con sus cuatro motivos y el aviso de los 5 € + IVA
  *   · **la tienda, arriba**: cerrarla un rato (15 min, 30, 1 h o hasta mañana) y volver a abrir
  */
-
-/** El logo de Glovo, en sus colores (el mismo de la cabecera y de Integraciones). */
-export function LogoDeGlovo({ tam = 34 }: { readonly tam?: number }) {
-  return (
-    <span
-      aria-hidden
-      className="logo-glovo grid shrink-0 place-items-center font-extrabold tracking-[-0.03em] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.06)]"
-      style={{ width: tam, height: tam, borderRadius: tam * 0.3, fontSize: tam * 0.33 }}
-    >
-      glovo
-    </span>
-  );
-}
 
 /** Las tres cifras que dice el repartidor al llegar: grandes en Nuevos y Acabados, pequeñas en curso. */
 export function ElCodigoDeGlovo({
@@ -277,7 +264,7 @@ export function TarjetaNuevaDeGlovo({
       className="pedido-de-llevar de-glovo nuevo-de-plataforma flex cursor-pointer flex-col gap-[10px] rounded-[18px] p-[12px]"
     >
       <div className="relative flex items-center gap-[10px]">
-        <LogoDeGlovo tam={38} />
+        <LogoDePlataforma id="glovo" tam={38} />
         <div className="min-w-0 flex-1 leading-[1.2]">
           <b className="block truncate letra-[16px] font-extrabold">{p.cliente ?? 'Cliente'}</b>
           <small className="mt-[2px] block truncate letra-[12.5px] font-semibold text-texto-tenue">
@@ -304,7 +291,7 @@ export function TarjetaCanceladaDeGlovo({ p }: { readonly p: PedidoDeGlovoEnNuev
       className="pedido-de-llevar de-glovo cancelado flex flex-col gap-e2 rounded-[18px] p-[12px]"
     >
       <div className="relative flex items-center gap-[10px]">
-        <LogoDeGlovo tam={38} />
+        <LogoDePlataforma id="glovo" tam={38} />
         <div className="min-w-0 flex-1 leading-[1.2]">
           <b className="block truncate letra-[16px] font-extrabold line-through">
             {p.cliente ?? 'Cliente'}
@@ -403,7 +390,7 @@ export function HojaDelPedidoDeGlovo({
     >
       <div className="flex flex-col gap-e3">
         <p className="flex items-center gap-[10px]">
-          <LogoDeGlovo />
+          <LogoDePlataforma id="glovo" />
           <span className="letra-[13px] font-semibold text-texto-tenue">
             #{p.codigo} · entró a las {laHora(p.llegoEn)}
           </span>
@@ -615,7 +602,7 @@ export function LaTiendaDeGlovo({
         }}
         className={`vidrio inline-flex h-11 items-center gap-[9px] whitespace-nowrap rounded-[14px] pl-1 pr-e3 text-left letra-[14px] font-bold ${hasta === null ? '' : 'text-mal'}`}
       >
-        <LogoDeGlovo />
+        <LogoDePlataforma id="glovo" />
         <span className="leading-[1.1]">
           <span className="flex items-center gap-[6px]">
             <span aria-hidden className={`punto-de-la-tienda ${hasta === null ? '' : 'rojo'}`} />

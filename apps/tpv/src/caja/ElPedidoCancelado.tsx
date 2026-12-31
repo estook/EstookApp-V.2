@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { ErrorEnCristiano } from '@estook/ui';
+import { ErrorEnCristiano, LogoDePlataforma } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarLaCaja, usarRecargarLaCaja } from '../ganchos/usarLaCaja.ts';
 import { irAlPlano } from '../navegar.ts';
@@ -92,12 +92,15 @@ function LaHoja({ pedido }: { readonly pedido: PedidoCanceladoPorDecir }) {
 
   return (
     <LaVentanaDeCobrar que="Pedido cancelado" titulo={plataforma} alVolver={irAlPlano}>
-      <p className="-mt-e2 text-secundario text-texto-suave">
-        #{pedido.codigo}
-        {pedido.titulo === pedido.codigo ? '' : ` · ${pedido.titulo}`}
-        {' · '}
-        {pedido.motivo === '' ? 'Cancelado' : pedido.motivo.replace(/\.$/, '')} a las{' '}
-        {laHora(pedido.canceladoEn)}
+      <p className="-mt-e2 flex items-center gap-e2 text-secundario text-texto-suave">
+        <LogoDePlataforma id={pedido.plataforma} tam={30} />
+        <span>
+          #{pedido.codigo}
+          {pedido.titulo === pedido.codigo ? '' : ` · ${pedido.titulo}`}
+          {' · '}
+          {pedido.motivo === '' ? 'Cancelado' : pedido.motivo.replace(/\.$/, '')} a las{' '}
+          {laHora(pedido.canceladoEn)}
+        </span>
       </p>
       <div className="flex flex-col">
         <p className="font-bold">¿Se llegó a hacer algo?</p>

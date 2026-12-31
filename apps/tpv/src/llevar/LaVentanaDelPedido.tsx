@@ -15,15 +15,14 @@ import {
   IconoModoCocina,
   IconoMovil,
 } from '@estook/iconos';
-import { Hoja } from '@estook/ui';
+import { Hoja, LogoDePlataforma } from '@estook/ui';
 import type { PedidoParaLlevar } from '../datos/tipos.ts';
 import { euros, eurosConSimbolo, laHora } from '../logica/texto.ts';
 import { irA, irALaMesa } from '../navegar.ts';
 import { ElBotonDeAcabados, ElNumero, type LoQueSeHaceConEl } from './ElResguardo.tsx';
 import { comoVaElReparto, elTipo, hablaDeAlergia, NOMBRE_DEL_TIPO } from './lasFases.ts';
 import { elNombreDelPedido } from './logica.ts';
-import { ElCodigoDeGlovo, LaAlergiaDeGlovo, LogoDeGlovo, PagoEnLaRecogida } from './LoDeGlovo.tsx';
-import { LogoDeUber } from './LoDeUber.tsx';
+import { ElCodigoDeGlovo, LaAlergiaDeGlovo, PagoEnLaRecogida } from './LoDeGlovo.tsx';
 
 /**
  * **La ventana de un pedido** (Richi, 30-dic: «dando click al pedido que te muestre más información»; 0253,
@@ -95,10 +94,8 @@ export function LaVentanaDelPedido({
       alCerrar={alCerrar}
       cabecera={
         <header className="flex items-center gap-e3 px-[18px] pb-e3 pt-e4">
-          {tipo === 'uber_eats' ? (
-            <LogoDeUber tam={44} />
-          ) : tipo === 'glovo' ? (
-            <LogoDeGlovo tam={44} />
+          {tipo === 'uber_eats' || tipo === 'glovo' ? (
+            <LogoDePlataforma id={tipo} tam={44} />
           ) : (
             <ElNumero
               tipo={tipo}

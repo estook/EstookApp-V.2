@@ -130,14 +130,21 @@ function sinAbrir(hacer: () => void) {
 /** Lo que vale y cómo lo paga, en dos líneas cortas junto al botón. */
 function LoQueVale({ p }: { readonly p: PedidoParaLlevar }) {
   const forma = p.formaPrevista;
+  const cobrando = !p.pagada && p.enLaWeb === 'cobrando';
   const Dibujo = p.pagada ? IconoBien : forma === null ? null : DIBUJO_DE_LA_FORMA[forma];
   const como = p.pagada
-    ? 'Pagado'
-    : forma === null
-      ? null
-      : forma === 'efectivo' && p.pagaCon !== null
-        ? `Con ${euros(p.pagaCon).replace(/,00$/, '')} €`
-        : NOMBRE_DE_LA_FORMA[forma];
+    ? p.enLaWeb === 'cobrado'
+      ? 'Pagado online'
+      : 'Pagado'
+    : cobrando
+      ? 'Cobrando…'
+      : p.enLaWeb === 'no_ha_salido'
+        ? 'Falta cobrarlo'
+        : forma === null
+          ? null
+          : forma === 'efectivo' && p.pagaCon !== null
+            ? `Con ${euros(p.pagaCon).replace(/,00$/, '')} €`
+            : NOMBRE_DE_LA_FORMA[forma];
   return (
     <span className={`vale ${p.pagada ? 'pagado' : ''}`}>
       <b className="tabular-nums">
@@ -247,8 +254,14 @@ export function ElBotonDeAcabados({
     return (
       <button
         type="button"
-        disabled={haciendo || alCobrar === null}
-        title={alCobrar === null ? 'Sin permiso para cobrar' : undefined}
+        disabled={haciendo || alCobrar === null || p.enLaWeb === 'cobrando'}
+        title={
+          alCobrar === null
+            ? 'Sin permiso para cobrar'
+            : p.enLaWeb === 'cobrando'
+              ? 'Se está cobrando en la web'
+              : undefined
+        }
         onClick={sinAbrir(() => alCobrar?.(p))}
         className={`boton-del-resguardo de-cobrar ${clase}`}
       >

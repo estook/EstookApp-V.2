@@ -14,6 +14,8 @@ import {
 } from '../infraestructura/tapaya.ts';
 import { avisar, losQueLoQuieren, quienesPuedenRecibir } from './avisos.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
+import { hayPagoOnlineEnLaBase } from './hay-pago-online.ts';
+import { dejarElPagoPorAtender, elPedidoDelAviso } from './pagos-online.ts';
 import { enNombreDelSistema } from './pago.ts';
 
 /**
@@ -206,6 +208,13 @@ export async function ponerAlDia(
                                  then coalesce(rechazado_en, now()) end
        where tapaya_comercio = ${comercio}
     `;
+    // Lo de internet (0267), que se aprueba aparte. Con la API antes que la migración, no hay dónde.
+    if (alta.internet !== undefined && (await hayPagoOnlineEnLaBase(contexto))) {
+      await contexto.sql`
+        update estook.cobro_con_tarjeta set internet = ${alta.internet}
+         where tapaya_comercio = ${comercio}
+      `;
+    }
     // Cambia si cambia el estado, o el contrato dentro de «falta algo» (enviado → caducado).
     const igual = antes.estado === alta.estado && elContratoDe(antes.lo_que_falta) === contrato;
     return igual ? null : antes;
@@ -266,6 +275,9 @@ interface AvisoDeTapaya {
   readonly id: string;
   readonly tipo: string;
   readonly comercio: string | null;
+  /** De un pago por internet (0267): su pedido y su pago. Solo dicen cuál mirar. */
+  readonly pedido: string | null;
+  readonly pago: string | null;
 }
 
 export function leerElAvisoDeTapaya(cuerpo: string): AvisoDeTapaya | null {
@@ -275,12 +287,40 @@ export function leerElAvisoDeTapaya(cuerpo: string): AvisoDeTapaya | null {
   } catch {
     return null;
   }
-  const a = (leido ?? {}) as { id?: unknown; type?: unknown; merchantId?: unknown };
+  const a = (leido ?? {}) as {
+    id?: unknown;
+    type?: unknown;
+    merchantId?: unknown;
+    data?: Record<string, Record<string, unknown> | null> | null;
+  };
   if (typeof a.id !== 'string' || a.id === '' || typeof a.type !== 'string') return null;
   return {
     id: a.id,
     tipo: a.type,
     comercio: typeof a.merchantId === 'string' && a.merchantId !== '' ? a.merchantId : null,
+    ...deQuePago(a.data ?? null),
+  };
+}
+
+/** Dónde pone cada aviso el pedido y el pago: en el pago, en la devolución o en la página. */
+function deQuePago(datos: Record<string, Record<string, unknown> | null> | null): {
+  readonly pedido: string | null;
+  readonly pago: string | null;
+} {
+  const cosas = [datos?.payment, datos?.session, datos?.checkoutSession, datos?.refund];
+  const texto = (v: unknown) => (typeof v === 'string' && v !== '' ? v : null);
+  const primero = (claves: readonly string[]) => {
+    for (const cosa of cosas) {
+      for (const clave of claves) {
+        const v = texto(cosa?.[clave]);
+        if (v !== null) return v;
+      }
+    }
+    return null;
+  };
+  return {
+    pedido: primero(['merchantOrderId']),
+    pago: texto(datos?.payment?.id) ?? primero(['paymentId']),
   };
 }
 
@@ -320,6 +360,12 @@ export async function aplicarElAvisoDeTapaya(
     `;
     return filas.length > 0;
   });
+  // Lo de un pago por internet (0267): qué pedido hay que mirar. Lo mira su API, no el aviso.
+  if (nuevo && (aviso.tipo.startsWith('payment.online.') || aviso.tipo.startsWith('checkout.'))) {
+    const pedido = await elPedidoDelAviso(contexto, aviso);
+    if (pedido !== null) dejarElPagoPorAtender(contexto.correlacionId, pedido);
+    return { nuevo, cambiado: pedido !== null };
+  }
   if (!nuevo || aviso.comercio === null || !aviso.tipo.startsWith('merchant.')) {
     return { nuevo, cambiado: false };
   }

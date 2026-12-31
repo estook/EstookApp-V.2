@@ -36,6 +36,8 @@ import { loDevueltoDeLoSustituido, losDocumentosDeLaVenta } from '../de-que-tick
 import { enLaBase } from '../facturacion.ts';
 import { bajarLoPendiente, ponerEnLaCola } from '../lo-vendido.ts';
 import { enNombreDelSistema } from '../pago.ts';
+import { yaFueASuTarjeta } from '../hay-pago-online.ts';
+import { devolverASuTarjeta } from '../pagos-online.ts';
 import {
   elCliente,
   elDestinatarioComprobado,
@@ -209,6 +211,12 @@ export const devolverElDocumento = comando<
       total: d.total,
       motivo: elMotivo,
     });
+    // **Si pagó en la web, a su tarjeta** (0267): se lo devuelve Tapaya, y el datáfono no hace falta.
+    const aSuTarjeta = await devolverASuTarjeta(contexto, {
+      documentoId: hecho.id,
+      ventas: await losDocumentosDeLaVenta(contexto, doc.id),
+      importe: Math.abs(d.total),
+    });
     // **Al almacén solo vuelve lo cobrado de más** (0149, la A de Richi): tres cañas cobradas y dos
     // servidas. Lo «mal hecho» o lo que «no quiso» salió de la cocina y se gastó.
     if (entrada.motivo === VUELVE_AL_ALMACEN_CON) {
@@ -244,6 +252,7 @@ export const devolverElDocumento = comando<
       numero: hecho.numero,
       delCajon: sale?.importe ?? 0,
       cajonAbierto: sale?.cajonAbierto ?? false,
+      ...(aSuTarjeta === 0 ? {} : { aSuTarjeta }),
     };
   },
 });
@@ -345,6 +354,9 @@ export const anularElDocumento = comando<
   async ejecutar(contexto, entrada) {
     const { localId, doc } = await elDocumentoDelLocal(contexto, entrada.documento_id);
     if (doc.tipo === 'F2') await siVaPorLaCalle(contexto, doc.id);
+    if (await yaFueASuTarjeta(contexto, doc.id)) {
+      throw porqueNo('Ese dinero ya ha ido a la tarjeta del cliente: esta devolución no se anula.');
+    }
     const [fila] = await enLaBase(
       () => contexto.sql<{ id: string }[]>`
         select facturacion.pedir_la_anulacion(
@@ -373,6 +385,10 @@ export const anularElDocumento = comando<
       );
     } else {
       dejarParaMandar(contexto.correlacionId, { id: doc.id, deUnCobro: false });
+    }
+    // Lo que pagó en la web vuelve entero a su tarjeta (0267).
+    if (cobroId !== null) {
+      await devolverASuTarjeta(contexto, { documentoId: doc.id, ventas: [doc.id], importe: null });
     }
     // **Su dinero deja de contar** (0214): en la caja, solo; y si su día ya estaba cerrado, se corrige.
     if (cobroId === null) return { anulacionId: fila.id };

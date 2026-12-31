@@ -15,15 +15,18 @@ import {
   cuantasUnidades,
   elCarritoDeAhora,
   guardarElCarrito,
+  guardarLoQuePaga,
   guardarLaLengua,
   guardarMiPedido,
   leerElCarrito,
+  leerLoQuePaga,
   leerLaLengua,
   leerMiPedido,
   type ElCarrito,
 } from './elCarrito.ts';
 import { loQueSeManda, porQueNoEntro } from './elEnvioDelPedido.ts';
 import {
+  comoVuelveDePagar,
   elEnlaceDeMiPedido,
   laLlaveDelEnlace,
   unaLlaveNueva,
@@ -43,7 +46,8 @@ import './pedir.css';
  * **Dentro de la web del local** (`?incrustada=1`, el código de Carta online › Integrar en tu web): la misma
  * página en un marco. De dónde viene cada pedido lo dice `?por=…` (0262, apartado 7).
  *
- * Sin cookies y sin cuentas. Mientras elige, lo que lleva se guarda en la pestaña; sus datos, no.
+ * Sin cookies y sin cuentas. Mientras elige, lo que lleva se guarda en la pestaña; sus datos, solo mientras
+ * está en la página de pago (0267), y se borran al volver.
  */
 const API = (import.meta.env['VITE_API_URL'] as string | undefined) ?? '';
 
@@ -90,6 +94,10 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
   const [datos, setDatos] = useState<LosDatos>(SIN_DATOS);
   const [abierto, setAbierto] = useState<PlatoEnLaTienda | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  /** Acaba de volver de la página de pago: se está comprobando (0267). */
+  const [vieneDePagar, setVieneDePagar] = useState(false);
+  /** Volvió sin pagar: se dice en cuanto se sabe en qué idioma. */
+  const [volvioSinPagar, setVolvioSinPagar] = useState(false);
   const [pidiendo, setPidiendo] = useState(false);
   /** Nace al pedir y se queda hasta que se sabe qué pasó: reintentar no hace dos pedidos. */
   const llaveEnCurso = useRef<LaLlave | null>(null);
@@ -127,6 +135,17 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
   useEffect(() => {
     void leer();
   }, [leer]);
+
+  // «Atrás» desde la página de pago enseña esta como estaba, con su botón esperando: se suelta.
+  useEffect(() => {
+    const alVolver = (e: PageTransitionEvent) => {
+      if (e.persisted) setPidiendo(false);
+    };
+    window.addEventListener('pageshow', alVolver);
+    return () => {
+      window.removeEventListener('pageshow', alVolver);
+    };
+  }, []);
 
   const hayTienda = tienda !== null;
   useEffect(() => {
@@ -223,6 +242,63 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
     setAviso(di('hora_pasada'));
   }, [ahora, como, datos.paraLas, di]);
 
+  /**
+   * **El pedido que dejó a medio pagar** (0267): se cancela, y queda libre para cambiarlo y pedir otra vez. Si
+   * al final estaba pagado, no se cancela: se enseña cómo va, y no se pide dos veces.
+   */
+  const soltarElQuePagaba = useCallback(async (): Promise<boolean> => {
+    const pagando = leerLoQuePaga(direccion);
+    if (pagando === null) return true;
+    const r = await cliente.ejecutar<{ cancelado: boolean }>('cancelar_mi_pedido_online', {
+      ...pagando.llave,
+      solo_sin_pagar: true,
+    });
+    if (!r.ok && r.error.codigo !== 'no_existe') return false;
+    if (r.ok && !r.datos.cancelado) {
+      window.location.replace(elEnlaceDeMiPedido(pagando.llave));
+      return false;
+    }
+    guardarLoQuePaga(direccion, null);
+    return true;
+  }, [cliente, direccion]);
+
+  // ── La vuelta de la página de pago (0267) ──────────────────────────────────
+  const vuelta = useRef(comoVuelveDePagar(window.location.search));
+  useEffect(() => {
+    const suya = vuelta.current;
+    if (suya === null) return;
+    vuelta.current = null;
+    const pagando = leerLoQuePaga(direccion);
+    const mio = pagando !== null && pagando.llave.id === suya.id ? pagando : null;
+    const limpia = window.location.pathname;
+    if (mio === null) {
+      // En otro navegador, o pasada una hora: no hay llave con que mirar cómo va.
+      window.history.replaceState(null, '', limpia);
+      setDonde({ en: 'elige' });
+      return;
+    }
+    if (suya.pago === 'hecho') {
+      setVieneDePagar(true);
+      window.history.replaceState(null, '', limpia + elEnlaceDeMiPedido(mio.llave));
+      setDonde({ en: 'como_va', llave: mio.llave });
+      return;
+    }
+    // Ha vuelto sin pagar: su pedido, como lo dejó.
+    setDatos({ ...SIN_DATOS, ...(mio.datos as Partial<LosDatos> | null) });
+    setComoElegido(mio.como);
+    window.history.replaceState(null, '', `${limpia}#/pedido`);
+    setDonde({ en: 'pedido' });
+    void soltarElQuePagaba().then((libre) => {
+      if (libre) setVolvioSinPagar(true);
+    });
+  }, [direccion, soltarElQuePagaba]);
+  useEffect(() => {
+    // Con la tienda leída, para decirlo en su idioma.
+    if (!volvioSinPagar || !hayTienda) return;
+    setVolvioSinPagar(false);
+    setAviso(di('no_pagado_aviso'));
+  }, [di, hayTienda, volvioSinPagar]);
+
   const ir = (a: '' | '#/pedido') => {
     if (a === '') {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -234,9 +310,15 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
   async function pedir(laTienda: LaTienda) {
     setPidiendo(true);
     setAviso(null);
+    // Volvió atrás desde la página de pago: el de antes se suelta, y este es otro.
+    if (!(await soltarElQuePagaba())) {
+      setPidiendo(false);
+      if (window.location.hash === '#/pedido') setAviso(di('sin_conexion'));
+      return;
+    }
     llaveEnCurso.current ??= unaLlaveNueva();
     const llave = llaveEnCurso.current;
-    const r = await cliente.ejecutar<{ id: string }>(
+    const r = await cliente.ejecutar<{ id: string; pagar?: string | null }>(
       'pedir_en_la_tienda',
       loQueSeManda({
         llave,
@@ -248,6 +330,14 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
         puerta,
       }),
     );
+    const pagar = r.ok ? (r.datos.pagar ?? null) : null;
+    if (r.ok && pagar !== null && !incrustada) {
+      llaveEnCurso.current = null;
+      // Lo que lleva no se borra hasta que esté pagado.
+      guardarLoQuePaga(direccion, { llave, datos, como });
+      window.location.assign(pagar);
+      return;
+    }
     setPidiendo(false);
     if (r.ok) {
       llaveEnCurso.current = null;
@@ -276,7 +366,15 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
         direccion={direccion}
         tienda={tienda}
         incrustada={incrustada}
+        vieneDePagar={vieneDePagar}
+        alSaberQueEntro={() => {
+          if (leerLoQuePaga(direccion)?.llave.id !== donde.llave.id) return;
+          guardarLoQuePaga(direccion, null);
+          setCarrito([]);
+        }}
         otraVez={() => {
+          setVieneDePagar(false);
+          guardarLoQuePaga(direccion, null);
           guardarMiPedido(direccion, null);
           ir('');
           void leer();

@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Pagar online (31-dic), en la [0267](decisiones/0267-pagar-online.md), apartado 5: que lo de la web sea «tarjeta» con su señal y no otra forma de pago, que salga marcado pagar ahora, que los diez minutos cuenten desde que paga, y que un ticket de la web no se pueda cambiar a efectivo.
 - Las cartas en catalán, gallego y euskera (31-dic), en la [0266](decisiones/0266-las-cartas-en-catalan-gallego-y-euskera.md), apartado 3: que el idioma de la zona se recomiende y no se ponga solo, que a un móvil en catalán sin catalán en la carta le salga el castellano, las horas sueltas en euskera, y que la tienda recuerde el idioma elegido.
 - Los pedidos online, parte 1 (31-dic), en la [0265](decisiones/0265-pedidos-online-parte-1.md), apartados 2, 4 y 5: cómo se mantiene una pausa sin fin en Uber y Glovo, que el envase por plato no cuente las bebidas, que la nota sea para quien reparte, que un pedido aceptado no lo cancele el cliente, que no haya «aceptar solos», los topes contra bromas y que tres idiomas esperen a quien los repase.
 - Los logos de Uber Eats y Glovo (31-dic), en la [0264](decisiones/0264-los-logos-de-uber-eats-y-glovo.md), apartado 3: que la cocina, el papel y la campana sigan con palabras; y el recorte del fondo liso, para que el nombre se lea en pequeño.

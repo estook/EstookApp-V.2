@@ -41,7 +41,7 @@ Cada app con sus destinos tal como se llaman hoy en la pantalla. Lo que no sale 
 Para que nadie dé por hecho lo que solo está escrito. **Cuándo llega cada cosa, en [el camino](MAPA-de-modulos.md)**; lo que no se va a hacer, también allí (apartado 5).
 
 - **La carta para imprimir.**
-- **Pagar online.** Los pedidos online se pagan al recogerlos o en la puerta.
+- **Pagar online, para los clientes.** Está hecho ([0267](decisiones/0267-pagar-online.md)) y solo lo ve la cuenta de Richi, en pruebas. Los demás cobran sus pedidos online al recogerlos o en la puerta.
 - **Cobrar con tarjeta desde Estook TPV y la app de Android.** Hoy la tarjeta se pasa por el datáfono del banco y se apunta.
 - **Traer las ventas de otro TPV.** Del almacén baja solo lo cobrado en Estook TPV y lo de Uber Eats (lo de Glovo, todavía no: Glovo · 2); con otro TPV, el cierre a mano, con un CSV o con la foto del Z.
 - **Reseñas**: hoy es la nota de Google y pegar una reseña para que Fogón escriba la respuesta. **Se cambia entero** ([0201](decisiones/0201-el-camino-hasta-vender.md), apartado 3).

@@ -990,6 +990,9 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'puede_ver_el_canal',
       // El rediseño del TPV, la entrada (0153): la hora y el nombre de pila de quien abrió la caja.
       'quien_abrio_la_caja',
+      // El pago de los pedidos online (0267): la cuenta y el plan de un local, para quien pide sin tener
+      // cuenta. Solo contesta al sistema.
+      'quien_cobra_por_internet',
       'quien_hace_que',
       'quien_lleva_el_servicio',
       'quien_lleva_la_facturacion',

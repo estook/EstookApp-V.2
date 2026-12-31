@@ -1,4 +1,5 @@
 import type { Contexto } from './contrato.ts';
+import { loDevueltoEnLaWeb } from './hay-pago-online.ts';
 import { loDevueltoPorForma } from './lo-devuelto-por-forma.ts';
 import { enNombreDelSistema } from './pago.ts';
 
@@ -17,7 +18,11 @@ export async function loDevueltoConTarjetaEnLaCaja(
   turnoId: string,
   /** Hasta cuándo se cuenta: al cerrarla sin internet, la hora en que se cerró. */
   hasta: Date = contexto.ahora,
-): Promise<number> {
+): Promise<{
+  readonly tarjeta: number;
+  /** De eso, lo que fue a la tarjeta por la web y no por el datáfono (0267). */
+  readonly enLaWeb: number;
+}> {
   const suyas = await enNombreDelSistema(
     contexto,
     () => contexto.sql<{ id: string; local_id: string }[]>`
@@ -59,13 +64,19 @@ export async function loDevueltoConTarjetaEnLaCaja(
     `,
   );
   const localId = suyas[0]?.local_id;
-  if (localId === undefined) return 0;
+  if (localId === undefined) return { tarjeta: 0, enLaWeb: 0 };
   const porForma = await loDevueltoPorForma(
     contexto,
     localId,
     suyas.map((d) => d.id),
   );
-  return porForma.reduce((suma, d) => suma + d.tarjeta, 0);
+  return {
+    tarjeta: porForma.reduce((suma, d) => suma + d.tarjeta, 0),
+    enLaWeb: await loDevueltoEnLaWeb(
+      contexto,
+      suyas.map((d) => d.id),
+    ),
+  };
 }
 
 /**

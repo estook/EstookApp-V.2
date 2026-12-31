@@ -41,6 +41,7 @@ import { entradaDeLosCodigosPostales } from '../hasta-donde-se-reparte.ts';
 import { comoLista } from '../listas.ts';
 import { losMinutosDeLlevar } from '../los-minutos-de-llevar.ts';
 import { enNombreDelSistema } from '../pago.ts';
+import { comoVaElCobroPorInternet, type ComoVaElCobroPorInternet } from '../pagos-online.ts';
 import { quienVendeEnElLocal, type QuienVende } from '../pedidos-online.ts';
 import { ponerElEnvioYElMinimo } from './la-carta-online.ts';
 
@@ -125,6 +126,8 @@ export interface MiTiendaOnline {
   readonly horario: HorarioDeLaSemana | null;
   readonly envio: ElEnvioDelLocal;
   readonly listoEn: number;
+  /** Si puede cobrar por internet, y si no, qué le falta (0267). */
+  readonly cobroPorInternet: ComoVaElCobroPorInternet;
   /** `estook.com/pedir/<esto>`; nula si el local aún no tiene enlace. */
   readonly direccion: string | null;
   readonly nombre: string;
@@ -288,6 +291,7 @@ export const miTiendaOnline = consulta<Record<string, never>, MiTiendaOnline>({
       horario: ahora.horario,
       envio,
       listoEn: minutos.preparacion,
+      cobroPorInternet: await comoVaElCobroPorInternet(contexto, localId),
       direccion: local?.direccion ?? null,
       nombre: local?.nombre ?? '',
       web: local?.web ?? null,
@@ -494,6 +498,9 @@ export const entradaGuardarLaTiendaOnline = z
     /** Los mismos de Ajustes › Reparto, en el TPV: sin ninguno no se reparte online. */
     codigos_postales: entradaDeLosCodigosPostales.optional(),
     formas_en_la_puerta: z.array(z.enum(FORMAS_EN_LA_PUERTA)).min(1).max(3).optional(),
+    /** Al recogerlo o en la puerta, y con tarjeta al pedir (0267). Una de las dos, siempre. */
+    paga_aqui: z.boolean().optional(),
+    paga_online: z.boolean().optional(),
     color: z
       .string()
       .regex(/^#[0-9a-f]{6}$/)
@@ -532,6 +539,15 @@ export const guardarLaTiendaOnline = comando<EntradaGuardarLaTiendaOnline, { gua
         });
       }
     }
+    if (entrada.paga_aqui !== undefined || entrada.paga_online !== undefined) {
+      const antes = await laTiendaGuardada(contexto, localId);
+      if (!(entrada.paga_aqui ?? antes.pagaAqui) && !(entrada.paga_online ?? antes.pagaOnline)) {
+        throw new FalloDeAplicacion('faltan_datos', {
+          campos: ['paga_aqui'],
+          porque: 'Deja al menos una forma de pagar.',
+        });
+      }
+    }
     if (typeof portada === 'string') {
       const [plato] = await contexto.sql<{ con_foto: boolean }[]>`
         select foto_clave is not null as con_foto from estook.plato
@@ -565,6 +581,8 @@ export const guardarLaTiendaOnline = comando<EntradaGuardarLaTiendaOnline, { gua
       ...(entrada.formas_en_la_puerta === undefined
         ? {}
         : { formasEnLaPuerta: [...new Set(entrada.formas_en_la_puerta)] }),
+      ...(entrada.paga_aqui === undefined ? {} : { pagaAqui: entrada.paga_aqui }),
+      ...(entrada.paga_online === undefined ? {} : { pagaOnline: entrada.paga_online }),
       ...(entrada.color === undefined ? {} : { color: entrada.color }),
       ...(entrada.diseno === undefined ? {} : { diseno: entrada.diseno }),
       ...(portada === undefined ? {} : { portadaPlatoId: portada, portadaClave: null }),

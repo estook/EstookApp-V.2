@@ -366,7 +366,7 @@ export function LaVentanaDelPedido({
               ) : p.pagada ? (
                 <span className={`${CHIP} bg-[var(--bien-tinte)] text-bien`}>
                   <IconoBien size={16} aria-hidden />
-                  Pagado
+                  {p.enLaWeb === 'cobrado' ? 'Pagado online' : 'Pagado'}
                 </span>
               ) : (
                 <>

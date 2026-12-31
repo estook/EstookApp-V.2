@@ -12,6 +12,7 @@
 
 - **Los pedidos online, parte 1, en producción** (31-dic, [0265](docs/decisiones/0265-pedidos-online-parte-1.md), #384, con la migración 0215 y la API): la tienda de cada local, para recoger y a domicilio, pagando en el local o en la puerta. **Falta que Richi los pruebe**, con [sus pasos](docs/pasos/pasos-de-los-pedidos-online-1.md) desde el apartado 2 (la 142).
 - **Las cartas y la tienda, en catalán, gallego y euskera** (31-dic, [0266](docs/decisiones/0266-las-cartas-en-catalan-gallego-y-euskera.md)): construido, en su pull request, **sin migración y con la API**. Falta que Richi lo fusione, despliegue y pruebe, con [sus pasos](docs/pasos/pasos-de-las-cartas-en-cinco-idiomas.md) (la 143).
+- **Pagar los pedidos online con tarjeta** (31-dic, [0267](docs/decisiones/0267-pagar-online.md)): construido, en su pull request, que **va después del de las cartas**. Lleva la migración 0216 y la API. **Solo lo ve IKATZ, en pruebas.** No se ha hecho ningún pago de prueba de verdad: lo hace Richi, con [sus pasos](docs/pasos/pasos-de-pagar-online.md) (la 144).
 - **Los idiomas en toda la app y el TPV** (31-dic, pedido por Richi): estudiado en la [0263](docs/decisiones/0263-los-idiomas-en-toda-la-aplicacion.md), con su puesto casi al final. **Hoy, Ajustes › Idioma guarda lo elegido y no cambia nada**: falta que Richi diga si se arregla ya.
 - **Los logos de Uber Eats y Glovo, los de verdad** ([0264](docs/decisiones/0264-los-logos-de-uber-eats-y-glovo.md), #382): fusionados el 31-dic, sin migración ni API. Falta que Richi los mire.
 - **Un solo cobro y la venta rápida con su número** ([0260](docs/decisiones/0260-un-solo-cobro-y-la-rapida-con-su-numero.md), aprobada por Richi con [su maqueta](docs/maquetas/un-solo-cobro-y-las-rapidas.html)): en producción desde el 31-dic (#379), con la migración 0214 y la API. Falta que Richi lo pruebe. El servidor todavía acepta un efectivo sin PIN, por las cajas sin actualizar (0260, apartado 4).
@@ -33,7 +34,7 @@
 
 **Lo que hay que saber al tocar algo:**
 
-- **El alta en Tapaya pide hoy solo cobrar en el local** (`SOLO_EN_TIENDA`), y su documentación dice que internet no se puede añadir después. **Se decide antes de dar de alta al primer restaurante de verdad** ([lo leído](docs/estook-tpv-android-y-el-cobro.md), 12.4).
+- **El alta en Tapaya pide el local e internet a la vez** (0267), porque después no se puede añadir. IKATZ se dio de alta antes, solo para el local. **Al primer restaurante de verdad se le da de alta con la tarifa ya hablada** ([lo leído](docs/estook-tpv-android-y-el-cobro.md), 12.4).
 - **Los envases de plástico de lo de llevar** se cobran aparte y salen en el ticket, por ley ([lo investigado](docs/legal/lo-investigado.md), J3). Con la 0265 ya se puede, en Carta online › Pedidos online › Envase; **en la venta rápida, todavía no**.
 - **La ficha de Google de IKATZ está unida a un Burger King**: en IKATZ no se pulsa «Usar lo de Google», y sus reseñas serían las de otro.
 - **La tienda de prueba de Uber**, «Estook Test Restaurant», conectada a IKATZ desde el 16-dic. Su contraseña está en el gestor de contraseñas de Richi.
@@ -56,7 +57,7 @@
 
 ## 2 · Lo que es de Richi
 
-**Ahora, lo primero:** las cartas en cinco idiomas: fusionar, desplegar la API y probarlas, con [sus pasos](docs/pasos/pasos-de-las-cartas-en-cinco-idiomas.md) (la 143). Y probar los pedidos online, ya desplegados, con [los suyos](docs/pasos/pasos-de-los-pedidos-online-1.md) desde el apartado 2 (la 142).
+**Ahora, lo primero:** las cartas en cinco idiomas: fusionar, desplegar la API y probarlas, con [sus pasos](docs/pasos/pasos-de-las-cartas-en-cinco-idiomas.md) (la 143). Después, pagar online, con [los suyos](docs/pasos/pasos-de-pagar-online.md) (la 144). Y probar los pedidos online, ya desplegados, con [los suyos](docs/pasos/pasos-de-los-pedidos-online-1.md) desde el apartado 2 (la 142).
 
 **Y lo ya desplegado:**
 
@@ -70,7 +71,7 @@
 7. **Probar, por orden**: una sola lista, en [las pruebas pendientes](docs/pruebas-pendientes.md), apartado 0. Las once primeras filas son lo que hace falta antes de vender.
 8. **El correo de Estook**: verificado en Resend el 20-dic. Pedir «He olvidado mi contraseña» y ver que llega.
 9. **Uber**: si no se hizo antes del 18-dic, contestar a su caso con el aviso de la pausa, cómo se quita un retraso, cómo se acaba un pedido de prueba y las ofertas (los textos, en la [0189](docs/decisiones/0189-conectar-uber-sin-quedarse-atascado.md), apartado 5, y en [la 69](docs/pasos/pasos-de-uber-en-carta-online.md)).
-10. **Tapaya**, en la reunión de hacia el 8 de enero: cerrar la tarifa, **también la de internet**, y preguntarles [lo que falta](docs/estook-tpv-android-y-el-cobro.md) (11.4, del 8 al 13, y 12.6, del 14 al 21), y la prueba con el móvil de su madre. En su panel, solo «Plugin», y los logos y el naranja en «App Theme» ([0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md), [0161](docs/decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md)).
+10. **Tapaya**, en la reunión de hacia el 8 de enero: cerrar la tarifa, **también la de internet**, y preguntarles [lo que falta](docs/estook-tpv-android-y-el-cobro.md) (11.4, del 8 al 13, y 12.6, del 14 al 22), y la prueba con el móvil de su madre. En su panel, solo «Plugin», y los logos y el naranja en «App Theme» ([0160](docs/decisiones/0160-estook-pay-1-los-precios-y-tapaya.md), [0161](docs/decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md)).
 11. **Pequeñas**: borrar la clave «Estook pruebas»; poner `CORREO_REMITENTE` a `Estook <info@estook.com>` en Supabase; el logo de 1906 y la foto de las croquetas a 320 px o más, para Uber; y contestar los cambios que la IA hizo a la maqueta de la pausa del 8-nov (0142, sección 8) y cuánto dura el logo al abrir (0130).
 
 **IMPORTANTE, que no se olvide: el titular de Estook.** Richi se da de alta (autónomo o S.L.) **cuando llegue el primer cliente que pague, no antes** (3-dic): el código no depende de eso. Giulietta (M28) es un piloto en **NO VERI\*FACTU**: con su certificado digital, la prueba 49 hecha y la declaración responsable, que lleva el nombre y el NIF de quien hace Estook (hoy, Richi, que la firma en el admin; 0173). **Cobrar con tarjeta no se ofrece a nadie** hasta acabar Estook Pay · 2 y el piloto (0161).
@@ -97,7 +98,7 @@
 
 ## 3 · El siguiente paso
 
-**Los menús** (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta. Detrás, **pagar online** (el 2), cuando Tapaya conteste.
+**Los menús** (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta.
 
 **La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin, el contrato, el cliente que vuelve, la rentabilidad, las cuatro del reparto y la del cobro son catorce; con los pedidos online y las cartas en cinco idiomas, dieciséis. No se hace hasta que él la pida.
 

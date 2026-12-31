@@ -1020,6 +1020,8 @@ export interface PedidoParaLlevar {
   readonly totalCentimos: number;
   readonly pendienteCentimos: number;
   readonly pagada: boolean;
+  /** Lo que pagó en la tienda online (0267). Nulo o sin él: se cobra aquí. */
+  readonly enLaWeb?: 'cobrando' | 'cobrado' | 'no_ha_salido' | null;
   /** Quién lo lleva, o que ha vuelto sin entregar (0255). Nulo o sin él: no ha salido. */
   readonly reparto?: PedidoEnReparto | null;
 }
@@ -1191,6 +1193,8 @@ export interface PedidoOnlineEnNuevos {
   readonly nota: string | null;
   readonly formaPrevista: FormaPrevistaDeLlevar | null;
   readonly pagaCon: number | null;
+  /** Ya pagó con tarjeta en la tienda (0267): se cobra al aceptarlo. Una API de antes no lo dice. */
+  readonly pagadoEnLaWeb?: boolean;
   /** A qué hora lo quiere. Nula: lo antes posible. */
   readonly paraLas: string | null;
   readonly platos: readonly {

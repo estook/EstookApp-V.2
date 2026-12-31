@@ -161,6 +161,8 @@ type Abierta =
       readonly correoNoSalio?: boolean;
       /** Lo que acaba de salir del cajón por una devolución en efectivo (0144). */
       readonly delCajon?: number;
+      /** Lo que vuelve solo a su tarjeta, porque lo pagó en la tienda online (0267). */
+      readonly aSuTarjeta?: number;
     }
   | { readonly que: 'factura'; readonly tickets: readonly TicketParaFacturar[] | null }
   | { readonly que: 'senal' }
@@ -667,6 +669,7 @@ export function TicketsYFacturas({
             id={abierta.id}
             correoNoSalio={abierta.correoNoSalio === true}
             delCajon={abierta.delCajon ?? 0}
+            aSuTarjeta={abierta.aSuTarjeta ?? 0}
             cliente={cliente}
             conLaImpresora={conLaImpresora === true}
             alAbrir={(id) => {
@@ -722,8 +725,13 @@ export function TicketsYFacturas({
             que={abierta.que}
             id={abierta.id}
             cliente={cliente}
-            alHecho={(id, delCajon = 0) => {
-              setAbierta({ que: 'documento', id, ...(delCajon > 0 ? { delCajon } : {}) });
+            alHecho={(id, delCajon = 0, aSuTarjeta = 0) => {
+              setAbierta({
+                que: 'documento',
+                id,
+                ...(delCajon > 0 ? { delCajon } : {}),
+                ...(aSuTarjeta > 0 ? { aSuTarjeta } : {}),
+              });
               void lista.otraVez();
             }}
           />
@@ -754,7 +762,7 @@ function LoQueSeHaceSobreEl({
   readonly que: 'devolver' | 'corregir' | 'anular' | 'rechazado';
   readonly id: string;
   readonly cliente: ClienteDeFacturas;
-  readonly alHecho: (id: string, delCajon?: number) => void;
+  readonly alHecho: (id: string, delCajon?: number, aSuTarjeta?: number) => void;
 }) {
   const doc = usarLectura<UnDocumento>(
     () => cliente.consultar('un_documento', { documento_id: id }),
@@ -880,6 +888,7 @@ function ElDocumento({
   id,
   correoNoSalio,
   delCajon,
+  aSuTarjeta,
   cliente,
   conLaImpresora,
   alAbrir,
@@ -890,6 +899,7 @@ function ElDocumento({
   readonly id: string;
   readonly correoNoSalio: boolean;
   readonly delCajon: number;
+  readonly aSuTarjeta: number;
   readonly cliente: ClienteDeFacturas;
   readonly conLaImpresora: boolean;
   readonly alAbrir: (id: string) => void;
@@ -1028,6 +1038,11 @@ function ElDocumento({
       {delCajon > 0 && (
         <Aviso tono="atencion" titulo={`Devuelve ${importeDelDocumento(delCajon)} del cajón`}>
           Es lo que se pagó en efectivo. Ya está apuntado en la caja.
+        </Aviso>
+      )}
+      {aSuTarjeta > 0 && (
+        <Aviso tono="bien" titulo={`${importeDelDocumento(aSuTarjeta)} vuelven a su tarjeta`}>
+          Lo pagó en la tienda online. No hay que hacer nada en el datáfono.
         </Aviso>
       )}
 

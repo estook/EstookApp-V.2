@@ -8,6 +8,7 @@ import {
 } from '@estook/dominio';
 import {
   IconoAvisos,
+  IconoBien,
   IconoCajon,
   IconoCobrar,
   IconoMovil,
@@ -41,6 +42,14 @@ const NOMBRE_DE_LA_FORMA = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', bizum: 'B
 
 /** Cómo lo va a pagar: aquí al recogerlo, o en la puerta de su casa y con cuánto. */
 function ComoPaga({ p }: { readonly p: PedidoOnlineEnNuevos }) {
+  if (p.pagadoEnLaWeb === true) {
+    return (
+      <p className="flex items-center gap-e2 letra-[13.5px] font-bold text-bien">
+        <IconoBien size={18} aria-hidden className="shrink-0" />
+        Pagado online con tarjeta
+      </p>
+    );
+  }
   const forma = p.formaPrevista ?? 'efectivo';
   const Dibujo = p.como === 'recoge' ? IconoCajon : DIBUJO_DE_LA_FORMA[forma];
   return (

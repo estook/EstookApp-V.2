@@ -1,3 +1,4 @@
+import { TOPE_DE_UN_TICKET, centimos, entreFactor } from '@estook/dominio';
 import { variable } from '@estook/utiles';
 
 /**
@@ -114,7 +115,7 @@ export interface PipelineDeTapaya {
     /** Lo que pide, para contestarlo desde Estook: un texto, un documento o una persona. */
     readonly items?: readonly unknown[] | null;
   } | null;
-  readonly channels?: { readonly inStore?: string | null } | null;
+  readonly channels?: { readonly inStore?: string | null; readonly online?: string | null } | null;
   /**
    * Lo que el dueño aún no ha dado (`pipeline.missingItems`): no es una petición de Tapaya, sino
    * lo que le falta para mandarlo al banco (un papel sin subir, sobre todo). Nunca cambia el tono.
@@ -262,14 +263,24 @@ export interface DatosDelAlta {
   readonly alMes: number;
   /** Los teléfonos o TPV Android con los que cobrará. */
   readonly aparatos: number;
+  /**
+   * La dirección de su carta en `estook.com`, que es donde vende por internet (0267). Nula si todavía no la
+   * tiene: entonces se pide solo el cobro en el local.
+   */
+  readonly suCarta: string | null;
 }
 
 /** El número de España en su lista de países (`CountryEnum`, ISO 3166 numérico). */
 export const ESPANA = 724;
 /** El euro en su lista de monedas (`CurrencyEnum`, ISO 4217 numérico). */
 export const EURO = 978;
-/** «2 = Terminals»: solo el cobro en tienda; Estook no cobra en internet con Tapaya. */
+/** «2 = Terminals»: solo el cobro en el local. */
 const SOLO_EN_TIENDA = 2;
+/**
+ * «1 = Both»: en el local y por internet (0267). **Se piden las dos desde el principio**: una vez mandada el
+ * alta, Tapaya no deja añadir la otra (`PROC-0003`). Cada una se aprueba por su lado.
+ */
+const EN_TIENDA_Y_POR_INTERNET = 1;
 
 /** Los países que el formulario deja elegir, en su número de `CountryEnum`. */
 const PAISES: Readonly<Record<string, number>> = {
@@ -382,22 +393,62 @@ export const LO_DE_HOSTELERIA = {
   giftVouchers: false,
 } as const;
 
+/** Lo mismo, de lo que vende por internet: para recoger o a domicilio, y en el momento. */
+export const LO_DE_HOSTELERIA_POR_INTERNET = {
+  products: 'Comida y bebida preparadas en el local, para recoger o para llevar a domicilio.',
+  offeringType: 'both',
+  customers: 'individuals',
+  deliveryTiming: 'immediate',
+  deposits: false,
+  giftVouchers: false,
+  fulfilment: ['collection', 'shipping'],
+  subscriptions: false,
+} as const;
+
+/** «1 = order placed»: se cobra al pedir (se retiene, y se cobra al aceptarlo). */
+const SE_COBRA_AL_PEDIR = 1;
+/**
+ * Lo que se calcula que venderá por internet, de lo que vende al mes: una quinta parte. Es una previsión, que
+ * es lo que pide Tapaya, y se le dice al dueño en el formulario.
+ */
+export const PARTE_QUE_SE_VENDE_POR_INTERNET = 5;
+
+function loDeInternet(datos: DatosDelAlta, carta: string) {
+  return {
+    mcc: codigoDeActividad(datos.tipoDeLocal),
+    statementDescriptor: nombreEnElBanco(datos.nombreDelLocal),
+    productDescriptionAnswers: LO_DE_HOSTELERIA_POR_INTERNET,
+    averageItemValue: Math.max(1, datos.ticketMedio),
+    expectedMonthlyTurnover: Math.max(
+      1,
+      entreFactor(centimos(datos.alMes), PARTE_QUE_SE_VENDE_POR_INTERNET),
+    ),
+    maximumTransactionValue: TOPE_DE_UN_TICKET,
+    // Con `www`, que es lo que exige: lleva a su carta (comprobado el 31-dic).
+    url: `https://www.estook.com/carta/${encodeURIComponent(carta)}`,
+    purchaseChargeTiming: SE_COBRA_AL_PEDIR,
+    averageDeliveryDays: 0,
+    topCountries: [{ countryId: ESPANA, percentage: 100 }],
+  };
+}
+
 /**
  * El cuerpo de `POST /integrator/merchant/onboarding` («Submit Onboarding through the
  * API»), que crea el comercio y manda el alta en una llamada. Si algo no vale, Tapaya
  * contesta 422 con el campo y **no crea nada**: no queda un alta a medias que limpiar.
  *
- * `oferta` es la oferta de precio de tienda que paga el bar (`commissionProfileIds`); sin ella,
- * Tapaya usa la marcada por defecto, y si no hay ninguna contesta 400 (ver `laOfertaDeTienda`).
+ * `ofertas` son las de precio que paga el bar, la del local y la de internet
+ * (`commissionProfileIds`); sin ellas, Tapaya usa la marcada por defecto, y si no hay ninguna
+ * contesta 400 (ver `laOfertaDe`).
  */
-export function cuerpoDelAlta(datos: DatosDelAlta, oferta: string | null = null) {
+export function cuerpoDelAlta(datos: DatosDelAlta, ofertas: readonly string[] = []) {
   const autonomo = datos.forma === 'autonomo';
   const titular = datos.personas[0];
   return {
     name: datos.nombreDelLocal,
-    capability: SOLO_EN_TIENDA,
+    capability: datos.suCarta === null ? SOLO_EN_TIENDA : EN_TIENDA_Y_POR_INTERNET,
     merchantToken: datos.localId,
-    ...(oferta === null ? {} : { commissionProfileIds: [oferta] }),
+    ...(ofertas.length === 0 ? {} : { commissionProfileIds: ofertas }),
     identity: {
       legalName: datos.nombreFiscal,
       businessTypeId: autonomo ? 1 : 2,
@@ -423,6 +474,7 @@ export function cuerpoDelAlta(datos: DatosDelAlta, oferta: string | null = null)
       expectedMonthlyTurnover: Math.max(1, datos.alMes),
       softposDevices: Math.max(1, datos.aparatos),
     },
+    ...(datos.suCarta === null ? {} : { online: loDeInternet(datos, datos.suCarta) }),
     kyb: {
       bankAccounts: [
         {
@@ -806,6 +858,99 @@ export interface ElAltaEnTapaya {
   readonly motivo: string | null;
   /** Lo que pide o lo que aún no se ha dado, ya leído. Vacío si está activado o rechazado. */
   readonly loQueFalta: readonly LoQueFaltaDelAlta[];
+  /** Si puede cobrar por internet (0267), que se aprueba aparte. */
+  readonly internet?: EnQueVaInternet;
+}
+
+export type EnQueVaInternet = 'no_pedido' | 'revisando' | 'activado' | 'rechazado';
+
+/** Su canal de internet. Uno que Tapaya añada mañana es «revisando»: nunca enciende nada. */
+export function enQueVaInternet(pipeline: PipelineDeTapaya | null): EnQueVaInternet {
+  switch (pipeline?.channels?.online ?? null) {
+    case null:
+    case 'notRequested':
+      return 'no_pedido';
+    case 'processing':
+      return 'activado';
+    case 'rejected':
+      return 'rechazado';
+    default:
+      return 'revisando';
+  }
+}
+
+// ── Pagar por internet (0267) ────────────────────────────────────────────────
+
+/** Lo que se enseña en su página de pago. No cambia lo que se cobra: es para que el cliente lo reconozca. */
+export interface LineaDelPago {
+  readonly referencia: string;
+  readonly nombre: string;
+  readonly detalle: string;
+  readonly cantidad: number;
+  readonly precioCentimos: number;
+}
+
+export interface LoQueSePaga {
+  /** El local (nuestro `merchantToken`): a él le va el dinero. */
+  readonly localId: string;
+  /** El del pedido. **Uno, un pago**: Tapaya no cobra dos veces el mismo. */
+  readonly pedidoId: string;
+  readonly importeCentimos: number;
+  readonly lengua: string;
+  readonly nombre: string;
+  readonly telefono: string;
+  readonly correo: string | null;
+  readonly lineas: readonly LineaDelPago[];
+  /** A dónde vuelve si paga, y si no. Siempre a `estook.com`. */
+  readonly vuelve: string;
+  readonly noPaga: string;
+}
+
+/** Un pago como lo tiene Tapaya, en lo que se usa. */
+export interface PagoEnTapaya {
+  readonly id: string;
+  readonly pedidoId: string;
+  /** `ready`, `pending`, `action_required`, `authorized`, `successful`, `declined` o `cancelled`. */
+  readonly estado: string;
+  readonly importe: number;
+  readonly moneda: string;
+  readonly cobrado: number;
+  readonly venceEn: string | null;
+}
+
+export type EnQueVaLaDevolucion = 'pendiente' | 'hecha' | 'fallida';
+
+/**
+ * **Cobrar por internet**, con su página (0267): se retiene al pagar (`captureMethod: 'manual'`), y se cobra
+ * o se suelta después. Todo a nombre del local: el dinero va de Tapaya a su cuenta y Estook no lo toca.
+ *
+ * Cada orden lleva su número (`Idempotency-Key`): repetirla, porque la respuesta se perdió, no la hace dos
+ * veces. Y **lo que manda es lo que dice Tapaya del pago** (`elPago`), no lo que contestó a una orden.
+ */
+export interface PorInternet {
+  /** Abre su página de pago. Media hora, y puede probar con otra tarjeta. */
+  abrir(que: LoQueSePaga): Promise<{ readonly sesion: string; readonly enlace: string }>;
+  /** Cierra la página, para que ya no se pueda pagar. Falso si hay un pago en marcha en ese momento. */
+  cerrar(localId: string, sesion: string): Promise<boolean>;
+  /** Cómo va el pago de un pedido. Nulo si nadie ha intentado pagarlo. */
+  elPago(localId: string, pedidoId: string): Promise<PagoEnTapaya | null>;
+  /** Cobra lo retenido. Hay que mirar después cómo quedó. */
+  cobrar(localId: string, pago: string, importe: number, clave: string): Promise<void>;
+  /** Suelta lo retenido: en su tarjeta, como si nada. */
+  soltar(localId: string, pago: string, clave: string): Promise<void>;
+  /** Devuelve a su tarjeta. Puede quedar pendiente unos momentos. */
+  devolver(
+    localId: string,
+    pago: string,
+    importe: number,
+    clave: string,
+  ): Promise<{ readonly id: string; readonly como: EnQueVaLaDevolucion }>;
+  laDevolucion(localId: string, pago: string, id: string): Promise<EnQueVaLaDevolucion>;
+}
+
+function devolucionDe(estado: unknown): EnQueVaLaDevolucion {
+  if (estado === 'succeeded') return 'hecha';
+  return estado === 'failed' ? 'fallida' : 'pendiente';
 }
 
 /**
@@ -820,6 +965,8 @@ export interface Tapaya {
    * cobra con tarjeta hasta acabar Pay · 2 y el piloto). Con el real no se mira: manda el plan.
    */
   readonly pruebanEn: readonly string[];
+  /** Cobrar por internet, en la tienda online (0267). */
+  readonly porInternet: PorInternet;
   /**
    * Crea el comercio y manda el alta en una sola llamada. Con la IP del dueño, que es su
    * consentimiento («Record the merchant's consent with their IP address»).
@@ -927,6 +1074,7 @@ export function elAltaDe(cuerpo: unknown): ElAltaEnTapaya {
   const resto = terminado ? [] : loQueFaltaDe(pipeline, personas);
   return {
     estado,
+    internet: enQueVaInternet(pipeline),
     motivo: estado === 'falta_algo' || estado === 'rechazado' ? motivo : null,
     // Activado o rechazado ya no falta nada; revisando puede faltar un papel sin subir.
     loQueFalta: firmar ? [laLineaDelContrato(personas), ...resto] : resto,
@@ -936,10 +1084,10 @@ export function elAltaDe(cuerpo: unknown): ElAltaEnTapaya {
 /**
  * **La oferta de precio con la que se da de alta un bar** (3-dic). Tapaya pide una por defecto,
  * pero su panel no deja marcarla («Pricing offers» solo tiene «Create new version» y «Retire»).
- * De sus ofertas de tienda activas: la marcada por defecto; si no hay, la única que haya. Con
+ * De sus ofertas activas, las de tienda o las de internet: la marcada por defecto; si no hay, la única que haya. Con
  * varias y ninguna por defecto no se elige por Richi (es su precio): nula, y decide Tapaya.
  */
-export function laOfertaDeTienda(ofertas: unknown): string | null {
+export function laOfertaDe(ofertas: unknown): string | null {
   if (!Array.isArray(ofertas)) return null;
   const activas = (ofertas as readonly Record<string, unknown>[]).filter(
     (o) => o.isEnable === true && typeof o.id === 'string',
@@ -1089,6 +1237,7 @@ export function tapayaDeVerdad(
   return {
     entorno,
     pruebanEn: cuentasQuePrueban(pruebanEnPuesto),
+    porInternet: porInternet(raiz, secreta),
 
     async subirUnPapel(comercio, papel) {
       const formulario = new FormData();
@@ -1165,14 +1314,21 @@ export function tapayaDeVerdad(
     },
 
     async darDeAlta(datos, ipDelDueno) {
-      // Sus ofertas de tienda: si no se pueden leer, sin oferta, y Tapaya usa la de por defecto.
-      const ofertas = await pedir(
-        'GET',
-        '/integrator/organization/commission-profiles?pricingType=instore',
-      ).catch(() => null);
+      // Sus ofertas: si no se pueden leer, sin oferta, y Tapaya usa la de por defecto.
+      const ofertaDe = async (tipo: 'instore' | 'online') => {
+        const ofertas = await pedir(
+          'GET',
+          `/integrator/organization/commission-profiles?pricingType=${tipo}`,
+        ).catch(() => null);
+        return ofertas?.ok === true ? laOfertaDe(ofertas.cuerpo) : null;
+      };
+      const ofertas = await Promise.all([
+        ofertaDe('instore'),
+        datos.suCarta === null ? null : ofertaDe('online'),
+      ]);
       const cuerpo = cuerpoDelAlta(
         datos,
-        ofertas?.ok === true ? laOfertaDeTienda(ofertas.cuerpo) : null,
+        ofertas.filter((o) => o !== null),
       );
       let alta: Awaited<ReturnType<typeof pedir>>;
       try {
@@ -1228,6 +1384,159 @@ export function tapayaDeVerdad(
         throw new TapayaNoContesta(estado.estado, mensajeDe(estado.cuerpo));
       }
       return elAltaDe(estado.cuerpo);
+    },
+  };
+}
+
+/** Lo que se espera al abrir la página de pago: hay un cliente delante. */
+const ESPERA_DEL_CLIENTE_MS = 8_000;
+
+/**
+ * Las órdenes de cobrar por internet, contra su API. Van a nombre de un local (`X-Tapaya-Merchant-Token`) y
+ * con la clave de Estook: ni el local ni el cliente ven ninguna.
+ */
+export function porInternet(raiz: string, clave: string): PorInternet {
+  async function pedir(
+    metodo: 'GET' | 'POST',
+    camino: string,
+    localId: string,
+    cuerpo?: unknown,
+    idempotencia?: string,
+  ) {
+    let respuesta: Response;
+    try {
+      respuesta = await fetch(`${raiz}${camino}`, {
+        method: metodo,
+        headers: {
+          Authorization: `Bearer ${clave}`,
+          'X-Tapaya-Merchant-Token': localId,
+          ...(idempotencia === undefined ? {} : { 'Idempotency-Key': idempotencia }),
+          ...(cuerpo === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }),
+        signal: AbortSignal.timeout(ESPERA_DEL_CLIENTE_MS),
+      });
+    } catch (fallo) {
+      throw new TapayaNoContesta(null, fallo instanceof Error ? fallo.name : 'sin respuesta');
+    }
+    const leido = (await respuesta.json().catch(() => null)) as Record<string, unknown> | null;
+    return { estado: respuesta.status, ok: respuesta.ok, cuerpo: leido ?? {} };
+  }
+
+  /** Lo que no sale bien: con un 4xx es algo nuestro o de su alta; lo demás, que no contesta. */
+  function noHaSalido(r: { estado: number; cuerpo: Record<string, unknown> }): never {
+    const dice = [textoONulo(r.cuerpo.errorCode), textoONulo(r.cuerpo.message)]
+      .filter((x) => x !== null)
+      .join(' · ')
+      .slice(0, 400);
+    if (r.estado >= 400 && r.estado < 500) throw new TapayaSinPreparar(r.estado, null, dice);
+    throw new TapayaNoContesta(r.estado, dice);
+  }
+
+  const pagos = (pago: string) => `/merchant/payments/${encodeURIComponent(pago)}`;
+
+  return {
+    async abrir(que) {
+      const r = await pedir(
+        'POST',
+        '/merchant/checkout-sessions',
+        que.localId,
+        {
+          merchantOrderId: que.pedidoId,
+          amount: que.importeCentimos,
+          currency: 'EUR',
+          locale: que.lengua,
+          captureMethod: 'manual',
+          successUrl: que.vuelve,
+          cancelUrl: que.noPaga,
+          customer: {
+            name: que.nombre,
+            phone: que.telefono,
+            ...(que.correo === null ? {} : { email: que.correo }),
+          },
+          // Ya se le ha pedido lo que hace falta: que no vuelva a escribir nada.
+          customerCollection: {},
+          items: que.lineas.map((l) => ({
+            reference: l.referencia,
+            name: l.nombre,
+            description: l.detalle,
+            quantity: l.cantidad,
+            unitAmount: l.precioCentimos,
+          })),
+        },
+        `pedido-${que.pedidoId}`,
+      );
+      if (!r.ok) noHaSalido(r);
+      const sesion = textoONulo(r.cuerpo.id);
+      const enlace = textoONulo(r.cuerpo.url);
+      // Al cliente solo se le manda a una página de Tapaya.
+      if (sesion === null || enlace === null || !esEnlaceDeTapaya(enlace)) {
+        throw new TapayaSinPreparar(r.estado, null, 'la página de pago no es de Tapaya');
+      }
+      return { sesion, enlace };
+    },
+
+    async cerrar(localId, sesion) {
+      const r = await pedir(
+        'POST',
+        `/merchant/checkout-sessions/${encodeURIComponent(sesion)}/expire`,
+        localId,
+      );
+      if (r.estado === 409) return false;
+      if (!r.ok) noHaSalido(r);
+      return true;
+    },
+
+    async elPago(localId, pedidoId) {
+      const r = await pedir(
+        'GET',
+        `/merchant/payments?merchantOrderId=${encodeURIComponent(pedidoId)}`,
+        localId,
+      );
+      if (r.estado === 404) return null;
+      if (!r.ok) noHaSalido(r);
+      const id = textoONulo(r.cuerpo.id);
+      if (id === null) throw new TapayaNoContesta(r.estado, 'un pago sin id');
+      return {
+        id,
+        pedidoId: textoONulo(r.cuerpo.merchantOrderId) ?? '',
+        estado: textoONulo(r.cuerpo.status) ?? '',
+        importe: Number(r.cuerpo.amount ?? 0),
+        moneda: textoONulo(r.cuerpo.currency) ?? '',
+        cobrado: Number(r.cuerpo.amountCaptured ?? 0),
+        venceEn: textoONulo(r.cuerpo.authorizationExpiresAt),
+      };
+    },
+
+    async cobrar(localId, pago, importe, numero) {
+      const r = await pedir('POST', `${pagos(pago)}/capture`, localId, { amount: importe }, numero);
+      // Un 409 es que ya está cobrado, ha vencido o hay otra en marcha: lo dice `elPago`.
+      if (!r.ok && r.estado !== 409) noHaSalido(r);
+    },
+
+    async soltar(localId, pago, numero) {
+      const r = await pedir('POST', `${pagos(pago)}/cancel`, localId, undefined, numero);
+      if (!r.ok && r.estado !== 409) noHaSalido(r);
+    },
+
+    async devolver(localId, pago, importe, numero) {
+      const r = await pedir(
+        'POST',
+        `${pagos(pago)}/refunds`,
+        localId,
+        { amount: importe, reason: 'requested_by_customer' },
+        numero,
+      );
+      if (!r.ok) noHaSalido(r);
+      const id = textoONulo(r.cuerpo.id);
+      if (id === null) throw new TapayaNoContesta(r.estado, 'una devolución sin id');
+      return { id, como: devolucionDe(r.cuerpo.status) };
+    },
+
+    async laDevolucion(localId, pago, id) {
+      const r = await pedir('GET', `${pagos(pago)}/refunds/${encodeURIComponent(id)}`, localId);
+      if (!r.ok) noHaSalido(r);
+      return devolucionDe(r.cuerpo.status);
     },
   };
 }

@@ -1,6 +1,7 @@
 import { elNumeroEntero, type LaParteDelReparto, type MotivoDeNoEntregar } from '@estook/dominio';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { comoLista } from './listas.ts';
+import { siSeEstaCobrandoEnLaWeb } from './hay-pago-online.ts';
 import { enNombreDelSistema } from './pago.ts';
 
 /**
@@ -66,6 +67,16 @@ export async function siYaSalioNoSeToca(
     porque:
       'Este pedido ya ha salido con su ticket y no se puede cambiar. Si quieren algo más, hazlo como un pedido nuevo.',
   });
+}
+
+/** Ni lo que ya salió, ni lo que se está cobrando en la web en este momento (0267). */
+export async function siNoSePuedeTocar(
+  contexto: Contexto,
+  localId: string,
+  cuentaId: string,
+): Promise<void> {
+  await siYaSalioNoSeToca(contexto, localId, cuentaId);
+  await siSeEstaCobrandoEnLaWeb(contexto, cuentaId);
 }
 
 /** Si ese ticket es el de la bolsa de un pedido que sigue abierto y sin cobrar. */

@@ -47,7 +47,8 @@
   min-height: 100dvh;
   padding-bottom: calc(96px + env(safe-area-inset-bottom));
 }
-.to :is(h1, h2, h3, p, ul, ol, fieldset, legend) {
+/* Con `:where`: si no, esto pesa más que la clase de cada uno, y los avisos se quedan sin su margen. */
+.to :where(h1, h2, h3, p, ul, ol, fieldset, legend) {
   margin: 0;
   padding: 0;
   border: 0;
@@ -785,6 +786,20 @@
   font-weight: 600;
   text-align: left;
   text-decoration: none;
+}
+.to-pagos > button small {
+  display: block;
+  margin-top: 1px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--suave);
+}
+.to-pagar {
+  display: grid;
+  margin: 4px 14px 14px;
+}
+.to-mi-pedido > .to-girando {
+  margin: 10px auto 22px;
 }
 .to-pagos > [aria-checked='true'] {
   border-color: var(--mc);

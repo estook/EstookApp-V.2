@@ -6,12 +6,14 @@ import {
   MINUTOS_DE_REPARTO,
   MINUTOS_PARA_ACEPTAR_ONLINE,
   MINUTOS_PARA_AVISAR_DEL_PEDIDO,
+  MINUTOS_PARA_PAGAR_ONLINE,
   PEDIDOS_SIN_CONTESTAR_POR_LOCAL,
   PEDIDOS_SIN_CONTESTAR_POR_TELEFONO,
   PLATOS_DE_UN_PEDIDO_ONLINE,
   PUERTAS_DE_LA_TIENDA,
   TOPES_DEL_GRUPO,
   UNIDADES_DE_UN_PLATO_ONLINE,
+  comoSePuedePagar,
   esUnCodigoPostal,
   esUnTelefonoEntero,
   horaEnElLocal,
@@ -34,7 +36,16 @@ import { tocarElServicio } from '../al-segundo.ts';
 import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { loQueEnsenaElLocal } from '../consultas/carta.ts';
 import { losMinutosDeLlevar } from '../los-minutos-de-llevar.ts';
+import { hayPagoOnlineEnLaBase } from '../hay-pago-online.ts';
 import { hayPedidosOnlineEnLaBase } from '../el-envase.ts';
+import {
+  abrirElPago,
+  apuntarElPago,
+  atenderSuPago,
+  dejarElPagoPorAtender,
+  elEnlaceParaPagar,
+  seCobraPorInternet,
+} from '../pagos-online.ts';
 import { elEnvioDelLocal } from '../el-envio.ts';
 import { firmarLasFotos, laFirmada } from '../fotos-firmadas.ts';
 import {
@@ -116,6 +127,7 @@ type LoQuePasa =
   | 'sin_entrega'
   | 'sin_domicilio'
   | 'forma'
+  | 'pago'
   | 'demasiados';
 
 function noSePuede(que: LoQuePasa, porque: string, mas: Record<string, unknown> = {}) {
@@ -177,6 +189,9 @@ export interface LaTiendaOnline {
   readonly recoger: boolean;
   readonly aDomicilio: boolean;
   readonly formasEnLaPuerta: readonly FormaEnLaPuerta[];
+  /** Al recogerlo o en la puerta, y con tarjeta al pedir (0267). Al menos una. */
+  readonly pagaAqui: boolean;
+  readonly pagaOnline: boolean;
   readonly codigosPostales: readonly string[];
   readonly envase: LaTiendaGuardada['envase'];
   readonly envioCentimos: number | null;
@@ -231,6 +246,15 @@ async function loDeAhora(
   };
 }
 
+/** Cómo se paga en esta tienda, ahora: lo que eligió el local y lo que de verdad puede cobrar. */
+async function comoSePagaAqui(contexto: Contexto, localId: string, tienda: LaTiendaGuardada) {
+  return comoSePuedePagar({
+    aqui: tienda.pagaAqui,
+    online: tienda.pagaOnline,
+    seCobraPorInternet: await seCobraPorInternet(contexto, localId),
+  });
+}
+
 export const laTiendaOnline = consulta<{ direccion: string }, LaTiendaOnline>({
   nombre: 'la_tienda_online',
   entrada: z.object({ direccion }).strict(),
@@ -251,6 +275,7 @@ export const laTiendaOnline = consulta<{ direccion: string }, LaTiendaOnline>({
       loQueVendeLaTienda(suyo, local.id, tienda, enLasQueSale),
     );
     const ahora = await loDeAhora(contexto, local, tienda);
+    const pago = await comoSePagaAqui(contexto, local.id, tienda);
     const secciones = vendido?.secciones ?? [];
     const suPlato = secciones
       .flatMap((s) => s.platos)
@@ -283,6 +308,8 @@ export const laTiendaOnline = consulta<{ direccion: string }, LaTiendaOnline>({
       recoger: tienda.recoger,
       aDomicilio: tienda.aDomicilio && tienda.codigosPostales.length > 0,
       formasEnLaPuerta: tienda.formasEnLaPuerta,
+      pagaAqui: pago.aqui,
+      pagaOnline: pago.online,
       codigosPostales: tienda.codigosPostales,
       envase: tienda.envase,
       envioCentimos: envio.envioCentimos,
@@ -337,6 +364,8 @@ export const entradaPedirEnLaTienda = z
     nota: z.string().trim().min(1).max(120).optional(),
     forma: z.enum(FORMAS_EN_LA_PUERTA).optional(),
     paga_con: z.number().int().min(1).max(100_000).optional(),
+    /** Con tarjeta, ahora (0267): se retiene al pedir y se cobra cuando el local acepta. */
+    paga_ahora: z.boolean().optional(),
     /** Una de las horas que ofrece la tienda. Sin ella, lo antes posible. */
     para_las: z.iso.datetime().optional(),
     lengua: z.enum(LENGUAS_DE_LA_CARTA).optional(),
@@ -344,6 +373,12 @@ export const entradaPedirEnLaTienda = z
   })
   .strict();
 export type EntradaPedirEnLaTienda = z.infer<typeof entradaPedirEnLaTienda>;
+
+/** Lo que lee en la página de pago: «2 × Ensaladilla, 1 × Caña». Es para reconocerlo, no cambia lo que paga. */
+function loQueLlevaEnUnaLinea(platos: readonly PlatoPedidoOnline[]): string {
+  const todo = platos.map((p) => `${String(p.cantidad)} × ${p.enSuIdioma ?? p.nombre}`).join(', ');
+  return todo.length <= 200 ? todo : `${todo.slice(0, 199)}…`;
+}
 
 /** Que quepan los de ese teléfono y los del local: sin contestar, muchos no son clientes. */
 async function queNoSeanDemasiados(
@@ -369,7 +404,19 @@ async function queNoSeanDemasiados(
   }
 }
 
-export const pedirEnLaTienda = comando<EntradaPedirEnLaTienda, { id: string; yaEstaba: boolean }>({
+export interface ElPedidoHecho {
+  readonly id: string;
+  readonly yaEstaba: boolean;
+  /** La página de pago (0267). Nula si se paga en el local, o si ya está pagado. */
+  readonly pagar: string | null;
+}
+
+/** Vuelve a la página del pedido, en `estook.com`. La llave se la guarda el móvil: aquí no va. */
+function aDondeVuelve(direccion: string, id: string, pago: 'hecho' | 'no'): string {
+  return `https://estook.com/pedir/${encodeURIComponent(direccion)}?pago=${pago}&p=${id}`;
+}
+
+export const pedirEnLaTienda = comando<EntradaPedirEnLaTienda, ElPedidoHecho>({
   nombre: 'pedir_en_la_tienda',
   entrada: entradaPedirEnLaTienda,
   sinSesion: true,
@@ -386,7 +433,11 @@ export const pedirEnLaTienda = comando<EntradaPedirEnLaTienda, { id: string; yaE
       if (ya.clave !== entrada.clave || ya.local_id !== local.id) {
         throw new FalloDeAplicacion('ya_hecho', { porque: 'Ese pedido ya existe.' });
       }
-      return { id: entrada.id, yaEstaba: true };
+      return {
+        id: entrada.id,
+        yaEstaba: true,
+        pagar: await elEnlaceParaPagar(contexto, entrada.id),
+      };
     }
     await gastarUnIntento(contexto, 'pedir');
 
@@ -419,10 +470,19 @@ export const pedirEnLaTienda = comando<EntradaPedirEnLaTienda, { id: string; yaE
       if (!seLlegaA(tienda.codigosPostales, codigo)) {
         throw noSePuede('no_llegamos', 'Este local no reparte en ese código postal.', { codigo });
       }
-      if (entrada.forma === undefined || !tienda.formasEnLaPuerta.includes(entrada.forma)) {
+      if (
+        entrada.paga_ahora !== true &&
+        (entrada.forma === undefined || !tienda.formasEnLaPuerta.includes(entrada.forma))
+      ) {
         throw noSePuede('forma', 'Así no se puede pagar en la puerta.');
       }
     }
+    const pagaAhora = entrada.paga_ahora === true;
+    const pago = await comoSePagaAqui(contexto, local.id, tienda);
+    if (pagaAhora ? !pago.online : !pago.aqui) {
+      throw noSePuede('forma', 'Este local ya no cobra así los pedidos online.');
+    }
+    const enLaPuerta = aCasa && !pagaAhora;
 
     // ── A qué hora ──────────────────────────────────────────────────────────────
     const minutos = await losMinutosDeLlevar(contexto, local.id);
@@ -516,39 +576,76 @@ export const pedirEnLaTienda = comando<EntradaPedirEnLaTienda, { id: string; yaE
 
     // ── Entra ───────────────────────────────────────────────────────────────────
     const telefono = telefonoLimpio(entrada.telefono);
+    // Pagar ahora: su página, antes de bloquear nada del local (0267).
+    const pagina = pagaAhora
+      ? await abrirElPago(contexto, {
+          localId: local.id,
+          pedidoId: entrada.id,
+          importeCentimos: cuenta.totalCentimos,
+          lengua,
+          nombre: entrada.nombre,
+          telefono,
+          correo: entrada.correo ?? null,
+          lineas: [
+            {
+              referencia: entrada.id,
+              nombre: local.nombre,
+              detalle: loQueLlevaEnUnaLinea(platos),
+              cantidad: 1,
+              precioCentimos: cuenta.totalCentimos,
+            },
+          ],
+          vuelve: aDondeVuelve(local.direccion, entrada.id, 'hecho'),
+          noPaga: aDondeVuelve(local.direccion, entrada.id, 'no'),
+        })
+      : null;
     await queNoSeanDemasiados(contexto, local.id, telefono);
     const ahora = contexto.ahora;
-    const caduca = new Date(ahora.getTime() + MINUTOS_PARA_ACEPTAR_ONLINE * MINUTO);
+    const caduca = new Date(
+      ahora.getTime() +
+        (pagina === null ? MINUTOS_PARA_ACEPTAR_ONLINE : MINUTOS_PARA_PAGAR_ONLINE) * MINUTO,
+    );
     const correo = entrada.correo ?? null;
     const metidos = await contexto.sql<{ id: string }[]>`
       insert into estook.pedido_online
         (id, local_id, clave, como, nombre, telefono, correo, direccion, piso, codigo_postal, nota,
          forma_prevista, paga_con, para_las, platos, platos_centimos, envase_cantidad, envase_centimos,
-         envio_centimos, total_centimos, idioma, puerta, llego_en, caduca_en)
+         envio_centimos, total_centimos, idioma, puerta, llego_en, caduca_en, estado)
       values (
         ${entrada.id}::uuid, ${local.id}::uuid, ${entrada.clave}, ${entrada.como}, ${entrada.nombre},
         ${telefono}, ${correo}, ${aCasa ? (entrada.calle ?? null) : null},
         ${aCasa ? (entrada.piso ?? null) : null}, ${aCasa ? (entrada.codigo_postal ?? null) : null},
-        ${aCasa ? (entrada.nota ?? null) : null}, ${aCasa ? (entrada.forma ?? null) : null},
-        ${aCasa && entrada.forma === 'efectivo' ? (entrada.paga_con ?? null) : null},
+        ${aCasa ? (entrada.nota ?? null) : null}, ${enLaPuerta ? (entrada.forma ?? null) : null},
+        ${enLaPuerta && entrada.forma === 'efectivo' ? (entrada.paga_con ?? null) : null},
         ${paraLas === null ? null : paraLas.toISOString()}::timestamptz,
         ${JSON.stringify(platos)}::text::jsonb, ${cuenta.platosCentimos}, ${cuenta.envases},
         ${cuenta.envaseCentimos}, ${cuenta.envioCentimos}, ${cuenta.totalCentimos},
         ${lengua}::estook.idioma, ${entrada.puerta ?? 'enlace'}, ${ahora.toISOString()}::timestamptz,
-        ${caduca.toISOString()}::timestamptz
+        ${caduca.toISOString()}::timestamptz, ${pagina === null ? 'nuevo' : 'sin_pagar'}
       )
       on conflict (id) do nothing
       returning id::text as id
     `;
     // Dos toques a la vez: el segundo esperó al primero en el candado del local, y ya está.
-    if (metidos.length === 0) return { id: entrada.id, yaEstaba: true };
+    if (metidos.length === 0) {
+      return { id: entrada.id, yaEstaba: true, pagar: pagina?.enlace ?? null };
+    }
+    // Todavía no está pagado: la caja no lo ve, y no hay nada que avisar ni que escribir.
+    if (pagina !== null) {
+      await apuntarElPago(
+        contexto,
+        { pedidoId: entrada.id, localId: local.id, importeCentimos: cuenta.totalCentimos },
+        pagina,
+      );
+      return { id: entrada.id, yaEstaba: false, pagar: pagina.enlace };
+    }
 
     const avisa = new Date(ahora.getTime() + MINUTOS_PARA_AVISAR_DEL_PEDIDO * MINUTO);
     await programar(contexto, local.id, 'pedido_online.espera', entrada.id, avisa);
     await programar(contexto, local.id, 'pedido_online.caduca', entrada.id, caduca);
     await escribirAlCliente(contexto, { id: entrada.id, localId: local.id, correo }, 'nuevo');
     await tocarElServicio(contexto, local.id);
-    return { id: entrada.id, yaEstaba: false };
+    return { id: entrada.id, yaEstaba: false, pagar: null };
   },
 });
 
@@ -557,6 +654,9 @@ export const pedirEnLaTienda = comando<EntradaPedirEnLaTienda, { id: string; yaE
 const entradaMiPedido = z.object({ id, clave }).strict();
 
 export type PasoDelPedido =
+  /** En la página de pago, o comprobando que ha pagado (0267). */
+  | 'sin_pagar'
+  | 'no_pagado'
   | 'recibido'
   | 'en_la_cocina'
   | 'listo'
@@ -577,6 +677,10 @@ export interface MiPedidoOnline {
   readonly nombre: string | null;
   readonly calle: string | null;
   readonly forma: FormaEnLaPuerta | null;
+  /** Si paga con tarjeta al pedir (0267), en qué va. Nulo: paga al recogerlo o en la puerta. */
+  readonly pago: ElPagoDelCliente | null;
+  /** Su página de pago, mientras se puede pagar: solo la ve quien tiene la llave. */
+  readonly pagar: string | null;
   /** «21:15»: la de recogerlo o la de llegar. Sin aceptar, la que pidió; si pidió «ya», ninguna. */
   readonly hora: string | null;
   readonly llegoEn: string;
@@ -593,6 +697,21 @@ export interface MiPedidoOnline {
   readonly envaseCentimos: number;
   readonly envioCentimos: number;
   readonly totalCentimos: number;
+}
+
+/** `retenido`: reservado, sin cobrar. `soltado`: no se le cobra. `devuelto`: se le cobró, y vuelve entero. */
+export type ElPagoDelCliente = 'abierto' | 'retenido' | 'cobrado' | 'soltado' | 'devuelto';
+
+async function suPago(contexto: Contexto, pedidoId: string): Promise<ElPagoDelCliente | null> {
+  if (!(await hayPagoOnlineEnLaBase(contexto))) return null;
+  const [fila] = await contexto.sql<{ estado: ElPagoDelCliente }[]>`
+    select case when g.estado = 'cobrado' and g.importe <= (
+                  select coalesce(sum(d.importe), 0) from estook.devolucion_online d
+                   where d.pedido_id = g.pedido_id and d.estado <> 'fallida')
+                then 'devuelto' else g.estado end as estado
+      from estook.pago_online g where g.pedido_id = ${pedidoId}::uuid
+  `;
+  return fila?.estado ?? null;
 }
 
 interface FilaDeComoVa {
@@ -622,6 +741,7 @@ interface FilaDeComoVa {
 }
 
 function enQuePaso(f: FilaDeComoVa): PasoDelPedido {
+  if (f.estado === 'sin_pagar' || f.estado === 'no_pagado') return f.estado;
   if (f.estado === 'cancelado') return 'cancelado';
   if (f.estado === 'rechazado' || f.estado === 'caducado') return 'no';
   if (f.estado === 'nuevo') return 'recibido';
@@ -664,6 +784,9 @@ export const miPedidoOnline = comando<z.infer<typeof entradaMiPedido>, MiPedidoO
     if (f.estado === 'nuevo' && Date.parse(f.caduca_en) <= contexto.ahora.getTime()) {
       if (await caducarElPedido(contexto, entrada.id)) f = await comoVa(contexto, entrada);
     }
+    // Quien vuelve de pagar está esperando: se le pregunta a Tapaya ya, sin esperar a su aviso (0267).
+    if (f.estado === 'sin_pagar') dejarElPagoPorAtender(contexto.correlacionId, entrada.id);
+    const pago = await suPago(contexto, entrada.id);
     const [local] = await contexto.sql<{ direccion: string | null; zona: string }[]>`
       select direccion_de_la_carta as direccion, zona_horaria as zona
         from estook.local where id = ${f.local_id}::uuid
@@ -689,6 +812,8 @@ export const miPedidoOnline = comando<z.infer<typeof entradaMiPedido>, MiPedidoO
       nombre: f.nombre,
       calle: f.direccion,
       forma: f.forma_prevista,
+      pago,
+      pagar: f.estado === 'sin_pagar' ? await elEnlaceParaPagar(contexto, entrada.id) : null,
       hora: aLas === null ? null : horaEnElLocal(new Date(aLas), local?.zona ?? 'Europe/Madrid'),
       llegoEn: f.llego_en,
       caducaEn: f.caduca_en,
@@ -707,12 +832,17 @@ export const miPedidoOnline = comando<z.infer<typeof entradaMiPedido>, MiPedidoO
   },
 });
 
+const entradaCancelar = entradaMiPedido.extend({
+  /** Quien vuelve sin pagar para cambiar algo (0267): si al final estaba pagado, no se cancela. */
+  solo_sin_pagar: z.boolean().optional(),
+});
+
 export const cancelarMiPedidoOnline = comando<
-  z.infer<typeof entradaMiPedido>,
+  z.infer<typeof entradaCancelar>,
   { cancelado: boolean }
 >({
   nombre: 'cancelar_mi_pedido_online',
-  entrada: entradaMiPedido,
+  entrada: entradaCancelar,
   sinSesion: true,
   sinRecordar: true,
 
@@ -724,14 +854,25 @@ export const cancelarMiPedidoOnline = comando<
     const pedido = await elPedidoOnline(contexto, entrada.id, true);
     if (pedido === null) throw new FalloDeAplicacion('no_existe');
     // Ya aceptado: la cocina está con él. La página enseña cómo va y el teléfono.
-    if (pedido.estado !== 'nuevo') return { cancelado: pedido.estado === 'cancelado' };
+    if (pedido.estado !== 'nuevo' && pedido.estado !== 'sin_pagar') {
+      return { cancelado: pedido.estado === 'cancelado' || pedido.estado === 'no_pagado' };
+    }
+    if (entrada.solo_sin_pagar === true && pedido.estado === 'nuevo') return { cancelado: false };
+    // Sin pagar no es un pedido cancelado: la caja enseñaría como «anulado» uno que nunca le llegó.
+    const entro = pedido.estado === 'nuevo';
     await contexto.sql`
       update estook.pedido_online
-         set estado = 'cancelado', cancelado_en = ${contexto.ahora.toISOString()}::timestamptz
+         set estado = ${entro ? 'cancelado' : 'no_pagado'},
+             cancelado_en = ${entro ? contexto.ahora.toISOString() : null}::timestamptz
        where id = ${pedido.id}::uuid
     `;
-    await escribirAlCliente(contexto, pedido, 'cancelado');
-    await tocarElServicio(contexto, pedido.localId);
+    // Lo que tuviera retenido se suelta, y su página de pago se cierra (0267).
+    await atenderSuPago(contexto, pedido.id);
+    // El que no llegó a pagarse no entró nunca: ni la caja lo tiene, ni hay nada que escribirle.
+    if (entro) {
+      await escribirAlCliente(contexto, pedido, 'cancelado');
+      await tocarElServicio(contexto, pedido.localId);
+    }
     return { cancelado: true };
   },
 });

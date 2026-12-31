@@ -19,6 +19,7 @@ import {
   type MiCobroConTarjeta,
 } from '../../servidor/aplicacion/comandos/cobro-con-tarjeta.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
+import { tapayaPorInternet } from '../../servidor/infraestructura/tapaya-de-mentira.ts';
 import { elFallo, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 
 /**
@@ -60,6 +61,7 @@ function tapayaDeMentira() {
   const tapaya: Tapaya = {
     entorno: 'pruebas',
     pruebanEn: ['grupo-costa'],
+    porInternet: tapayaPorInternet().porInternet,
     darDeAlta(datos, ip) {
       if (noAcepta !== null) return Promise.reject(new TapayaNoLoAcepta(noAcepta));
       if (sinPreparar) {

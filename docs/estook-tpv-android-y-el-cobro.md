@@ -615,18 +615,21 @@ prueba en su entorno de pruebas antes de programarlo.
 - **Está previsto**: `captureMethod: 'manual'`, y como ejemplo pone los pedidos que se preparan al momento («Made-to-order goods»).
   Después, cobrar (`capture`, una vez, todo o una parte: lo demás se suelta) o soltar (`cancel`), antes de que venza
   (`authorizationExpiresAt`).
-- **[VERIFICAR]** que valga con su página: la referencia de la API describe cobrar y soltar para pagos «con tarjeta guardada». Es
-  lo primero que se prueba, porque de eso cuelga el diseño (0261, apartado 8).
+- **Vale con su página de pago**: lo dice su guía de retener y cobrar después (leída entera el 31-dic). Está construido así
+  ([0267](decisiones/0267-pagar-online.md)); falta el pago de prueba de Richi, [con sus pasos](pasos/pasos-de-pagar-online.md).
 - **Devolver**: entero o en partes, hasta lo cobrado. Puede quedar pendiente unos momentos.
 
 ### 12.4 El alta
 
-- **Se pide para el local, para internet o para las dos cosas** (`capability` 2, 3 o 1), y cada una se aprueba aparte. **Hoy
-  Estook pide solo el local** (`SOLO_EN_TIENDA`).
-- **Dicho llano**: es un formulario con dos casillas, el local e internet, y Estook marca solo la primera. Marcar la segunda después
-  no se puede: habría que hacer el alta otra vez.
-- **Una vez mandada al procesador, no se puede cambiar** (error `PROC-0003`). Por eso conviene pedir las dos **desde el primer
-  restaurante de verdad**. Hoy solo está dado de alta IKATZ, en pruebas.
+- **Se pide para el local, para internet o para las dos cosas** (`capability` 2, 3 o 1), y cada una se aprueba aparte. **Desde
+  la 0267, Estook pide las dos**.
+- **Dicho llano**: es un formulario con dos casillas, el local e internet, y Estook marca las dos. Marcar la segunda después no se
+  puede: habría que hacer el alta otra vez.
+- **Una vez mandada al procesador, no se puede cambiar** (error `PROC-0003`). Hoy solo está dado de alta
+  IKATZ, en pruebas y **solo para el local**: para probar el pago por internet hace falta el alta de otro local.
+- **La comisión no va en el alta**: es una oferta de precio («commission profile») de la cuenta de Estook, y se coge la que haya
+  puesta. Para cambiarla se crea otra. **Cómo se pasa a ella un comercio ya dado de alta no está escrito**: se pregunta (12.6).
+- **Las direcciones a las que vuelve el cliente** se dejan entrar en su panel, en Settings › Checkout: `https://estook.com`.
 - **Pide la web del negocio, y la dirección tiene que llevar `www`.** Quien no tenga web puede dar
   `https://www.estook.com/carta/<local>`, que lleva a su carta (comprobado).
 - También pregunta cuándo se cobra, cuánto se tarda en entregar, si se recoge o se envía y el importe más alto.
@@ -655,12 +658,13 @@ En la reunión de hacia el 8 de enero, por orden de importancia:
 15. **Retener con su página y cobrar al aceptar**: si funciona con tarjeta, Apple Pay y Google Pay, cuántos días aguanta, **si
     soltarlo cuesta algo**, y cuánto tarda el cliente en dejar de verlo en su banco.
 16. **Si su página de pago está en castellano**, y si va a estar en catalán, gallego y euskera.
-17. **El alta con las dos cosas a la vez**: si retrasa la aprobación, qué pasa si aprueban una y la otra no, y si de verdad no se
+17. **Cambiar la comisión a un restaurante ya dado de alta**: cómo se hace, y desde cuándo cuenta.
+18. **El alta con las dos cosas a la vez**: si retrasa la aprobación, qué pasa si aprueban una y la otra no, y si de verdad no se
     puede añadir internet después.
-18. **Si al devolver un pedido devuelven su comisión.**
-19. **Bizum por internet**: si lo van a tener, y cuándo.
-20. **El importe mínimo por internet**, y si guardan una parte del dinero a los negocios nuevos.
-21. **Cuántas peticiones deja su API**, para una cena de sábado con muchos locales a la vez.
+19. **Si al devolver un pedido devuelven su comisión.**
+20. **Bizum por internet**: si lo van a tener, y cuándo.
+21. **El importe mínimo por internet**, y si guardan una parte del dinero a los negocios nuevos.
+22. **Cuántas peticiones deja su API**, para una cena de sábado con muchos locales a la vez.
 
 ## Fuentes
 

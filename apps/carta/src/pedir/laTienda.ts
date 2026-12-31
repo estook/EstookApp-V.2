@@ -86,6 +86,9 @@ export interface LaTienda {
   readonly recoger: boolean;
   readonly aDomicilio: boolean;
   readonly formasEnLaPuerta: readonly FormaEnLaPuerta[];
+  /** Al recogerlo o en la puerta, y con tarjeta al pedir (0267). Una API de antes no lo dice. */
+  readonly pagaAqui?: boolean;
+  readonly pagaOnline?: boolean;
   readonly codigosPostales: readonly string[];
   readonly envase: { readonly como: ComoSeCobraElEnvase; readonly centimos: number };
   readonly envioCentimos: number | null;
@@ -101,6 +104,8 @@ export interface LaTienda {
 }
 
 export type PasoDelPedido =
+  | 'sin_pagar'
+  | 'no_pagado'
   | 'recibido'
   | 'en_la_cocina'
   | 'listo'
@@ -120,6 +125,10 @@ export interface MiPedido {
   readonly nombre: string | null;
   readonly calle: string | null;
   readonly forma: FormaEnLaPuerta | null;
+  /** Si paga con tarjeta al pedir (0267), en qué va. Una API de antes no lo dice. */
+  readonly pago?: 'abierto' | 'retenido' | 'cobrado' | 'soltado' | 'devuelto' | null;
+  /** Su página de pago, mientras se puede pagar. */
+  readonly pagar?: string | null;
   readonly hora: string | null;
   readonly llegoEn: string;
   readonly caducaEn: string;
@@ -154,8 +163,22 @@ export function laLlaveDelEnlace(almohadilla: string): LaLlave | null {
   return { id, clave };
 }
 
-export function elEnlaceDeMiPedido(l: LaLlave): string {
-  return `#/mi-pedido?p=${l.id}&c=${l.clave}`;
+/** Con `pagar`, al abrirlo se va derecho a la página de pago (0267): es el botón de dentro de otra web. */
+export function elEnlaceDeMiPedido(l: LaLlave, pagar = false): string {
+  return `#/mi-pedido?p=${l.id}&c=${l.clave}${pagar ? '&pagar=1' : ''}`;
+}
+
+export const vaAPagar = (almohadilla: string): boolean =>
+  laLlaveDelEnlace(almohadilla) !== null && /[?&]pagar=1(&|$)/.test(almohadilla);
+
+/** Con lo que vuelve de la página de pago (0267): `?pago=hecho&p=<id>`, sin la llave. */
+export function comoVuelveDePagar(
+  busqueda: string,
+): { readonly id: string; readonly pago: 'hecho' | 'no' } | null {
+  const datos = new URLSearchParams(busqueda);
+  const pago = datos.get('pago');
+  const id = datos.get('p') ?? '';
+  return (pago === 'hecho' || pago === 'no') && /^[0-9a-f-]{36}$/i.test(id) ? { id, pago } : null;
 }
 
 /** Una llave nueva: 24 bytes al azar, que no se adivinan. */

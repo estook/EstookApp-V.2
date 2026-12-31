@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { esUnMovimientoDelReparto } from '@estook/dominio';
+import { esUnMovimientoDelReparto, loQueDiceElDatafono } from '@estook/dominio';
 import {
   loDeLasPlataformas,
   loVendidoPorTodas,
@@ -224,6 +224,8 @@ export interface ComoVaLaCaja {
   readonly tarjeta: number;
   /** Lo devuelto con tarjeta (0226): el datáfono dice la tarjeta menos esto. */
   readonly tarjetaDevuelta: number;
+  /** De la tarjeta, lo pagado en la tienda online sin lo devuelto por ahí (0267): no está en el datáfono. */
+  readonly enLaWeb: number;
   readonly bizum: number;
   readonly cheque: number;
   readonly tickets: number;
@@ -287,6 +289,7 @@ export const comoVaLaCaja = consulta<Record<string, never>, ComoVaLaCaja>({
       efectivo: lleva.efectivo,
       tarjeta: lleva.tarjeta,
       tarjetaDevuelta: lleva.tarjetaDevuelta,
+      enLaWeb: lleva.enLaWeb,
       bizum: lleva.bizum,
       cheque: lleva.cheque,
       tickets: lleva.tickets,
@@ -375,6 +378,7 @@ interface FilaDelTurno {
   readonly tarjeta_cobrada: number | null;
   /** Nula en las cerradas antes de la 0194: se enseñan como salieron. */
   readonly tarjeta_devuelta: number | null;
+  readonly en_la_web: number | null;
   readonly bizum_cobrado: number | null;
   readonly cheque_cobrado: number | null;
   readonly metido: number | null;
@@ -409,6 +413,7 @@ async function losTurnos(
            t.fondo, t.contado_al_abrir, t.lo_de_la_ultima_vez, t.contado_total, t.datafono,
            t.para_manana, t.efectivo_cobrado, t.tarjeta_cobrada, t.bizum_cobrado, t.cheque_cobrado,
            (to_jsonb(t) ->> 'tarjeta_devuelta')::integer as tarjeta_devuelta,
+           (to_jsonb(t) ->> 'tarjeta_en_la_web')::integer as en_la_web,
            t.metido, t.sacado, t.devuelto, t.tickets, t.cajon_sin_venta, t.deberia_haber,
            t.diferencia, t.motivo_de_la_diferencia as motivo, t.cajon_id::text as cajon_id,
            t.propinas, t.propinas_al_bote, pe.nombre as entregada_a, pr.nombre as recibida_de
@@ -602,7 +607,7 @@ export const cierresDeCaja = consulta<
         enElCajon: loQueDeberiaHaberEn(t.fondo, lleva),
         fondo: t.fondo,
         // Lo que debería decir su datáfono: lo mismo que dice su cierre (0226).
-        tarjeta: lleva.tarjeta - lleva.tarjetaDevuelta,
+        tarjeta: loQueDiceElDatafono(lleva),
         tickets: lleva.tickets,
       });
     }
@@ -704,6 +709,8 @@ export interface UnaCajaCerrada {
   readonly tarjeta: number;
   /** Lo devuelto con tarjeta (0226): el datáfono dice la tarjeta menos esto. */
   readonly tarjetaDevuelta: number;
+  /** De la tarjeta, lo pagado en la tienda online sin lo devuelto por ahí (0267): no está en el datáfono. */
+  readonly enLaWeb: number;
   readonly datafono: number | null;
   readonly bizum: number;
   readonly cheque: number;
@@ -832,6 +839,7 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
           efectivo: esteDia?.efectivo ?? 0,
           tarjeta: esteDia?.tarjeta ?? 0,
           tarjetaDevuelta: 0,
+          enLaWeb: 0,
           datafono: null,
           bizum: esteDia?.bizum ?? 0,
           cheque: esteDia?.cheque ?? 0,
@@ -868,6 +876,7 @@ export const unDiaDeCaja = consulta<{ fecha: string }, ElDiaDeCaja>({
         efectivo: cerrada ? (t.efectivo_cobrado ?? 0) : lleva.efectivo,
         tarjeta: cerrada ? (t.tarjeta_cobrada ?? 0) : lleva.tarjeta,
         tarjetaDevuelta: cerrada ? (t.tarjeta_devuelta ?? 0) : lleva.tarjetaDevuelta,
+        enLaWeb: cerrada ? (t.en_la_web ?? 0) : lleva.enLaWeb,
         datafono: t.datafono,
         bizum: cerrada ? (t.bizum_cobrado ?? 0) : lleva.bizum,
         cheque: cerrada ? (t.cheque_cobrado ?? 0) : lleva.cheque,
@@ -1282,6 +1291,7 @@ export const elZEnPdf = consulta<{ turno_id: string }, UnPdf>({
     const efectivo = cerrada ? (t.efectivo_cobrado ?? 0) : lleva.efectivo;
     const tarjeta = cerrada ? (t.tarjeta_cobrada ?? 0) : lleva.tarjeta;
     const devuelta = cerrada ? (t.tarjeta_devuelta ?? 0) : lleva.tarjetaDevuelta;
+    const enLaWeb = cerrada ? (t.en_la_web ?? 0) : lleva.enLaWeb;
     const bizum = cerrada ? (t.bizum_cobrado ?? 0) : lleva.bizum;
     const cheque = cerrada ? (t.cheque_cobrado ?? 0) : lleva.cheque;
     const deberia = cerrada ? (t.deberia_haber ?? 0) : loQueDeberiaHaberEn(t.fondo, lleva);
@@ -1321,9 +1331,17 @@ export const elZEnPdf = consulta<{ turno_id: string }, UnPdf>({
         { que: 'Efectivo', importe: enDinero(efectivo) },
         { que: 'Tarjeta', importe: enDinero(tarjeta) },
         ...(devuelta > 0
+          ? [{ que: 'Devuelto con tarjeta', importe: `−${enDinero(devuelta)}` }]
+          : []),
+        ...(enLaWeb === 0 ? [] : [{ que: 'Pagado en la web', importe: enDinero(enLaWeb) }]),
+        ...(devuelta > 0 || enLaWeb !== 0
           ? [
-              { que: 'Devuelto con tarjeta', importe: `−${enDinero(devuelta)}` },
-              { que: 'En el datáfono', importe: enDinero(tarjeta - devuelta) },
+              {
+                que: 'En el datáfono',
+                importe: enDinero(
+                  loQueDiceElDatafono({ tarjeta, tarjetaDevuelta: devuelta, enLaWeb }),
+                ),
+              },
             ]
           : []),
         ...(bizum > 0 ? [{ que: 'Bizum', importe: enDinero(bizum) }] : []),

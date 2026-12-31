@@ -26,6 +26,7 @@ beforeAll(async () => {
   // En su orden, de la última a la primera: la 0215 apunta en la tabla de la 0161, y la 0184 cambia lo que
   // devuelve una función que la vuelta atrás de la 0161 deja como estaba.
   for (const migracion of [
+    '0216_pagar_online',
     '0215_pedidos_online',
     '0184_lo_vendido_es_lo_cobrado',
     '0161_uber_eats_los_pedidos',

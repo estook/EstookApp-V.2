@@ -59,6 +59,10 @@ import { modeloDeMentira } from '../../servidor/ia/modelo.ts';
 import { verifactiDeMentira } from '../../servidor/facturacion/verifacti-de-mentira.ts';
 import { glovoDeMentira } from '../../servidor/infraestructura/glovo-de-mentira.ts';
 import { uberDeMentira } from '../../servidor/infraestructura/uber-de-mentira.ts';
+import {
+  soloPorInternet,
+  tapayaPorInternet,
+} from '../../servidor/infraestructura/tapaya-de-mentira.ts';
 import { laFirmaDelAviso } from '../../servidor/aplicacion/emitir.ts';
 import { anotar, recordar } from '../../servidor/infraestructura/idempotencia.ts';
 import { resolverLaSesion } from '../../servidor/infraestructura/quien-llama.ts';
@@ -198,6 +202,9 @@ const { uber } = uberDeMentira({
     },
   ],
 });
+// 0267 · Tapaya, de mentira: cobra por internet en los locales que se le digan (`/api/pruebas/tapaya/`).
+const tapaya = tapayaPorInternet();
+const cuentasConTapaya = [];
 // El secreto de los avisos: sin él no se aceptaría el que manda `/api/pruebas/hacienda`.
 const SECRETO_DE_LOS_AVISOS = 'el-secreto-de-los-avisos-de-pruebas';
 process.env['VERIFACTI_SECRETO_DE_LOS_AVISOS'] = SECRETO_DE_LOS_AVISOS;
@@ -261,6 +268,7 @@ async function unaTransaccion(quien, hacer) {
       facturacion,
       uber,
       glovo,
+      cobroConTarjeta: soloPorInternet(tapaya.porInternet, cuentasConTapaya),
       correlacionId: quien.correlacionId,
       desde: quien.desde ?? null,
       ahora: new Date(Date.now()),
@@ -412,6 +420,58 @@ const servidor = createServer((peticion, respuesta) => {
           respuesta.end(
             JSON.stringify({ error: { codigo: 'faltan_datos', quePasa: String(fallo) } }),
           );
+        });
+      return;
+    }
+
+    // 0267 · El Tapaya de mentira: dar de alta un local ya aprobado, y pagar en su página. **Solo existe aquí.**
+    if (pedido.pathname.startsWith('/api/pruebas/tapaya/')) {
+      const que = pedido.pathname.slice('/api/pruebas/tapaya/'.length);
+      const hecho = (async () => {
+        if (que === 'aprobar') {
+          const { rows } = await deUnaEnUna(() =>
+            bd.query(
+              `with el as (
+                 select l.id, l.organizacion_id, o.codigo,
+                        (select m.persona_id from estook.membresia m
+                          where m.organizacion_id = o.id limit 1) as persona
+                   from estook.local l join estook.organizacion o on o.id = l.organizacion_id
+                  where l.direccion_de_la_carta = $1
+               ), alta as (
+                 insert into estook.cobro_con_tarjeta
+                   (local_id, organizacion_id, estado, tapaya_comercio, entorno, empezado_por, internet,
+                    activado_en)
+                 select id, organizacion_id, 'activado', 'comercio-' || id, 'pruebas', persona, 'activado',
+                        now()
+                   from el
+               ) select codigo from el`,
+              [pedido.searchParams.get('direccion') ?? ''],
+            ),
+          );
+          if (rows[0] === undefined) throw new Error('No hay ningún local con esa dirección.');
+          cuentasConTapaya.push(rows[0].codigo);
+          return {};
+        }
+        const id = pedido.searchParams.get('pedido') ?? '';
+        const suyo = tapaya.elDe(id);
+        if (que === 'pagar') tapaya.paga(id);
+        else if (que !== 'mirar') throw new Error(`No sé hacer «${que}».`);
+        return {
+          estado: suyo.estado,
+          cobrado: suyo.cobrado,
+          devuelto: suyo.devuelto,
+          vuelve: suyo.que.vuelve,
+          noPaga: suyo.que.noPaga,
+        };
+      })();
+      hecho
+        .then((datos) => {
+          respuesta.writeHead(200, { 'content-type': 'application/json' });
+          respuesta.end(JSON.stringify({ datos }));
+        })
+        .catch((fallo) => {
+          respuesta.writeHead(400, { 'content-type': 'application/json' });
+          respuesta.end(JSON.stringify({ error: String(fallo) }));
         });
       return;
     }

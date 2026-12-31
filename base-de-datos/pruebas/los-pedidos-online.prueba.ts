@@ -282,7 +282,7 @@ describe('pedir', () => {
     const { pedido, resultado } = await pedir();
     losDatos(resultado);
     const otra = await pedir({ ...pedido });
-    expect(losDatos(otra.resultado)).toEqual({ id: pedido.id, yaEstaba: true });
+    expect(losDatos(otra.resultado)).toEqual({ id: pedido.id, yaEstaba: true, pagar: null });
     // Con el id de otro y sin su llave, no se entera de nada.
     expect(elFallo((await pedir({ id: pedido.id })).resultado)).toBe('ya_hecho');
     expect((await tablero()).online.nuevos).toHaveLength(1);
@@ -697,13 +697,16 @@ describe('cada uno, lo suyo', () => {
 
 describe('la vuelta atrás', () => {
   it('con tiendas, pedidos y cuentas dentro, se deshace y se vuelve a poner', async () => {
-    const leer = (cual: string) =>
-      readFile(new URL(`../migraciones/0215_pedidos_online${cual}.sql`, import.meta.url), 'utf8');
+    const leer = (cual: string, de = '0215_pedidos_online') =>
+      readFile(new URL(`../migraciones/${de}${cual}.sql`, import.meta.url), 'utf8');
     const cobrado = `select count(*)::int as cuantos from facturacion.documento`;
     const antes = await bar.comoDuena(cobrado);
+    // La 0216 va encima: se deshace antes y se pone después.
+    await bar.base.bd.exec(await leer('.revertir', '0216_pagar_online'));
     await bar.base.bd.exec(await leer('.revertir'));
     expect(await bar.comoDuena(cobrado)).toEqual(antes);
     await bar.base.bd.exec(await leer(''));
+    await bar.base.bd.exec(await leer('', '0216_pagar_online'));
     expect(
       await bar.comoDuena('select count(*)::int as cuantos from estook.pedido_online'),
     ).toEqual([{ cuantos: 0 }]);

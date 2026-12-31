@@ -15,6 +15,7 @@ import { losMinutosDeLlevar } from './los-minutos-de-llevar.ts';
 import { correoDelPedidoOnline, type CorreoDelPedido } from './correos-de-pedidos-online.ts';
 import { hayPedidosOnlineEnLaBase } from './el-envase.ts';
 import { laTiendaGuardada } from './la-tienda-online.ts';
+import { losQuePaganAlPedir } from './hay-pago-online.ts';
 import { enNombreDelSistema } from './pago.ts';
 
 /**
@@ -25,7 +26,9 @@ import { enNombreDelSistema } from './pago.ts';
  * minuto. Mientras, el cliente lo ve en su página.
  */
 
-export type EstadoDelPedidoOnline = 'nuevo' | 'aceptado' | 'rechazado' | 'cancelado' | 'caducado';
+/** «sin_pagar» y «no_pagado» (0267): está en la página de pago, o no llegó a pagar. La caja no los ve. */
+export type EstadoDelPedidoOnline =
+  'sin_pagar' | 'no_pagado' | 'nuevo' | 'aceptado' | 'rechazado' | 'cancelado' | 'caducado';
 
 export const MOTIVOS_DE_RECHAZO_ONLINE = [
   'falta_un_plato',
@@ -234,7 +237,8 @@ export async function lasHorasDelPedido(
 
 // ═══ Lo que hace el reloj ════════════════════════════════════════════════════
 
-type LoProgramado = 'pedido_online.espera' | 'pedido_online.caduca' | 'pedido_online.correo';
+type LoProgramado =
+  'pedido_online.espera' | 'pedido_online.caduca' | 'pedido_online.correo' | 'pedido_online.pago';
 
 /** Lo apunta para el reloj de cada minuto. Con la misma clave no se apunta dos veces. */
 export async function programar(
@@ -470,6 +474,7 @@ export async function mandarElCorreoDelPedido(
       envaseCentimos: p.envaseCantidad * p.envaseCentimos,
       envioCentimos: p.envioCentimos,
       totalCentimos: p.totalCentimos,
+      pagoAlPedir: (await losQuePaganAlPedir(contexto, [p.id])).has(p.id),
       porque: laFraseDelNo(p.estado, p.motivo),
       quienVende: quienVendeEnUnaLinea(vende),
       enlace: elEnlaceDelPedido(mas.direccion, p.id, mas.clave),
@@ -489,6 +494,9 @@ export async function limpiarLosPedidosOnline(contexto: Contexto, meses: number)
        set nombre = null, telefono = null, correo = null, direccion = null, piso = null,
            codigo_postal = null, nota = null, datos_borrados_en = ${contexto.ahora.toISOString()}::timestamptz
      where datos_borrados_en is null
-       and llego_en < ${contexto.ahora.toISOString()}::timestamptz - make_interval(months => ${meses})
+       and (llego_en < ${contexto.ahora.toISOString()}::timestamptz - make_interval(months => ${meses})
+            -- Quien no llegó a pagar no compró nada (0267): lo suyo se borra al día siguiente.
+            or (estado = 'no_pagado'
+                and llego_en < ${contexto.ahora.toISOString()}::timestamptz - interval '1 day'))
   `;
 }

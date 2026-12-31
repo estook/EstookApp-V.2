@@ -126,7 +126,7 @@ export function Devolver({
   readonly cliente: ClienteDeFacturas;
   readonly documento: DocumentoParaCorregir;
   /** Con lo que sale del cajón, si se devuelve en la caja lo que se pagó en efectivo (0144). */
-  readonly alHecho: (documentoId: string, delCajon: number) => void;
+  readonly alHecho: (documentoId: string, delCajon: number, aSuTarjeta: number) => void;
 }) {
   const [que, setQue] = useState<'todo' | 'partes'>('todo');
   const [motivo, setMotivo] = useState<MotivoDeDevolucion>('mal_hecho');
@@ -162,6 +162,8 @@ export function Devolver({
     const r = await cliente.ejecutar<{
       documentoId: string;
       delCajon?: number;
+      /** Lo que pagó en la tienda online, y le devuelve la entidad del cobro (0267). */
+      aSuTarjeta?: number;
     }>('devolver_el_documento', {
       documento_id: documento.id,
       que: pedida.que,
@@ -175,7 +177,7 @@ export function Devolver({
       setError(r.error);
       return;
     }
-    alHecho(r.datos.documentoId, r.datos.delCajon ?? 0);
+    alHecho(r.datos.documentoId, r.datos.delCajon ?? 0, r.datos.aSuTarjeta ?? 0);
   }
 
   return (

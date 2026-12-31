@@ -42,6 +42,7 @@ import { correoDelChatParaMandar } from './correos.ts';
 import { comoLista } from './listas.ts';
 import { irAlPedido } from './lo-que-avisa.ts';
 import { aparte, comoSiFuera } from './lo-que-avisa-el-reloj.ts';
+import { atenderLosSueltos, atenderSuPago, dejarElPagoPorAtender } from './pagos-online.ts';
 import { caducarElPedido, elPedidoOnline, mandarElCorreoDelPedido } from './pedidos-online.ts';
 import { cancelarSiNoConfirmo, recordarLaReserva } from './reservas-web.ts';
 
@@ -1103,7 +1104,8 @@ interface Programado {
     | 'appcc.tiempo'
     | 'pedido_online.espera'
     | 'pedido_online.caduca'
-    | 'pedido_online.correo';
+    | 'pedido_online.correo'
+    | 'pedido_online.pago';
   readonly clave: string;
   readonly cuando: Date;
   readonly organizacion_id: string;
@@ -1359,7 +1361,8 @@ export async function hacerLoProgramado(contexto: Contexto): Promise<number> {
       p.tipo === 'turno.entras' || p.tipo === 'appcc.tiempo' || p.tipo === 'pedido_online.espera'
         ? 10 * MINUTO
         : // Lo que nadie aceptó se anula siempre, por tarde que vuelva el reloj.
-          p.tipo === 'pedido_online.caduca'
+          // Y el dinero retenido de alguien se mira siempre (0267).
+          p.tipo === 'pedido_online.caduca' || p.tipo === 'pedido_online.pago'
           ? Number.POSITIVE_INFINITY
           : 2 * HORA;
     const tarde = contexto.ahora.getTime() - programado.cuando.getTime() > margen;
@@ -1383,11 +1386,23 @@ export async function hacerLoProgramado(contexto: Contexto): Promise<number> {
                       : p.tipo === 'pedido_online.espera'
                         ? (c: Contexto) => elPedidoOnlineQueEspera(c, programado)
                         : p.tipo === 'pedido_online.caduca'
-                          ? async (c: Contexto) =>
-                              (await caducarElPedido(c, programado.clave)) ? 1 : 0
-                          : p.tipo === 'pedido_online.correo'
-                            ? (c: Contexto) => mandarElCorreoDelPedido(c, programado.clave)
-                            : (c: Contexto) => elPedidoQueNoLlega(c, programado);
+                          ? async (c: Contexto) => {
+                              if (!(await caducarElPedido(c, programado.clave))) return 0;
+                              await atenderSuPago(c, programado.clave);
+                              return 1;
+                            }
+                          : p.tipo === 'pedido_online.pago'
+                            ? (c: Contexto) => {
+                                // Se atiende después, cada pago en su transacción: aquí solo se dice cuál.
+                                dejarElPagoPorAtender(
+                                  c.correlacionId,
+                                  programado.clave.split(':')[0] ?? '',
+                                );
+                                return Promise.resolve(1);
+                              }
+                            : p.tipo === 'pedido_online.correo'
+                              ? (c: Contexto) => mandarElCorreoDelPedido(c, programado.clave)
+                              : (c: Contexto) => elPedidoQueNoLlega(c, programado);
       const hecho = await aparte(contexto, `avisar al móvil (${p.tipo})`, hacer);
       if (hecho !== null) hechos += hecho;
     }
@@ -1395,6 +1410,8 @@ export async function hacerLoProgramado(contexto: Contexto): Promise<number> {
       update estook.al_movil_programado set hecho_en = now() where id = ${p.id}::bigint
     `;
   }
+  // El dinero de un pedido online que se quedó sin nadie que lo mirara (0267).
+  await aparte(contexto, 'recoger los pagos online sueltos', atenderLosSueltos);
   return hechos;
 }
 

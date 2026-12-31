@@ -14,12 +14,12 @@ let bar: UnBar;
 
 beforeAll(async () => {
   bar = await levantarUnBar();
-  await bar.base.bd.exec(
-    await readFile(
-      new URL('../migraciones/0215_pedidos_online.revertir.sql', import.meta.url),
-      'utf8',
-    ),
-  );
+  // En su orden: la 0216 va encima de la 0215.
+  for (const migracion of ['0216_pagar_online', '0215_pedidos_online']) {
+    await bar.base.bd.exec(
+      await readFile(new URL(`../migraciones/${migracion}.revertir.sql`, import.meta.url), 'utf8'),
+    );
+  }
   await bar.comoDuena(`update estook.local set direccion_de_la_carta = 'el-bar' where id = $1`, [
     bar.local,
   ]);

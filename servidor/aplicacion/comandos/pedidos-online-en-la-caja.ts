@@ -26,6 +26,7 @@ import {
   type MotivoDeRechazoOnline,
   type PedidoOnline,
 } from '../pedidos-online.ts';
+import { atenderSuPago } from '../pagos-online.ts';
 import { apuntarEnLaMesa, elLocalDelServicio } from '../sala.ts';
 import { mandarLoQueFalta } from './sala.ts';
 import { laJornadaSiguiente } from './uber-eats.ts';
@@ -68,6 +69,8 @@ function yaNoEspera(estado: PedidoOnline['estado']): FalloDeAplicacion {
       cancelado: 'El cliente ha cancelado el pedido.',
       caducado: 'Nadie lo aceptó a tiempo y se ha anulado. Si lo quieres hacer, llama al cliente.',
       nuevo: 'Ese pedido todavía espera.',
+      sin_pagar: 'El cliente todavía no lo ha pagado.',
+      no_pagado: 'El cliente no llegó a pagarlo.',
     }[estado],
   });
 }
@@ -187,6 +190,8 @@ export const aceptarPedidoOnline = comando<{ id: string }, { cuentaId: string; y
         total_centimos: pedido.totalCentimos,
       });
       await mandarLoQueFalta(contexto, localId, { id: cuentaId, por_pases: false });
+      // Lo pagado en la web se cobra ahora, por detrás: la cocina ya lo tiene (0267).
+      await atenderSuPago(contexto, pedido.id);
       await escribirAlCliente(contexto, pedido, 'aceptado');
       await tocarElServicio(contexto, localId);
       return { cuentaId, yaEstaba: false };
@@ -230,6 +235,7 @@ export const rechazarPedidoOnline = comando<
         null
       )
     `;
+    await atenderSuPago(contexto, pedido.id);
     await escribirAlCliente(contexto, pedido, 'no');
     await tocarElServicio(contexto, localId);
     return { rechazado: true };

@@ -50,6 +50,9 @@ export interface AjustesDeLaTienda {
   readonly codigosPostales: readonly string[];
   readonly envioGratisDesde: number | null;
   readonly formasEnLaPuerta: readonly FormaEnLaPuerta[];
+  /** Al recogerlo o en la puerta, y con tarjeta al pedir (0267). Una API de antes no lo dice. */
+  readonly pagaAqui?: boolean;
+  readonly pagaOnline?: boolean;
   readonly color: string | null;
   readonly diseno: DisenoDeLaCarta | null;
   readonly portadaClave: string | null;
@@ -82,6 +85,9 @@ export interface MiTiendaOnline {
     readonly pedidoMinimoCentimos: number | null;
   };
   readonly listoEn: number;
+  /** Si puede cobrar por internet, y si no, qué le falta (0267). Una API de antes no lo dice. */
+  readonly cobroPorInternet?:
+    'sin_plan' | 'sin_alta' | 'no_pedido' | 'revisando' | 'activado' | 'rechazado';
   readonly direccion: string | null;
   readonly nombre: string;
   readonly web: string | null;

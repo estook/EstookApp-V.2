@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  LA_LENGUA_EN_CASTELLANO,
+  LENGUAS_A_TRADUCIR,
   laQueSeEnsena,
+  lasLenguasDe,
   tieneAlgoQueEnsenar,
   type AjustesDeLaCartaOnline,
   type LaCartaOnlineQueSeEnsena,
+  type LenguaTraducida,
 } from '@estook/dominio';
-import { IconoCerrar, IconoIdioma, IconoLeido, IconoParaLlevar } from '@estook/iconos';
+import { IconoCerrar, IconoLeido, IconoParaLlevar } from '@estook/iconos';
 import { Boton, Cargando, DentroDeUnaHoja, ErrorEnCristiano, Hoja, clases } from '@estook/ui';
 import { LaCartaOnline, LaCartaSubida } from '@estook/ui/carta-online';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
@@ -15,9 +19,17 @@ import { guardarEnOrden } from '../ganchos/guardarEnOrden.ts';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { TuCartaSubida } from '../pantallas/TuCartaSubida.tsx';
 import { TuCartaYSuQr } from '../pantallas/TuCartaYSuQr.tsx';
-import { LaCartaEnIngles } from './LaCartaEnIngles.tsx';
+import { LaTraduccionDeLaCarta } from './LaTraduccionDeLaCarta.tsx';
 import type { LaCartaEnUber } from './laCartaEnUber.ts';
-import { loQueSeEnsenaEnCorto, paraGuardar, type LaCartaOnlineDelLocal } from './laCartaOnline.ts';
+import {
+  conLaLengua,
+  laTraduccionA,
+  lasLenguasEnCorto,
+  loQueFalta,
+  loQueSeEnsenaEnCorto,
+  paraGuardar,
+  type LaCartaOnlineDelLocal,
+} from './laCartaOnline.ts';
 import { losPlatosDe, type MiTiendaOnline } from './laTiendaOnline.ts';
 import { ElDiseno, Euros, Franja, Interr } from './piezasDeCartaOnline.tsx';
 
@@ -57,7 +69,9 @@ export function TuCartaOnline({
   const [ajustes, setAjustes] = useState<AjustesDeLaCartaOnline | null>(null);
   const [vista, setVista] = useState<'estook' | 'subida' | null>(null);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
-  const [ingles, setIngles] = useState(false);
+  /** La lengua que se está revisando. */
+  const [revisando, setRevisando] = useState<LenguaTraducida | null>(null);
+  const [lenguas, setLenguas] = useState(false);
   const [cambiando, setCambiando] = useState(false);
   const [verla, setVerla] = useState(false);
   const traduciendo = useRef(false);
@@ -83,19 +97,22 @@ export function TuCartaOnline({
     });
   }
 
-  // Fogón traduce lo que falta al abrir (y al encender el inglés): un crédito por cada 40 textos.
-  const idiomas = ajustes?.idiomas ?? false;
+  // Fogón traduce lo que falta al abrir (y al poner una lengua): un crédito por cada 40 textos de cada una.
+  // Con las guardadas, no con las que se están tocando: es de lo que habla lo leído.
+  const faltan = datos === undefined ? 0 : loQueFalta(datos, lasLenguasDe(datos.ajustes));
+  const conTienda = tienda !== null;
   useEffect(() => {
     if (datos === undefined || traduciendo.current) return;
-    if (!datos.fogon || !datos.puedeEditar || !idiomas || datos.ingles.faltan === 0) return;
-    if (datos.ajustes.abre !== 'estook') return;
+    if (!datos.fogon || !datos.puedeEditar || faltan === 0) return;
+    // Con la carta subida, los platos solo se leen en la tienda online.
+    if (datos.ajustes.abre !== 'estook' && !conTienda) return;
     traduciendo.current = true;
     void cliente.ejecutar('traducir_la_carta', {}).then((hecho) => {
       traduciendo.current = false;
       if (hecho.ok) void refrescar();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- se pide una vez por lo que falta
-  }, [datos?.ingles.faltan, datos?.fogon, idiomas]);
+  }, [faltan, datos?.fogon, conTienda]);
 
   // Si eliges «Tu carta subida» y la publicas, el QR pasa a abrirla.
   const tieneSubida = datos?.tieneCartaSubida ?? false;
@@ -138,6 +155,7 @@ export function TuCartaOnline({
       : [`${String(cuantosVan(enUber.secciones.flatMap((s) => s.platos)))} en Uber`]),
   ];
   const enCorto = loQueSeEnsenaEnCorto(datos, ajustes);
+  const enRevision = revisando === null ? null : laTraduccionA(datos, revisando);
 
   return (
     <div className="flex flex-col gap-e3">
@@ -196,6 +214,24 @@ export function TuCartaOnline({
                   <p className="mt-e2 text-etiqueta text-texto-tenue">
                     Cuando la publiques, el QR la abrirá.
                   </p>
+                )}
+                {/* La carta subida es la que es; los platos de la tienda online sí se traducen. */}
+                {conTienda && (
+                  <div className="mt-e3 flex min-h-[44px] items-center gap-e3 border-t border-borde pt-e3">
+                    <p className="min-w-0 flex-1 text-[14px]">
+                      Los idiomas de tu tienda online
+                      <small className="block text-[12px] text-texto-tenue">
+                        En {lasLenguasEnCorto(ajustes)}
+                      </small>
+                    </p>
+                    <Boton
+                      onClick={() => {
+                        setLenguas(true);
+                      }}
+                    >
+                      Cambiar
+                    </Boton>
+                  </div>
                 )}
               </section>
             )}
@@ -272,21 +308,43 @@ export function TuCartaOnline({
           ajustes={ajustes}
           puede={puede}
           cambiar={cambiar}
-          abrirElIngles={() => {
+          revisar={(lengua) => {
             setCambiando(false);
-            setIngles(true);
+            setRevisando(lengua);
           }}
         />
       </Hoja>
-      {ingles && (
-        <LaCartaEnIngles
-          datos={datos}
+      <Hoja
+        abierta={lenguas}
+        alCerrar={() => {
+          setLenguas(false);
+        }}
+        titulo="Los idiomas de tu tienda online"
+      >
+        <div className="pb-e4 pt-e2">
+          <LasLenguas
+            datos={datos}
+            ajustes={ajustes}
+            puede={puede}
+            cambiar={cambiar}
+            revisar={(lengua) => {
+              setLenguas(false);
+              setRevisando(lengua);
+            }}
+          />
+        </div>
+      </Hoja>
+      {revisando !== null && enRevision !== null && (
+        <LaTraduccionDeLaCarta
+          lengua={revisando}
+          traduccion={enRevision}
+          fogon={datos.fogon}
           puede={puede}
           alCerrar={() => {
-            setIngles(false);
+            setRevisando(null);
           }}
           alGuardar={() => {
-            setIngles(false);
+            setRevisando(null);
             void refrescar();
           }}
         />
@@ -429,13 +487,13 @@ function QueSeEnsena({
   ajustes,
   puede,
   cambiar,
-  abrirElIngles,
+  revisar,
 }: {
   readonly datos: LaCartaOnlineDelLocal;
   readonly ajustes: AjustesDeLaCartaOnline;
   readonly puede: boolean;
   readonly cambiar: (parte: Partial<AjustesDeLaCartaOnline>) => void;
-  readonly abrirElIngles: () => void;
+  readonly revisar: (lengua: LenguaTraducida) => void;
 }) {
   const ocultas = new Set(ajustes.ocultas);
   const titulo = 'mb-e1 text-[13px] font-semibold text-texto-suave';
@@ -492,24 +550,73 @@ function QueSeEnsena({
       </section>
       <section aria-label="Los idiomas de tu carta">
         <h3 className={titulo}>Los idiomas de tu carta</h3>
-        <p className="flex min-h-[34px] items-center justify-between text-[13.5px]">
-          Castellano <small className="text-[12px] text-texto-tenue">Siempre</small>
-        </p>
-        <Interr
-          etiqueta="Inglés"
-          puesto={ajustes.idiomas}
-          disabled={!puede}
-          alCambiar={(idiomas) => {
-            cambiar({ idiomas });
-          }}
+        <LasLenguas
+          datos={datos}
+          ajustes={ajustes}
+          puede={puede}
+          cambiar={cambiar}
+          revisar={revisar}
         />
-        <div className="mt-e2">
-          <Boton icono={<IconoIdioma size={18} />} onClick={abrirElIngles}>
-            Revisar la traducción
-          </Boton>
-        </div>
       </section>
     </div>
+  );
+}
+
+/**
+ * **El castellano siempre, y las que elija** (0262, apartado 5; 0266). Debajo de cada una que sale, «Revisar la
+ * traducción». La de su zona se le recomienda, y no se pone sola: es lo que ve su cliente.
+ */
+function LasLenguas({
+  datos,
+  ajustes,
+  puede,
+  cambiar,
+  revisar,
+}: {
+  readonly datos: LaCartaOnlineDelLocal;
+  readonly ajustes: AjustesDeLaCartaOnline;
+  readonly puede: boolean;
+  readonly cambiar: (parte: Partial<AjustesDeLaCartaOnline>) => void;
+  readonly revisar: (lengua: LenguaTraducida) => void;
+}) {
+  const puestas = lasLenguasDe(ajustes);
+  // Una API de antes solo sabe guardar el inglés: no se ofrece lo que no se puede guardar.
+  const lasQueHay = ajustes.lenguas === undefined ? (['en'] as const) : LENGUAS_A_TRADUCIR;
+  return (
+    <>
+      <p className="flex min-h-[34px] items-center justify-between text-[13.5px]">
+        Castellano <small className="text-[12px] text-texto-tenue">Siempre</small>
+      </p>
+      {lasQueHay.map((lengua) => {
+        const puesta = puestas.includes(lengua);
+        const nombre = LA_LENGUA_EN_CASTELLANO[lengua];
+        return (
+          <div key={lengua}>
+            <Interr
+              etiqueta={nombre}
+              nota={!puesta && datos.propuesta === lengua ? 'Recomendado en tu zona' : undefined}
+              puesto={puesta}
+              disabled={!puede}
+              alCambiar={(poner) => {
+                cambiar(conLaLengua(ajustes, lengua, poner));
+              }}
+            />
+            {puesta && laTraduccionA(datos, lengua) !== null && (
+              <button
+                type="button"
+                aria-label={`Revisar la traducción al ${nombre.toLowerCase()}`}
+                onClick={() => {
+                  revisar(lengua);
+                }}
+                className="-mt-[6px] mb-[4px] flex min-h-[28px] items-center text-[12.5px] font-semibold text-naranja"
+              >
+                Revisar la traducción
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </>
   );
 }
 

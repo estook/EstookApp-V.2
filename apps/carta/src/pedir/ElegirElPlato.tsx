@@ -8,7 +8,14 @@ import { IconoAnadir, IconoHecho, IconoQuitar } from '@estook/iconos';
 import type { GrupoEnLaTienda, PlatoEnLaTienda } from './laTienda.ts';
 import { elPrecioDe, lasElegidas } from './elCarrito.ts';
 import { usarElHabla } from './ganchos/usarElHabla.ts';
-import { LaHoja, elNombre, euros, laDescripcion, losAlergenosEnLetra } from './piezas.tsx';
+import {
+  LaHoja,
+  elNombre,
+  euros,
+  laDescripcion,
+  loQuePone,
+  losAlergenosEnLetra,
+} from './piezas.tsx';
 
 /** **Un plato abierto**: su foto, lo que lleva, sus alérgenos, sus opciones y cuántos. */
 export function ElegirElPlato({
@@ -26,7 +33,11 @@ export function ElegirElPlato({
   const { lengua, di } = usarElHabla();
   const [elegidas, setElegidas] = useState<readonly string[]>([]);
   const [cantidad, setCantidad] = useState(1);
-  const falta = loQueFaltaPorElegir(plato.grupos, elegidas);
+  // Con el nombre en su idioma: es lo que dice el botón cuando falta por elegir.
+  const falta = loQueFaltaPorElegir(
+    plato.grupos.map((g) => ({ ...g, nombre: loQuePone(g, lengua) })),
+    elegidas,
+  );
   const opciones = lasElegidas(plato, elegidas);
   const alergenos = losAlergenosJuntos(plato.alergenos, ...opciones.map((o) => o.alergenos));
   const nombre = elNombre(plato, lengua);
@@ -63,7 +74,7 @@ export function ElegirElPlato({
           return (
             <fieldset key={g.id}>
               <legend>
-                {g.nombre}
+                {loQuePone(g, lengua)}
                 <small className={tiene < g.minimo ? 'falta' : ''}>
                   {g.minimo > 0
                     ? di('elige', { cuantas: g.minimo })
@@ -82,7 +93,7 @@ export function ElegirElPlato({
                     }}
                   />
                   <i aria-hidden>{elegidas.includes(o.id) && <IconoHecho size={14} />}</i>
-                  <span>{o.nombre}</span>
+                  <span>{loQuePone(o, lengua)}</span>
                   {o.precioCentimos !== 0 && (
                     <b>
                       {o.precioCentimos > 0 ? '+' : ''}

@@ -72,6 +72,11 @@ function yaNoEspera(estado: PedidoOnline['estado']): FalloDeAplicacion {
   });
 }
 
+/** Las opciones para la cuenta, en castellano y nada más: el idioma del cliente es cosa de su página. */
+function losDeLaCuenta(opciones: PedidoOnline['platos'][number]['opciones']) {
+  return opciones.map(({ enSuIdioma: _suyo, ...o }) => o);
+}
+
 export const aceptarPedidoOnline = comando<{ id: string }, { cuentaId: string; yaEstaba: boolean }>(
   {
     nombre: 'aceptar_pedido_online',
@@ -155,7 +160,7 @@ export const aceptarPedidoOnline = comando<{ id: string }, { cuentaId: string; y
           ${crypto.randomUUID()}::uuid, ${cuentaId}::uuid, ${localId}::uuid,
           ${siguen.has(p.platoId) ? p.platoId : null}::uuid, ${p.nombre}, ${p.cantidad},
           ${p.precioCentimos}, ${destino}, ${destino === 'cocina' ? 1 : null},
-          ${ahora}::timestamptz, ${contexto.personaId}::uuid, ${JSON.stringify(p.opciones)}::text::jsonb,
+          ${ahora}::timestamptz, ${contexto.personaId}::uuid, ${JSON.stringify(losDeLaCuenta(p.opciones))}::text::jsonb,
           ${comoLista(enSuOrden(p.alergenos.filter(esAlergeno)))}::text::text[]
         )
       `;

@@ -190,6 +190,8 @@ Cada tienda pone hoy su botón arriba, y con la web serían tres. **Se propone u
 
 ## 5 · Los idiomas de las cartas
 
+> **Hecho en la [0266](0266-las-cartas-en-catalan-gallego-y-euskera.md)** (31-dic). Richi quitó el repaso por una persona, y el idioma de la zona se recomienda, no sale ya marcado.
+
 **Los idiomas de Estook por dentro, la app y el TPV, son la [0263](0263-los-idiomas-en-toda-la-aplicacion.md).** Aquí, lo que lee el cliente: la carta del QR y la página de pedir. **No es difícil**, y casi todo está preparado.
 
 | Qué                                 | Cómo está                                                                                                                                                       | Lo que falta                                                                              |

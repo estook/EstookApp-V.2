@@ -209,10 +209,10 @@ describe('las puertas y el código para su web', () => {
 describe('los idiomas de la carta', () => {
   const TODOS = ['es', 'ca', 'gl', 'eu', 'en'] as const;
 
-  it('el castellano siempre, y uno sin repasar no sale aunque se haya elegido', () => {
-    expect(lasLenguasQueSalen(['ca', 'en'], false, ['es', 'en'])).toEqual(['es', 'en']);
-    expect(lasLenguasQueSalen(['ca', 'en'], false, TODOS)).toEqual(['es', 'ca', 'en']);
-    expect(lasLenguasQueSalen([], true, TODOS)).toEqual(['es']);
+  it('el castellano siempre, y las que elija el local', () => {
+    expect(lasLenguasQueSalen(['en', 'ca'], false)).toEqual(['es', 'ca', 'en']);
+    expect(lasLenguasQueSalen(['gl', 'eu'], true)).toEqual(['es', 'gl', 'eu']);
+    expect(lasLenguasQueSalen([], true)).toEqual(['es']);
   });
 
   it('quien no ha tocado nada sigue como estaba', () => {
@@ -226,6 +226,12 @@ describe('los idiomas de la carta', () => {
     expect(laLenguaDelCliente(['ca-ES', 'es-ES'], ['es', 'en'])).toBe('es');
     expect(laLenguaDelCliente(['de-DE'], ['es'])).toBe('es');
     expect(laLenguaDelCliente([], TODOS)).toBe('es');
+  });
+
+  it('a un móvil en catalán, en una carta sin catalán, le sale el castellano y no el inglés', () => {
+    expect(laLenguaDelCliente(['ca'], ['es', 'en'])).toBe('es');
+    expect(laLenguaDelCliente(['eu', 'en'], ['es', 'en'])).toBe('es');
+    expect(laLenguaDelCliente(['fr-FR'], ['es', 'ca', 'en'])).toBe('en');
   });
 
   it('propone el de su comunidad', () => {

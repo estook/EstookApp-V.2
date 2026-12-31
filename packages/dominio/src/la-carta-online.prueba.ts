@@ -3,7 +3,9 @@ import {
   claveDelTexto,
   comoEstaAbierto,
   cuantoFiltra,
-  elIdiomaDelMovil,
+  NOMBRE_DEL_ALERGENO_EN,
+  enLaLengua,
+  lasLenguasDe,
   esUnaBodega,
   laBodega,
   laFormaDelLogo,
@@ -13,6 +15,7 @@ import {
   losAlergenosJuntos,
   pasaElFiltro,
   tieneAlgoQueEnsenar,
+  traducido,
   type LaCartaOnlineEntera,
   type PlatoDeLaCartaOnline,
   type TextoParaTraducir,
@@ -298,13 +301,53 @@ describe('la bodega, por copa y por botella', () => {
   });
 });
 
-describe('el idioma del móvil', () => {
-  it('en castellano quien lo tiene en una lengua de España; los demás, en inglés', () => {
-    expect(elIdiomaDelMovil(['es-ES', 'en'])).toBe('es');
-    expect(elIdiomaDelMovil(['ca'])).toBe('es');
-    expect(elIdiomaDelMovil(['fr-FR', 'es'])).toBe('en');
-    expect(elIdiomaDelMovil(['en-GB'])).toBe('en');
-    expect(elIdiomaDelMovil([])).toBe('es');
+describe('las lenguas de la carta (0266)', () => {
+  const croquetas = plato('croquetas', {
+    en: { nombre: 'Ham croquettes', descripcion: null },
+    otras: { ca: { nombre: 'Croquetes de pernil', descripcion: null } },
+  });
+
+  it('cada lengua con lo suyo; en castellano, o sin traducir, nada', () => {
+    expect(enLaLengua(croquetas, 'ca')?.nombre).toBe('Croquetes de pernil');
+    expect(enLaLengua(croquetas, 'en')?.nombre).toBe('Ham croquettes');
+    expect(enLaLengua(croquetas, 'es')).toBeNull();
+    expect(enLaLengua(croquetas, 'eu')).toBeNull();
+    // Una API de antes no manda `otras`.
+    expect(enLaLengua({ en: 'Starters' }, 'ca')).toBeNull();
+  });
+
+  it('lo traducido se reparte: el inglés donde siempre, para una app de antes', () => {
+    expect(traducido({ en: 'Starters', gl: 'Entrantes' })).toEqual({
+      en: 'Starters',
+      otras: { gl: 'Entrantes' },
+    });
+    expect(traducido({})).toEqual({ en: null });
+  });
+
+  it('las que el local no quiere no salen', () => {
+    const carta = laQueSeEnsena(
+      {
+        ...CARTA,
+        secciones: CARTA.secciones.slice(0, 1).map((s) => ({ ...s, platos: [croquetas] })),
+      },
+      { ...losAjustesDeSerie(false), idiomas: false, lenguas: ['es', 'ca'] },
+    );
+    expect(carta.lenguas).toEqual(['es', 'ca']);
+    const suyo = carta.secciones[0]?.platos[0];
+    expect(suyo?.en).toBeNull();
+    expect(suyo?.otras?.ca?.nombre).toBe('Croquetes de pernil');
+  });
+
+  it('con una API de antes, el castellano y el inglés si está puesto', () => {
+    expect(lasLenguasDe({ idiomas: true })).toEqual(['es', 'en']);
+    expect(lasLenguasDe({ idiomas: false })).toEqual(['es']);
+  });
+
+  it('en cada lengua, los catorce alérgenos con su nombre y ninguno repetido', () => {
+    for (const nombres of Object.values(NOMBRE_DEL_ALERGENO_EN)) {
+      expect(Object.keys(nombres)).toHaveLength(14);
+      expect(new Set(Object.values(nombres)).size).toBe(14);
+    }
   });
 });
 

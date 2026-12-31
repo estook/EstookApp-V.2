@@ -3,25 +3,26 @@ import type {
   ComoSeCobraElEnvase,
   DisenoDeLaCarta,
   Distintivo,
-  EnIngles,
+  EnOtraLengua,
   FormaEnLaPuerta,
   FraseDeLaTienda,
   LenguaDeLaCarta,
   PorQueNoSePide,
+  Traducido,
 } from '@estook/dominio';
 
 /**
  * **Lo que devuelve el servidor de la tienda online** (0265): las mismas formas que
  * `servidor/aplicacion/comandos/pedir-online.ts` y `servidor/aplicacion/la-tienda-online.ts`.
  */
-export interface OpcionEnLaTienda {
+export interface OpcionEnLaTienda extends Traducido<string> {
   readonly id: string;
   readonly nombre: string;
   readonly precioCentimos: number;
   readonly alergenos: readonly Alergeno[];
 }
 
-export interface GrupoEnLaTienda {
+export interface GrupoEnLaTienda extends Traducido<string> {
   readonly id: string;
   readonly nombre: string;
   readonly minimo: number;
@@ -29,11 +30,10 @@ export interface GrupoEnLaTienda {
   readonly opciones: readonly OpcionEnLaTienda[];
 }
 
-export interface PlatoEnLaTienda {
+export interface PlatoEnLaTienda extends Traducido<EnOtraLengua> {
   readonly id: string;
   readonly nombre: string;
   readonly descripcion: string | null;
-  readonly en: EnIngles | null;
   readonly precioCentimos: number;
   readonly foto: string | null;
   readonly miniatura: string | null;
@@ -46,10 +46,9 @@ export interface PlatoEnLaTienda {
   readonly grupos: readonly GrupoEnLaTienda[];
 }
 
-export interface SeccionEnLaTienda {
+export interface SeccionEnLaTienda extends Traducido<string> {
   readonly id: string;
   readonly nombre: string;
-  readonly en: string | null;
   readonly platos: readonly PlatoEnLaTienda[];
 }
 
@@ -129,6 +128,8 @@ export interface MiPedido {
     readonly enSuIdioma: string | null;
     readonly cantidad: number;
     readonly opciones: readonly string[];
+    /** Una API de antes de la 0266 no lo manda. */
+    readonly opcionesEnSuIdioma?: readonly string[];
     readonly importeCentimos: number;
   }[];
   readonly envaseCentimos: number;

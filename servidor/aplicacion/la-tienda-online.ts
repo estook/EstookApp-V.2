@@ -11,11 +11,13 @@ import {
   fechaEnElLocal,
   llevaEstookTpv,
   precioEnLaPlataforma,
+  soloEnLasLenguas,
   yaTraeSuEnvase,
   type Centimos,
   type ComoEstaLaTienda,
   type DisenoDeLaCarta,
   type ElEnvaseDelLocal,
+  type EnOtraLengua,
   type FormaEnLaPuerta,
   type HorarioDeLaSemana,
   type LenguaDeLaCarta,
@@ -23,11 +25,18 @@ import {
   type PlatoDeLaCartaOnline,
   type SeccionDeLaCartaOnline,
   type TramoDelHorario,
+  type Traducido,
 } from '@estook/dominio';
 import type { Contexto } from './contrato.ts';
 import { comoSeCobraElEnvase, hayPedidosOnlineEnLaBase } from './el-envase.ts';
 import { comoHorario, comoRedondeo } from './la-carta-en-uber-guardada.ts';
-import { LOCAL_SIN_DATOS, elMinutoEnElLocal, laCartaEntera } from './la-carta-online.ts';
+import {
+  LOCAL_SIN_DATOS,
+  elMinutoEnElLocal,
+  elNombreTraducido,
+  laCartaEntera,
+  lasTraducciones,
+} from './la-carta-online.ts';
 import { comoLista } from './listas.ts';
 import { losGruposDeLosPlatos, type OpcionLeida } from './opciones.ts';
 import { enNombreDelSistema } from './pago.ts';
@@ -332,7 +341,7 @@ export async function siSePideOnline(
 
 // ═══ Lo que se vende ═════════════════════════════════════════════════════════
 
-export interface GrupoEnLaTienda {
+export interface GrupoEnLaTienda extends Traducido<string> {
   readonly id: string;
   readonly nombre: string;
   readonly minimo: number;
@@ -340,7 +349,7 @@ export interface GrupoEnLaTienda {
   readonly opciones: readonly OpcionEnLaTienda[];
 }
 
-export interface OpcionEnLaTienda {
+export interface OpcionEnLaTienda extends Traducido<string> {
   readonly id: string;
   readonly nombre: string;
   /** Lo que suma, ya con la regla del precio online. */
@@ -348,11 +357,10 @@ export interface OpcionEnLaTienda {
   readonly alergenos: readonly string[];
 }
 
-export interface PlatoEnLaTienda {
+export interface PlatoEnLaTienda extends Traducido<EnOtraLengua> {
   readonly id: string;
   readonly nombre: string;
   readonly descripcion: string | null;
-  readonly en: PlatoDeLaCartaOnline['en'];
   readonly precioCentimos: number;
   readonly foto: string | null;
   readonly miniatura: string | null;
@@ -366,10 +374,9 @@ export interface PlatoEnLaTienda {
   readonly grupos: readonly GrupoEnLaTienda[];
 }
 
-export interface SeccionEnLaTienda {
+export interface SeccionEnLaTienda extends Traducido<string> {
   readonly id: string;
   readonly nombre: string;
-  readonly en: string | null;
   readonly esBebida: boolean;
   readonly platos: readonly PlatoEnLaTienda[];
 }
@@ -420,6 +427,7 @@ export async function loQueVendeLaTienda(
   contexto: Contexto,
   localId: string,
   tienda: LaTiendaGuardada,
+  lenguas: readonly LenguaDeLaCarta[],
 ): Promise<{
   readonly secciones: readonly SeccionEnLaTienda[];
   readonly opciones: LasOpcionesEnteras;
@@ -441,6 +449,11 @@ export async function loQueVendeLaTienda(
     losGruposDeLosPlatos(contexto, localId, ids),
     loQueSonLosPlatos(contexto, localId, ids),
   ]);
+  const deLasOpciones = await lasTraducciones(contexto, [
+    ...new Set([...grupos.values()].flat().flatMap((g) => [g.id, ...g.opciones.map((o) => o.id)])),
+  ]);
+  const enSusLenguas = (entidad: 'grupo_de_opciones' | 'opcion', id: string) =>
+    soloEnLasLenguas(elNombreTraducido(deLasOpciones, entidad, id), lenguas);
   const opciones = new Map<
     string,
     { grupo: string; precioCentimos: number; opcion: OpcionLeida }
@@ -451,7 +464,7 @@ export async function loQueVendeLaTienda(
       id: p.id,
       nombre: p.nombre,
       descripcion: p.descripcion,
-      en: p.en,
+      ...soloEnLasLenguas(p, lenguas),
       precioCentimos: precio,
       foto: p.foto,
       miniatura: p.miniatura,
@@ -464,12 +477,19 @@ export async function loQueVendeLaTienda(
       grupos: (grupos.get(p.id) ?? []).map((g) => ({
         id: g.id,
         nombre: g.nombre,
+        ...enSusLenguas('grupo_de_opciones', g.id),
         minimo: g.minimo,
         maximo: g.maximo,
         opciones: g.opciones.map((o) => {
           const precioCentimos = precioDeLaOpcion(o.precioCentimos, tienda.regla);
           opciones.set(o.id, { grupo: g.nombre, precioCentimos, opcion: o });
-          return { id: o.id, nombre: o.nombre, precioCentimos, alergenos: o.alergenos };
+          return {
+            id: o.id,
+            nombre: o.nombre,
+            ...enSusLenguas('opcion', o.id),
+            precioCentimos,
+            alergenos: o.alergenos,
+          };
         }),
       })),
     };
@@ -477,7 +497,7 @@ export async function loQueVendeLaTienda(
   const comoSeccion = (s: SeccionDeLaCartaOnline): SeccionEnLaTienda => ({
     id: s.id,
     nombre: s.nombre,
-    en: s.en,
+    ...soloEnLasLenguas(s, lenguas),
     esBebida: s.esBebida,
     platos: s.platos.flatMap((p) => {
       const precio = seVende(p);

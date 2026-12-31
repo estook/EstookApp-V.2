@@ -216,7 +216,11 @@ export function MiPedido({
           <div key={String(i)} className="to-linea to-suelta">
             <span>
               {p.cantidad} × {lengua === 'es' ? p.nombre : (p.enSuIdioma ?? p.nombre)}
-              {p.opciones.length > 0 && <small>{p.opciones.join(', ')}</small>}
+              {p.opciones.length > 0 && (
+                <small>
+                  {(lengua === 'es' ? p.opciones : (p.opcionesEnSuIdioma ?? p.opciones)).join(', ')}
+                </small>
+              )}
             </span>
             <b>{euros(p.importeCentimos)}</b>
           </div>

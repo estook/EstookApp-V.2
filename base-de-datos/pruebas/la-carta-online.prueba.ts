@@ -21,11 +21,15 @@ let api: ApiDePrueba;
 let rosa: string;
 const SECRETO_DEL_RELOJ = 'el-secreto-del-reloj-de-la-carta-online';
 
-/** Fogón de mentira: «traduce» poniendo «EN » delante, y apunta lo que le piden. */
+/** Fogón de mentira: «traduce» poniendo delante la lengua que le piden («EN », «CA »…), y lo apunta. */
+const LA_LENGUA = { INGLÉS: 'EN', CATALÁN: 'CA', GALLEGO: 'GL', EUSKERA: 'EU' } as const;
 function traduceDeMentira(peticion: PeticionAFogon): string {
   const ultimo = peticion.mensajes.at(-1)?.texto ?? '[]';
   const lista = JSON.parse(ultimo) as { i: number; texto: string }[];
-  return JSON.stringify({ traducciones: lista.map((t) => ({ i: t.i, en: `EN ${t.texto}` })) });
+  const cual = /del castellano al (\S+)/.exec(peticion.reglas)?.[1] as keyof typeof LA_LENGUA;
+  return JSON.stringify({
+    traducciones: lista.map((t) => ({ i: t.i, traducido: `${LA_LENGUA[cual]} ${t.texto}` })),
+  });
 }
 const modelo = modeloDeMentira(traduceDeMentira);
 
@@ -186,6 +190,14 @@ describe('la carta online, sin sesión', () => {
         await api.consultar(null, 'los_agotados_de_la_carta', { direccion: 'bar-centro' }),
       ).agotados,
     ).toEqual([]);
+  });
+
+  it('quien no ha tocado nada también dice en qué lenguas sale (0266)', async () => {
+    // Sin ellas, la app cree que habla con una API de antes y no enseña los interruptores.
+    const { ajustes } = losDatos<{ ajustes: { lenguas: string[] } }>(
+      await api.consultar(rosa, 'la_carta_online', {}),
+    );
+    expect(ajustes.lenguas).toEqual(['es', 'en']);
   });
 
   it('un plato que no está en la carta no sale', async () => {
@@ -431,5 +443,163 @@ describe('el menú del día (0195)', () => {
     );
     expect((await laCartaPublica()).online?.menus).toEqual([]);
     losDatos(await api.ejecutar(rosa, 'guardar_la_carta_online', DE_SERIE));
+  });
+});
+
+describe('en catalán, gallego y euskera (0266)', () => {
+  interface Textos {
+    textos: { entidad: string; entidadId: string; campo: string; es: string; en: string | null }[];
+    faltan: number;
+  }
+  interface Leida {
+    ajustes: { idiomas: boolean; lenguas: string[] };
+    ingles: Textos;
+    otras: Partial<Record<'ca' | 'gl' | 'eu', Textos>>;
+    propuesta: string | null;
+  }
+  const leer = async () => losDatos<Leida>(await api.consultar(rosa, 'la_carta_online', {}));
+  const guardar = async (mas: Record<string, unknown>) =>
+    losDatos<{ idiomas: boolean; lenguas: string[] }>(
+      await api.ejecutar(rosa, 'guardar_la_carta_online', { ...DE_SERIE, ...mas }),
+    );
+  const traducirTodo = async () => {
+    for (let i = 0; i < 10; i += 1) {
+      const hecho = losDatos<{ faltan: number }>(await api.ejecutar(rosa, 'traducir_la_carta', {}));
+      if (hecho.faltan === 0) return;
+    }
+    throw new Error('sigue faltando algo por traducir');
+  };
+  type Otras = { otras?: Record<string, { nombre: string } | string> };
+  const unaCana = async () => {
+    const online = (await laCartaPublica()).online as unknown as {
+      lenguas: string[];
+      secciones: (Otras & { nombre: string; platos: (PlatoOnline & Otras)[] })[];
+    };
+    return {
+      lenguas: online.lenguas,
+      cana: online.secciones.flatMap((s) => s.platos).find((p) => p.nombre === 'Caña'),
+      seccion: online.secciones.find((s) => s.nombre === 'Cervezas'),
+    };
+  };
+
+  it('salen las que elige el local, y solo esas llegan al móvil del cliente', async () => {
+    expect(await guardar({ idiomas_elegidos: ['eu', 'ca', 'en'] })).toMatchObject({
+      idiomas: true,
+      lenguas: ['es', 'ca', 'eu', 'en'],
+    });
+    expect((await leer()).otras.ca?.faltan).toBeGreaterThan(0);
+    await traducirTodo();
+    const { lenguas, cana, seccion } = await unaCana();
+    expect(lenguas).toEqual(['es', 'ca', 'eu', 'en']);
+    expect(cana?.otras).toEqual({
+      ca: { nombre: 'CA Caña', descripcion: null },
+      eu: { nombre: 'EU Caña', descripcion: null },
+    });
+    expect(cana?.en?.nombre).toBe('EN Caña');
+    expect(seccion?.otras).toEqual({ ca: 'CA Cervezas', eu: 'EU Cervezas' });
+
+    // Quitada una, deja de viajar aunque siga traducida.
+    await guardar({ idiomas: false, idiomas_elegidos: ['ca'] });
+    const sin = await unaCana();
+    expect(sin.lenguas).toEqual(['es', 'ca']);
+    expect(sin.cana?.en).toBeNull();
+    expect(sin.cana?.otras).toEqual({ ca: { nombre: 'CA Caña', descripcion: null } });
+  });
+
+  it('una app de antes pone y quita el inglés sin llevarse las demás', async () => {
+    expect((await guardar({ idiomas: true })).lenguas).toEqual(['es', 'ca', 'en']);
+    expect((await guardar({ idiomas: false })).lenguas).toEqual(['es', 'ca']);
+  });
+
+  it('lo corregido en una lengua no toca las otras', async () => {
+    const cana = platos['Caña'] ?? '';
+    losDatos(
+      await api.ejecutar(rosa, 'corregir_el_ingles', {
+        lengua: 'ca',
+        textos: [{ entidad: 'plato', entidad_id: cana, campo: 'nombre', en: 'Canya' }],
+      }),
+    );
+    await guardar({ idiomas_elegidos: ['ca', 'en'] });
+    const leida = await leer();
+    const suyo = (t: Textos | undefined) =>
+      t?.textos.find((x) => x.entidadId === cana && x.campo === 'nombre')?.en;
+    expect(suyo(leida.otras.ca)).toBe('Canya');
+    expect(suyo(leida.ingles)).toBe('EN Caña');
+  });
+
+  it('propone la de su zona, y no la pone sola', async () => {
+    await comoDuena(
+      `update estook.local set codigo_postal = '36201' where direccion_de_la_carta = 'bar-centro'`,
+    );
+    const { propuesta, ajustes } = await leer();
+    expect(propuesta).toBe('gl');
+    expect(ajustes.lenguas).not.toContain('gl');
+  });
+
+  it('si vende online, también las opciones; y al crearse de nuevo no se vuelven a pagar', async () => {
+    const sinTienda = (await leer()).ingles.textos.map((t) => t.entidad);
+    expect(sinTienda).not.toContain('opcion');
+    const [local] = await comoDuena<{ id: string; organizacion_id: string }>(
+      `select id, organizacion_id from estook.local where direccion_de_la_carta = 'bar-centro'`,
+    );
+    await comoDuena(
+      `insert into estook.tienda_online (local_id, organizacion_id, empezada_en, empezada_de)
+       values ($1, $2, now(), 'todo')`,
+      [local?.id, local?.organizacion_id],
+    );
+    const [grupo] = await comoDuena<{ id: string }>(
+      `insert into estook.grupo_de_opciones (local_id, nombre, minimo, maximo)
+       values ($1, 'El punto', 1, 1) returning id`,
+      [local?.id],
+    );
+    await comoDuena(
+      `insert into estook.grupo_del_plato (local_id, grupo_id, plato_id, orden) values ($1, $2, $3, 0)`,
+      [local?.id, grupo?.id, platos['Caña']],
+    );
+    const nueva = async () =>
+      (
+        await comoDuena<{ id: string }>(
+          `insert into estook.opcion_de_grupo (local_id, grupo_id, nombre, orden)
+           values ($1, $2, 'Poco hecho', 0) returning id`,
+          [local?.id, grupo?.id],
+        )
+      )[0]?.id ?? '';
+    const primera = await nueva();
+    await traducirTodo();
+    losDatos(
+      await api.ejecutar(rosa, 'corregir_el_ingles', {
+        lengua: 'ca',
+        textos: [{ entidad: 'opcion', entidad_id: primera, campo: 'nombre', en: 'Poc feta' }],
+      }),
+    );
+
+    // Guardar un grupo borra sus opciones y las crea otra vez, con otro identificador.
+    await comoDuena('delete from estook.opcion_de_grupo where id = $1', [primera]);
+    const segunda = await nueva();
+    const pedidas = modelo.pedidas.length;
+    await traducirTodo();
+    expect(modelo.pedidas.length).toBe(pedidas);
+    const suya = (await leer()).otras.ca?.textos.find((t) => t.entidadId === segunda);
+    expect(suya?.en).toBe('Poc feta');
+  });
+
+  it('el reloj traduce a todas, también con el QR abriendo la carta subida si vende online', async () => {
+    await comoDuena(
+      `update estook.carta_online c set abre = 'subida' from estook.local l
+        where l.id = c.local_id and l.direccion_de_la_carta = 'bar-centro'`,
+    );
+    const hechos = losDatos<{ creados: { platoId: string }[] }>(
+      await api.ejecutar(rosa, 'crear_platos', {
+        seccion_id: entrantes,
+        platos: [{ nombre: 'Gildas', precio_centimos: 300 }],
+      }),
+    );
+    const quien = { tokenDeSesion: null, correlacionId: crypto.randomUUID() };
+    expect(await api.despachador.latir(quien, SECRETO_DEL_RELOJ)).not.toBeNull();
+    const leida = await leer();
+    const suyo = (t: Textos | undefined) =>
+      t?.textos.find((x) => x.entidadId === hechos.creados[0]?.platoId)?.en;
+    expect(suyo(leida.otras.ca)).toBe('CA Gildas');
+    expect(suyo(leida.ingles)).toBe('EN Gildas');
   });
 });

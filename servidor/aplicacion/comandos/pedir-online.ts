@@ -18,6 +18,7 @@ import {
   laCuentaDelPedidoOnline,
   lasCifrasDelTelefono,
   lasHorasParaPedir,
+  enLaLengua,
   lasLenguasQueSalen,
   loQueFaltaPorElegir,
   losAlergenosJuntos,
@@ -244,9 +245,10 @@ export const laTiendaOnline = consulta<{ direccion: string }, LaTiendaOnline>({
       losAjustesDeLaCartaOnline(contexto, local.id, false),
       lasLenguasDelLocal(contexto, local.id),
     ]);
+    const enLasQueSale = lasLenguasQueSalen(lenguas.elegidas, lenguas.conIngles);
     // De una en una: cada una cambia quién lee en la base (`comoSiFuera`).
     const vendido = await comoQuienLlevaLaCarta(contexto, local, (suyo) =>
-      loQueVendeLaTienda(suyo, local.id, tienda),
+      loQueVendeLaTienda(suyo, local.id, tienda, enLasQueSale),
     );
     const ahora = await loDeAhora(contexto, local, tienda);
     const secciones = vendido?.secciones ?? [];
@@ -276,7 +278,7 @@ export const laTiendaOnline = consulta<{ direccion: string }, LaTiendaOnline>({
         secciones.flatMap((s) => s.platos).find((p) => p.foto !== null)?.foto ??
         null,
       frase: tienda.frase,
-      lenguas: lasLenguasQueSalen(lenguas.elegidas, lenguas.conIngles),
+      lenguas: enLasQueSale,
       secciones,
       recoger: tienda.recoger,
       aDomicilio: tienda.aDomicilio && tienda.codigosPostales.length > 0,
@@ -435,14 +437,14 @@ export const pedirEnLaTienda = comando<EntradaPedirEnLaTienda, { id: string; yaE
       throw noSePuede('hora', 'A esa hora ya no se puede.');
     }
 
+    const lengua = entrada.lengua ?? 'es';
     // ── Qué lleva y cuánto cuesta ───────────────────────────────────────────────
     const carta = await comoQuienLlevaLaCarta(contexto, local, (suyo) =>
-      loQueVendeLaTienda(suyo, local.id, tienda),
+      loQueVendeLaTienda(suyo, local.id, tienda, [lengua]),
     );
     const aLaVenta = new Map(
       (carta?.secciones ?? []).flatMap((s) => s.platos.map((p) => [p.id, p] as const)),
     );
-    const lengua = entrada.lengua ?? 'es';
     const platos: PlatoPedidoOnline[] = [];
     const paraLaCuenta: { cantidad: number; precioCentimos: number; deBeber: boolean }[] = [];
     for (const pedido of entrada.platos) {
@@ -465,10 +467,11 @@ export const pedirEnLaTienda = comando<EntradaPedirEnLaTienda, { id: string; yaE
       }
       const opciones = elegidas.flatMap((o) => suyas.get(o) ?? []);
       const precioCentimos = loQueCuesta(plato.precioCentimos, opciones);
+      const traducidas = new Map(opciones.map((o) => [o.id, enLaLengua(o, lengua)] as const));
       platos.push({
         platoId: plato.id,
         nombre: plato.nombre,
-        enSuIdioma: lengua === 'en' ? (plato.en?.nombre ?? null) : null,
+        enSuIdioma: enLaLengua(plato, lengua)?.nombre ?? null,
         cantidad: pedido.cantidad,
         precioCentimos,
         opciones: elegidas.flatMap((opcionId) => {
@@ -480,6 +483,7 @@ export const pedirEnLaTienda = comando<EntradaPedirEnLaTienda, { id: string; yaE
                   opcionId,
                   grupo: entera.grupo,
                   nombre: entera.opcion.nombre,
+                  enSuIdioma: traducidas.get(opcionId) ?? null,
                   precioCentimos: entera.precioCentimos,
                   anade: entera.opcion.anade,
                   quita: entera.opcion.quita,
@@ -582,6 +586,8 @@ export interface MiPedidoOnline {
     readonly enSuIdioma: string | null;
     readonly cantidad: number;
     readonly opciones: readonly string[];
+    /** Las mismas, en el idioma en que pidió; en castellano, las que no estuvieran traducidas. */
+    readonly opcionesEnSuIdioma: readonly string[];
     readonly importeCentimos: number;
   }[];
   readonly envaseCentimos: number;
@@ -691,6 +697,7 @@ export const miPedidoOnline = comando<z.infer<typeof entradaMiPedido>, MiPedidoO
         enSuIdioma: p.enSuIdioma,
         cantidad: p.cantidad,
         opciones: p.opciones.map((o) => o.nombre),
+        opcionesEnSuIdioma: p.opciones.map((o) => o.enSuIdioma ?? o.nombre),
         importeCentimos: p.cantidad * p.precioCentimos,
       })),
       envaseCentimos: f.envase_cantidad * f.envase_centimos,

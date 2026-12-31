@@ -1,26 +1,32 @@
 import {
+  ENTIDADES_TRADUCIDAS,
   claveDelTexto,
   comoEstaAbierto,
   comoSeVeLaSeccion,
   diaDeLaSemana,
   elHorarioDeGoogle,
   esUnDisenoDeLaCarta,
+  esUnaLenguaDeLaCarta,
   fechaEnElLocal,
+  lasLenguasQueSalen,
   losAjustesDeSerie,
   losAlergenosJuntos,
+  traducido,
   type AjustesDeLaCartaOnline,
   type ColorDeLaBotonera,
   type ComoEstaAbierto,
   type Distintivo,
   type ElLocalDeLaCartaOnline,
-  type EnIngles,
+  type EnOtraLengua,
   type FechaOperativa,
   type IconoDeLaSeccion,
   type LaCartaOnlineEntera,
+  type LenguaTraducida,
   type MenuDeLaCartaOnline,
   type PlatoDeLaCartaOnline,
   type SeccionDeLaCartaOnline,
   type TextoParaTraducir,
+  type Traducido,
   type TraduccionGuardada,
   type TramoDelHorario,
 } from '@estook/dominio';
@@ -105,6 +111,7 @@ interface FilaDeAjustes {
   alergenos: boolean;
   agotados: boolean;
   idiomas: boolean;
+  elegidas: unknown;
   boton_reservar: boolean;
   boton_alergenos: boolean;
   boton_llamar: boolean;
@@ -120,12 +127,15 @@ export async function losAjustesDeLaCartaOnline(
   localId: string,
   tieneCartaSubida: boolean,
 ): Promise<AjustesDeLaCartaOnline> {
-  const serie = losAjustesDeSerie(tieneCartaSubida);
+  const deSerie = losAjustesDeSerie(tieneCartaSubida);
+  // Con sus lenguas también quien no ha tocado nada: sin ellas, la app cree que habla con una API de antes.
+  const serie = { ...deSerie, lenguas: lasLenguasQueSalen(null, deSerie.idiomas) };
   if (!(await hayCartaOnlineEnLaBase(contexto))) return serie;
   const filas = await enNombreDelSistema(
     contexto,
     () => contexto.sql<FilaDeAjustes[]>`
       select diseno, abre, ocultas::text[] as ocultas, menu_del_dia, alergenos, agotados, idiomas,
+             to_jsonb(carta_online) -> 'idiomas_elegidos' as elegidas,
              boton_reservar, boton_alergenos, boton_llamar, boton_web, para_llevar,
              envio_centimos, pedido_minimo_centimos
         from estook.carta_online where local_id = ${localId}::uuid
@@ -133,6 +143,11 @@ export async function losAjustesDeLaCartaOnline(
   );
   const f = filas[0];
   if (f === undefined) return serie;
+  // De la fila entera: sin la 0215 no hay columna (lección 225). Nulo: quien no ha elegido desde entonces.
+  const lenguas = lasLenguasQueSalen(
+    Array.isArray(f.elegidas) ? f.elegidas.filter(esUnaLenguaDeLaCarta) : null,
+    f.idiomas,
+  );
   return {
     diseno: esUnDisenoDeLaCarta(f.diseno) ? f.diseno : serie.diseno,
     // Si quitó la carta subida, el QR abre la de Estook: nunca una página en blanco.
@@ -141,7 +156,8 @@ export async function losAjustesDeLaCartaOnline(
     menuDelDia: f.menu_del_dia,
     alergenos: f.alergenos,
     agotados: f.agotados,
-    idiomas: f.idiomas,
+    idiomas: lenguas.includes('en'),
+    lenguas,
     botonReservar: f.boton_reservar,
     botonAlergenos: f.boton_alergenos,
     botonLlamar: f.boton_llamar,
@@ -192,32 +208,54 @@ interface FilaDeTraduccion {
   entidad: string;
   entidad_id: string;
   campo: string;
+  idioma: LenguaTraducida;
   texto: string;
   del_texto: string | null;
   propuesta_por_ia: boolean;
   aprobada: boolean;
 }
 
-/** Las traducciones al inglés de unos platos y secciones, por `claveDelTexto`. */
+/** Lo traducido, por lengua y por `claveDelTexto`. */
+export type LasTraducciones = ReadonlyMap<LenguaTraducida, ReadonlyMap<string, FilaDeTraduccion>>;
+
+/** Las traducciones de unos platos, secciones y opciones, a todas las lenguas. */
 export async function lasTraducciones(
   contexto: Contexto,
   ids: readonly string[],
-): Promise<ReadonlyMap<string, FilaDeTraduccion>> {
+): Promise<LasTraducciones> {
   if (ids.length === 0) return new Map();
   // `to_jsonb`: sin la 0170, `del_texto` no existe y no se rompe (lección 225).
   const filas = await contexto.sql<FilaDeTraduccion[]>`
-    select t.entidad, t.entidad_id::text as entidad_id, t.campo, t.texto,
+    select t.entidad, t.entidad_id::text as entidad_id, t.campo, t.idioma::text as idioma, t.texto,
            to_jsonb(t) ->> 'del_texto' as del_texto, t.propuesta_por_ia, t.aprobada
       from estook.traduccion t
-     where t.idioma = 'en'
-       and t.entidad in ('plato', 'seccion_de_carta', 'seccion_de_menu', 'menu')
+     where t.idioma <> 'es'
+       and t.entidad = any (${comoLista(ENTIDADES_TRADUCIDAS)}::text::text[])
        and t.entidad_id = any (${comoLista(ids)}::text::uuid[])
   `;
-  return new Map(
-    filas.map((f) => [
-      claveDelTexto({ entidad: f.entidad, entidadId: f.entidad_id, campo: f.campo }),
-      f,
-    ]),
+  const porLengua = new Map<LenguaTraducida, Map<string, FilaDeTraduccion>>();
+  for (const f of filas) {
+    const suyas = porLengua.get(f.idioma) ?? new Map<string, FilaDeTraduccion>();
+    suyas.set(claveDelTexto({ entidad: f.entidad, entidadId: f.entidad_id, campo: f.campo }), f);
+    porLengua.set(f.idioma, suyas);
+  }
+  return porLengua;
+}
+
+/** El nombre de algo en cada lengua a la que está traducido. */
+export function elNombreTraducido(
+  traducciones: LasTraducciones,
+  entidad: string,
+  entidadId: string,
+): Traducido<string> {
+  const clave = claveDelTexto({ entidad, entidadId, campo: 'nombre' });
+  return traducido(
+    Object.fromEntries(
+      [...traducciones].flatMap(([lengua, suyas]) => {
+        const texto = suyas.get(clave)?.texto;
+        return texto === undefined ? [] : [[lengua, texto]];
+      }),
+    ),
   );
 }
 
@@ -264,19 +302,25 @@ function esUnDistintivo(valor: string): valor is Distintivo {
   return valor === 'vegetariano' || valor === 'vegano';
 }
 
-function elIngles(
-  traducciones: ReadonlyMap<string, FilaDeTraduccion>,
-  entidad: string,
+function elPlatoTraducido(
+  traducciones: LasTraducciones,
   entidadId: string,
-): EnIngles | null {
-  const nombre = traducciones.get(claveDelTexto({ entidad, entidadId, campo: 'nombre' }));
-  if (nombre === undefined) return null;
-  const descripcion = traducciones.get(claveDelTexto({ entidad, entidadId, campo: 'descripcion' }));
-  return { nombre: nombre.texto, descripcion: descripcion?.texto ?? null };
+): Traducido<EnOtraLengua> {
+  const entidad = 'plato';
+  return traducido(
+    Object.fromEntries(
+      [...traducciones].flatMap(([lengua, suyas]) => {
+        const nombre = suyas.get(claveDelTexto({ entidad, entidadId, campo: 'nombre' }));
+        if (nombre === undefined) return [];
+        const descripcion = suyas.get(claveDelTexto({ entidad, entidadId, campo: 'descripcion' }));
+        return [[lengua, { nombre: nombre.texto, descripcion: descripcion?.texto ?? null }]];
+      }),
+    ),
+  );
 }
 
 interface MenuDeHoy {
-  readonly menu: Omit<MenuDeLaCartaOnline, 'partes' | 'en'>;
+  readonly menu: Omit<MenuDeLaCartaOnline, 'partes' | 'en' | 'otras'>;
   readonly partes: readonly {
     readonly id: string;
     readonly nombre: string;
@@ -342,7 +386,7 @@ export interface LaCartaLeida {
   readonly entera: LaCartaOnlineEntera;
   /** Lo que se le puede pedir a Fogón que traduzca, y lo que ya está traducido. */
   readonly textos: readonly TextoParaTraducir[];
-  readonly traducciones: ReadonlyMap<string, FilaDeTraduccion>;
+  readonly traducciones: LasTraducciones;
 }
 
 /**
@@ -412,8 +456,7 @@ export async function laCartaEntera(
     ...new Set(textos.map((t) => t.entidadId)),
   ]);
 
-  const enIngles = (entidad: string, id: string) =>
-    traducciones.get(claveDelTexto({ entidad, entidadId: id, campo: 'nombre' }))?.texto ?? null;
+  const elNombre = (entidad: string, id: string) => elNombreTraducido(traducciones, entidad, id);
   const comoPlato = (p: UnPlato): PlatoDeLaCartaOnline => ({
     id: p.id,
     nombre: p.nombre,
@@ -436,7 +479,7 @@ export async function laCartaEntera(
             // Una unidad entera del producto (la botella); con ración («150 ml»), una parte.
             entero: p.vinculadoA.racion === null,
           },
-    en: elIngles(traducciones, 'plato', p.id),
+    ...elPlatoTraducido(traducciones, p.id),
   });
 
   // Primero la comida y después los tipos de Bebidas, cada uno en el orden de la carta.
@@ -449,7 +492,7 @@ export async function laCartaEntera(
     return {
       id: s.id,
       nombre: s.nombre,
-      en: enIngles('seccion_de_carta', s.id),
+      ...elNombre('seccion_de_carta', s.id),
       esBebida:
         s.para_hacienda === null
           ? suyos.length > 0 && deBeber * 2 > suyos.length
@@ -462,13 +505,13 @@ export async function laCartaEntera(
   const todasLasSecciones = secciones.map(comoSeccion).filter((s) => s.platos.length > 0);
   const menus: MenuDeLaCartaOnline[] = menusDeHoy.map((m) => ({
     ...m.menu,
-    en: enIngles('menu', m.menu.id),
+    ...elNombre('menu', m.menu.id),
     partes: m.partes.map((parte) => ({
       nombre: parte.nombre,
-      en: enIngles('seccion_de_menu', parte.id),
+      ...elNombre('seccion_de_menu', parte.id),
       platos: parte.platos.map((p) => ({
         nombre: p.nombre,
-        en: enIngles('plato', p.id),
+        ...elNombre('plato', p.id),
         suplementoCentimos: p.suplementoCentimos,
         agotado: porId.get(p.id)?.agotado != null,
       })),
@@ -584,13 +627,74 @@ export async function firmarLasPaginas(
   });
 }
 
-// ═══ Lo que falta por traducir ══════════════════════════════════════════════
+// ═══ Lo que se traduce, y lo que falta ══════════════════════════════════════
+
+/**
+ * **Todo lo que se traduce de un local** (0266): su carta y, si vende online, los grupos y las opciones de sus
+ * platos («El punto», «Poco hecho»), que en el QR no salen y al pedir sí.
+ */
+export async function loQueSeTraduce(
+  contexto: Contexto,
+  localId: string,
+  leida: Pick<LaCartaLeida, 'textos' | 'traducciones'>,
+): Promise<Pick<LaCartaLeida, 'textos' | 'traducciones'>> {
+  const conTienda = await contexto.sql<{ hay: boolean }[]>`
+    select to_regclass('estook.tienda_online') is not null as hay
+  `;
+  if (conTienda[0]?.hay !== true) return leida;
+  const empezada = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ hay: boolean }[]>`
+      select exists (select 1 from estook.tienda_online
+                      where local_id = ${localId}::uuid and empezada_en is not null) as hay
+    `,
+  );
+  if (empezada[0]?.hay !== true) return leida;
+  const filas = await contexto.sql<
+    { entidad: 'grupo_de_opciones' | 'opcion'; id: string; nombre: string }[]
+  >`
+    with suyos as (
+      select distinct g.id, g.nombre
+        from estook.grupo_de_opciones g
+        join estook.grupo_del_plato gp on gp.grupo_id = g.id
+        join estook.plato p on p.id = gp.plato_id and p.activo and p.en_la_carta
+       where g.local_id = ${localId}::uuid
+    )
+    select 'grupo_de_opciones' as entidad, s.id::text as id, s.nombre from suyos s
+    union all
+    select 'opcion', o.id::text, o.nombre
+      from estook.opcion_de_grupo o join suyos s on s.id = o.grupo_id
+     order by 1, 3, 2
+  `;
+  if (filas.length === 0) return leida;
+  const suyas = await lasTraducciones(
+    contexto,
+    filas.map((f) => f.id),
+  );
+  const juntas = new Map(leida.traducciones);
+  for (const [lengua, mas] of suyas) {
+    juntas.set(lengua, new Map([...(juntas.get(lengua) ?? []), ...mas]));
+  }
+  return {
+    textos: [
+      ...leida.textos,
+      ...filas.map((f) => ({
+        entidad: f.entidad,
+        entidadId: f.id,
+        campo: 'nombre' as const,
+        texto: f.nombre,
+      })),
+    ],
+    traducciones: juntas,
+  };
+}
 
 export function lasGuardadas(
-  traducciones: ReadonlyMap<string, FilaDeTraduccion>,
+  traducciones: LasTraducciones,
+  lengua: LenguaTraducida,
 ): ReadonlyMap<string, TraduccionGuardada> {
   return new Map(
-    [...traducciones].map(([clave, t]) => [
+    [...(traducciones.get(lengua) ?? [])].map(([clave, t]) => [
       clave,
       { delTexto: t.del_texto, corregida: !t.propuesta_por_ia },
     ]),

@@ -48,6 +48,8 @@ export interface PlatoPedidoOnline {
     readonly opcionId: string;
     readonly grupo: string;
     readonly nombre: string;
+    /** Como la leyó el cliente. Un pedido de antes de la 0266 no lo lleva. */
+    readonly enSuIdioma?: string | null;
     readonly precioCentimos: number;
     readonly anade: unknown;
     readonly quita: string | null;
@@ -462,7 +464,7 @@ export async function mandarElCorreoDelPedido(
       platos: p.platos.map((l) => ({
         nombre: l.enSuIdioma ?? l.nombre,
         cantidad: l.cantidad,
-        opciones: l.opciones.map((o) => o.nombre),
+        opciones: l.opciones.map((o) => o.enSuIdioma ?? o.nombre),
         importeCentimos: l.cantidad * l.precioCentimos,
       })),
       envaseCentimos: p.envaseCantidad * p.envaseCentimos,

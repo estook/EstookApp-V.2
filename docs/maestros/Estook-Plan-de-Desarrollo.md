@@ -467,13 +467,12 @@ Cada entrega se da por buena funcionando, probada en móvil real y con datos de 
 
 _Decidido con Richi el 31-dic: [0262](../decisiones/0262-pedir-online-lo-decidido-y-donde-encaja.md), **que manda**, y por dentro la [0261](../decisiones/0261-los-pedidos-online-la-investigacion.md). Tapaya, en [su documento](../estook-tpv-android-y-el-cobro.md), apartado 12; lo legal, en [lo investigado](../legal/lo-investigado.md), J. Sus maquetas, aprobadas: [la tienda](../maquetas/pedidos-online.html) y [la caja](../maquetas/pedidos-online-en-la-caja.html)._
 
-**Hecho.** La parte 1 ([0265](../decisiones/0265-pedidos-online-parte-1.md)): la tienda de cada local, para recoger y a domicilio, pagando en el local o en la puerta; «Elegir platos», «Pedidos online» e «Integrar en tu web»; el envase; «ONLINE» en Para llevar; y «Tus tiendas», donde cada canal se para por su lado.
+**Hecho.** La parte 1 ([0265](../decisiones/0265-pedidos-online-parte-1.md)): la tienda de cada local, para recoger y a domicilio, pagando en el local o en la puerta; «Elegir platos», «Pedidos online» e «Integrar en tu web»; el envase; «ONLINE» en Para llevar; y «Tus tiendas», donde cada canal se para por su lado. Y la carta del QR y la tienda, en catalán, gallego y euskera ([0266](../decisiones/0266-las-cartas-en-catalan-gallego-y-euskera.md)).
 
 **Falta.**
 
 - **Antes de nada**: probar en el entorno de pruebas de Tapaya que se puede retener y cobrar después con su página, y su tarifa por internet.
 - **2 · Pagar online** (Pay): el alta en Tapaya con las dos casillas, retener al pedir, cobrar al aceptar, soltar y devolver, y «Pagado en la web» en la caja, el cierre y la gestoría.
-- **El catalán, el gallego y el euskera de la tienda**: escritos y sin enseñar, hasta que alguien que los hable los repase.
 - **La foto y el nombre del local al mandar el enlace**: con la mudanza (M27), que hoy la web da la misma página a todos.
 
 **Reglas.**
@@ -494,17 +493,17 @@ _Decidido con Richi el 31-dic: [0262](../decisiones/0262-pedir-online-lo-decidid
 
 ### Los idiomas, en la app y en Estook TPV
 
-_Pedido por Richi el 31-dic: [0263](../decisiones/0263-los-idiomas-en-toda-la-aplicacion.md). Las cartas que lee el cliente no van aquí: van con «Pedir online», parte 1, ya hecha._
+_Pedido por Richi el 31-dic: [0263](../decisiones/0263-los-idiomas-en-toda-la-aplicacion.md). Las cartas que lee el cliente no van aquí: ya están ([0266](../decisiones/0266-las-cartas-en-catalan-gallego-y-euskera.md))._
 
 **Falta.**
 
-- **Antes de nada**: la lista de palabras de hostelería en cada idioma, y quién repasa cada uno.
+- **Antes de nada**: la lista de palabras de hostelería en cada idioma.
 - **1 · Estook TPV**: el sistema para traducir, el ajuste por aparato, lo que comparte con la app y lo que contesta el servidor.
 - **2 · La app**: por persona, con los avisos, los correos y el ticket en el idioma principal del local.
 
 **Reglas.**
 
-- **Un idioma sin repasar por alguien que lo hable no se enseña.**
+- **Lo traduce y lo comprueba la IA** (Richi, 31-dic; 0266): no se espera a una persona. Lo que toca la salud, los alérgenos, contra una fuente.
 - **Si falta una frase, sale en castellano**, nunca un hueco. Cada aparato carga solo su idioma.
 - **Lo que va a Hacienda, a Sanidad y a la gestoría, en castellano.** Un ticket ya emitido no cambia de idioma.
 

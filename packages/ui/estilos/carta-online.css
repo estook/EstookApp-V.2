@@ -75,6 +75,30 @@
 .co .idioma-bt .no {
   opacity: 0.5;
 }
+/* Con más de dos lenguas: la que se lee, y encima, sin verse, la lista del móvil. */
+.co .idioma-bt.varios {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.co .idioma-bt.varios:focus-within {
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
+}
+.co .idioma-bt.varios select {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.co .idioma-bt.varios option {
+  color: #1b1512;
+  background: #fff;
+}
 
 /* El botón que flota: «Alérgenos y dietas». Pegado abajo mientras se lee. */
 .co .filtro {

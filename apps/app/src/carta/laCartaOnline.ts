@@ -1,19 +1,34 @@
-import type { AjustesDeLaCartaOnline, LaCartaOnlineEntera } from '@estook/dominio';
+import {
+  LA_LENGUA_EN_CASTELLANO,
+  LENGUAS_DE_LA_CARTA,
+  lasLenguasDe,
+  type AjustesDeLaCartaOnline,
+  type EntidadTraducida,
+  type LaCartaOnlineEntera,
+  type LenguaDeLaCarta,
+  type LenguaTraducida,
+} from '@estook/dominio';
 
 /**
  * **Lo que devuelve el servidor de la carta online** (M12, la 0194): `la_carta_online`. La misma forma
  * que `servidor/aplicacion/comandos/la-carta-online.ts`.
  */
-export interface TextoEnIngles {
-  readonly entidad: 'plato' | 'seccion_de_carta' | 'seccion_de_menu' | 'menu';
+export interface TextoTraducido {
+  readonly entidad: EntidadTraducida;
   readonly entidadId: string;
   readonly campo: 'nombre' | 'descripcion';
   readonly es: string;
+  /** Lo traducido, a la lengua que sea: se llama así desde que solo había inglés. */
   readonly en: string | null;
   /** Una persona la dio por buena o la escribió. */
   readonly revisada: boolean;
   /** La escribió una persona: Fogón ya no la toca. */
   readonly corregida: boolean;
+}
+
+export interface LaTraduccion {
+  readonly textos: readonly TextoTraducido[];
+  readonly faltan: number;
 }
 
 export interface LaCartaOnlineDelLocal {
@@ -23,10 +38,11 @@ export interface LaCartaOnlineDelLocal {
   readonly ajustes: AjustesDeLaCartaOnline;
   readonly carta: LaCartaOnlineEntera;
   readonly tieneCartaSubida: boolean;
-  readonly ingles: {
-    readonly textos: readonly TextoEnIngles[];
-    readonly faltan: number;
-  };
+  readonly ingles: LaTraduccion;
+  /** Las demás que tiene puestas (0266). Una API de antes no lo manda. */
+  readonly otras?: Readonly<Partial<Record<LenguaTraducida, LaTraduccion>>>;
+  /** La que se le propone por dónde está el local. */
+  readonly propuesta?: LenguaDeLaCarta | null;
   readonly fogon: boolean;
 }
 
@@ -40,6 +56,8 @@ export function paraGuardar(a: AjustesDeLaCartaOnline) {
     alergenos: a.alergenos,
     agotados: a.agotados,
     idiomas: a.idiomas,
+    // Con una API de antes, lo de antes: el inglés, sí o no.
+    ...(a.lenguas === undefined ? {} : { idiomas_elegidos: a.lenguas.filter((l) => l !== 'es') }),
     boton_reservar: a.botonReservar,
     boton_alergenos: a.botonAlergenos,
     boton_llamar: a.botonLlamar,
@@ -48,6 +66,45 @@ export function paraGuardar(a: AjustesDeLaCartaOnline) {
     envio_centimos: a.envioCentimos,
     pedido_minimo_centimos: a.pedidoMinimoCentimos,
   };
+}
+
+/** Lo traducido a una lengua; nulo si no la tiene puesta. */
+export function laTraduccionA(
+  datos: Pick<LaCartaOnlineDelLocal, 'ingles' | 'otras'>,
+  lengua: LenguaTraducida,
+): LaTraduccion | null {
+  return lengua === 'en' ? datos.ingles : (datos.otras?.[lengua] ?? null);
+}
+
+/** Lo que le falta por traducir a Fogón, entre todas las lenguas puestas. */
+export function loQueFalta(
+  datos: Pick<LaCartaOnlineDelLocal, 'ingles' | 'otras'>,
+  lenguas: readonly LenguaDeLaCarta[],
+): number {
+  return lenguas.reduce((n, l) => n + (l === 'es' ? 0 : (laTraduccionA(datos, l)?.faltan ?? 0)), 0);
+}
+
+/** Los ajustes con una lengua puesta o quitada. `idiomas` sigue diciendo si está el inglés. */
+export function conLaLengua(
+  a: AjustesDeLaCartaOnline,
+  lengua: LenguaTraducida,
+  puesta: boolean,
+): Partial<AjustesDeLaCartaOnline> {
+  if (a.lenguas === undefined) return lengua === 'en' ? { idiomas: puesta } : {};
+  const lenguas = puesta
+    ? [...a.lenguas.filter((l) => l !== lengua), lengua]
+    : a.lenguas.filter((l) => l !== lengua);
+  return { lenguas, idiomas: lenguas.includes('en') };
+}
+
+/** «castellano, catalán e inglés». */
+export function lasLenguasEnCorto(a: AjustesDeLaCartaOnline): string {
+  const suyas = LENGUAS_DE_LA_CARTA.filter((l) => lasLenguasDe(a).includes(l)).map((l) =>
+    LA_LENGUA_EN_CASTELLANO[l].toLowerCase(),
+  );
+  const ultima = suyas.at(-1) ?? '';
+  if (suyas.length < 2) return ultima;
+  return `${suyas.slice(0, -1).join(', ')} ${ultima.startsWith('i') ? 'e' : 'y'} ${ultima}`;
 }
 
 /** «Toda la carta» · «6 secciones, menú del día y alérgenos · en castellano e inglés». */
@@ -70,6 +127,6 @@ export function loQueSeEnsenaEnCorto(
       cuantas === todas.length
         ? 'Toda la carta'
         : `${String(cuantas)} de tus ${String(todas.length)} secciones`,
-    nota: `${juntas} · en castellano${a.idiomas ? ' e inglés' : ''}`,
+    nota: `${juntas} · en ${lasLenguasEnCorto(a)}`,
   };
 }

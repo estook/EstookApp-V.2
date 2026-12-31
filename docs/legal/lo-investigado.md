@@ -447,7 +447,8 @@ En la [ley de consumidores](https://www.boe.es/buscar/act.php?id=BOE-A-2007-2055
 ### J3 · Los envases, que ya obligan a lo de llevar de hoy
 
 - **CITADO.** Desde el 1 de enero de 2023 **se cobra un precio por cada vaso y cada recipiente de plástico de un solo uso** de comida para llevar, «diferenciándolo en el ticket de venta» ([Ley 7/2022, art. 55.2 y anexo IV, A](https://www.boe.es/buscar/act.php?id=BOE-A-2022-5809)). Los de cartón sin plástico no entran.
-- **Estook no tiene hoy dónde ponerlo**, y no es solo de la web: vale para «Para llevar» y la venta rápida. Se propone una línea «Envase», como la del envío.
+- **Hecho** ([0265](../decisiones/0265-pedidos-online-parte-1.md)): una línea «Envase» en el ticket, para todo lo de llevar, a lo que diga el local. En la venta rápida, todavía no.
+- **CITADO. Su IVA es el de lo que envuelve**: «el importe de los envases y embalajes» cargado al cliente entra en la base de esa misma operación ([Ley 37/1992, art. 78.Dos.6.º](https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)). Se reparte como el del envío.
 - **CITADO.** A más tardar el **12 de febrero de 2027**, quien venda comida o bebida para llevar deja que el cliente **traiga su recipiente**, al mismo precio o menos, y lo dice con un cartel ([Reglamento (UE) 2025/40, art. 32](https://www.boe.es/doue/2025/040/L00001-00124.pdf)). Y a más tardar el 12 de febrero de 2028, ofrece envases reutilizables (art. 33), **salvo las microempresas** (art. 33.4).
 
 ### J4 · El alcohol

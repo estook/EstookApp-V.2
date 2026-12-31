@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 31 de diciembre, con los pedidos online, parte 1** ([0265](../decisiones/0265-pedidos-online-parte-1.md), con las maquetas **aprobadas por Richi**), sin cambiar de versión: el **Plan** dice qué está hecho y qué queda; el **Anexo**, que lo de llevar puede cobrar el envase, con el IVA de lo que envuelve; y la **Arquitectura**, dónde vive la tienda.
+
 **El 31 de diciembre, con «Pedir online»** ([0262](../decisiones/0262-pedir-online-lo-decidido-y-donde-encaja.md), pedido por Richi), sin cambiar de versión: el **Plan** estrena su ficha, con sus tres entregas y sus reglas. Y con **los idiomas en toda la aplicación** ([0263](../decisiones/0263-los-idiomas-en-toda-la-aplicacion.md)), otra, con dos.
 
 **El 30 de diciembre, con un solo cobro y la rápida con su número** ([0260](../decisiones/0260-un-solo-cobro-y-la-rapida-con-su-numero.md), con la maqueta **aprobada por Richi**), sin cambiar de versión: el **Anexo** dice que todo cobro en efectivo lleva el PIN de quien cobra, cómo llega a la caja lo que trae un camarero, que la venta rápida se llama por su número del día y qué enseña «Ahora».

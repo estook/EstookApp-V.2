@@ -2,6 +2,8 @@
 
 **31 de diciembre de 2026.** Richi contestó a [la investigación](0261-los-pedidos-online-la-investigacion.md) y pidió auditar sus dudas, ver cómo lo hacen otros y darle un puesto en el camino. **Sigue siendo solo un documento: no se ha tocado ni código, ni la base, ni el TPV.** Ese mismo día leyó la primera propuesta y dio la suya, que es la que manda ahora (apartado 3). Aquí está lo decidido, lo contestado y lo que enseña la maqueta. Cómo funciona por dentro, con Tapaya, la cocina y el almacén, sigue en la 0261.
 
+> **Construida la parte 1** ese mismo día ([0265](0265-pedidos-online-parte-1.md)): todo menos pagar online, para recoger y a domicilio. Lo que sigue es lo que se decidió antes de programarla.
+
 ## En corto
 
 - **Decidido**: con Tapaya; Pro, pedir y pagar en el local; Pay, pagar online; una página aparte de la carta, y el local elige cómo ponerla en su web.
@@ -248,7 +250,7 @@ En [el camino](../MAPA-de-modulos.md) van los números. **Justo después de «Lo
 2. **Pagar online**, con Tapaya. Necesita su tarifa y sus respuestas.
 3. **A domicilio.** El reparto ya está hecho: falta decir hasta dónde se llega.
 
-**Richi pidió hacerlo en las menos partes posibles (31-dic). Se propone en dos**, a falta de su sí para empezar: **la 1 y la 3 juntas**, para recoger y a domicilio, pagando en el local o en la puerta; y **la 2, pagar online**. En una sola no conviene: pagar online espera a Tapaya, y lo demás se quedaría parado con ella.
+**Richi pidió hacerlo en las menos partes posibles (31-dic). Son dos**, con su sí, y pasa **delante de Los menús**: **la 1 y la 3 juntas**, para recoger y a domicilio, pagando en el local o en la puerta; y **la 2, pagar online**. En una sola no conviene: pagar online espera a Tapaya, y lo demás se quedaría parado con ella.
 
 **Por qué ahí:**
 
@@ -275,8 +277,8 @@ En [el camino](../MAPA-de-modulos.md) van los números. **Justo después de «Lo
 
 ## 11 · Lo que falta, y de quién es
 
-- **La [maqueta](../maquetas/pedidos-online.html) le gusta a Richi** («me flipa, ahora sí», 31-dic), con el botón «Integrar en tu web» ya cambiado. **Falta su sí para empezar a programar.** Con ella van tres cambios a lo que ya aprobó: los interruptores de Uber pasan a «Elegir platos» (la [0192](0192-m29-2-uber-eats-en-carta-online.md)), un plato nuevo ya no entra solo en Uber, y el envío y el mínimo se van de «Los botones» a «Pedidos online» (la [0194](0194-la-carta-online.md)).
-- **La maqueta del TPV**, de la IA, después de ese sí: «Para llevar» con «ONLINE» y «Tiendas», y hasta dónde se reparte, que en la primera maqueta no sale. Y el color del local en la carta del QR.
+- **La [maqueta](../maquetas/pedidos-online.html) le gusta a Richi** («me flipa, ahora sí», 31-dic), con el botón «Integrar en tu web» ya cambiado. **Dio su sí ese mismo día.** Con ella van tres cambios a lo que ya aprobó: los interruptores de Uber pasan a «Elegir platos» (la [0192](0192-m29-2-uber-eats-en-carta-online.md)), un plato nuevo ya no entra solo en Uber, y el envío y el mínimo se van de «Los botones» a «Pedidos online» (la [0194](0194-la-carta-online.md)).
+- **[La maqueta del TPV](../maquetas/pedidos-online-en-la-caja.html)**, hecha y aprobada (31-dic). Richi añadió poder parar cada canal, hasta una hora o hasta que lo abra él (0265, apartado 2): «Para llevar» con «ONLINE» y «Tiendas», y hasta dónde se reparte, que en la primera maqueta no sale. Y el color del local en la carta del QR.
 - **Probar que se puede retener** con la página de Tapaya, en su entorno de pruebas.
 - **La reunión con Tapaya**, de Richi, hacia el 8 de enero: [las preguntas](../estook-tpv-android-y-el-cobro.md), 12.6.
 

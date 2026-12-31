@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Los pedidos online, parte 1 (31-dic), en la [0265](decisiones/0265-pedidos-online-parte-1.md), apartados 2, 4 y 5: cómo se mantiene una pausa sin fin en Uber y Glovo, que el envase por plato no cuente las bebidas, que la nota sea para quien reparte, que un pedido aceptado no lo cancele el cliente, que no haya «aceptar solos», los topes contra bromas y que tres idiomas esperen a quien los repase.
 - Los logos de Uber Eats y Glovo (31-dic), en la [0264](decisiones/0264-los-logos-de-uber-eats-y-glovo.md), apartado 3: que la cocina, el papel y la campana sigan con palabras; y el recorte del fondo liso, para que el nombre se lea en pequeño.
 - Un solo cobro y la rápida con su número (30-dic), en la [0260](decisiones/0260-un-solo-cobro-y-la-rapida-con-su-numero.md), apartados 4 y 5: que el PIN vaya al final, que el servidor aún acepte un efectivo sin PIN por las cajas de antes, «En marcha» en «Ahora», dónde queda «Pedir» en una rápida y que sin internet el número llegue al subir.
 - Las librerías al día (30-dic), en la [0258](decisiones/0258-las-librerias-al-dia.md), apartado 3: que `react`, `vite` y `typescript` no salten de versión mayor, y que la caja suba a la 1.19.0 aunque no traiga nada que se vea.

@@ -94,6 +94,8 @@ test('pagar al pedir: volver sin pagar, pagar, aceptarlo y rechazarlo', async ({
   });
   await expect(movil.getByLabel('Nombre')).toHaveValue('Laura');
   await expect(movil.getByLabel('Teléfono')).toHaveValue('600111222');
+  // Con su margen: una regla de más peso se lo quitaba a todos los avisos de la tienda (lección 442).
+  await expect(movil.locator('.to-aviso')).toHaveCSS('padding-left', '15px');
   await foto(movil, 'pagar-02-vuelve-sin-pagar');
   expect(await loQueSeSale(movil)).toEqual([]);
 
@@ -121,7 +123,7 @@ test('pagar al pedir: volver sin pagar, pagar, aceptarlo y rechazarlo', async ({
   await abrirSinQueSeCaiga(page, `${TPV}#/llevar`);
   const nuevo = page
     .getByRole('region', { name: 'Nuevos' })
-    .getByRole('article', { name: 'Online: Laura' });
+    .getByRole('article', { name: 'Online: Laura', exact: true });
   await expect(nuevo).toBeVisible({ timeout: 20_000 });
   await expect(nuevo).toContainText('Pagado online con tarjeta');
   await foto(page, 'pagar-04-la-caja');
@@ -138,7 +140,7 @@ test('pagar al pedir: volver sin pagar, pagar, aceptarlo y rechazarlo', async ({
   expect((await deTapaya('mirar', { pedido: suPedido })).estado).toBe('successful');
 
   // ── Cómo va la caja: lo de la web, aparte ──
-  await abrirSinQueSeCaiga(page, `${TPV}#/caja`);
+  await abrirSinQueSeCaiga(page, `${TPV}#/caja/como-va`);
   await expect(page.getByText('Pagado en la web')).toBeVisible({ timeout: 20_000 });
   await foto(page, 'pagar-07-como-va-la-caja');
   expect(await loQueSeSale(page)).toEqual([]);

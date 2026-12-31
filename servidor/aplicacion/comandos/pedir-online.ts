@@ -858,15 +858,18 @@ export const cancelarMiPedidoOnline = comando<
       return { cancelado: pedido.estado === 'cancelado' || pedido.estado === 'no_pagado' };
     }
     if (entrada.solo_sin_pagar === true && pedido.estado === 'nuevo') return { cancelado: false };
+    // Sin pagar no es un pedido cancelado: la caja enseñaría como «anulado» uno que nunca le llegó.
+    const entro = pedido.estado === 'nuevo';
     await contexto.sql`
       update estook.pedido_online
-         set estado = 'cancelado', cancelado_en = ${contexto.ahora.toISOString()}::timestamptz
+         set estado = ${entro ? 'cancelado' : 'no_pagado'},
+             cancelado_en = ${entro ? contexto.ahora.toISOString() : null}::timestamptz
        where id = ${pedido.id}::uuid
     `;
     // Lo que tuviera retenido se suelta, y su página de pago se cierra (0267).
     await atenderSuPago(contexto, pedido.id);
     // El que no llegó a pagarse no entró nunca: ni la caja lo tiene, ni hay nada que escribirle.
-    if (pedido.estado === 'nuevo') {
+    if (entro) {
       await escribirAlCliente(contexto, pedido, 'cancelado');
       await tocarElServicio(contexto, pedido.localId);
     }

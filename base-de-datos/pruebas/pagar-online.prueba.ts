@@ -386,6 +386,11 @@ describe('soltar', () => {
       losDatos(await publico('cancelar_mi_pedido_online', { ...p, solo_sin_pagar: true }));
     expect(await cancela(pedido)).toEqual({ cancelado: true });
     expect(tapaya.elDe(pedido.id).cerrada).toBe(true);
+    // La caja no lo vio entrar, y tampoco lo ve anulado.
+    const { online } = await bar.leerEnLaCaja<{ online: { anulados: readonly Fila[] } }>(
+      'lo_de_llevar',
+    );
+    expect(online.anulados.map((a) => a['id'])).not.toContain(pedido.id);
     const suyo = await pagado();
     expect(await cancela(suyo)).toEqual({ cancelado: false });
     expect(await comoVa(suyo)).toMatchObject({ paso: 'recibido' });

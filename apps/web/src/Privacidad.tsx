@@ -80,7 +80,22 @@ export function Privacidad() {
           Con cada reserva, el local guarda la ficha de ese cliente por su teléfono: las veces que
           ha venido, lo que suele pedir y una nota. Sus alergias, solo si él dice que sí, para que
           la próxima vez su mesa ya salga con ellas. Esa ficha es de ese local y ningún otro la ve;
-          se borra sola a los dos años de su última reserva, o antes si lo pide al local.
+          se borra sola a los ocho meses de su última reserva, o antes si lo pide al local.
+        </p>
+      </Apartado>
+
+      <Apartado titulo="Los datos de quien hace un pedido online">
+        <p>
+          Cuando alguien pide en la tienda online de un local, su nombre, su teléfono, su correo si
+          lo da y, a domicilio, su dirección son de ese local: el local es el responsable y Estook
+          los trata por su encargo, solo para preparar y entregar ese pedido. Se borran solos a los
+          ocho meses; si el pedido no llega a pagarse, al día siguiente.
+        </p>
+        <p>
+          La página recuerda en el navegador lo que se está pidiendo, para no perderlo al recargar.
+          Si se paga con tarjeta, guarda también lo escrito mientras se está en la página de pago:
+          se borra al volver y, si no se vuelve, a la hora ya no se usa. La tarjeta se pone en la
+          página de Tapaya: Estook no la ve ni la guarda.
         </p>
       </Apartado>
 
@@ -101,7 +116,8 @@ export function Privacidad() {
             Tapaya s.r.o.: el cobro con tarjeta, si lo activas. Recibe los datos del negocio, de
             quienes lo llevan y la cuenta del banco que pones al activarlo, para comprobar el
             negocio como exige la ley. Estook no guarda esos datos ni los documentos: solo en qué
-            punto está y las cuatro últimas cifras de la cuenta.
+            punto está y las cuatro últimas cifras de la cuenta. De quien paga un pedido online con
+            tarjeta recibe su nombre, su teléfono, su correo si lo da y lo que ha pedido.
           </li>
           <li>
             Verifacti: el registro de los tickets y las facturas en Hacienda, si usas Estook TPV.

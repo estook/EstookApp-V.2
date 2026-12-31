@@ -52,6 +52,8 @@ Lo pagado online **es tarjeta**, y así cuadran el Panel, la gestoría y los inf
 - **El reparto**: lo ya pagado sale sin nada que cobrar en la puerta, y no se le pide dinero a quien lo lleva.
 - **Sin internet en la caja**: la tienda ya se cierra sola, y no entra ningún pedido.
 - **Los correos** dicen «Pagado con tarjeta», o que no se le ha cobrado.
+- **Quien vuelve sin pagar**: la caja no lo ve entrar ni lo ve «anulado».
+- **Los avisos de la tienda** estaban sin su margen desde la parte 1 (lección 442): arreglado, con todas sus pantallas comparadas antes y después.
 - **El plan**: con el Tapaya de pruebas, solo las cuentas que Richi apunta. A ningún cliente se le ofrece un cobro de mentira.
 
 ## 7 · Lo que falta

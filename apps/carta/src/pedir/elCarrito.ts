@@ -272,7 +272,10 @@ export function leerLoQuePaga(local: string): LoQueEstaPagando | null {
     );
     const desde = lo?.desde;
     if (lo === null || llave === null || typeof desde !== 'number') return null;
-    if (Date.now() - desde > UNA_HORA) return null;
+    if (Date.now() - desde > UNA_HORA) {
+      window.localStorage.removeItem(`${clave(local)}.pagando`);
+      return null;
+    }
     return {
       llave,
       datos: lo.datos ?? null,

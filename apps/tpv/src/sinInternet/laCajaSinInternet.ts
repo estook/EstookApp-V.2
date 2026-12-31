@@ -188,6 +188,7 @@ export function laCajaCerradaSinInternet(
     diferencia: contado - comoVa.deberiaHaber,
     tarjeta: comoVa.tarjeta,
     tarjetaDevuelta: comoVa.tarjetaDevuelta ?? 0,
+    enLaWeb: comoVa.enLaWeb ?? 0,
     datafono: null,
     diferenciaDeTarjeta: null,
     bizum: comoVa.bizum,

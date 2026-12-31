@@ -82,12 +82,13 @@ interface FilaDelLocal {
   organizacion_id: string;
   cuenta: string;
   plan: string | null;
+  su_carta: string | null;
 }
 
 async function elLocal(contexto: Contexto, localId: string): Promise<FilaDelLocal> {
   const [local] = await contexto.sql<FilaDelLocal[]>`
     select l.nombre, l.tipo::text as tipo, l.organizacion_id::text as organizacion_id,
-           o.codigo as cuenta,
+           o.codigo as cuenta, l.direccion_de_la_carta as su_carta,
            (select s.plan from estook.suscripcion s where s.organizacion_id = l.organizacion_id
              order by s.creado_en desc limit 1) as plan
       from estook.local l join estook.organizacion o on o.id = l.organizacion_id
@@ -456,6 +457,7 @@ export const empezarElCobroConTarjeta = comando<
       ticketMedio: entrada.ticket_medio,
       alMes: entrada.al_mes,
       aparatos: entrada.aparatos,
+      suCarta: local.su_carta,
     };
 
     let comercio: string;

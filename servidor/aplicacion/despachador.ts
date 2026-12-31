@@ -12,6 +12,8 @@ import {
 } from './cerrar-un-local.ts';
 import { aplicarElAviso } from './el-aviso-de-stripe.ts';
 import { enNombreDelSistema, porQueNoPasaElPago } from './pago.ts';
+import { atenderElPago } from './cobrar-lo-online.ts';
+import { losPagosPorAtender } from './pagos-online.ts';
 import {
   comoVaElReloj,
   esElReloj,
@@ -437,6 +439,9 @@ export function porQueNoPasaElAparato(
   return null;
 }
 
+/** Lo que dura como mucho atender los pagos online de una vuelta del reloj (0267). */
+const LO_QUE_DURA_EL_REPASO_MS = 60_000;
+
 export function crearDespachador(puertos: Puertos): Despachador {
   const despachador: Despachador = {
     movilEncendido: puertos.movilEncendido === true,
@@ -752,6 +757,8 @@ export function crearDespachador(puertos: Puertos): Despachador {
             },
           );
         if (aLasPlataformas) await decirloALasPlataformas(quien.correlacionId);
+        // El dinero de los pedidos online (0267): nadie espera a Tapaya, y menos la cocina.
+        if (resultado.estado === 'ok') await atenderLosPagos(quien);
         await avisarAFuera();
         // Lo que haya dejado para la campana, al momento también.
         await darLosToques(quien.correlacionId);
@@ -828,7 +835,14 @@ export function crearDespachador(puertos: Puertos): Despachador {
     },
 
     async alMovil(quien, secreto): Promise<LoQueHizoElMovil | null> {
-      return puertos.enTransaccion(quien, (contexto) => latidoDelMovil(contexto, secreto));
+      return conLosToques(quien, async () => {
+        const hecho = await puertos.enTransaccion(quien, (contexto) =>
+          latidoDelMovil(contexto, secreto),
+        );
+        // El repaso de los pagos online que se quedaron a medias (0267), cada uno en lo suyo.
+        await atenderLosPagos(quien);
+        return hecho;
+      });
     },
 
     // Lo fiscal que se quedó a medias (0138; Anexo 4.9, paso 7): con el secreto del reloj ya
@@ -937,6 +951,9 @@ export function crearDespachador(puertos: Puertos): Despachador {
         const hecho = await puertos.enTransaccion(quien, (contexto) =>
           aplicarElAvisoDeTapaya(contexto, aviso),
         );
+        // A Tapaya se le contesta ya: tiene diez segundos, y mirar el pago puede tardar más.
+        const trabajo = atenderLosPagos(quien);
+        await (puertos.porDetras?.(trabajo) ?? trabajo);
         return { firmaValida: true, ...hecho };
       });
     },
@@ -950,6 +967,36 @@ export function crearDespachador(puertos: Puertos): Despachador {
     } finally {
       await darLosToques(quien.correlacionId);
     }
+  }
+
+  /**
+   * El dinero de los pedidos online que ha dejado esta petición (0267): cobrarlo, soltarlo o devolverlo, y el
+   * ticket del que se cobre. Con lo de la petición ya guardado, y sin lanzar nunca.
+   */
+  async function atenderLosPagos(quien: QuienLlama): Promise<void> {
+    const pedidos = losPagosPorAtender(quien.correlacionId);
+    if (pedidos.length === 0) return;
+    const enTransaccion: EnUnaTransaccion = (hacer) => puertos.enTransaccion(quien, hacer);
+    // Con Tapaya sin contestar, cada uno son varios segundos: los que no quepan los recoge la vuelta siguiente.
+    const hasta = Date.now() + LO_QUE_DURA_EL_REPASO_MS;
+    for (const pedido of pedidos) {
+      if (Date.now() > hasta) break;
+      await atenderElPago(enTransaccion, pedido, quien.correlacionId);
+    }
+    const documentos = loQueHayQueMandar(quien.correlacionId);
+    if (documentos.length > 0) {
+      await mandarLosDocumentos(
+        enTransaccion,
+        documentos.map((d) => d.id),
+        {
+          alMomento: true,
+          // Al aceptarlo, su ticket sale por la impresora de esa caja. El reloj no tiene ninguna.
+          imprimir: quien.tokenDeSesion !== null,
+          alDejarElPapel: () => darLosToques(quien.correlacionId),
+        },
+      );
+    }
+    await darLosToques(quien.correlacionId);
   }
 
   /** Los «listo» que dejó la cocina, a Uber Eats y a Glovo, cada una en su transacción. */

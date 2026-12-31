@@ -20,6 +20,32 @@ import type { LaTienda, LaTiendaAhora } from './laTienda.ts';
 import { usarElHabla } from './ganchos/usarElHabla.ts';
 import { elNombre, euros, loQuePone, losAlergenosEnLetra } from './piezas.tsx';
 
+export type LaFormaDePagar = FormaEnLaPuerta | 'ahora' | 'aqui';
+
+/** Cómo se puede pagar en esta tienda, en el orden en que sale. Nunca ninguna. */
+export function lasFormasDePagar(
+  tienda: Pick<LaTienda, 'pagaAqui' | 'pagaOnline' | 'formasEnLaPuerta'>,
+  como: 'recoge' | 'domicilio',
+): readonly LaFormaDePagar[] {
+  const online = tienda.pagaOnline === true;
+  const aqui: readonly LaFormaDePagar[] = como === 'recoge' ? ['aqui'] : tienda.formasEnLaPuerta;
+  return [
+    ...(online ? (['ahora'] as const) : []),
+    ...(online && tienda.pagaAqui === false ? [] : aqui),
+  ];
+}
+
+/** La que ha elegido, si aquí se puede. Sin elegir, con tarjeta si la hay; en la puerta se pregunta. */
+export function laFormaElegida(
+  datos: Pick<LosDatos, 'forma'>,
+  como: 'recoge' | 'domicilio',
+  tienda: Pick<LaTienda, 'pagaAqui' | 'pagaOnline' | 'formasEnLaPuerta'>,
+): LaFormaDePagar | null {
+  const formas = lasFormasDePagar(tienda, como);
+  if (datos.forma !== null && formas.includes(datos.forma)) return datos.forma;
+  return formas.includes('ahora') ? 'ahora' : como === 'recoge' ? 'aqui' : null;
+}
+
 export interface LosDatos {
   readonly nombre: string;
   readonly telefono: string;
@@ -28,7 +54,8 @@ export interface LosDatos {
   readonly calle: string;
   readonly piso: string;
   readonly nota: string;
-  readonly forma: FormaEnLaPuerta | null;
+  /** `ahora`: con tarjeta, al pedir (0267). `aqui`: al recogerlo. */
+  readonly forma: LaFormaDePagar | null;
   readonly pagaCon: number | null;
   /** El instante elegido; nulo, lo antes posible. */
   readonly paraLas: string | null;
@@ -47,10 +74,20 @@ export const SIN_DATOS: LosDatos = {
 };
 
 const ICONO_DE_LA_FORMA = {
+  ahora: IconoCobrar,
+  aqui: IconoCartera,
   efectivo: IconoCartera,
   tarjeta: IconoCobrar,
   bizum: IconoMovil,
 } as const;
+
+const FRASE_DE_LA_FORMA = {
+  ahora: 'con_tarjeta_ahora',
+  aqui: 'al_recogerlo',
+  efectivo: 'efectivo',
+  tarjeta: 'tarjeta',
+  bizum: 'bizum',
+} as const satisfies Readonly<Record<LaFormaDePagar, FraseDeLaTienda>>;
 
 /** Si un correo tiene pinta de correo. Quien de verdad lo mira es el servidor. */
 const pareceUnCorreo = (c: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c);
@@ -59,7 +96,7 @@ const pareceUnCorreo = (c: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c);
 export function loPrimeroQueFalta(
   datos: LosDatos,
   como: 'recoge' | 'domicilio',
-  tienda: Pick<LaTienda, 'codigosPostales'>,
+  tienda: Pick<LaTienda, 'codigosPostales' | 'pagaAqui' | 'pagaOnline' | 'formasEnLaPuerta'>,
 ): Extract<
   FraseDeLaTienda,
   'nombre' | 'telefono' | 'correo' | 'codigo_postal' | 'calle' | 'como_pagas'
@@ -72,7 +109,7 @@ export function loPrimeroQueFalta(
   if (datos.nombre.trim() === '') return 'nombre';
   if (!esUnTelefonoEntero(datos.telefono)) return 'telefono';
   if (datos.correo.trim() !== '' && !pareceUnCorreo(datos.correo.trim())) return 'correo';
-  if (como === 'domicilio' && datos.forma === null) return 'como_pagas';
+  if (laFormaElegida(datos, como, tienda) === null) return 'como_pagas';
   return null;
 }
 
@@ -118,6 +155,8 @@ export function TuPedido({
   const cuenta = laCuenta(lineas, tienda, como);
   const aCasa = como === 'domicilio';
   const falta = loPrimeroQueFalta(datos, como, tienda);
+  const formas = lasFormasDePagar(tienda, como);
+  const forma = laFormaElegida(datos, como, tienda);
   const horas = aCasa ? ahora.horasDeLlegar : ahora.horasDeRecoger;
   const mal = (cual: FraseDeLaTienda) => intentado && falta === cual;
   const codigos = tienda.codigosPostales.join(', ');
@@ -367,16 +406,16 @@ export function TuPedido({
       </section>
 
       <h2>{di('como_pagas')}</h2>
-      {aCasa ? (
+      {aCasa || formas.length > 1 || forma === 'ahora' ? (
         <div role="radiogroup" aria-label={di('como_pagas')} className="to-pagos">
-          {tienda.formasEnLaPuerta.map((f, i) => {
+          {formas.map((f, i) => {
             const Icono = ICONO_DE_LA_FORMA[f];
             return (
               <button
                 key={f}
                 type="button"
                 role="radio"
-                aria-checked={datos.forma === f}
+                aria-checked={forma === f}
                 {...(i === 0 ? { 'data-dato': 'como_pagas' } : {})}
                 className={mal('como_pagas') ? 'mal' : ''}
                 onClick={() => {
@@ -384,11 +423,14 @@ export function TuPedido({
                 }}
               >
                 <Icono size={20} aria-hidden />
-                {di(f)}
+                <span>
+                  {di(FRASE_DE_LA_FORMA[f])}
+                  {f === 'ahora' && <small>{di('se_cobra_al_aceptar')}</small>}
+                </span>
               </button>
             );
           })}
-          {datos.forma === 'efectivo' && losBilletes(cuenta.totalCentimos).length > 0 && (
+          {forma === 'efectivo' && losBilletes(cuenta.totalCentimos).length > 0 && (
             <div className="to-billetes" role="radiogroup" aria-label={di('con_cuanto')}>
               <span>{di('con_cuanto')}</span>
               {[null, ...losBilletes(cuenta.totalCentimos)].map((b) => (
@@ -446,10 +488,15 @@ export function TuPedido({
           }
         >
           {pidiendo
-            ? di('pidiendo')
-            : di(aCasa ? 'pedir_en_la_puerta' : 'pedir_al_recoger', {
-                importe: euros(cuenta.totalCentimos),
-              })}
+            ? di(forma === 'ahora' ? 'abriendo_el_pago' : 'pidiendo')
+            : di(
+                forma === 'ahora'
+                  ? 'pedir_y_pagar'
+                  : aCasa
+                    ? 'pedir_en_la_puerta'
+                    : 'pedir_al_recoger',
+                { importe: euros(cuenta.totalCentimos) },
+              )}
         </button>
       </div>
     </form>

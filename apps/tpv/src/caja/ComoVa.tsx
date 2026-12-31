@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { LosDescuentos } from './LosDescuentosDeLaCaja.tsx';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { esUnMovimientoDelReparto } from '@estook/dominio';
+import { esUnMovimientoDelReparto, loQueDiceElDatafono } from '@estook/dominio';
 import { Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { FalloDeLaSala } from '../ganchos/usarLaSala.ts';
@@ -129,14 +129,13 @@ export function ComoVa() {
       <section className="flex flex-col gap-e2 rounded-grande border border-borde bg-superficie p-e4">
         <RenglonDeLaCaja que="Con tarjeta" cuanto={c.tarjeta} />
         {(c.tarjetaDevuelta ?? 0) > 0 && (
-          <>
-            <RenglonDeLaCaja que="Devuelto con tarjeta" cuanto={-(c.tarjetaDevuelta ?? 0)} />
-            <RenglonDeLaCaja
-              que="En el datáfono"
-              cuanto={c.tarjeta - (c.tarjetaDevuelta ?? 0)}
-              fuerte
-            />
-          </>
+          <RenglonDeLaCaja que="Devuelto con tarjeta" cuanto={-(c.tarjetaDevuelta ?? 0)} />
+        )}
+        {(c.enLaWeb ?? 0) !== 0 && (
+          <RenglonDeLaCaja que="Pagado en la web" cuanto={c.enLaWeb ?? 0} />
+        )}
+        {((c.tarjetaDevuelta ?? 0) > 0 || (c.enLaWeb ?? 0) !== 0) && (
+          <RenglonDeLaCaja que="En el datáfono" cuanto={loQueDiceElDatafono(c)} fuerte />
         )}
         {c.bizum > 0 && <RenglonDeLaCaja que="Bizum" cuanto={c.bizum} />}
         {c.cheque > 0 && <RenglonDeLaCaja que="Cheques" cuanto={c.cheque} />}

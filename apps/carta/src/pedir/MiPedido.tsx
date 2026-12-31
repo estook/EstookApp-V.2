@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { crearCliente } from '@estook/cliente-api';
 import type { FraseDeLaTienda } from '@estook/dominio';
 import {
@@ -18,7 +18,9 @@ import {
   type LaTienda,
   type MiPedido as ElPedido,
   type PasoDelPedido,
+  vaAPagar,
 } from './laTienda.ts';
+import { guardarLoQuePaga } from './elCarrito.ts';
 import { LaPortada } from './LaCartaDePedir.tsx';
 import { usarElHabla } from './ganchos/usarElHabla.ts';
 import { euros } from './piezas.tsx';
@@ -28,7 +30,11 @@ type Cliente = ReturnType<typeof crearCliente>;
 /** Mientras el local decide, se mira más a menudo; después, con calma. */
 const SEGUNDOS_ESPERANDO = 6;
 const SEGUNDOS_DESPUES = 20;
-const SE_ACABO: readonly PasoDelPedido[] = ['entregado', 'no', 'cancelado', 'anulado'];
+/** Recién vuelto de pagar, se pregunta seguido: el pago tarda unos segundos en saberse. */
+const SEGUNDOS_COMPROBANDO = 2;
+/** Pasado esto sin saberse, se deja pagar otra vez en vez de seguir esperando. */
+const SEGUNDOS_DE_PACIENCIA = 45;
+const SE_ACABO: readonly PasoDelPedido[] = ['entregado', 'no', 'cancelado', 'anulado', 'no_pagado'];
 
 const ICONO_DEL_PASO = {
   recibido: IconoReloj,
@@ -64,6 +70,8 @@ export function MiPedido({
   direccion,
   tienda,
   incrustada,
+  vieneDePagar,
+  alSaberQueEntro,
   otraVez,
 }: {
   readonly llave: LaLlave;
@@ -72,6 +80,10 @@ export function MiPedido({
   /** Nula si la tienda ya no está abierta al público: el pedido se sigue viendo. */
   readonly tienda: LaTienda | null;
   readonly incrustada: boolean;
+  /** Acaba de volver de la página de pago (0267). */
+  readonly vieneDePagar: boolean;
+  /** Ya está pagado: lo que llevaba y sus datos dejan de guardarse. */
+  readonly alSaberQueEntro: () => void;
   readonly otraVez: () => void;
 }) {
   const { lengua, di } = usarElHabla();
@@ -90,7 +102,40 @@ export function MiPedido({
   }, [cliente, llave]);
 
   const acabado = pedido !== null && SE_ACABO.includes(pedido.paso);
-  const esperando = pedido === null || pedido.paso === 'recibido';
+  const esperando = pedido === null || pedido.paso === 'recibido' || pedido.paso === 'sin_pagar';
+  const [paciencia, setPaciencia] = useState(vieneDePagar);
+  const comprobando = paciencia && pedido?.paso === 'sin_pagar';
+  useEffect(() => {
+    if (!vieneDePagar) return undefined;
+    const t = window.setTimeout(() => {
+      setPaciencia(false);
+    }, SEGUNDOS_DE_PACIENCIA * 1000);
+    return () => {
+      window.clearTimeout(t);
+    };
+  }, [vieneDePagar]);
+  const pagado = pedido?.pago === 'retenido' || pedido?.pago === 'cobrado';
+  const entro = useRef(alSaberQueEntro);
+  entro.current = alSaberQueEntro;
+  useEffect(() => {
+    if (pagado) entro.current();
+  }, [pagado]);
+
+  /** A la página de pago, con lo que hace falta para volver. */
+  const pagar = pedido?.pagar ?? null;
+  const irAPagar = useCallback(
+    (a: string) => {
+      guardarLoQuePaga(direccion, { llave, datos: null, como: pedido?.como ?? 'recoge' });
+      window.location.assign(a);
+    },
+    [direccion, llave, pedido?.como],
+  );
+  useEffect(() => {
+    // El botón «Pagar» de dentro de otra web abre esta página, y sigue sola a la de pago.
+    if (pagar === null || !vaAPagar(window.location.hash)) return;
+    window.history.replaceState(null, '', window.location.pathname + elEnlaceDeMiPedido(llave));
+    irAPagar(pagar);
+  }, [irAPagar, llave, pagar]);
   useEffect(() => {
     void leer();
   }, [leer]);
@@ -101,14 +146,15 @@ export function MiPedido({
     };
     const reloj = window.setInterval(
       mirar,
-      (esperando ? SEGUNDOS_ESPERANDO : SEGUNDOS_DESPUES) * 1000,
+      (comprobando ? SEGUNDOS_COMPROBANDO : esperando ? SEGUNDOS_ESPERANDO : SEGUNDOS_DESPUES) *
+        1000,
     );
     document.addEventListener('visibilitychange', mirar);
     return () => {
       window.clearInterval(reloj);
       document.removeEventListener('visibilitychange', mirar);
     };
-  }, [leer, acabado, esperando, fallo]);
+  }, [leer, acabado, comprobando, esperando, fallo]);
 
   if (pedido === null) {
     return (
@@ -135,29 +181,49 @@ export function MiPedido({
   }
 
   const { pasos, va } = losPasos(pedido);
-  const noSale = pedido.paso === 'no' || pedido.paso === 'cancelado' || pedido.paso === 'anulado';
-  const titulo =
-    pedido.paso === 'no'
-      ? di('no_se_pudo')
-      : pedido.paso === 'cancelado'
-        ? di('cancelado')
-        : pedido.numero !== null
-          ? di('pedido', { numero: pedido.numero })
-          : di('pedido_de');
-  const debajo: string =
-    pedido.paso === 'no'
-      ? di(pedido.porque ?? 'otro')
-      : pedido.paso === 'anulado'
-        ? di('anulado')
+  const sinPagar = pedido.paso === 'sin_pagar';
+  const noSale =
+    pedido.paso === 'no' ||
+    pedido.paso === 'cancelado' ||
+    pedido.paso === 'anulado' ||
+    pedido.paso === 'no_pagado';
+  const conTarjeta = (pedido.pago ?? null) !== null;
+  /** Qué pasa con su dinero cuando el pedido no sale. */
+  const suDinero = di(
+    !conTarjeta
+      ? 'no_se_cobra'
+      : pedido.pago === 'cobrado' || pedido.pago === 'devuelto'
+        ? 'se_devuelve'
+        : 'no_se_ha_cobrado',
+  );
+  const titulo = sinPagar
+    ? di(comprobando ? 'comprobando' : 'falta_pagar')
+    : pedido.paso === 'no_pagado'
+      ? di('no_pagado')
+      : pedido.paso === 'no'
+        ? di('no_se_pudo')
         : pedido.paso === 'cancelado'
-          ? di('no_se_cobra')
-          : pedido.paso === 'recibido'
-            ? di('esperando')
-            : pedido.paso === 'listo' && pedido.como === 'recoge'
-              ? di('ya_esta')
-              : pedido.paso === 'entregado' || pedido.hora === null
-                ? ''
-                : di(pedido.como === 'recoge' ? 'recogelo' : 'llega', { hora: pedido.hora });
+          ? di('cancelado')
+          : pedido.numero !== null
+            ? di('pedido', { numero: pedido.numero })
+            : di('pedido_de');
+  const debajo: string = sinPagar
+    ? di(comprobando ? 'comprobando_mas' : 'falta_pagar_mas')
+    : pedido.paso === 'no_pagado'
+      ? di('no_pagado_mas')
+      : pedido.paso === 'no'
+        ? di(pedido.porque ?? 'otro')
+        : pedido.paso === 'anulado'
+          ? di('anulado')
+          : pedido.paso === 'cancelado'
+            ? suDinero
+            : pedido.paso === 'recibido'
+              ? di('esperando')
+              : pedido.paso === 'listo' && pedido.como === 'recoge'
+                ? di('ya_esta')
+                : pedido.paso === 'entregado' || pedido.hora === null
+                  ? ''
+                  : di(pedido.como === 'recoge' ? 'recogelo' : 'llega', { hora: pedido.hora });
 
   return (
     <article className="to-mi-pedido">
@@ -165,10 +231,42 @@ export function MiPedido({
       <header className="to-que-pasa">
         <h1 aria-live="polite">{titulo}</h1>
         {debajo !== '' && <p className="to-suave">{debajo}</p>}
-        {pedido.paso === 'no' && <p className="to-suave">{di('no_se_cobra')}</p>}
+        {(pedido.paso === 'no' || (pedido.paso === 'anulado' && conTarjeta)) && (
+          <p className="to-suave">{suDinero}</p>
+        )}
+        {!noSale && !sinPagar && pedido.pago === 'soltado' && (
+          <p className="to-suave">{di('banco_no')}</p>
+        )}
       </header>
 
-      {!noSale && (
+      {sinPagar && !comprobando && pagar !== null && (
+        <div className="to-pagar">
+          {incrustada ? (
+            // La página de pago no se abre dentro de otra web: va en la suya.
+            <a
+              className="to-principal"
+              href={`${window.location.origin}/pedir/${encodeURIComponent(direccion)}${elEnlaceDeMiPedido(llave, true)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {di('pagar_ahora', { importe: euros(pedido.totalCentimos) })}
+            </a>
+          ) : (
+            <button
+              type="button"
+              className="to-principal"
+              onClick={() => {
+                irAPagar(pagar);
+              }}
+            >
+              {di('pagar_ahora', { importe: euros(pedido.totalCentimos) })}
+            </button>
+          )}
+        </div>
+      )}
+      {comprobando && <span className="to-girando" role="status" aria-label={di('comprobando')} />}
+
+      {!noSale && !sinPagar && (
         <ol className="to-pasos">
           {pasos.map((paso, i) => {
             const Icono = i < va ? IconoHecho : ICONO_DEL_PASO[paso];
@@ -181,7 +279,11 @@ export function MiPedido({
                 <i aria-hidden>
                   <Icono size={16} />
                 </i>
-                {di(paso satisfies FraseDeLaTienda)}
+                {di(
+                  paso === 'aceptado' && pedido.pago === 'cobrado'
+                    ? 'aceptado_y_cobrado'
+                    : (paso satisfies FraseDeLaTienda),
+                )}
               </li>
             );
           })}
@@ -242,7 +344,13 @@ export function MiPedido({
             {di('total')}
             {!noSale && pedido.paso !== 'entregado' && (
               <small>
-                {pedido.como === 'recoge' ? di('al_recogerlo') : di(pedido.forma ?? 'efectivo')}
+                {pedido.pago === 'cobrado'
+                  ? di('pagado_con_tarjeta')
+                  : pedido.pago === 'retenido' || pedido.pago === 'abierto'
+                    ? di('se_cobra_al_aceptar')
+                    : pedido.como === 'recoge'
+                      ? di('al_recogerlo')
+                      : di(pedido.forma ?? 'efectivo')}
               </small>
             )}
           </span>
@@ -251,6 +359,7 @@ export function MiPedido({
       </section>
 
       {!acabado &&
+        !sinPagar &&
         (incrustada ? (
           // Dentro de otra web no hay página que guardar: se abre en la suya, y esa sí.
           <a
@@ -266,7 +375,7 @@ export function MiPedido({
           <p className="to-nota">{di('guardala')}</p>
         ))}
 
-      {pedido.paso === 'recibido' &&
+      {(pedido.paso === 'recibido' || (sinPagar && !comprobando)) &&
         (cancelar === 'no' ? (
           <button
             type="button"

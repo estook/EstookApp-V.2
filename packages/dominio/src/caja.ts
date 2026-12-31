@@ -349,6 +349,19 @@ export const NOMBRE_DEL_MOTIVO_DEL_CAMBIO: Readonly<Record<MotivoDelCambioDePago
 };
 
 /**
+ * **Lo que tiene que decir el datáfono**: la tarjeta, menos lo devuelto con tarjeta (0226) y menos lo que se
+ * pagó en la tienda online, que no pasa por él (0267). `enLaWeb` ya va sin lo devuelto por la web, que está
+ * dentro de lo devuelto.
+ */
+export function loQueDiceElDatafono(c: {
+  readonly tarjeta: number;
+  readonly tarjetaDevuelta?: number | undefined;
+  readonly enLaWeb?: number | undefined;
+}): number {
+  return c.tarjeta - (c.tarjetaDevuelta ?? 0) - (c.enLaWeb ?? 0);
+}
+
+/**
  * **Por qué no se puede cambiar la forma de pago de un cobro**, en llano; nulo si se puede (0156):
  *   · con la caja de ese cobro cerrada, no: el arqueo ya está hecho
  *   · un cobro con dos formas (efectivo y tarjeta), no: se devuelve y se vuelve a cobrar
@@ -359,8 +372,12 @@ export function porQueNoSeCambiaLaForma(c: {
   readonly pagos: number;
   readonly conDevolucion: boolean;
   readonly anulado: boolean;
+  /** Se pagó en la tienda online (0267): el dinero ya ha ido por ahí. */
+  readonly enLaWeb?: boolean;
 }): string | null {
   if (c.anulado) return 'El ticket está anulado.';
+  if (c.enLaWeb === true)
+    return 'Se pagó en la web: si hay que cambiarlo, devuélvelo y cóbralo otra vez.';
   if (c.cajaCerrada) return 'La caja de este cobro ya está cerrada: el arqueo está hecho.';
   if (c.pagos !== 1) {
     return 'Se pagó de dos formas. Si está mal, devuélvelo y vuelve a cobrarlo.';

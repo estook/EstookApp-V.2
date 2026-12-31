@@ -115,6 +115,8 @@ export interface ComoVaLaCaja {
   readonly tarjeta: number;
   /** Lo devuelto con tarjeta (0226): el datáfono dice la tarjeta menos esto. Una API de antes no lo dice. */
   readonly tarjetaDevuelta?: number;
+  /** De la tarjeta, lo pagado en la tienda online sin lo devuelto por ahí (0267): no está en el datáfono. */
+  readonly enLaWeb?: number;
   readonly bizum: number;
   readonly cheque: number;
   readonly tickets: number;
@@ -153,6 +155,8 @@ export interface LaCajaCerrada {
   readonly tarjeta: number;
   /** Lo devuelto con tarjeta (0226): el datáfono dice la tarjeta menos esto. Una API de antes no lo dice. */
   readonly tarjetaDevuelta?: number;
+  /** De la tarjeta, lo pagado en la tienda online sin lo devuelto por ahí (0267): no está en el datáfono. */
+  readonly enLaWeb?: number;
   readonly datafono: number | null;
   readonly diferenciaDeTarjeta: number | null;
   readonly bizum: number;

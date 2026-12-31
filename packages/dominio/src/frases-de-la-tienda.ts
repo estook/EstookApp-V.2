@@ -124,6 +124,25 @@ const ES = {
   ver_como_va: 'Ver cómo va',
   pagas_al_recoger: 'Lo pagas al recogerlo.',
   pagas_en_la_puerta: 'Lo pagas en la puerta.',
+  // Pagar al pedir, con tarjeta (0267)
+  con_tarjeta_ahora: 'Con tarjeta, ahora',
+  se_cobra_al_aceptar: 'Se cobra cuando el local acepta',
+  pedir_y_pagar: 'Pedir y pagar {importe}',
+  abriendo_el_pago: 'Abriendo la página de pago…',
+  no_se_abre_el_pago: 'La página de pago no se ha abierto. Prueba otra vez en un momento.',
+  comprobando: 'Comprobando tu pago…',
+  comprobando_mas: 'Son unos segundos. No cierres esta página.',
+  falta_pagar: 'Falta el pago',
+  falta_pagar_mas: 'Tu pedido llega al restaurante cuando lo pagues.',
+  pagar_ahora: 'Pagar {importe}',
+  no_pagado: 'No se ha pagado',
+  no_pagado_mas: 'El restaurante no ha recibido tu pedido y no se te ha cobrado.',
+  no_pagado_aviso: 'No se ha pagado y no se te ha cobrado. Tu pedido sigue aquí.',
+  aceptado_y_cobrado: 'Aceptado y cobrado',
+  pagado_con_tarjeta: 'Pagado con tarjeta',
+  no_se_ha_cobrado: 'No se te ha cobrado. Tu banco puede tardar unos días en quitar lo reservado.',
+  se_devuelve: 'Se te devuelve todo a tu tarjeta. Tu banco puede tardar unos días.',
+  banco_no: 'Tu banco no ha dejado hacer el cobro. Págalo al recibir el pedido.',
 } as const;
 
 export type FraseDeLaTienda = keyof typeof ES;
@@ -240,6 +259,26 @@ const EN: LasFrases = {
   ver_como_va: 'Follow your order',
   pagas_al_recoger: 'You pay when you pick it up.',
   pagas_en_la_puerta: 'You pay at your door.',
+  // Pagar al pedir, con tarjeta (0267)
+  con_tarjeta_ahora: 'By card, now',
+  se_cobra_al_aceptar: 'Charged when the restaurant accepts',
+  pedir_y_pagar: 'Order and pay {importe}',
+  abriendo_el_pago: 'Opening the payment page…',
+  no_se_abre_el_pago: "The payment page didn't open. Try again in a moment.",
+  comprobando: 'Checking your payment…',
+  comprobando_mas: "It takes a few seconds. Don't close this page.",
+  falta_pagar: 'Payment pending',
+  falta_pagar_mas: 'The restaurant gets your order once you pay.',
+  pagar_ahora: 'Pay {importe}',
+  no_pagado: 'Not paid',
+  no_pagado_mas: "The restaurant hasn't received your order and you haven't been charged.",
+  no_pagado_aviso:
+    "The payment didn't go through and you haven't been charged. Your order is still here.",
+  aceptado_y_cobrado: 'Accepted and paid',
+  pagado_con_tarjeta: 'Paid by card',
+  no_se_ha_cobrado: "You haven't been charged. Your bank may take a few days to release the hold.",
+  se_devuelve: 'The full amount is being refunded to your card. Your bank may take a few days.',
+  banco_no: "Your bank didn't allow the charge. Pay when you receive your order.",
 };
 
 const CA: LasFrases = {
@@ -353,6 +392,26 @@ const CA: LasFrases = {
   ver_como_va: 'Mira com va',
   pagas_al_recoger: 'La pagues en recollir-la.',
   pagas_en_la_puerta: 'La pagues a la porta.',
+  // Pagar al pedir, con tarjeta (0267)
+  con_tarjeta_ahora: 'Amb targeta, ara',
+  se_cobra_al_aceptar: 'Es cobra quan el local accepta',
+  pedir_y_pagar: 'Demana i paga {importe}',
+  abriendo_el_pago: 'Obrint la pàgina de pagament…',
+  no_se_abre_el_pago: "La pàgina de pagament no s'ha obert. Torna-ho a provar d'aquí a un moment.",
+  comprobando: 'Comprovant el pagament…',
+  comprobando_mas: 'Són uns segons. No tanquis aquesta pàgina.',
+  falta_pagar: 'Falta el pagament',
+  falta_pagar_mas: 'La comanda arriba al restaurant quan la pagues.',
+  pagar_ahora: 'Paga {importe}',
+  no_pagado: "No s'ha pagat",
+  no_pagado_mas: "El restaurant no ha rebut la teva comanda i no se t'ha cobrat res.",
+  no_pagado_aviso: "No s'ha pagat i no se t'ha cobrat res. La teva comanda continua aquí.",
+  aceptado_y_cobrado: 'Acceptada i cobrada',
+  pagado_con_tarjeta: 'Pagada amb targeta',
+  no_se_ha_cobrado:
+    "No se t'ha cobrat res. El teu banc pot trigar uns dies a treure l'import reservat.",
+  se_devuelve: "Se't torna tot l'import a la targeta. El teu banc pot trigar uns dies.",
+  banco_no: 'El teu banc no ha permès fer el cobrament. Paga en rebre la comanda.',
 };
 
 const GL: LasFrases = {
@@ -466,6 +525,26 @@ const GL: LasFrases = {
   ver_como_va: 'Ver como vai',
   pagas_al_recoger: 'Págalo ao recollelo.',
   pagas_en_la_puerta: 'Págalo na porta.',
+  // Pagar al pedir, con tarjeta (0267)
+  con_tarjeta_ahora: 'Con tarxeta, agora',
+  se_cobra_al_aceptar: 'Cóbrase cando o local acepta',
+  pedir_y_pagar: 'Pedir e pagar {importe}',
+  abriendo_el_pago: 'Abrindo a páxina de pagamento…',
+  no_se_abre_el_pago: 'A páxina de pagamento non se abriu. Proba outra vez nun momento.',
+  comprobando: 'Comprobando o teu pagamento…',
+  comprobando_mas: 'Son uns segundos. Non peches esta páxina.',
+  falta_pagar: 'Falta o pagamento',
+  falta_pagar_mas: 'O teu pedido chega ao restaurante cando o pagues.',
+  pagar_ahora: 'Pagar {importe}',
+  no_pagado: 'Non se pagou',
+  no_pagado_mas: 'O restaurante non recibiu o teu pedido e non se che cobrou nada.',
+  no_pagado_aviso: 'Non se pagou e non se che cobrou nada. O teu pedido segue aquí.',
+  aceptado_y_cobrado: 'Aceptado e cobrado',
+  pagado_con_tarjeta: 'Pagado con tarxeta',
+  no_se_ha_cobrado:
+    'Non se che cobrou nada. O teu banco pode tardar uns días en quitar o importe reservado.',
+  se_devuelve: 'Devólveseche todo á túa tarxeta. O teu banco pode tardar uns días.',
+  banco_no: 'O teu banco non permitiu facer o cobramento. Págao ao recibir o pedido.',
 };
 
 const EU: LasFrases = {
@@ -579,6 +658,27 @@ const EU: LasFrases = {
   ver_como_va: 'Ikusi nola doan',
   pagas_al_recoger: 'Jasotzean ordainduko duzu.',
   pagas_en_la_puerta: 'Atean ordainduko duzu.',
+  // Pagar al pedir, con tarjeta (0267)
+  con_tarjeta_ahora: 'Kartaz, orain',
+  se_cobra_al_aceptar: 'Jatetxeak onartzean kobratzen da',
+  pedir_y_pagar: 'Eskatu eta ordaindu: {importe}',
+  abriendo_el_pago: 'Ordainketa-orria irekitzen…',
+  no_se_abre_el_pago: 'Ordainketa-orria ez da ireki. Saiatu berriro une bat barru.',
+  comprobando: 'Zure ordainketa egiaztatzen…',
+  comprobando_mas: 'Segundo batzuk dira. Ez itxi orri hau.',
+  falta_pagar: 'Ordaintzea falta da',
+  falta_pagar_mas: 'Eskaera ordaintzen duzunean iristen da jatetxera.',
+  pagar_ahora: 'Ordaindu: {importe}',
+  no_pagado: 'Ez da ordaindu',
+  no_pagado_mas: 'Jatetxeak ez du zure eskaera jaso eta ez zaizu ezer kobratu.',
+  no_pagado_aviso: 'Ez da ordaindu eta ez zaizu ezer kobratu. Zure eskaera hemen dago oraindik.',
+  aceptado_y_cobrado: 'Onartuta eta kobratuta',
+  pagado_con_tarjeta: 'Kartaz ordainduta',
+  no_se_ha_cobrado:
+    'Ez zaizu ezer kobratu. Zure bankuak egun batzuk behar izan ditzake erreserbatutakoa kentzeko.',
+  se_devuelve:
+    'Ordaindutako guztia zure kartara itzuliko da. Zure bankuak egun batzuk behar izan ditzake.',
+  banco_no: 'Zure bankuak ez du kobrantza onartu. Ordaindu eskaera jasotzean.',
 };
 
 export const FRASES_DE_LA_TIENDA: Readonly<Record<LenguaDeLaCarta, LasFrases>> = {

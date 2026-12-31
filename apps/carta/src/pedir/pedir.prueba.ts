@@ -11,13 +11,15 @@ import {
 } from './elCarrito.ts';
 import { loQueSeManda, porQueNoEntro } from './elEnvioDelPedido.ts';
 import {
+  comoVuelveDePagar,
   elEnlaceDeMiPedido,
   laLlaveDelEnlace,
   unaLlaveNueva,
+  vaAPagar,
   type LaTienda,
   type PlatoEnLaTienda,
 } from './laTienda.ts';
-import { SIN_DATOS, loPrimeroQueFalta } from './TuPedido.tsx';
+import { SIN_DATOS, laFormaElegida, lasFormasDePagar, loPrimeroQueFalta } from './TuPedido.tsx';
 
 const plato = (id: string, mas: Partial<PlatoEnLaTienda> = {}): PlatoEnLaTienda => ({
   id,
@@ -178,5 +180,40 @@ describe('el enlace de su pedido', () => {
     expect(new Set(Array.from({ length: 200 }, () => unaLlaveNueva().clave)).size).toBe(200);
     expect(laLlaveDelEnlace('#/mi-pedido?p=1&c=2')).toBeNull();
     expect(laLlaveDelEnlace('#/pedido')).toBeNull();
+  });
+});
+
+describe('pagar al pedir', () => {
+  const tienda = (mas: Partial<LaTienda>) =>
+    ({ formasEnLaPuerta: ['efectivo', 'bizum'], codigosPostales: ['48001'], ...mas }) as LaTienda;
+  const conLasDos = tienda({ pagaAqui: true, pagaOnline: true });
+
+  it('con tarjeta va la primera; sin Estook Pay, o con una API de antes, todo como siempre', () => {
+    expect(lasFormasDePagar(conLasDos, 'recoge')).toEqual(['ahora', 'aqui']);
+    expect(lasFormasDePagar(conLasDos, 'domicilio')).toEqual(['ahora', 'efectivo', 'bizum']);
+    expect(lasFormasDePagar(tienda({}), 'recoge')).toEqual(['aqui']);
+    expect(lasFormasDePagar(tienda({ pagaAqui: false, pagaOnline: true }), 'domicilio')).toEqual([
+      'ahora',
+    ]);
+  });
+
+  it('lo elegido vale mientras se pueda; si no, vuelve a lo de entrada', () => {
+    expect(laFormaElegida({ forma: null }, 'recoge', conLasDos)).toBe('ahora');
+    expect(laFormaElegida({ forma: 'aqui' }, 'recoge', conLasDos)).toBe('aqui');
+    // Eligió «al recogerlo» y pasó a domicilio: ahí no existe.
+    expect(laFormaElegida({ forma: 'aqui' }, 'domicilio', conLasDos)).toBe('ahora');
+    // Sin pago online, en la puerta hay que decir cómo.
+    expect(laFormaElegida({ forma: null }, 'domicilio', tienda({}))).toBeNull();
+  });
+
+  it('de la página de pago se vuelve con el pedido, y sin su llave', () => {
+    const { id, clave } = unaLlaveNueva();
+    expect(comoVuelveDePagar(`?pago=hecho&p=${id}`)).toEqual({ id, pago: 'hecho' });
+    expect(comoVuelveDePagar(`?pago=no&p=${id}`)).toEqual({ id, pago: 'no' });
+    expect(comoVuelveDePagar(`?pago=si&p=${id}`)).toBeNull();
+    expect(comoVuelveDePagar('?por=google')).toBeNull();
+    expect(vaAPagar(elEnlaceDeMiPedido({ id, clave }, true))).toBe(true);
+    expect(vaAPagar(elEnlaceDeMiPedido({ id, clave }))).toBe(false);
+    expect(laLlaveDelEnlace(elEnlaceDeMiPedido({ id, clave }, true))).toEqual({ id, clave });
   });
 });

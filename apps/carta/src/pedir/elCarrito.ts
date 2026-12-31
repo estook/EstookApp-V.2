@@ -231,3 +231,55 @@ export function guardarElCarrito(local: string, carrito: ElCarrito): void {
     // Sin sitio donde guardarlo: vive mientras la página esté abierta.
   }
 }
+
+// ═══ Mientras paga ═══════════════════════════════════════════════════════════
+
+/**
+ * **Lo que hace falta para volver de la página de pago** (0267), que es de otra web: la llave de su pedido y lo
+ * que había escrito, por si no paga y quiere cambiar algo. Se borra al volver, y a la hora ya no vale. La
+ * dirección de vuelta no lleva la llave: pasa por otra empresa.
+ */
+interface LoQueEstaPagando {
+  readonly llave: LaLlave;
+  readonly datos: unknown;
+  readonly como: 'recoge' | 'domicilio';
+  readonly desde: number;
+}
+const UNA_HORA = 60 * 60_000;
+
+/** Nula: ya no hace falta. */
+export function guardarLoQuePaga(local: string, lo: Omit<LoQueEstaPagando, 'desde'> | null): void {
+  try {
+    if (lo === null) window.localStorage.removeItem(`${clave(local)}.pagando`);
+    else {
+      window.localStorage.setItem(
+        `${clave(local)}.pagando`,
+        JSON.stringify({ ...lo, desde: Date.now() }),
+      );
+    }
+  } catch {
+    // Sin sitio donde guardarlo: al volver, la página dice dónde mirar cómo va.
+  }
+}
+
+export function leerLoQuePaga(local: string): LoQueEstaPagando | null {
+  try {
+    const lo = JSON.parse(
+      window.localStorage.getItem(`${clave(local)}.pagando`) ?? 'null',
+    ) as Partial<LoQueEstaPagando> | null;
+    const llave = laLlaveDelEnlace(
+      `#/mi-pedido?p=${lo?.llave?.id ?? ''}&c=${lo?.llave?.clave ?? ''}`,
+    );
+    const desde = lo?.desde;
+    if (lo === null || llave === null || typeof desde !== 'number') return null;
+    if (Date.now() - desde > UNA_HORA) return null;
+    return {
+      llave,
+      datos: lo.datos ?? null,
+      como: lo.como === 'domicilio' ? 'domicilio' : 'recoge',
+      desde,
+    };
+  } catch {
+    return null;
+  }
+}

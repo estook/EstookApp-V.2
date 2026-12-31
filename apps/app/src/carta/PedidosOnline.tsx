@@ -467,6 +467,15 @@ function ElPrecio({
 
 // ═══ Los ajustes ═════════════════════════════════════════════════════════════
 
+/** Debajo de «Online, con tarjeta»: qué hace, o qué le falta para poder encenderlo. */
+const LO_DE_COBRAR_POR_INTERNET = {
+  activado: 'Con Estook Pay. Se cobra cuando aceptas el pedido.',
+  revisando: 'Se está revisando tu alta para cobrar por internet.',
+  sin_alta: 'Activa antes el cobro con tarjeta, en Ajustes.',
+  no_pedido: 'Tu cobro con tarjeta es solo para el local. Escríbenos a info@estook.com.',
+  rechazado: 'No se ha aprobado cobrar por internet. Escríbenos a info@estook.com.',
+} as const;
+
 const PORCENTAJES = [0, 5, 10, 15, 20, 25, 30] as const;
 
 function LosAjustes({
@@ -481,6 +490,9 @@ function LosAjustes({
   const { ajustes, envio } = tienda;
   const puede = tienda.puedeEditar;
   const [horario, setHorario] = useState(false);
+  const internet = tienda.cobroPorInternet ?? 'sin_plan';
+  const pagaAqui = internet === 'sin_plan' || (ajustes.pagaAqui ?? true);
+  const pagaOnline = ajustes.pagaOnline ?? true;
   const guardar = (entrada: Record<string, unknown>) =>
     void hacer('guardar_la_tienda_online', entrada);
   const { porcentaje, redondeo } = ajustes.regla;
@@ -667,8 +679,31 @@ function LosAjustes({
         icono={<IconoCobrar size={16} />}
         fondo="linear-gradient(145deg,#f28a4a,#c44a12)"
       >
-        <p className="text-[13.5px]">Al recogerlo, en tu local, como cualquier otro cliente.</p>
-        {ajustes.aDomicilio && (
+        {internet === 'sin_plan' ? (
+          <p className="text-[13.5px]">Al recogerlo, en tu local, como cualquier otro cliente.</p>
+        ) : (
+          <>
+            <Interr
+              etiqueta="Al recogerlo o en la puerta"
+              puesto={pagaAqui}
+              // Una de las dos, siempre: si no, nadie podría pedir.
+              disabled={!puede || (pagaAqui && !(pagaOnline && internet === 'activado'))}
+              alCambiar={(paga_aqui) => {
+                guardar({ paga_aqui });
+              }}
+            />
+            <Interr
+              etiqueta="Online, con tarjeta"
+              nota={LO_DE_COBRAR_POR_INTERNET[internet]}
+              puesto={pagaOnline && internet === 'activado'}
+              disabled={!puede || internet !== 'activado' || (pagaOnline && !pagaAqui)}
+              alCambiar={(paga_online) => {
+                guardar({ paga_online });
+              }}
+            />
+          </>
+        )}
+        {ajustes.aDomicilio && pagaAqui && (
           <div className="mt-e2 border-t border-borde pt-e2">
             <p className="mb-e2 text-[13.5px]">En la puerta</p>
             <div

@@ -1001,7 +1001,8 @@ function ElFormulario({
             <p className="text-secundario text-texto-suave">
               {lo.ventas.deSusVentas
                 ? 'Sacado de tus ventas en Estook de los últimos tres meses.'
-                : 'Una cifra aproximada: cámbiala si cobras más o menos.'}
+                : 'Una cifra aproximada: cámbiala si cobras más o menos.'}{' '}
+              De eso, se calcula que una quinta parte será por internet.
             </p>
             <Campo
               tipo="numero"

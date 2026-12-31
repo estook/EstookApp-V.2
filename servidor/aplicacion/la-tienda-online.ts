@@ -39,6 +39,7 @@ import {
 } from './la-carta-online.ts';
 import { comoLista } from './listas.ts';
 import { losGruposDeLosPlatos, type OpcionLeida } from './opciones.ts';
+import { hayPagoOnlineEnLaBase } from './hay-pago-online.ts';
 import { enNombreDelSistema } from './pago.ts';
 import { loQueSonLosPlatos } from './que-es-cada-plato.ts';
 
@@ -67,6 +68,9 @@ export interface LaTiendaGuardada {
   readonly codigosPostales: readonly string[];
   readonly envioGratisDesde: number | null;
   readonly formasEnLaPuerta: readonly FormaEnLaPuerta[];
+  /** Al recogerlo o en la puerta, y con tarjeta al pedir (0267). La segunda solo cuenta con Estook Pay. */
+  readonly pagaAqui: boolean;
+  readonly pagaOnline: boolean;
   readonly color: string | null;
   readonly diseno: DisenoDeLaCarta | null;
   readonly portadaClave: string | null;
@@ -91,6 +95,8 @@ export const TIENDA_DE_SERIE: LaTiendaGuardada = {
   codigosPostales: [],
   envioGratisDesde: null,
   formasEnLaPuerta: ['efectivo', 'tarjeta'],
+  pagaAqui: true,
+  pagaOnline: true,
   color: null,
   diseno: null,
   portadaClave: null,
@@ -126,6 +132,8 @@ export async function laTiendaGuardada(
         codigos_postales: string[];
         envio_gratis_desde: number | null;
         formas_en_la_puerta: FormaEnLaPuerta[];
+        paga_aqui: boolean;
+        paga_online: boolean;
         color: string | null;
         diseno: string | null;
         portada_clave: string | null;
@@ -142,8 +150,11 @@ export async function laTiendaGuardada(
              to_char(domicilio_pausado_hasta at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
                as domicilio_pausado_hasta,
              envase, envase_centimos, codigos_postales, envio_gratis_desde, formas_en_la_puerta,
+             -- Sin la 0216 puesta, se paga en el local: lo de antes (lección 225).
+             coalesce((to_jsonb(t) ->> 'paga_aqui')::boolean, true) as paga_aqui,
+             coalesce((to_jsonb(t) ->> 'paga_online')::boolean, true) as paga_online,
              color, diseno, portada_clave, portada_plato_id::text as portada_plato_id, frase, boton
-        from estook.tienda_online where local_id = ${localId}::uuid
+        from estook.tienda_online t where local_id = ${localId}::uuid
     `,
   );
   if (f === undefined) return TIENDA_DE_SERIE;
@@ -166,6 +177,8 @@ export async function laTiendaGuardada(
     codigosPostales: f.codigos_postales,
     envioGratisDesde: f.envio_gratis_desde,
     formasEnLaPuerta: f.formas_en_la_puerta,
+    pagaAqui: f.paga_aqui,
+    pagaOnline: f.paga_online,
     color: f.color,
     diseno: esUnDisenoDeLaCarta(f.diseno) ? f.diseno : null,
     portadaClave: f.portada_clave,
@@ -578,6 +591,16 @@ export async function guardarLaTienda(
              actualizado_por = ${contexto.personaId}::uuid
        where local_id = ${localId}::uuid
     `;
+    if (
+      (antes.pagaAqui !== t.pagaAqui || antes.pagaOnline !== t.pagaOnline) &&
+      (await hayPagoOnlineEnLaBase(contexto))
+    ) {
+      await contexto.sql`
+        update estook.tienda_online
+           set paga_aqui = ${t.pagaAqui}, paga_online = ${t.pagaOnline}
+         where local_id = ${localId}::uuid
+      `;
+    }
     return antes.portadaClave !== t.portadaClave ? antes.portadaClave : null;
   });
 }

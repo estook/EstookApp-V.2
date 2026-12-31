@@ -1895,6 +1895,7 @@ export {
   avisaDelDescuadre,
   MOTIVOS_DEL_CAMBIO_DE_PAGO,
   NOMBRE_DEL_MOTIVO_DEL_CAMBIO,
+  loQueDiceElDatafono,
   porQueNoSeCambiaLaForma,
   aQueSePuedeCambiar,
   elDiaDeLaCaja,
@@ -2542,5 +2543,12 @@ export type {
   PorQueNoSePide,
   PuertaDeLaTienda,
 } from './pedir-online.ts';
+export {
+  MINUTOS_PARA_PAGAR_ONLINE,
+  comoSePuedePagar,
+  cuandoSeVuelveAMirar,
+  loQueTocaConElPago,
+} from './pago-online.ts';
+export type { ElPedidoParaElPago, EstadoDelPagoOnline, LoQueTocaConElPago } from './pago-online.ts';
 export { FRASES_DE_LA_TIENDA, laFrase } from './frases-de-la-tienda.ts';
 export type { FraseDeLaTienda } from './frases-de-la-tienda.ts';

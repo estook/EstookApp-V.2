@@ -12,6 +12,7 @@ import {
   CLAVE_DE_EJEMPLO,
   SECRETO_DEL_ADMIN_DE_EJEMPLO,
 } from '../semillas/acceso.ts';
+import type { Tapaya } from '../../servidor/infraestructura/tapaya.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 import { entrarFichando, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 
@@ -103,10 +104,13 @@ export function dondeSonLas(hora: number): string {
 export async function levantarUnBar({
   zonaHoraria,
   minutosDeMas = 0,
+  cobroConTarjeta = null,
 }: {
   readonly zonaHoraria?: string;
   /** Con el reloj ya adelantado desde que se levanta. */
   readonly minutosDeMas?: number;
+  /** Tapaya (0161 y 0267): de mentira, para lo que se paga por internet. */
+  readonly cobroConTarjeta?: Tapaya | null;
 } = {}): Promise<UnBar> {
   const base = await levantarBase();
   let desfase = minutosDeMas * 60_000;
@@ -119,6 +123,7 @@ export async function levantarUnBar({
     fogon,
     correo,
     ahora,
+    cobroConTarjeta,
     pdf: pdfDeMentira(),
   });
   const local = await base.localPorCodigo('bar-centro');

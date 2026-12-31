@@ -7,6 +7,7 @@ import {
   type MotivoDelCambioDePago,
 } from '@estook/dominio';
 import type { Contexto } from './contrato.ts';
+import { esDeLaWeb } from './hay-pago-online.ts';
 import { lasFormasDelLocal, losAjustesDeLaCaja } from './caja.ts';
 
 /**
@@ -108,6 +109,7 @@ export async function laFormaQueSeCambia(
   const pago = pagos[0];
   if (
     pago === undefined ||
+    (await esDeLaWeb(contexto, cobro.id)) ||
     porQueNoSeCambiaLaForma({
       cajaCerrada: cobro.cerrada,
       pagos: pagos.length,

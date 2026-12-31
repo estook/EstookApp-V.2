@@ -7,6 +7,7 @@ import {
   esUnMovimientoDelReparto,
   laDiferenciaEnTexto,
   type MotivoDeLaDiferencia,
+  loQueDiceElDatafono,
 } from '@estook/dominio';
 import { puedeVer } from '@estook/permisos';
 import { Cargando, EstadoVacio, Tarjeta } from '@estook/ui';
@@ -76,6 +77,8 @@ interface UnaCaja {
   readonly tarjeta: number;
   /** Lo devuelto con tarjeta (0226): el datáfono dice la tarjeta menos esto. Una API de antes no lo dice. */
   readonly tarjetaDevuelta?: number;
+  /** De la tarjeta, lo pagado en la tienda online sin lo devuelto por ahí (0267): no está en el datáfono. */
+  readonly enLaWeb?: number;
   readonly datafono: number | null;
   readonly bizum: number;
   readonly cheque: number;
@@ -628,14 +631,13 @@ function ElCuadre({
       <div style={{ marginTop: 8 }}>
         <Linea que="Con tarjeta" cuanto={enDinero(c.tarjeta)} />
         {(c.tarjetaDevuelta ?? 0) > 0 && (
-          <>
-            <Linea que="Devuelto con tarjeta" cuanto={`−${enDinero(c.tarjetaDevuelta ?? 0)}`} />
-            <Linea
-              que="En el datáfono"
-              cuanto={enDinero(c.tarjeta - (c.tarjetaDevuelta ?? 0))}
-              fuerte
-            />
-          </>
+          <Linea que="Devuelto con tarjeta" cuanto={`−${enDinero(c.tarjetaDevuelta ?? 0)}`} />
+        )}
+        {(c.enLaWeb ?? 0) !== 0 && (
+          <Linea que="Pagado en la web" cuanto={enDinero(c.enLaWeb ?? 0)} />
+        )}
+        {((c.tarjetaDevuelta ?? 0) > 0 || (c.enLaWeb ?? 0) !== 0) && (
+          <Linea que="En el datáfono" cuanto={enDinero(loQueDiceElDatafono(c))} fuerte />
         )}
         {c.bizum > 0 && <Linea que="Bizum" cuanto={enDinero(c.bizum)} />}
         {c.cheque > 0 && <Linea que="Cheques" cuanto={enDinero(c.cheque)} />}

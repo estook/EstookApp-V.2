@@ -38,6 +38,11 @@ import {
   type ElEnvioDelLocal,
 } from '../el-envio.ts';
 import { esLaLineaDelEnvase, hayPedidosOnlineEnLaBase } from '../el-envase.ts';
+import {
+  losPagosDeLasCuentas,
+  losQuePaganAlPedir,
+  type ElPagoEnLaCaja,
+} from '../hay-pago-online.ts';
 import { hayCartaOnlineEnLaBase } from '../la-carta-online.ts';
 import { comoEstaLaTiendaAhora, laTiendaGuardada, type UnaPausa } from '../la-tienda-online.ts';
 import { losDelTablero, type PedidoOnline } from '../pedidos-online.ts';
@@ -132,6 +137,8 @@ export interface PedidoParaLlevar {
   readonly totalCentimos: number;
   readonly pendienteCentimos: number;
   readonly pagada: boolean;
+  /** Lo que pagó en la tienda online (0267): cobrándose, cobrado, o que su banco no lo ha dado. Nulo: no. */
+  readonly enLaWeb: ElPagoEnLaCaja | null;
   /** Quién lo lleva, o que ha vuelto sin entregar (0255). Nulo: no ha salido, o no se apunta. */
   readonly reparto: PedidoEnReparto | null;
 }
@@ -220,6 +227,8 @@ export interface PedidoOnlineEnNuevos {
   readonly nota: string | null;
   readonly formaPrevista: FormaPrevista | null;
   readonly pagaCon: number | null;
+  /** Ya pagó con tarjeta en la tienda (0267): se cobra al aceptarlo. */
+  readonly pagadoEnLaWeb: boolean;
   /** A qué hora lo quiere: la de recogerlo o la de llegar. Nula: lo antes posible. */
   readonly paraLas: string | null;
   readonly platos: readonly {
@@ -583,6 +592,10 @@ async function loOnlineEnElTablero(
     comoEstaLaTiendaAhora(contexto, localId, guardada),
     losDelTablero(contexto, localId),
   ]);
+  const pagados = await losQuePaganAlPedir(
+    contexto,
+    pedidos.map((p) => p.id),
+  );
   const enNuevos = (p: PedidoOnline): PedidoOnlineEnNuevos => ({
     id: p.id,
     como: p.como,
@@ -594,6 +607,7 @@ async function loOnlineEnElTablero(
     nota: p.nota,
     formaPrevista: p.formaPrevista,
     pagaCon: p.pagaCon,
+    pagadoEnLaWeb: pagados.has(p.id),
     paraLas: p.paraLas,
     platos: p.platos.map((l) => ({
       nombre: l.nombre,
@@ -672,6 +686,10 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
           )),
     );
     const repartos = deLlevar.filter((c) => c.fila.tipo === 'reparto').map((c) => c.fila.id);
+    const enLaWeb = await losPagosDeLasCuentas(
+      contexto,
+      deLlevar.filter((c) => c.fila.tipo === 'para_llevar').map((c) => c.fila.id),
+    );
     const [entregas, deUber, uber, deGlovo, repartidos, gente, online, puertas] = await Promise.all(
       [
         lasEntregas(
@@ -779,6 +797,7 @@ export const loDeLlevar = consulta<Record<string, never>, SalidaLoDeLlevar>({
         // Lo de una plataforma lo pagó el cliente allí: aquí no se cobra.
         pendienteCentimos: reparto ? 0 : cuenta.pendienteCentimos,
         pagada: reparto || cuenta.pagada,
+        enLaWeb: enLaWeb.get(fila.id) ?? null,
         reparto: repartidos.get(fila.id) ?? null,
       };
     });

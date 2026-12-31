@@ -39,6 +39,8 @@ export interface LoDelCorreoDelPedido {
   readonly envaseCentimos: number;
   readonly envioCentimos: number;
   readonly totalCentimos: number;
+  /** Si pagó con tarjeta al pedir (0267): entonces ni paga en el local, ni se le ha cobrado si es que no. */
+  readonly pagoAlPedir: boolean;
   /** Por qué no: la frase de su motivo. */
   readonly porque: FraseDeLaTienda | null;
   /** «Lola Bar SL · B12345678 · Calle Mayor 1, 48001 Bilbao · 944 000 000». */
@@ -72,12 +74,22 @@ export function correoDelPedidoOnline(p: LoDelCorreoDelPedido): CorreoParaMandar
 
   const hora =
     p.hora === null ? [] : [di(p.como === 'domicilio' ? 'llega' : 'recogelo', { hora: p.hora })];
+  const noSeCobra = di(p.pagoAlPedir ? 'no_se_ha_cobrado' : 'no_se_cobra');
   const lineas: string[] = {
     nuevo: [di('te_avisamos')],
-    aceptado: [...hora, di(p.como === 'domicilio' ? 'pagas_en_la_puerta' : 'pagas_al_recoger')],
+    aceptado: [
+      ...hora,
+      di(
+        p.pagoAlPedir
+          ? 'pagado_con_tarjeta'
+          : p.como === 'domicilio'
+            ? 'pagas_en_la_puerta'
+            : 'pagas_al_recoger',
+      ),
+    ],
     listo: [di('ya_esta')],
-    no: [...(p.porque === null ? [] : [di(p.porque)]), di('no_se_cobra')],
-    cancelado: [di('no_se_cobra')],
+    no: [...(p.porque === null ? [] : [di(p.porque)]), noSeCobra],
+    cancelado: [noSeCobra],
   }[p.que];
 
   const renglones = conElPedido

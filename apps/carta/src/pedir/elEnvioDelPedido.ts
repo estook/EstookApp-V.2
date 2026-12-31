@@ -2,7 +2,7 @@ import type { ErrorDeLaApi } from '@estook/cliente-api';
 import type { FraseDeLaTienda, LenguaDeLaCarta, PuertaDeLaTienda } from '@estook/dominio';
 import { laCuenta, type LineaParaVer } from './elCarrito.ts';
 import type { LaLlave, LaTienda } from './laTienda.ts';
-import type { LosDatos } from './TuPedido.tsx';
+import { laFormaElegida, type LosDatos } from './TuPedido.tsx';
 
 /** **Lo que se manda al pedir**: solo lo que hace falta para esa forma de entrega, sin huecos vacíos. */
 export function loQueSeManda(p: {
@@ -15,6 +15,7 @@ export function loQueSeManda(p: {
   readonly puerta: PuertaDeLaTienda;
 }): Record<string, unknown> {
   const { datos } = p;
+  const forma = laFormaElegida(datos, p.como, p.tienda);
   const siHay = (campo: string, texto: string) =>
     texto.trim() === '' ? {} : { [campo]: texto.trim() };
   return {
@@ -37,12 +38,11 @@ export function loQueSeManda(p: {
           calle: datos.calle.trim(),
           ...siHay('piso', datos.piso),
           ...siHay('nota', datos.nota),
-          ...(datos.forma === null ? {} : { forma: datos.forma }),
-          ...(datos.forma === 'efectivo' && datos.pagaCon !== null
-            ? { paga_con: datos.pagaCon }
-            : {}),
+          ...(forma === null || forma === 'ahora' || forma === 'aqui' ? {} : { forma }),
+          ...(forma === 'efectivo' && datos.pagaCon !== null ? { paga_con: datos.pagaCon } : {}),
         }
       : {}),
+    ...(forma === 'ahora' ? { paga_ahora: true } : {}),
     ...(datos.paraLas === null ? {} : { para_las: datos.paraLas }),
     lengua: p.lengua,
     puerta: p.puerta,
@@ -83,6 +83,8 @@ export function porQueNoEntro(error: ErrorDeLaApi): {
     case 'sin_entrega':
     case 'forma':
       return no('no_se_puede', true);
+    case 'pago':
+      return no('no_se_abre_el_pago');
     case 'sin_domicilio':
       return no('sin_domicilio', true);
     case 'agotado': {

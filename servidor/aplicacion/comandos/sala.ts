@@ -67,7 +67,8 @@ import {
   type FilaDeLinea,
 } from '../sala.ts';
 import { ponerElNumeroDeLlevar } from '../el-numero-de-llevar.ts';
-import { siYaSalioNoSeToca } from '../el-reparto.ts';
+import { siNoSePuedeTocar, siYaSalioNoSeToca } from '../el-reparto.ts';
+import { atenderElPagoDeLaCuenta } from '../pagos-online.ts';
 import { ponerAlDiaElEnvase, quitarElEnvase } from '../el-envase.ts';
 import { esLaLineaDeUnSuplemento, quitarElEnvio, sumarElEnvio } from '../el-envio.ts';
 import {
@@ -181,7 +182,7 @@ async function elPlatoDeLaCuenta(
     });
   }
   const cuenta = await laCuentaAbierta(contexto, localId, cuentaId);
-  if (cuenta.tipo === 'para_llevar') await siYaSalioNoSeToca(contexto, localId, cuentaId);
+  if (cuenta.tipo === 'para_llevar') await siNoSePuedeTocar(contexto, localId, cuentaId);
   const linea = (await losPlatos(contexto, [cuentaId])).find((l) => l.id === lineaId);
   if (linea === undefined) throw new FalloDeAplicacion('no_existe');
   return linea;
@@ -491,7 +492,7 @@ export const pedir = comando<EntradaPedir, { pedidos: number; yaEstaban: number 
   async ejecutar(contexto, entrada) {
     const localId = elLocalDelServicio(contexto);
     const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
-    if (cuenta.tipo === 'para_llevar') await siYaSalioNoSeToca(contexto, localId, cuenta.id);
+    if (cuenta.tipo === 'para_llevar') await siNoSePuedeTocar(contexto, localId, cuenta.id);
 
     const existentes = await contexto.sql<{ id: string; cuenta_id: string }[]>`
       select id::text as id, cuenta_id::text as cuenta_id from estook.linea_de_cuenta
@@ -1713,7 +1714,7 @@ export const cambiarDeMesa = comando<{ cuenta_id: string; mesa_id: string }, { c
   async ejecutar(contexto, entrada) {
     const localId = elLocalDelServicio(contexto);
     const cuenta = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
-    if (cuenta.tipo === 'para_llevar') await siYaSalioNoSeToca(contexto, localId, cuenta.id);
+    if (cuenta.tipo === 'para_llevar') await siNoSePuedeTocar(contexto, localId, cuenta.id);
     const mesa = await contexto.sql<{ nombre: string }[]>`
       select nombre from estook.mesa
        where id = ${entrada.mesa_id}::uuid and local_id = ${localId}::uuid and archivada_en is null
@@ -1844,8 +1845,8 @@ export const juntarMesas = comando<{ cuenta_id: string; con: string }, { cuentaI
     await bloquearLasCuentas(contexto, localId, [entrada.cuenta_id, entrada.con]);
     const queda = await laCuentaAbierta(contexto, localId, entrada.cuenta_id);
     const otra = await laCuentaAbierta(contexto, localId, entrada.con);
-    await siYaSalioNoSeToca(contexto, localId, queda.id);
-    await siYaSalioNoSeToca(contexto, localId, otra.id);
+    await siNoSePuedeTocar(contexto, localId, queda.id);
+    await siNoSePuedeTocar(contexto, localId, otra.id);
     // **Lo cobrado se queda en su cuenta** (0167): antes, juntar se llevaba los platos ya pagados de
     // la otra, y aquí salían otra vez por cobrar. Una mesa con algo cobrado o con efectivo esperando
     // en la caja no se junta a otra: se junta la otra a ella.
@@ -2243,6 +2244,8 @@ export async function anularLaCuenta(
              motivo_de_anular = ${entrada.motivo}
        where id = ${cuenta.id}::uuid
     `;
+  // Si lo pagó en la web, su dinero se suelta o se devuelve, justo después (0267).
+  await atenderElPagoDeLaCuenta(contexto, cuenta.id);
   await avisar(contexto, localId, 'anular_mesa', cuenta.id, {
     motivo: entrada.motivo,
     ...loHechoParaElHistorial(hecho),

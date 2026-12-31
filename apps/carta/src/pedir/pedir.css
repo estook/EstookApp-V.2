@@ -786,6 +786,20 @@
   text-align: left;
   text-decoration: none;
 }
+.to-pagos > button small {
+  display: block;
+  margin-top: 1px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--suave);
+}
+.to-pagar {
+  display: grid;
+  margin: 4px 14px 14px;
+}
+.to-mi-pedido > .to-girando {
+  margin: 10px auto 22px;
+}
 .to-pagos > [aria-checked='true'] {
   border-color: var(--mc);
 }

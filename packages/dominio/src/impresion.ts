@@ -1,3 +1,4 @@
+import { loQueDiceElDatafono } from './caja.ts';
 import type { EtiquetaEscrita } from './appcc-cocina.ts';
 import { centimos, enEuros } from './dinero.ts';
 import type { DeUnMenu } from './fiscal/iva-de-cada-linea.ts';
@@ -1206,6 +1207,8 @@ export interface LaCajaEnElPapel {
   readonly tarjeta: number;
   /** Lo devuelto con tarjeta (0226): el datáfono dice la tarjeta menos esto. */
   readonly tarjetaDevuelta?: number;
+  /** De la tarjeta, lo pagado en la tienda online, sin lo devuelto por ahí (0267). */
+  readonly enLaWeb?: number;
   readonly bizum: number;
   readonly cheque: number;
   /** Lo metido y lo sacado, con su para qué: «Sacar · Un proveedor · el pan». */
@@ -1286,9 +1289,12 @@ export function laCajaEnPapel(c: LaCajaEnElPapel): PapelCompuesto {
   }
   piezas.push(RAYA);
   piezas.push(linea('Con tarjeta', c.tarjeta));
-  if (c.tarjetaDevuelta !== undefined && c.tarjetaDevuelta > 0) {
-    piezas.push(linea('Devuelto con tarjeta', -c.tarjetaDevuelta));
-    piezas.push(linea('En el datáfono', c.tarjeta - c.tarjetaDevuelta, true));
+  const devuelta = c.tarjetaDevuelta ?? 0;
+  const enLaWeb = c.enLaWeb ?? 0;
+  if (devuelta > 0) piezas.push(linea('Devuelto con tarjeta', -devuelta));
+  if (enLaWeb !== 0) piezas.push(linea('Pagado en la web', enLaWeb));
+  if (devuelta > 0 || enLaWeb !== 0) {
+    piezas.push(linea('En el datáfono', loQueDiceElDatafono(c), true));
   }
   if (c.datafono !== null) piezas.push(linea('El datáfono', c.datafono));
   if (c.bizum > 0) piezas.push(linea('Bizum', c.bizum));

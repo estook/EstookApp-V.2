@@ -16,6 +16,7 @@ import { avisar, losQueLoQuieren, quienesPuedenRecibir } from './avisos.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { losDocumentosDeLaVenta } from './de-que-ticket-es.ts';
 import { losQueNoCuentanEnLaCaja } from './lo-anulado.ts';
+import { loCobradoEnLaWeb } from './hay-pago-online.ts';
 import { loDevueltoConTarjetaEnLaCaja } from './lo-devuelto-con-tarjeta.ts';
 import { enNombreDelSistema } from './pago.ts';
 import {
@@ -161,6 +162,8 @@ export interface LoQueLlevaLaCaja {
   readonly tarjeta: number;
   /** Lo devuelto con tarjeta (0226): el datáfono dice la tarjeta menos esto. */
   readonly tarjetaDevuelta: number;
+  /** De la tarjeta, lo pagado en la tienda online sin lo devuelto por ahí (0267): no está en el datáfono. */
+  readonly enLaWeb: number;
   readonly bizum: number;
   readonly cheque: number;
   readonly tickets: number;
@@ -193,7 +196,8 @@ export async function loQueLlevaLaCaja(
 ): Promise<LoQueLlevaLaCaja> {
   // Lo anulado con la caja abierta no cuenta (0214).
   const fuera = await losQueNoCuentanEnLaCaja(contexto, turnoId);
-  const tarjetaDevuelta = await loDevueltoConTarjetaEnLaCaja(contexto, turnoId, hasta);
+  const devueltas = await loDevueltoConTarjetaEnLaCaja(contexto, turnoId, hasta);
+  const enLaWeb = (await loCobradoEnLaWeb(contexto, turnoId, fuera)) - devueltas.enLaWeb;
   const [pagos, cobros, movimientos, descontado] = await enNombreDelSistema(contexto, () =>
     Promise.all([
       contexto.sql<{ forma: FormaDePago; importe: number }[]>`
@@ -243,7 +247,8 @@ export async function loQueLlevaLaCaja(
   return {
     efectivo: deLaForma('efectivo'),
     tarjeta: deLaForma('tarjeta'),
-    tarjetaDevuelta,
+    tarjetaDevuelta: devueltas.tarjeta,
+    enLaWeb,
     bizum: deLaForma('bizum'),
     cheque: deLaForma('cheque'),
     tickets: cobros[0]?.tickets ?? 0,

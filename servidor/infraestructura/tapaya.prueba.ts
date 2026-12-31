@@ -13,7 +13,7 @@ import {
   TapayaSinPreparar,
   esDatoDelDueno,
   esEnlaceDeTapaya,
-  laOfertaDeTienda,
+  laOfertaDe,
   cuerpoDelAlta,
   entornoDeTapaya,
   estadoDelAlta,
@@ -150,6 +150,7 @@ describe('el formulario de Estook, en lo que pide el alta de Tapaya', () => {
     ticketMedio: 1240,
     alMes: 2_400_000,
     aparatos: 2,
+    suCarta: null,
   };
 
   it('un autónomo: solo cobro en tienda, su NIF limpio, España, euros y él como persona', () => {
@@ -307,6 +308,7 @@ describe('lo que contesta Tapaya, en lo que guarda Estook', () => {
       }),
     ).toEqual({
       estado: 'falta_algo',
+      internet: 'no_pedido',
       motivo: 'Falta el domicilio',
       loQueFalta: [
         {
@@ -322,7 +324,12 @@ describe('lo que contesta Tapaya, en lo que guarda Estook', () => {
         },
       ],
     });
-    expect(elAltaDe({})).toEqual({ estado: 'revisando', motivo: null, loQueFalta: [] });
+    expect(elAltaDe({})).toEqual({
+      estado: 'revisando',
+      internet: 'no_pedido',
+      motivo: null,
+      loQueFalta: [],
+    });
     // Revisando, pero con un papel sin subir: se dice, con el nombre de la persona.
     expect(
       elAltaDe({
@@ -347,7 +354,7 @@ describe('lo que contesta Tapaya, en lo que guarda Estook', () => {
     ]);
     expect(
       elAltaDe({ pipeline: { onboardingTone: 'live', channels: { inStore: 'processing' } } }),
-    ).toEqual({ estado: 'activado', motivo: null, loQueFalta: [] });
+    ).toEqual({ estado: 'activado', internet: 'no_pedido', motivo: null, loQueFalta: [] });
   });
 });
 
@@ -467,6 +474,7 @@ describe('el Tapaya de verdad', () => {
     ticketMedio: 1200,
     alMes: 1_000_000,
     aparatos: 1,
+    suCarta: null,
   };
 
   /** Las ofertas de precio que tiene la organización: el alta las lee antes, aparte de lo demás. */
@@ -686,11 +694,11 @@ describe('el Tapaya de verdad', () => {
       isDefault,
       isEnable,
     });
-    expect(laOfertaDeTienda([oferta('pruebas', false)])).toBe('pruebas');
-    expect(laOfertaDeTienda([oferta('a', false), oferta('b', true)])).toBe('b');
-    expect(laOfertaDeTienda([oferta('a', false), oferta('b', false)])).toBeNull();
-    expect(laOfertaDeTienda([oferta('retirada', true, false), oferta('viva', false)])).toBe('viva');
-    expect(laOfertaDeTienda(null)).toBeNull();
+    expect(laOfertaDe([oferta('pruebas', false)])).toBe('pruebas');
+    expect(laOfertaDe([oferta('a', false), oferta('b', true)])).toBe('b');
+    expect(laOfertaDe([oferta('a', false), oferta('b', false)])).toBeNull();
+    expect(laOfertaDe([oferta('retirada', true, false), oferta('viva', false)])).toBe('viva');
+    expect(laOfertaDe(null)).toBeNull();
 
     // Va en el alta como `commissionProfileIds`, leída de las de tienda.
     ofertas = [oferta('9a1c7d3e-0000-4000-8000-000000000001', false)];
@@ -754,6 +762,7 @@ describe('el Tapaya de verdad', () => {
     const tapaya = tapayaDeVerdad('sk_prueba', 'real');
     expect(await tapaya?.elAlta('comercio-9')).toEqual({
       estado: 'rechazado',
+      internet: 'no_pedido',
       motivo: null,
       loQueFalta: [],
     });
@@ -792,6 +801,7 @@ describe('el contrato (revisión del 3-dic)', () => {
     );
     expect(alta).toEqual({
       estado: 'falta_algo',
+      internet: 'no_pedido',
       motivo: null,
       loQueFalta: [
         {
@@ -839,13 +849,18 @@ describe('el contrato (revisión del 3-dic)', () => {
       },
       stakeholders: [{ personId: 'p1', isAuthorizedSignatory: true, state: 'accepted' }],
     };
-    expect(elAltaDe(ikatz)).toEqual({ estado: 'activado', motivo: null, loQueFalta: [] });
+    expect(elAltaDe(ikatz)).toEqual({
+      estado: 'activado',
+      internet: 'no_pedido',
+      motivo: null,
+      loQueFalta: [],
+    });
   });
 
   it('rechazado manda sobre la firma: no se pide firmar lo que ya no sigue', () => {
     expect(
       elAltaDe(esperandoLaFirma({ stage: 'rejected', currentStep: 'agreementSigned' })),
-    ).toEqual({ estado: 'rechazado', motivo: null, loQueFalta: [] });
+    ).toEqual({ estado: 'rechazado', internet: 'no_pedido', motivo: null, loQueFalta: [] });
   });
 
   it('sus cuatro avisos del contrato, en lo que se enseña; los demás no dicen nada', () => {

@@ -12,6 +12,7 @@ import {
   losDiasDesde,
   loQueSeProponeParaManana,
   type MotivoDeLaDiferencia,
+  loQueDiceElDatafono,
 } from '@estook/dominio';
 import { Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
@@ -467,13 +468,13 @@ function ElResultado({
         <section className="flex flex-col gap-e2 rounded-grande border border-borde bg-superficie p-e4">
           <Renglon que="Con tarjeta" cuanto={cerrada.tarjeta} />
           {(cerrada.tarjetaDevuelta ?? 0) > 0 && (
-            <>
-              <Renglon que="Devuelto con tarjeta" cuanto={-(cerrada.tarjetaDevuelta ?? 0)} />
-              <Renglon
-                que="En el datáfono"
-                cuanto={cerrada.tarjeta - (cerrada.tarjetaDevuelta ?? 0)}
-              />
-            </>
+            <Renglon que="Devuelto con tarjeta" cuanto={-(cerrada.tarjetaDevuelta ?? 0)} />
+          )}
+          {(cerrada.enLaWeb ?? 0) !== 0 && (
+            <Renglon que="Pagado en la web" cuanto={cerrada.enLaWeb ?? 0} />
+          )}
+          {((cerrada.tarjetaDevuelta ?? 0) > 0 || (cerrada.enLaWeb ?? 0) !== 0) && (
+            <Renglon que="En el datáfono" cuanto={loQueDiceElDatafono(cerrada)} />
           )}
           {cerrada.bizum > 0 && <Renglon que="Bizum" cuanto={cerrada.bizum} />}
           {cerrada.cheque > 0 && <Renglon que="Cheques, a contar aparte" cuanto={cerrada.cheque} />}

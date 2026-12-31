@@ -8,6 +8,7 @@ import {
   MOTIVOS_DEL_CAMBIO_DE_PAGO,
   MOTIVOS_DE_LA_DIFERENCIA,
   aQueSePuedeCambiar,
+  loQueDiceElDatafono,
   porQueNoSeCambiaLaForma,
   type FechaOperativa,
   type FormaDePago,
@@ -50,6 +51,7 @@ import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { loAnuladoTrasCerrar } from '../lo-anulado.ts';
 import { apuntarLoDevueltoConTarjeta } from '../lo-devuelto-con-tarjeta.ts';
+import { apuntarLoDeLaWeb, esDeLaWeb, siSeEstaCobrandoEnLaWeb } from '../hay-pago-online.ts';
 import {
   loDevueltoDeCadaDia,
   NADA_DEVUELTO,
@@ -1292,6 +1294,8 @@ function siElTicketYaDiceOtraCosa(
 /** Lo que cobra el reparto (0255): a nombre de quién, y sin abrir el cajón en cada uno. */
 export interface ComoCobraElReparto {
   readonly cobradoPor: string;
+  /** Lo que ya pagó el cliente en la tienda online (0267): es tarjeta, aunque el local no la tenga encendida. */
+  readonly enLaWeb?: boolean;
 }
 
 /**
@@ -1475,6 +1479,8 @@ export async function hacerElCobro(
           importe: pendiente.importe,
         };
   const cubre = await loQueCubre(contexto, localId, loQue);
+  // Lo que se está cobrando en la web no se cobra también aquí (0267).
+  if (delReparto?.enLaWeb !== true) await siSeEstaCobrandoEnLaWeb(contexto, cubre.cuenta.id);
 
   // **Una cuenta con un efectivo pendiente no se cobra dos veces.** En la caja, cobrarla entera lo
   // resuelve (0260): antes se rechazaba, y desde la caja no había dónde quitarlo. En lo demás se rechaza
@@ -1567,7 +1573,7 @@ export async function hacerElCobro(
     importe: cubre.importe - descuento.quita,
     queda: cubre.queda - descuento.quita,
     pagos,
-    encendidas: lasFormasDelLocal(ajustes),
+    encendidas: delReparto?.enLaWeb === true ? ['tarjeta'] : lasFormasDelLocal(ajustes),
   });
   if (no !== null) throw new FalloDeAplicacion('faltan_datos', { porque: POR_QUE_NO_SE_COBRA[no] });
   // Con descuento, lo de la carta tampoco pasa del tope de un ticket: es lo que salda el cobro.
@@ -1925,6 +1931,7 @@ export const dejarElCobroEnLaCaja = comando<EntradaDejarElCobroEnLaCaja, CobroDe
     }
 
     const cubre = await loQueCubre(contexto, localId, entrada);
+    await siSeEstaCobrandoEnLaWeb(contexto, cubre.cuenta.id);
     const ajustes = await losAjustesDeLaCaja(contexto, localId);
     const descuento = elDescuentoDelCobro(
       ajustes.conDescuentos,
@@ -2375,6 +2382,7 @@ export const cambiarLaFormaDePago = comando<EntradaCambiarLaFormaDePago, LaForma
        where cobro_id = ${cobro.id}::uuid
     `;
     const porQue = porQueNoSeCambiaLaForma({
+      enLaWeb: await esDeLaWeb(contexto, cobro.id),
       cajaCerrada: cobro.cerrada,
       pagos: pagos.length,
       conDevolucion: cobro.con_devolucion,
@@ -2466,6 +2474,8 @@ export interface LaCajaCerrada {
   readonly tarjeta: number;
   /** Lo devuelto con tarjeta (0226): el datáfono dice la tarjeta menos esto. */
   readonly tarjetaDevuelta: number;
+  /** De la tarjeta, lo pagado en la tienda online sin lo devuelto por ahí (0267): no está en el datáfono. */
+  readonly enLaWeb: number;
   readonly datafono: number | null;
   /** El datáfono menos lo que debería decir; nulo sin datáfono. */
   readonly diferenciaDeTarjeta: number | null;
@@ -2629,6 +2639,7 @@ export const cerrarCaja = comando<EntradaCerrarCaja, LaCajaCerrada>({
     const deberia = loQueDeberiaHaberEn(caja.fondo, lleva);
     const diferencia = contadoTotal - deberia;
     await apuntarLoDevueltoConTarjeta(contexto, caja.id, lleva.tarjetaDevuelta);
+    await apuntarLoDeLaWeb(contexto, caja.id, lleva.enLaWeb);
 
     await comoQuien(
       contexto,
@@ -2706,11 +2717,10 @@ export const cerrarCaja = comando<EntradaCerrarCaja, LaCajaCerrada>({
       diferencia,
       tarjeta: lleva.tarjeta,
       tarjetaDevuelta: lleva.tarjetaDevuelta,
+      enLaWeb: lleva.enLaWeb,
       datafono: entrada.datafono,
       diferenciaDeTarjeta:
-        entrada.datafono === null
-          ? null
-          : entrada.datafono - (lleva.tarjeta - lleva.tarjetaDevuelta),
+        entrada.datafono === null ? null : entrada.datafono - loQueDiceElDatafono(lleva),
       bizum: lleva.bizum,
       cheque: lleva.cheque,
       paraManana: entrada.para_manana,
@@ -2762,6 +2772,7 @@ async function elZ(
         diferencia: number;
         tarjeta_cobrada: number;
         tarjeta_devuelta: number;
+        en_la_web: number;
         datafono: number | null;
         bizum_cobrado: number;
         cheque_cobrado: number;
@@ -2771,6 +2782,7 @@ async function elZ(
     >`
       select deberia_haber, contado_total, diferencia, tarjeta_cobrada,
              coalesce((to_jsonb(t) ->> 'tarjeta_devuelta')::integer, 0) as tarjeta_devuelta,
+             coalesce((to_jsonb(t) ->> 'tarjeta_en_la_web')::integer, 0) as en_la_web,
              datafono, bizum_cobrado, cheque_cobrado, para_manana, fecha_operativa::text as fecha
         from estook.turno_de_caja t
        where id = ${turnoId}::uuid and local_id = ${localId}::uuid and cerrada_en is not null
@@ -2791,9 +2803,17 @@ async function elZ(
     diferencia: z.diferencia,
     tarjeta: z.tarjeta_cobrada,
     tarjetaDevuelta: z.tarjeta_devuelta,
+    enLaWeb: z.en_la_web,
     datafono: z.datafono,
     diferenciaDeTarjeta:
-      z.datafono === null ? null : z.datafono - (z.tarjeta_cobrada - z.tarjeta_devuelta),
+      z.datafono === null
+        ? null
+        : z.datafono -
+          loQueDiceElDatafono({
+            tarjeta: z.tarjeta_cobrada,
+            tarjetaDevuelta: z.tarjeta_devuelta,
+            enLaWeb: z.en_la_web,
+          }),
     bizum: z.bizum_cobrado,
     cheque: z.cheque_cobrado,
     paraManana: z.para_manana,
@@ -3176,6 +3196,7 @@ export const entregarLaCaja = comando<EntradaEntregarLaCaja, LaCajaEntregada>({
     const deberia = loQueDeberiaHaberEn(caja.fondo, lleva);
     const diferencia = conto.total - deberia;
     await apuntarLoDevueltoConTarjeta(contexto, caja.id, lleva.tarjetaDevuelta);
+    await apuntarLoDeLaWeb(contexto, caja.id, lleva.enLaWeb);
     const ahora = contexto.ahora.toISOString();
     const terminalId = contexto.sesion?.aparato?.terminalId ?? null;
     const recuento = conto.recuento === null ? null : JSON.stringify(conto.recuento);
@@ -3290,6 +3311,7 @@ export const imprimirComoVa = comando<Record<string, never>, { readonly impreso:
       efectivo: lleva.efectivo,
       tarjeta: lleva.tarjeta,
       tarjetaDevuelta: lleva.tarjetaDevuelta,
+      enLaWeb: lleva.enLaWeb,
       bizum: lleva.bizum,
       cheque: lleva.cheque,
       movimientos: losMovimientosParaElPapel(lleva.movimientos),
@@ -3347,6 +3369,7 @@ export const imprimirElZ = comando<{ turno_id: string }, { readonly impreso: boo
           efectivo_cobrado: number;
           tarjeta_cobrada: number;
           tarjeta_devuelta: number;
+          en_la_web: number;
           bizum_cobrado: number;
           cheque_cobrado: number;
           deberia_haber: number;
@@ -3369,6 +3392,7 @@ export const imprimirElZ = comando<{ turno_id: string }, { readonly impreso: boo
                t.cerrada_por::text as cerrada_por,
                t.fondo, t.efectivo_cobrado, t.tarjeta_cobrada, t.bizum_cobrado, t.cheque_cobrado,
                coalesce((to_jsonb(t) ->> 'tarjeta_devuelta')::integer, 0) as tarjeta_devuelta,
+               coalesce((to_jsonb(t) ->> 'tarjeta_en_la_web')::integer, 0) as en_la_web,
                t.deberia_haber, t.contado_total, t.diferencia, t.datafono, t.para_manana, t.tickets,
                t.cajon_sin_venta, t.propinas, t.propinas_al_bote, pe.nombre as entregada_a,
                exists (select 1 from estook.auditoria a
@@ -3406,6 +3430,7 @@ export const imprimirElZ = comando<{ turno_id: string }, { readonly impreso: boo
       efectivo: z.efectivo_cobrado,
       tarjeta: z.tarjeta_cobrada,
       tarjetaDevuelta: z.tarjeta_devuelta,
+      enLaWeb: z.en_la_web,
       bizum: z.bizum_cobrado,
       cheque: z.cheque_cobrado,
       movimientos: losMovimientosParaElPapel(lleva.movimientos),

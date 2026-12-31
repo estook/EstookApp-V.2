@@ -467,12 +467,11 @@ Cada entrega se da por buena funcionando, probada en móvil real y con datos de 
 
 _Decidido con Richi el 31-dic: [0262](../decisiones/0262-pedir-online-lo-decidido-y-donde-encaja.md), **que manda**, y por dentro la [0261](../decisiones/0261-los-pedidos-online-la-investigacion.md). Tapaya, en [su documento](../estook-tpv-android-y-el-cobro.md), apartado 12; lo legal, en [lo investigado](../legal/lo-investigado.md), J. Sus maquetas, aprobadas: [la tienda](../maquetas/pedidos-online.html) y [la caja](../maquetas/pedidos-online-en-la-caja.html)._
 
-**Hecho.** La parte 1 ([0265](../decisiones/0265-pedidos-online-parte-1.md)): la tienda de cada local, para recoger y a domicilio, pagando en el local o en la puerta; «Elegir platos», «Pedidos online» e «Integrar en tu web»; el envase; «ONLINE» en Para llevar; y «Tus tiendas», donde cada canal se para por su lado. Y la carta del QR y la tienda, en catalán, gallego y euskera ([0266](../decisiones/0266-las-cartas-en-catalan-gallego-y-euskera.md)).
+**Hecho.** La parte 1 ([0265](../decisiones/0265-pedidos-online-parte-1.md)): la tienda de cada local, para recoger y a domicilio, pagando en el local o en la puerta; «Elegir platos», «Pedidos online» e «Integrar en tu web»; el envase; «ONLINE» en Para llevar; y «Tus tiendas», donde cada canal se para por su lado. Y la carta del QR y la tienda, en catalán, gallego y euskera ([0266](../decisiones/0266-las-cartas-en-catalan-gallego-y-euskera.md)). La parte 2 ([0267](../decisiones/0267-pagar-online.md)): pagar con tarjeta al pedir, retener y cobrar al aceptar, soltar y devolver, y «Pagado en la web» en la caja y en el cierre. Con el Tapaya de pruebas, solo en las cuentas que lo prueban.
 
 **Falta.**
 
-- **Antes de nada**: probar en el entorno de pruebas de Tapaya que se puede retener y cobrar después con su página, y su tarifa por internet.
-- **2 · Pagar online** (Pay): el alta en Tapaya con las dos casillas, retener al pedir, cobrar al aceptar, soltar y devolver, y «Pagado en la web» en la caja, el cierre y la gestoría.
+- **Antes de dársela a un restaurante de verdad**: el pago de prueba de Richi ([sus pasos](../pasos/pasos-de-pagar-online.md)) y la tarifa de Tapaya por internet.
 - **La foto y el nombre del local al mandar el enlace**: con la mudanza (M27), que hoy la web da la misma página a todos.
 
 **Reglas.**

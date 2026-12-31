@@ -108,7 +108,7 @@ Lo leído, con el detalle y las preguntas, en [su documento](../estook-tpv-andro
 ## 7 · Cómo llegan al TPV y a la cocina
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph Fuera["Donde está el cliente"]
     A["Web del restaurante<br/>botón o código"]
     B["Google, Instagram, QR"]

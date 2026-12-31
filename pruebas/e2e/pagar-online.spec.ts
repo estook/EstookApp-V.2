@@ -212,7 +212,11 @@ test('el local elige cómo se paga', async ({ page }, info) => {
   expect(r.ok(), await r.text()).toBe(true);
   await abrirSinQueSeCaiga(page, `${APP}#/carta/carta-online`);
   await page.getByRole('tab', { name: 'Pedidos online' }).click();
+  // En el móvil, los ajustes van en su pestaña.
+  const ajustes = page.getByRole('radio', { name: 'Entrega, envase y pago' });
   const online = page.getByRole('switch', { name: /^Online, con tarjeta/ });
+  await expect(ajustes.or(online).first()).toBeVisible({ timeout: 20_000 });
+  if (await ajustes.isVisible()) await ajustes.click();
   await expect(online).toBeChecked({ timeout: 20_000 });
   await online.scrollIntoViewIfNeeded();
   if (process.env['CAPTURAS_DE_LA_TIENDA'] !== undefined) {

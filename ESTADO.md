@@ -10,7 +10,8 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **La pausa antes de «Los menús»** (1-ene, [0270](docs/decisiones/0270-la-pausa-del-1-ene.md), con el encargo entero de Richi): seis bloques, y **entre uno y otro se le espera**. El 1 está hecho; el 2 espera su sí; del 3 toca el inventario y la maqueta, sin programar. **Al acabar el 6 se le recuerda [lo que queda para el final](docs/lo-que-queda-para-el-final.md)**: los puntos B, C y D con una cuenta nueva, no en Pizzeriacazzo.
+- **La pausa antes de «Los menús»** (1-ene, [0270](docs/decisiones/0270-la-pausa-del-1-ene.md), con el encargo entero de Richi): seis bloques, y **entre uno y otro se le espera**. El 1 está hecho; el 2 espera su sí; del 3, la maqueta espera su aprobación. **Al acabar el 6 se le recuerda [lo que queda para el final](docs/lo-que-queda-para-el-final.md)**: los puntos B, C y D con una cuenta nueva, no en Pizzeriacazzo.
+- **Los Ajustes nuevos** (1-ene, [0271](docs/decisiones/0271-los-ajustes-nuevos-la-propuesta.md), bloque 3 de la pausa): hechos [el inventario](docs/los-ajustes-de-hoy.md) y [la maqueta](docs/maquetas/los-ajustes-nuevos.html). **No se programa nada hasta que Richi la apruebe** y conteste las cuatro preguntas de su apartado 5.
 - **Tapaya, repasado contra su documentación** (1-ene, [0269](docs/decisiones/0269-tapaya-repasado.md), en la #389, sin fusionar): siete fallos arreglados, el peor con dinero del cliente retenido, y las pruebas que faltaban. Lleva también el arreglo de la prueba que dejó `main` en rojo el día 1 (lección 447). Sin migración; **al fusionarla hay que desplegar la API**.
 - **Los pedidos online, parte 1, en producción** (31-dic, [0265](docs/decisiones/0265-pedidos-online-parte-1.md), #384, con la migración 0215 y la API): la tienda de cada local, para recoger y a domicilio, pagando en el local o en la puerta. **Falta que Richi los pruebe**, con [sus pasos](docs/pasos/pasos-de-los-pedidos-online-1.md) desde el apartado 2 (la 142).
 - **Volver al pedido** (31-dic, [0268](docs/decisiones/0268-volver-al-pedido.md)): en producción desde el 1-ene (#387), sin migración ni API. Falta que Richi lo pruebe, con [sus pasos](docs/pasos/pasos-de-volver-al-pedido.md) (la 145).
@@ -64,7 +65,7 @@
 
 ## 2 · Lo que es de Richi
 
-**Lo que hace falta para seguir con la pausa**: si «pagar online» exige la facturación puesta ([0270](docs/decisiones/0270-la-pausa-del-1-ene.md), apartado 4). Lo demás puede esperar: está en [lo que queda para el final](docs/lo-que-queda-para-el-final.md).
+**Lo que hace falta para seguir con la pausa**: abrir [la maqueta de los Ajustes](docs/maquetas/los-ajustes-nuevos.html) y decir si vale, con sus cuatro preguntas; y si «pagar online» exige la facturación puesta ([0270](docs/decisiones/0270-la-pausa-del-1-ene.md), apartado 4). Lo demás puede esperar: está en [lo que queda para el final](docs/lo-que-queda-para-el-final.md).
 
 **Cuando quiera:** probar «Volver al pedido» (la 145) y los pedidos online, con [los suyos](docs/pasos/pasos-de-los-pedidos-online-1.md) desde el apartado 2 (la 142), y las cartas en cinco idiomas (la 143).
 
@@ -107,7 +108,7 @@
 
 ## 3 · El siguiente paso
 
-**El bloque 3 de la pausa** ([0270](docs/decisiones/0270-la-pausa-del-1-ene.md)): el inventario de los ajustes y la maqueta de los nuevos. **No se programa hasta que Richi la apruebe.** Los menús van después de los seis bloques ([el camino](docs/MAPA-de-modulos.md)).
+**La pausa** ([0270](docs/decisiones/0270-la-pausa-del-1-ene.md)): construir los Ajustes nuevos, **en cuanto Richi apruebe la maqueta**, y el bloque 2, en cuanto elija. Mientras, la propuesta y la maqueta del bloque 4, añadir un local. Los menús van después de los seis bloques ([el camino](docs/MAPA-de-modulos.md)).
 
 **La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin, el contrato, el cliente que vuelve, la rentabilidad, las cuatro del reparto y la del cobro son catorce; con los pedidos online, las cartas en cinco idiomas, pagar online y volver al pedido, dieciocho. No se hace hasta que él la pida.
 

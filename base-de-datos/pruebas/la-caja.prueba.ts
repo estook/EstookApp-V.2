@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { tokenDelAparato } from '@estook/dominio';
+import { fechaEnElLocal, tokenDelAparato } from '@estook/dominio';
 import { codigoEn } from '../../servidor/dominio/doble-factor.ts';
 import { alSegundoDeMentira } from '../../servidor/infraestructura/al-segundo.ts';
 import { verifactiDeMentira } from '../../servidor/facturacion/verifacti-de-mentira.ts';
@@ -35,6 +35,8 @@ const motor = pdfDeMentira();
 
 const ROSA = 'rosa@ejemplo.estook.com';
 const SARA = 'sara@ejemplo.estook.com';
+/** El año de los tickets, que es el de hoy: aquí se cobra con el reloj de verdad. */
+const ANO = fechaEnElLocal(new Date(Date.now()), 'Europe/Madrid').slice(0, 4);
 
 let barCentro: string;
 let llaveDeLaCaja: string;
@@ -283,7 +285,7 @@ describe('cobrar', () => {
     const cobrado = losDatos<{ numero: string; cambio: number; liberada: boolean; queda: number }>(
       await api.ejecutar(await enLaCaja(SARA), 'cobrar', entrada),
     );
-    expect(cobrado.numero).toBe('T-BC-2026-000001');
+    expect(cobrado.numero).toBe(`T-BC-${ANO}-000001`);
     expect(cobrado.cambio).toBe(1000);
     expect(cobrado.liberada).toBe(true);
     expect(cobrado.queda).toBe(0);
@@ -296,7 +298,7 @@ describe('cobrar', () => {
       await api.ejecutar(await enLaCaja(SARA), 'cobrar', entrada),
     );
     expect(otraVez.yaEstaba).toBe(true);
-    expect(otraVez.numero).toBe('T-BC-2026-000001');
+    expect(otraVez.numero).toBe(`T-BC-${ANO}-000001`);
     const [n] = await comoDuena<{ n: number }>(
       `select count(*)::int as n from estook.cobro where cuenta_id = $1`,
       [cuenta],
@@ -1428,7 +1430,7 @@ describe('en Estook, los cobros y el Z (0145)', () => {
       { forma: 'efectivo', importe: 3000, entregado: 5000, cambio: 2000 },
       { forma: 'tarjeta', importe: 1000, entregado: null, cambio: null },
     ]);
-    expect(deSara?.ticket.numero).toMatch(/^T-BC-2026-/);
+    expect(deSara?.ticket.numero).toMatch(new RegExp(`^T-BC-${ANO}-`));
 
     // Los de una caja, que son los de su Z.
     const deLaCaja = losDatos<{ cobros: { turnoId: string }[] }>(

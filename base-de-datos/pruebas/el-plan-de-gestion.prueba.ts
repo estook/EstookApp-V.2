@@ -63,8 +63,14 @@ const lasCuentas = async (periodo = 'mes') =>
 const poner = (dias: Record<string, unknown>[], quien = rosa) =>
   api.ejecutar(quien, 'poner_los_totales', { dias });
 
-const elDia = async (fecha: string) =>
-  (await lasCuentas('ano')).dias.find((d) => d.fecha === fecha);
+/** Un día de estos. En año nuevo, ayer no es de este año, pero sí de esta semana o de la pasada. */
+const elDia = async (fecha: string) => {
+  for (const periodo of ['ano', 'semana', 'semana_pasada']) {
+    const dia = (await lasCuentas(periodo)).dias.find((d) => d.fecha === fecha);
+    if (dia !== undefined) return dia;
+  }
+  return undefined;
+};
 
 beforeAll(async () => {
   base = await levantarBase();
@@ -356,7 +362,9 @@ describe('nunca se suma dos veces', () => {
         [bar.local, elHoy, ayer],
       );
       const cuentas = await lee('ano');
-      const de = (fecha: string) => cuentas.dias.find((d) => d.fecha === fecha);
+      // Y las dos últimas semanas: en año nuevo, ayer ya no es de este año.
+      const deLasSemanas = [...(await lee('semana_pasada')).dias, ...(await lee('semana')).dias];
+      const de = (fecha: string) => deLasSemanas.find((d) => d.fecha === fecha);
       expect(de(elHoy)).toMatchObject({ origen: 'tpv', totalConIva: 2200, vendido: 2000 });
       expect(de(ayer)).toMatchObject({ origen: 'total', totalConIva: 11_000, vendido: 10_000 });
       expect(cuentas.vendido).toBe(cuentas.dias.reduce((s, d) => s + (d.vendido ?? 0), 0));
@@ -367,7 +375,7 @@ describe('nunca se suma dos veces', () => {
       expect(negocio.cifras.ventas.ahora).toBe((await lee('mes')).vendido);
       // Y por semanas, también suman los dos: los días de esta semana y la del día de solo total.
       const deLaSemana = (del: string) =>
-        cuentas.dias
+        deLasSemanas
           .filter((d) => d.fecha >= del && d.fecha < masDias(fechaOperativa(del), 7))
           .reduce((s, d) => s + (d.vendido ?? 0), 0);
       const { ahora } = losDatos<{ ahora: { vendido: number } }>(

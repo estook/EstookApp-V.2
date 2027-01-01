@@ -36,8 +36,11 @@ export async function seCobraPorInternet(contexto: Contexto, localId: string): P
   return (await comoVaElCobroPorInternet(contexto, localId)) === 'activado';
 }
 
-/** `sin_plan`: el local no tiene Estook Pay (o el de pruebas no es para él). `sin_alta`: no la ha empezado. Lo demás, su alta en Tapaya. */
-export type ComoVaElCobroPorInternet = 'sin_plan' | 'sin_alta' | EnQueVaInternet;
+/**
+ * `sin_plan`: el local no tiene Estook Pay (o el de pruebas no es para él). `sin_alta`: no la ha empezado.
+ * `falta_algo`: se está revisando, y le toca al dueño dar algo. Lo demás, su alta en Tapaya.
+ */
+export type ComoVaElCobroPorInternet = 'sin_plan' | 'sin_alta' | 'falta_algo' | EnQueVaInternet;
 
 export async function comoVaElCobroPorInternet(
   contexto: Contexto,
@@ -50,12 +53,14 @@ export async function comoVaElCobroPorInternet(
     () => contexto.sql<
       {
         internet: EnQueVaInternet | null;
+        falta: boolean | null;
         entorno: string | null;
         cuenta: string;
         plan: string | null;
       }[]
     >`
-      select c.internet, c.entorno, q.cuenta, q.plan
+      select c.internet, c.entorno, q.cuenta, q.plan,
+             jsonb_array_length(c.lo_que_falta) > 0 as falta
         from estook.quien_cobra_por_internet(${localId}::uuid) q
         left join estook.cobro_con_tarjeta c on c.local_id = ${localId}::uuid
     `,
@@ -65,7 +70,8 @@ export async function comoVaElCobroPorInternet(
       ? tapaya.pruebanEn.includes(fila?.cuenta ?? '')
       : fila?.plan === 'pay';
   if (!leToca) return 'sin_plan';
-  return fila?.internet == null || fila.entorno !== tapaya.entorno ? 'sin_alta' : fila.internet;
+  if (fila?.internet == null || fila.entorno !== tapaya.entorno) return 'sin_alta';
+  return fila.internet === 'revisando' && fila.falta === true ? 'falta_algo' : fila.internet;
 }
 
 // ── Lo que queda por hacer al acabar la petición ─────────────────────────────────

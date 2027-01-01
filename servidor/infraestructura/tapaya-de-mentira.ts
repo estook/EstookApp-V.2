@@ -16,6 +16,8 @@ export interface PagoDeMentira {
   estado: 'ready' | 'authorized' | 'successful' | 'declined' | 'cancelled';
   importe: number;
   cerrada: boolean;
+  /** En la pantalla de su banco, a medio pagar. */
+  pagando: boolean;
   cobrado: number;
   devuelto: number;
   venceEn: string;
@@ -63,6 +65,7 @@ export function tapayaPorInternet() {
             estado: 'ready',
             importe: que.importeCentimos,
             cerrada: false,
+            pagando: false,
             cobrado: 0,
             devuelto: 0,
             venceEn: '2099-01-01T00:00:00Z',
@@ -75,7 +78,10 @@ export function tapayaPorInternet() {
       }),
     cerrar: (localId, sesion) =>
       orden('cerrar', () => {
-        suyo(localId, sesion.slice(3)).cerrada = true;
+        const p = suyo(localId, sesion.slice(3));
+        // Como el suyo: una página ya pagada, o pagándose, no se cierra (su 409).
+        if (!p.cerrada && (p.pagando || p.estado !== 'ready')) return false;
+        p.cerrada = true;
         return true;
       }),
     elPago: (localId, pedidoId) =>
@@ -140,6 +146,13 @@ export function tapayaPorInternet() {
       const p = pagos.get(pedidoId);
       if (p === undefined || p.cerrada) throw new Error('Esa página ya no deja pagar.');
       p.estado = 'authorized';
+      p.pagando = false;
+    },
+    /** Está en la pantalla de su banco: su página no se deja cerrar, y aún no hay pago. */
+    estaPagando: (pedidoId: string) => {
+      const p = pagos.get(pedidoId);
+      if (p === undefined || p.cerrada) throw new Error('Esa página ya no deja pagar.');
+      p.pagando = true;
     },
     fallara: (cual: Orden, hecho = false) => {
       falla = { orden: cual, hecho };

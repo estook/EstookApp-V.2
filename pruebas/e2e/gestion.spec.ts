@@ -1,5 +1,6 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { cuentaNueva, verElPlan, pagarGestion, sinElAlta, unico } from './cuenta-nueva.ts';
+import { laJornada } from './el-dia.ts';
 import { irA } from './en-la-app.ts';
 import { conLaMaquetaDeGestion } from './gestion-de-la-maqueta.ts';
 
@@ -23,6 +24,17 @@ async function nadaSeSale(page: Page) {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(sobra).toBeLessThanOrEqual(0);
+}
+
+/**
+ * **En qué periodo de Cuentas cae ayer.** El mes, casi siempre; el día 1, no: ayer es del mes pasado, y se
+ * mira en la semana o en el año. Solo un 1 de enero que cae en lunes no lo lleva ninguno (lección 447).
+ */
+function dondeCaeAyer(): 'Mes' | 'Semana' | 'Año' | null {
+  const [hoy, ayer] = [laJornada(), laJornada(-1)];
+  if (hoy.slice(0, 7) === ayer.slice(0, 7)) return 'Mes';
+  if (new Date(`${hoy}T12:00:00Z`).getUTCDay() !== 1) return 'Semana';
+  return hoy.slice(0, 4) === ayer.slice(0, 4) ? 'Año' : null;
 }
 
 test('una cuenta de Gestión: se paga, se pone el total, y se pasa a Pro', async ({
@@ -74,7 +86,11 @@ test('una cuenta de Gestión: se paga, se pone el total, y se pasa a Pro', async
   await expect(page.getByText('Ayer: 2.310 €')).toBeVisible();
   await foto(page, info, '07-puesto');
   await irA(page, 'cuentas/resumen');
-  await expect(page.getByText('vendidos en 1 día, sin IVA')).toBeVisible();
+  const donde = dondeCaeAyer();
+  if (donde !== null) {
+    await page.getByRole('radio', { name: donde }).click();
+    await expect(page.getByText('vendidos en 1 día, sin IVA')).toBeVisible();
+  }
 
   // Pasar a Pro: se pide el NIF, se dice lo que se cobra hoy, y el TPV aparece.
   await irA(page, 'ajustes/suscripcion');

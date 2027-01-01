@@ -141,6 +141,14 @@ afterAll(async () => {
   await base.cerrar();
 });
 
+/** Si la jornada de ahora es la del día 1, con su corte a las cinco (lección 447). */
+const esDiaUno = async () =>
+  (
+    await q<{ uno: boolean }>(
+      `select extract(day from (now() at time zone 'Europe/Madrid') - interval '5 hours') = 1 as uno`,
+    )
+  )[0]?.uno === true;
+
 describe('veinte restaurantes a la vez', () => {
   it.each(['hoy', 'semana', 'mes'] as const)('el resumen, %s', async (periodo) => {
     await api.consultar(elena, 'mis_restaurantes', { periodo });
@@ -150,8 +158,13 @@ describe('veinte restaurantes a la vez', () => {
       ),
     );
     expect(r.restaurantes).toHaveLength(LOCALES);
-    expect(r.grupo.genero?.valor).toBeGreaterThan(0);
-    expect(r.grupo.personal?.valor).toBeGreaterThan(0);
+    if (periodo === 'mes' && (await esDiaUno())) {
+      // El día 1, «este mes» aún no tiene ninguna caja cerrada: sin cifras, y la app dice «Todavía sin datos».
+      expect(r.grupo).toMatchObject({ genero: null, personal: null, de: 'este_mes' });
+    } else {
+      expect(r.grupo.genero?.valor).toBeGreaterThan(0);
+      expect(r.grupo.personal?.valor).toBeGreaterThan(0);
+    }
     expect(medido[`resumen, ${periodo}`]).toBeLessThan(TOPE_MS);
   });
 

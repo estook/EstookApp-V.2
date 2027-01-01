@@ -28,6 +28,8 @@ const migracion = (nombre: string) =>
   readFile(new URL(`../migraciones/${nombre}`, import.meta.url), 'utf8');
 
 const tapaya = tapayaPorInternet();
+/** Las cuentas que lo prueban: quitar la suya es como cambiar a un plan que no lo lleva. */
+const pruebanEn: string[] = [];
 let bar: UnBar;
 let cuenta: string;
 
@@ -81,6 +83,9 @@ const lasDevoluciones = (p: Pedido) =>
 const cuantosCobros = async () =>
   (await bar.comoDuena<{ n: number }>('select count(*)::int as n from estook.cobro'))[0]?.n;
 
+/** El que se paga antes de cerrar la caja y se acepta después. */
+let enEspera: Pedido | null = null;
+
 let cuantos = 0;
 async function pedir(mas: Fila = {}): Promise<{ pedido: Pedido; resultado: Resultado }> {
   cuantos += 1;
@@ -116,10 +121,38 @@ async function pagado(mas: Fila = {}): Promise<Pedido> {
 }
 const aceptar = (p: Pedido) =>
   bar.hacerEnLaCaja<{ cuentaId: string }>('aceptar_pedido_online', { id: p.id });
+/** Un aviso suyo, firmado, de ese pedido. Cada uno con su número, como los manda. */
+async function avisaTapaya(tipo: string, pedido: Pedido) {
+  const cuerpo = JSON.stringify({
+    id: crypto.randomUUID(),
+    type: tipo,
+    merchantId: 'comercio-de-prueba',
+    data: { payment: { id: pedido.id, merchantOrderId: pedido.id } },
+  });
+  const firma = await firmarComoTapaya(
+    cuerpo,
+    SECRETO_DE_LOS_AVISOS,
+    Math.floor(Date.now() / 1000),
+  );
+  return bar.api.despachador.avisoDeTapaya(
+    { tokenDeSesion: null, correlacionId: crypto.randomUUID() },
+    cuerpo,
+    firma,
+  );
+}
+const cancelar = async (p: Pedido) =>
+  losDatos(await publico('cancelar_mi_pedido_online', { ...p, solo_sin_pagar: true }));
+/** Lo que la campana le ha dicho a la gerente del cobro con tarjeta. */
+const enLaCampana = async () =>
+  await bar.comoDuena<{ titulo: string; ir: string }>(
+    `select a.titulo, a.ir from estook.aviso a join estook.persona p on p.id = a.persona_id
+        where a.tipo = 'tarjeta.alta' and a.local_id = $1 and p.correo = 'rosa@ejemplo.estook.com'
+        order by a.creado_en`,
+    [bar.local],
+  );
 
 beforeAll(async () => {
   process.env['TAPAYA_SECRETO_DE_LOS_AVISOS'] = SECRETO_DE_LOS_AVISOS;
-  const pruebanEn: string[] = [];
   bar = await levantarUnBar({ cobroConTarjeta: soloPorInternet(tapaya.porInternet, pruebanEn) });
   const [org] = await bar.comoDuena<{ codigo: string }>(
     `update estook.local l set direccion_de_la_carta = $1, google_tramos = null
@@ -262,6 +295,40 @@ describe('pagar', () => {
     expect(await enNuevos()).toEqual([]);
   });
 
+  it('el que paga en el último segundo entra en la caja, aunque ya no se pudiera cerrar su página', async () => {
+    const { pedido } = await pedir();
+    bar.adelantar(34);
+    await publico('latir_el_aparato', { llave: bar.llaveDeLaCaja });
+    // En la pantalla de su banco: no se da por perdido.
+    tapaya.estaPagando(pedido.id);
+    await elReloj();
+    expect(await comoVa(pedido)).toMatchObject({ paso: 'sin_pagar', pago: 'abierto' });
+    tapaya.paga(pedido.id);
+    await comoVa(pedido);
+    expect(await comoVa(pedido)).toMatchObject({ paso: 'recibido', pago: 'retenido' });
+    await bar.hacerEnLaCaja('rechazar_pedido_online', { id: pedido.id, motivo: 'otro' });
+    expect(tapaya.elDe(pedido.id).estado).toBe('cancelled');
+  });
+
+  it('los avisos de Tapaya desordenados no cambian nada: manda lo que dice su API', async () => {
+    const { pedido } = await pedir();
+    // «Cobrado» antes de que haya pagado nadie: la caja no lo ve.
+    expect(await avisaTapaya('payment.online.captured', pedido)).toMatchObject({ nuevo: true });
+    expect(await enNuevos()).toEqual([]);
+    tapaya.paga(pedido.id);
+    await avisaTapaya('payment.online.captured', pedido);
+    expect(await elPagoDe(pedido)).toMatchObject({ estado: 'retenido', cobro: null });
+    await aceptar(pedido);
+    const antes = await cuantosCobros();
+    // Y los de antes, que llegan tarde: ni se suelta, ni se cobra, ni se apunta otra vez.
+    for (const tarde of ['checkout.session.completed', 'payment.online.authorized']) {
+      await avisaTapaya(tarde, pedido);
+    }
+    expect(await elPagoDe(pedido)).toMatchObject({ estado: 'cobrado', importe: 1100 });
+    expect(await cuantosCobros()).toBe(antes);
+    expect(tapaya.elDe(pedido.id)).toMatchObject({ estado: 'successful', cobrado: 1100 });
+  });
+
   it('si la página de pago no se abre, no hay pedido, y se dice', async () => {
     tapaya.fallara('abrir');
     const { pedido, resultado } = await pedir();
@@ -273,6 +340,8 @@ describe('pagar', () => {
 describe('aceptar y cobrar', () => {
   it('al aceptarlo se cobra una vez, nace su ticket y la caja lo ve pagado', async () => {
     const pedido = await pagado();
+    const ordenesDeCobrar = () => tapaya.ordenes.filter((o) => o === 'cobrar').length;
+    const yaPedidas = ordenesDeCobrar();
     const { cuentaId } = await aceptar(pedido);
     expect(tapaya.elDe(pedido.id)).toMatchObject({ estado: 'successful', cobrado: 1100 });
     const pago = await elPagoDe(pedido);
@@ -285,7 +354,7 @@ describe('aceptar y cobrar', () => {
     await elReloj();
     await comoVa(pedido);
     expect(await cuantosCobros()).toBe(antes);
-    expect(tapaya.ordenes.filter((o) => o === 'cobrar')).toHaveLength(1);
+    expect(ordenesDeCobrar()).toBe(yaPedidas + 1);
   });
 
   it('si Tapaya no contesta, la cocina lo tiene igual, no se cobra a mano y lo termina el reloj', async () => {
@@ -380,6 +449,27 @@ describe('soltar', () => {
     expect(await comoVa(otro)).toMatchObject({ paso: 'cancelado', pago: 'soltado' });
   });
 
+  it('si paga y cancela antes de que nos enteremos, se suelta igual: su página ya no se cierra', async () => {
+    const { pedido } = await pedir();
+    tapaya.paga(pedido.id);
+    await cancelar(pedido);
+    expect(tapaya.elDe(pedido.id)).toMatchObject({ estado: 'cancelled', cobrado: 0 });
+    expect(await comoVa(pedido)).toMatchObject({ paso: 'no_pagado', pago: 'soltado' });
+    expect(await enNuevos()).toEqual([]);
+  });
+
+  it('si cancela desde la pantalla de su banco, se espera a saber si pagó, y entonces se suelta', async () => {
+    const { pedido } = await pedir();
+    tapaya.estaPagando(pedido.id);
+    await cancelar(pedido);
+    expect(await elPagoDe(pedido)).toMatchObject({ estado: 'abierto' });
+    tapaya.paga(pedido.id);
+    bar.adelantar(6);
+    await elReloj();
+    expect(tapaya.elDe(pedido.id).estado).toBe('cancelled');
+    expect(await comoVa(pedido)).toMatchObject({ paso: 'no_pagado', pago: 'soltado' });
+  });
+
   it('quien vuelve sin pagar cancela el suyo; si ya estaba pagado, no', async () => {
     const { pedido } = await pedir();
     const cancela = async (p: Pedido) =>
@@ -446,6 +536,8 @@ describe('devolver y el cierre', () => {
   });
 
   it('el cierre: la tarjeta lo lleva todo, y el datáfono, solo lo suyo', async () => {
+    // Uno pagado que nadie ha aceptado todavía: no es de esta caja.
+    enEspera = await pagado();
     const [web] = await bar.comoDuena<{ neto: number }>(
       `select (coalesce(sum(g.importe), 0)
                - (select coalesce(sum(importe), 0) from estook.devolucion_online
@@ -467,6 +559,63 @@ describe('devolver y el cierre', () => {
       para_manana: 15000,
     });
     expect(cierre).toMatchObject({ enLaWeb: web?.neto, diferenciaDeTarjeta: 0 });
+  });
+});
+
+describe('cuando la caja está cerrada, o una devolución no sale', () => {
+  it('con la caja cerrada se cobra igual, y su ticket sale en cuanto se abre, una vez', async () => {
+    const pedido = enEspera;
+    if (pedido === null) throw new Error('Falta el pedido que se pagó antes de cerrar.');
+    await aceptar(pedido);
+    expect(tapaya.elDe(pedido.id)).toMatchObject({ estado: 'successful', cobrado: 1100 });
+    expect(await elPagoDe(pedido)).toMatchObject({ estado: 'cobrado', cobro: null });
+    // El cliente no nota nada, y repetirlo con la caja cerrada no cobra otra vez.
+    expect(await comoVa(pedido)).toMatchObject({ paso: 'en_la_cocina', pago: 'cobrado' });
+    await bar.hacerEnLaCaja('abrir_caja', {
+      turno_id: crypto.randomUUID(),
+      contado: { '5000': 3 },
+    });
+    bar.adelantar(6);
+    await elReloj();
+    await elReloj();
+    const pago = await elPagoDe(pedido);
+    expect(pago).toMatchObject({ estado: 'cobrado', importe: 1100 });
+    expect(pago?.documento).not.toBeNull();
+    expect(tapaya.elDe(pedido.id).cobrado).toBe(1100);
+  });
+
+  it('si el local deja de llevarlo con un pago a medias, ese se termina: nadie se queda con lo retenido', async () => {
+    const pedido = await pagado();
+    const otro = await pagado();
+    pruebanEn.length = 0;
+    try {
+      expect(await laTienda()).toMatchObject({ pagaOnline: false });
+      await aceptar(pedido);
+      expect(await elPagoDe(pedido)).toMatchObject({ estado: 'cobrado', importe: 1100 });
+      await bar.hacerEnLaCaja('rechazar_pedido_online', { id: otro.id, motivo: 'otro' });
+      expect(tapaya.elDe(otro.id).estado).toBe('cancelled');
+    } finally {
+      pruebanEn.push(cuenta);
+    }
+  });
+
+  it('si la devolución no sale, se le dice a quien lleva el local, una vez, y no cuenta como devuelta', async () => {
+    const pedido = await pagado();
+    await aceptar(pedido);
+    const documento = (await elPagoDe(pedido))?.documento ?? '';
+    tapaya.lasDevolucionesQuedan('fallida');
+    await bar.devolver(documento, 'Hamburguesa', 1, 'mal_hecho');
+    tapaya.lasDevolucionesQuedan('hecha');
+    expect(await lasDevoluciones(pedido)).toEqual([{ importe: 1100, estado: 'fallida' }]);
+    const dice = (await enLaCampana()).filter((a) => a.titulo.includes('devolución'));
+    expect(dice).toHaveLength(1);
+    expect(dice[0]?.titulo).toMatch(/^No ha salido una devolución de 11,00\s€$/);
+    expect(dice[0]?.ir).toBe('/negocio/ventas/tickets-y-facturas');
+    bar.adelantar(6);
+    await elReloj();
+    expect((await enLaCampana()).filter((a) => a.titulo.includes('devolución'))).toHaveLength(1);
+    // Al cliente no se le dice que lo tiene de vuelta.
+    expect(await comoVa(pedido)).toMatchObject({ pago: 'cobrado' });
   });
 });
 
@@ -494,10 +643,6 @@ describe('lo que no es suyo, y la API sin la migración', () => {
   });
 
   it('se deshace con pagos hechos, la tienda sigue como antes, y se vuelve a poner', async () => {
-    await bar.hacerEnLaCaja('abrir_caja', {
-      turno_id: crypto.randomUUID(),
-      contado: { '5000': 3 },
-    });
     const { pedido } = await pedir();
     await bar.base.bd.exec(await migracion('0216_pagar_online.revertir.sql'));
     expect(await laTienda()).toMatchObject({ pagaAqui: true, pagaOnline: false });

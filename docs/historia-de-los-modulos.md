@@ -4245,3 +4245,7 @@ _31 de diciembre de 2026._ **El cliente paga al pedir, y solo se le cobra si el 
 ### Volver al pedido, y el repaso de todo lo online
 
 _31 de diciembre de 2026._ **El cliente no pierde su pedido aunque se le cierre la página** ([0268](decisiones/0268-volver-al-pedido.md), sin migración ni API). Richi pidió repasar lo que no se había hablado, y puso un ejemplo: que se quede sin internet. Las pruebas pasaban todas, y ninguna cerraba la página a mitad. Salieron cinco casos: el que cierra, el que se queda sin red al pedir o mirándolo, el que paga y no vuelve, y el que vuelve de pagar en otro navegador. Los dos últimos podían acabar pagando dos veces.
+
+### Tapaya, repasado entero
+
+_1 de enero de 2027._ **Lo que se cobra, se suelta y se devuelve, comprobado campo a campo** ([0269](decisiones/0269-tapaya-repasado.md), sin migración, con API). Richi paró antes de «Los menús» para dejar perfecto lo importante. Salieron siete fallos, el peor con dinero del cliente: quien pagaba y cancelaba enseguida se quedaba con lo suyo retenido días. Las pruebas no lo veían porque el Tapaya de mentira nunca decía que no.

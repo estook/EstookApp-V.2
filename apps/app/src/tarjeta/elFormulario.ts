@@ -371,12 +371,15 @@ export function laEntrada(f: Formulario): Record<string, unknown> {
 export interface LoQueNoAcepta {
   readonly paso: string | null;
   readonly campo: string | null;
+  /** Por qué, si se sabe (el NIF que ya está en otro local). */
+  readonly porque?: string;
 }
 
 /** Dónde está en el formulario: el paso (0 a 3) y el campo, para marcarlo en rojo. */
 export interface DondeEsta {
   readonly paso: number;
   readonly campo: string;
+  readonly porque?: string;
 }
 
 /**
@@ -469,12 +472,17 @@ export function losCamposQueNoAcepta(campos: unknown, f: Formulario): readonly D
   return campos
     .map((c: unknown) => {
       const uno = (c ?? {}) as Record<string, unknown>;
-      return dondeEstaLoQueNoAcepta({ paso: texto(uno['paso']), campo: texto(uno['campo']) }, f);
+      const donde = dondeEstaLoQueNoAcepta(
+        { paso: texto(uno['paso']), campo: texto(uno['campo']) },
+        f,
+      );
+      const porque = texto(uno['porque']);
+      return donde === null || porque === null ? donde : { ...donde, porque };
     })
     .filter((d): d is DondeEsta => d !== null);
 }
 
-/** Lo que dice debajo de un campo que el proveedor no acepta. */
+/** Lo que dice debajo de un campo que el proveedor no acepta, si no se sabe por qué. */
 export const NO_LO_ACEPTA = 'Nuestro proveedor de pagos no acepta este dato: míralo.';
 
 /** Los papeles que se suben después del alta, en orden, con el número de la persona si es suyo. */

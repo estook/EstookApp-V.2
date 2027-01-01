@@ -87,7 +87,7 @@ export interface MiTiendaOnline {
   readonly listoEn: number;
   /** Si puede cobrar por internet, y si no, qué le falta (0267). Una API de antes no lo dice. */
   readonly cobroPorInternet?:
-    'sin_plan' | 'sin_alta' | 'no_pedido' | 'revisando' | 'activado' | 'rechazado';
+    'sin_plan' | 'sin_alta' | 'no_pedido' | 'revisando' | 'falta_algo' | 'activado' | 'rechazado';
   readonly direccion: string | null;
   readonly nombre: string;
   readonly web: string | null;

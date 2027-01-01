@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Tapaya, repasado (1-ene), en la [0269](decisiones/0269-tapaya-repasado.md), apartado 3: que una devolución que no sale se avise también a quien la hizo y al gerente, y que las palabras de Tapaya no lleguen a la pantalla.
 - Volver al pedido (31-dic), en la [0268](decisiones/0268-volver-al-pedido.md), apartado 2: que el móvil del cliente recuerde solo la llave de su pedido, doce horas; que quien vuelve sin ella no lo vea; y que Fogón siga traduciendo cada hora.
 - Pagar online (31-dic), en la [0267](decisiones/0267-pagar-online.md), apartado 5: que lo de la web sea «tarjeta» con su señal y no otra forma de pago, que salga marcado pagar ahora, que los diez minutos cuenten desde que paga, y que un ticket de la web no se pueda cambiar a efectivo.
 - Las cartas en catalán, gallego y euskera (31-dic), en la [0266](decisiones/0266-las-cartas-en-catalan-gallego-y-euskera.md), apartado 3: que el idioma de la zona se recomiende y no se ponga solo, que a un móvil en catalán sin catalán en la carta le salga el castellano, las horas sueltas en euskera, y que la tienda recuerde el idioma elegido.

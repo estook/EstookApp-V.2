@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CODIGO_DEL_CONTRATO,
   contratoDelAviso,
+  EL_NIF_YA_ESTA,
   elAltaDe,
   esperaLaFirma,
   loQueNoAceptaDe,
@@ -356,6 +357,36 @@ describe('lo que contesta Tapaya, en lo que guarda Estook', () => {
       elAltaDe({ pipeline: { onboardingTone: 'live', channels: { inStore: 'processing' } } }),
     ).toEqual({ estado: 'activado', internet: 'no_pedido', motivo: null, loQueFalta: [] });
   });
+
+  it('cobrando ya en el local, lo que piden para internet no se pierde', () => {
+    const pipeline = {
+      onboardingTone: 'actionRequired',
+      channels: { inStore: 'processing', online: 'pending' },
+    };
+    expect(
+      elAltaDe({
+        pipeline: {
+          ...pipeline,
+          actionRequired: { reason: 'Falta la web', items: [{ code: 'custom' }] },
+        },
+      }),
+    ).toMatchObject({
+      estado: 'activado',
+      internet: 'revisando',
+      motivo: 'Falta la web',
+      loQueFalta: [{ codigo: 'custom', pedido: true }],
+    });
+    // Sin nada que pedir, solo se espera; y con internet en marcha, no falta nada.
+    expect(elAltaDe({ pipeline })).toMatchObject({ motivo: null, loQueFalta: [] });
+    expect(
+      elAltaDe({
+        pipeline: {
+          channels: { inStore: 'processing', online: 'processing' },
+          missingItems: [{ code: 'bankStatement' }],
+        },
+      }),
+    ).toMatchObject({ estado: 'activado', internet: 'activado', loQueFalta: [] });
+  });
 });
 
 describe('lo que falta', () => {
@@ -585,7 +616,33 @@ describe('el Tapaya de verdad', () => {
       capability: 2,
       signerIp: '203.0.113.42',
     });
-    expect(JSON.parse(llamadas[1]?.init.body as string)).not.toHaveProperty('final');
+    const conLaIp = JSON.parse(llamadas[1]?.init.body as string) as Record<string, unknown>;
+    expect(conLaIp).not.toHaveProperty('final');
+    // Solo el canal que se pide, y con lo que vende: sin eso, su API contesta 400.
+    expect(conLaIp).not.toHaveProperty('online');
+    expect(conLaIp['terminal']).toMatchObject({
+      mcc: '5813',
+      productDescriptionAnswers: { salesLocation: ['fixed'] },
+    });
+  });
+
+  it('con su carta online, la IP va con los dos canales, cada uno con lo que vende', async () => {
+    const llamadas = contestar(
+      { estado: 201, cuerpo: { merchantId: 'comercio-9', processors: [] } },
+      { estado: 200, cuerpo: {} },
+    );
+    await tapayaDeVerdad('sk_prueba', undefined)?.darDeAlta(
+      { ...datos, suCarta: 'taberna-lur' },
+      '203.0.113.42',
+    );
+    expect(JSON.parse(llamadas[1]?.init.body as string)).toMatchObject({
+      capability: 1,
+      terminal: { productDescriptionAnswers: { salesLocation: ['fixed'] } },
+      online: {
+        url: 'https://www.estook.com/carta/taberna-lur',
+        productDescriptionAnswers: { fulfilment: ['collection', 'shipping'] },
+      },
+    });
   });
 
   it('si no apunta la IP del dueño, el alta sigue hecha, pero se dice (para soporte)', async () => {
@@ -686,6 +743,39 @@ describe('el Tapaya de verdad', () => {
       { estado: 200, cuerpo: [] },
     );
     await expect(tapaya?.darDeAlta(datos, null)).rejects.toBeInstanceOf(TapayaSinPreparar);
+  });
+
+  it('el NIF repetido puede ser este mismo local, con la respuesta perdida: se recupera', async () => {
+    const repetido = {
+      estado: 422,
+      cuerpo: {
+        errors: [
+          {
+            step: 'identity',
+            field: 'registrationNumber',
+            message: 'A merchant with this registration number is already onboarded.',
+            code: EL_NIF_YA_ESTA,
+          },
+        ],
+      },
+    };
+    const tapaya = tapayaDeVerdad('sk_prueba', undefined);
+    contestar(repetido, {
+      estado: 200,
+      cuerpo: [{ merchantId: 'comercio-9', merchantToken: 'local-1' }],
+    });
+    expect(await tapaya?.darDeAlta(datos, null)).toEqual({ comercio: 'comercio-9' });
+    // Si lo tiene otro local, es que no vale: se marca el NIF, con su código.
+    contestar(repetido, {
+      estado: 200,
+      cuerpo: [{ merchantId: 'comercio-3', merchantToken: 'local-2' }],
+    });
+    const fallo = await tapaya?.darDeAlta(datos, null).catch((e: unknown) => e);
+    expect(fallo).toBeInstanceOf(TapayaNoLoAcepta);
+    expect((fallo as TapayaNoLoAcepta).errores[0]).toMatchObject({
+      campo: 'registrationNumber',
+      codigo: EL_NIF_YA_ESTA,
+    });
   });
 
   it('la oferta de precio: la de por defecto, o la única activa; con varias sin marcar, ninguna', async () => {

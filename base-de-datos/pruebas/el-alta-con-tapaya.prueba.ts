@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   CODIGO_DEL_CONTRATO,
+  EL_NIF_YA_ESTA,
   firmarComoTapaya,
   TapayaNoContesta,
   TapayaNoLoAcepta,
@@ -307,6 +308,55 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
     mentira.noAceptar(null);
     expect(elFallo(fallo)).toBe('tarjeta_no_acepta');
     expect(fallo).toMatchObject({ detalle: { campos: [{ paso: 'kyb', campo: 'iban' }] } });
+    expect((await mio(elena)).estado).toBe('sin_empezar');
+  });
+
+  it('un NIF que ya está: se dice en qué local suyo, y si es de otra empresa no se cuenta de quién', async () => {
+    const comercio = '018f8f2a-3b1e-7c2a-9f1a-2e6a1b7c4d3e';
+    const repetido = (de: string) => [
+      {
+        paso: 'identity',
+        campo: 'registrationNumber',
+        mensaje: `A merchant with this registration number is already onboarded under this integrator (merchantId: ${de}).`,
+        codigo: EL_NIF_YA_ESTA,
+      },
+    ];
+    const elSuyo = async () => {
+      const fallo = await api.ejecutar(elena, 'empezar_el_cobro_con_tarjeta', autonomo);
+      expect(elFallo(fallo)).toBe('tarjeta_no_acepta');
+      // Ni sus palabras ni el número del comercio llegan al navegador.
+      expect(JSON.stringify(fallo)).not.toMatch(/merchant|018f8f2a/i);
+      const detalle = (fallo as { detalle?: { campos?: { porque?: string }[] } }).detalle;
+      return detalle?.campos?.[0]?.porque;
+    };
+    const alta = (empresa: string, mas: string) =>
+      base.bd.query<{ nombre: string }>(
+        `with l as (select l.id, l.nombre, l.organizacion_id from estook.local l
+                     join estook.organizacion o on o.id = l.organizacion_id
+                    where o.codigo ${empresa} order by l.codigo ${mas} limit 1),
+              c as (insert into estook.cobro_con_tarjeta
+                      (local_id, organizacion_id, estado, tapaya_comercio, entorno, empezado_por)
+                    select l.id, l.organizacion_id, 'revisando', $1, 'pruebas',
+                           (select id from estook.persona where correo = 'elena@ejemplo.estook.com')
+                      from l returning local_id)
+         select l.nombre from l join c on c.local_id = l.id`,
+        [comercio],
+      );
+    mentira.noAceptar(repetido(comercio));
+    try {
+      const { rows } = await alta("= 'grupo-costa'", 'desc');
+      expect(await elSuyo()).toBe(
+        `Este NIF ya está en el cobro con tarjeta de tu otro local, ${rows[0]?.nombre ?? '?'}. Escríbenos a info@estook.com.`,
+      );
+      await base.bd.query('delete from estook.cobro_con_tarjeta');
+      await alta("<> 'grupo-costa'", 'asc');
+      expect(await elSuyo()).toBe(
+        'Este NIF no se puede dar de alta otra vez. Escríbenos a info@estook.com y lo miramos.',
+      );
+    } finally {
+      mentira.noAceptar(null);
+      await base.bd.query('delete from estook.cobro_con_tarjeta');
+    }
     expect((await mio(elena)).estado).toBe('sin_empezar');
   });
 
@@ -683,5 +733,61 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
     );
     expect(hecho.estado).toBe('activado');
     expect(await mio(elena)).toMatchObject({ estado: 'activado', loQueFalta: [] });
+  });
+
+  it('cobrando ya en el local, lo que piden solo para internet se dice, avisa y se contesta', async () => {
+    const item = crypto.randomUUID();
+    const pide: LoQueFaltaDelAlta = {
+      item,
+      codigo: 'custom',
+      persona: null,
+      nombre: null,
+      papeles: [],
+      texto: 'La dirección de tu carta',
+      comoSeContesta: 'singleLine',
+      pedido: true,
+    };
+    const antes = (await losAvisosDeElena()).length;
+    mentira.decir({ estado: 'activado', internet: 'revisando', motivo: null, loQueFalta: [pide] });
+    await avisar({
+      id: 'evt-internet-0',
+      type: 'merchant.onboarding.updated',
+      merchantId: 'comercio-1',
+    });
+    expect(await mio(elena)).toMatchObject({
+      estado: 'activado',
+      internet: 'revisando',
+      loQueFalta: [pide],
+    });
+    expect((await losAvisosDeElena()).slice(antes)).toEqual([
+      'Para cobrar los pedidos online falta algo',
+    ]);
+    // Antes contestaba «ya está hecho», y no había forma de darlo.
+    mentira.decir({ estado: 'activado', internet: 'revisando', motivo: null, loQueFalta: [] });
+    losDatos(
+      await api.ejecutar(elena, 'contestar_el_cobro_con_tarjeta', { item, texto: 'estook.com' }),
+    );
+    expect(mentira.respuestas.at(-1)).toMatchObject({ item, respuesta: { texto: 'estook.com' } });
+    // Dado lo que faltaba, no queda nada que contestar.
+    expect(
+      elFallo(
+        await api.ejecutar(elena, 'contestar_el_cobro_con_tarjeta', { item, texto: 'otra vez' }),
+      ),
+    ).toBe('ya_hecho');
+  });
+
+  it('cuando aprueban internet, o no, se le dice a la dirección, una vez', async () => {
+    const antes = (await losAvisosDeElena()).length;
+    const conInternet = (internet: 'activado' | 'rechazado', id: string) => {
+      mentira.decir({ estado: 'activado', internet, motivo: null, loQueFalta: [] });
+      return avisar({ id, type: 'merchant.onboarding.updated', merchantId: 'comercio-1' });
+    };
+    expect(await conInternet('activado', 'evt-internet-1')).toMatchObject({ cambiado: true });
+    expect(await conInternet('activado', 'evt-internet-2')).toMatchObject({ cambiado: false });
+    expect(await conInternet('rechazado', 'evt-internet-3')).toMatchObject({ cambiado: true });
+    expect((await losAvisosDeElena()).slice(antes)).toEqual([
+      'Ya puedes cobrar los pedidos online',
+      'No se ha aprobado cobrar los pedidos online',
+    ]);
   });
 });

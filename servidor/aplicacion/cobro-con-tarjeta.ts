@@ -3,6 +3,7 @@ import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import {
   CODIGO_DEL_CONTRATO,
   contratoDelAviso,
+  EL_NIF_YA_ESTA,
   laFirmaEsDeTapaya,
   TapayaNoContesta,
   TapayaNoLoAcepta,
@@ -10,6 +11,7 @@ import {
   type ElAltaEnTapaya,
   type EnQueVaElContrato,
   type LoQueFaltaDelAlta,
+  type LoQueNoAcepta,
   type Tapaya,
 } from '../infraestructura/tapaya.ts';
 import { avisar, losQueLoQuieren, quienesPuedenRecibir } from './avisos.ts';
@@ -54,9 +56,18 @@ export async function loQueNoHizoTapaya(
 ): Promise<never> {
   if (fallo instanceof FalloDeAplicacion) throw fallo;
   if (fallo instanceof TapayaNoLoAcepta) {
-    throw new FalloDeAplicacion('tarjeta_no_acepta', {
-      campos: fallo.errores.map((e) => ({ paso: e.paso, campo: e.campo, mensaje: e.mensaje })),
-    });
+    // Qué campo es, y con el NIF repetido, por qué. Sus palabras no salen de aquí: vienen en inglés y pueden
+    // traer el número de un comercio, que no es cosa de quien lo lee.
+    const campos: { paso: string | null; campo: string | null; porque?: string }[] = [];
+    for (const e of fallo.errores) {
+      const repetido = e.codigo === EL_NIF_YA_ESTA;
+      campos.push({
+        paso: e.paso,
+        campo: e.campo,
+        ...(repetido ? { porque: await porqueElNifYaEsta(contexto, e) } : {}),
+      });
+    }
+    throw new FalloDeAplicacion('tarjeta_no_acepta', { campos });
   }
   if (fallo instanceof TapayaSinPreparar) {
     await apuntarUnFallo(fallo, {
@@ -74,11 +85,40 @@ export async function loQueNoHizoTapaya(
   });
 }
 
+/**
+ * **Por qué no vale un NIF que ya está** (1-ene): Tapaya no deja repetirlo entre los locales de Estook. Si lo
+ * tiene otro local de los suyos, se dice cuál; si no lo es (o no se sabe), no se cuenta de quién es. Se mira
+ * con los permisos de quien pregunta: la base no le enseña el local de otra empresa.
+ */
+async function porqueElNifYaEsta(contexto: Contexto, no: LoQueNoAcepta): Promise<string> {
+  const comercios = no.mensaje.match(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi) ?? [];
+  const [suyo] =
+    comercios.length === 0
+      ? []
+      : await contexto.sql<{ nombre: string }[]>`
+          select l.nombre from estook.cobro_con_tarjeta c join estook.local l on l.id = c.local_id
+           where c.tapaya_comercio = any (${comercios as string[]}::text[]) limit 1
+        `;
+  return suyo === undefined
+    ? 'Este NIF no se puede dar de alta otra vez. Escríbenos a info@estook.com y lo miramos.'
+    : `Este NIF ya está en el cobro con tarjeta de tu otro local, ${suyo.nombre}. Escríbenos a info@estook.com.`;
+}
+
 interface FilaDelCobro {
   local_id: string;
   organizacion_id: string;
   estado: string;
   lo_que_falta: unknown;
+  internet: string | null;
+}
+
+/** Lo que dice la campana, y a dónde lleva. */
+interface LoQueSeAvisa {
+  readonly titulo: string;
+  readonly detalle: string;
+  /** De qué es, para que haya uno por cosa y día. */
+  readonly de: string;
+  readonly ir: string;
 }
 
 /** En qué va el contrato, si lo que falta es firmarlo; nulo si no. */
@@ -177,11 +217,57 @@ export function loQueDice(
   }
 }
 
+/** Algo pedido que no se ha dado, en lo que guarda la fila. */
+function pideAlgo(loQueFalta: unknown): boolean {
+  return Array.isArray(loQueFalta) && loQueFalta.length > 0;
+}
+
+/**
+ * **Lo de cobrar los pedidos online**, que se aprueba aparte de lo del local y puede tardar más (0267): que ya
+ * se puede, que no, o que piden algo solo para eso. Con el alta entera rechazada no se dice: ya lo dice ella.
+ */
+export function loQueDiceDeInternet(
+  antes: { readonly estado: string; readonly internet: string | null; readonly falta: boolean },
+  ahora: Pick<ElAltaEnTapaya, 'estado' | 'internet'> & { readonly falta: boolean },
+): LoQueSeAvisa | null {
+  const cambia = ahora.internet !== undefined && ahora.internet !== antes.internet;
+  if (cambia && ahora.internet === 'activado') {
+    return {
+      titulo: 'Ya puedes cobrar los pedidos online',
+      detalle:
+        'En tu tienda se puede pagar con tarjeta al pedir. Se cobra cuando aceptas el pedido.',
+      de: 'internet:activado',
+      ir: '/carta/carta-online?en=online',
+    };
+  }
+  if (cambia && ahora.internet === 'rechazado' && ahora.estado !== 'rechazado') {
+    return {
+      titulo: 'No se ha aprobado cobrar los pedidos online',
+      detalle: 'En el local no cambia nada. Escríbenos a info@estook.com y lo miramos.',
+      de: 'internet:rechazado',
+      ir: '/carta/carta-online?en=online',
+    };
+  }
+  const faltaba = antes.estado === 'activado' && antes.falta;
+  if (ahora.estado === 'activado' && ahora.falta && !faltaba) {
+    return {
+      titulo:
+        ahora.internet === 'revisando'
+          ? 'Para cobrar los pedidos online falta algo'
+          : 'El cobro con tarjeta necesita una cosa más',
+      detalle: 'Mira en Ajustes qué piden y contéstalo desde ahí. En el local no cambia nada.',
+      de: 'internet:falta_algo',
+      ir: '/ajustes/cobro-con-tarjeta',
+    };
+  }
+  return null;
+}
+
 /**
  * Lo que dice la API de Tapaya, guardado en la fila del local. **Lo hace el sistema**: llega por
  * un aviso, que no trae persona, o por «Mirar cómo va». Si el estado cambia y es de los que
- * piden algo al dueño (activado, falta algo, rechazado), avisa en la campana y por correo a
- * quien lleva la facturación. Devuelve si ha cambiado y el estado guardado (que, con el
+ * piden algo al dueño (activado, falta algo, rechazado), o cambia lo de cobrar por internet, avisa en la
+ * campana y por correo a quien lleva la facturación. Devuelve si ha cambiado y el estado guardado (que, con el
  * contrato ya firmado, puede ser «revisando» aunque su API aún diga que espera la firma).
  */
 export async function ponerAlDia(
@@ -193,8 +279,9 @@ export async function ponerAlDia(
   const contrato = elContratoDe(alta.loQueFalta);
   const cambiada = await enNombreDelSistema(contexto, async () => {
     const [antes] = await contexto.sql<FilaDelCobro[]>`
-      select local_id::text, organizacion_id::text, estado, lo_que_falta
-        from estook.cobro_con_tarjeta where tapaya_comercio = ${comercio}
+      select local_id::text, organizacion_id::text, estado, lo_que_falta,
+             to_jsonb(c) ->> 'internet' as internet
+        from estook.cobro_con_tarjeta c where tapaya_comercio = ${comercio}
     `;
     if (antes === undefined) return null;
     await contexto.sql`
@@ -217,22 +304,39 @@ export async function ponerAlDia(
     }
     // Cambia si cambia el estado, o el contrato dentro de «falta algo» (enviado → caducado).
     const igual = antes.estado === alta.estado && elContratoDe(antes.lo_que_falta) === contrato;
-    return igual ? null : antes;
+    const dice = igual ? null : loQueDice(alta.estado, contrato);
+    const deInternet = loQueDiceDeInternet(
+      { estado: antes.estado, internet: antes.internet, falta: pideAlgo(antes.lo_que_falta) },
+      { ...alta, falta: pideAlgo(alta.loQueFalta) },
+    );
+    return {
+      antes,
+      cambiado: !igual || deInternet !== null,
+      avisos: [
+        ...(dice === null
+          ? []
+          : [
+              {
+                ...dice,
+                de: `${alta.estado}:${contrato ?? ''}`,
+                ir: '/ajustes/cobro-con-tarjeta',
+              },
+            ]),
+        ...(deInternet === null ? [] : [deInternet]),
+      ] satisfies readonly LoQueSeAvisa[],
+    };
   });
   if (cambiada === null) return { cambiado: false, estado: alta.estado };
-  await avisarDelAlta(contexto, cambiada, alta.estado, contrato);
-  return { cambiado: true, estado: alta.estado };
+  for (const aviso of cambiada.avisos) await avisarDelAlta(contexto, cambiada.antes, aviso);
+  return { cambiado: cambiada.cambiado, estado: alta.estado };
 }
 
 /** A la campana y al correo. **Nunca rompe**: un aviso que no sale no deshace lo guardado. */
 async function avisarDelAlta(
   contexto: Contexto,
   fila: FilaDelCobro,
-  estado: ElAltaEnTapaya['estado'],
-  contrato: EnQueVaElContrato | null,
+  dice: LoQueSeAvisa,
 ): Promise<void> {
-  const dice = loQueDice(estado, contrato);
-  if (dice === null) return;
   try {
     await avisar(
       contexto,
@@ -240,10 +344,10 @@ async function avisarDelAlta(
         tipo: 'tarjeta.alta',
         organizacionId: fila.organizacion_id,
         localId: fila.local_id,
-        // Uno por estado: si vuelve a faltar algo otro día, es otro aviso.
-        clave: `${fila.local_id}:${estado}:${contrato ?? ''}:${contexto.ahora.toISOString().slice(0, 10)}`,
-        texto: () => dice,
-        ir: '/ajustes/cobro-con-tarjeta',
+        // Uno por cosa: si vuelve a faltar algo otro día, es otro aviso.
+        clave: `${fila.local_id}:${dice.de}:${contexto.ahora.toISOString().slice(0, 10)}`,
+        texto: () => ({ titulo: dice.titulo, detalle: dice.detalle }),
+        ir: dice.ir,
         quien: null,
       },
       await losQueLoQuieren(

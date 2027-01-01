@@ -1,4 +1,6 @@
 import {
+  centimos,
+  conSimbolo,
   MINUTOS_PARA_ACEPTAR_ONLINE,
   MINUTOS_PARA_AVISAR_DEL_PEDIDO,
   MINUTOS_PARA_PAGAR_ONLINE,
@@ -9,6 +11,7 @@ import {
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import { TapayaSinPreparar, type Tapaya } from '../infraestructura/tapaya.ts';
 import { tocarElServicio } from './al-segundo.ts';
+import { avisar, losQueLoQuieren, quienesPuedenRecibir } from './avisos.ts';
 import { hacerElCobro } from './comandos/caja.ts';
 import type { Contexto } from './contrato.ts';
 import { hayPagoOnlineEnLaBase } from './hay-pago-online.ts';
@@ -234,9 +237,9 @@ async function soltarLoRetenido(
   pedidoId: string,
   p: FilaDelPago,
 ): Promise<ComoSigue> {
-  if (p.estado === 'abierto' && !(await tapaya.porInternet.cerrar(p.local_id, p.sesion))) {
-    return 'luego';
-  }
+  // Con lo retenido ya hecho, Tapaya da su página por completada y no la deja cerrar: **hay que mirar el pago
+  // igual**. Antes se esperaba a poder cerrarla, que no pasaba nunca, y el dinero se quedaba retenido.
+  const cerrada = p.estado !== 'abierto' || (await tapaya.porInternet.cerrar(p.local_id, p.sesion));
   let pago = await tapaya.porInternet.elPago(p.local_id, pedidoId);
   if (pago?.estado === 'authorized') {
     await tapaya.porInternet.soltar(p.local_id, pago.id, `soltar-${pedidoId}`);
@@ -252,6 +255,9 @@ async function soltarLoRetenido(
     `;
     return 'otro_paso';
   }
+  // Soltado, su página ya no vale para pagar otra vez. Sin cerrar y sin pago retenido, puede estar pagando
+  // en este momento (en la pantalla de su banco): se vuelve a mirar.
+  if (pago?.estado !== 'cancelled' && !cerrada) return 'luego';
   if (pago !== null && !['cancelled', 'declined', 'ready'].includes(pago.estado)) return 'luego';
   await soltado(contexto, pedidoId, null);
   return 'nada';
@@ -356,9 +362,50 @@ async function devolverLoQueToque(
       mensaje: 'una devolución de un pedido online no ha salido: hay que mirarla',
       correlacionId: contexto.correlacionId,
     });
+    await avisarDeQueNoHaSalido(contexto, p, d);
   }
   await tocarElServicio(contexto, p.local_id);
   return 'otro_paso';
+}
+
+/**
+ * **Una devolución que no sale se le dice al local** (1-ene): el documento ya dice que se devolvió, y sin esto
+ * solo lo sabía soporte. A la dirección y al gerente que lleva la caja (los del descuadre), que son quienes
+ * tratan con el cliente, **también si la ha hecho uno de ellos**: que no haya salido no lo sabe. Nunca rompe.
+ */
+async function avisarDeQueNoHaSalido(
+  contexto: Contexto,
+  p: FilaDelPago,
+  d: FilaDeDevolucion,
+): Promise<void> {
+  try {
+    await avisar(
+      { ...contexto, personaId: null },
+      {
+        tipo: 'tarjeta.alta',
+        organizacionId: p.organizacion_id,
+        localId: p.local_id,
+        clave: `devolucion:${d.id}`,
+        texto: () => ({
+          titulo: `No ha salido una devolución de ${conSimbolo(centimos(d.importe))}`,
+          detalle:
+            'Es de un pedido online, y el dinero no ha vuelto a la tarjeta del cliente. Escríbenos a info@estook.com y lo arreglamos contigo.',
+        }),
+        ir: '/negocio/ventas/tickets-y-facturas',
+        quien: null,
+      },
+      await losQueLoQuieren(
+        contexto,
+        'tarjeta.alta',
+        await quienesPuedenRecibir(contexto, p.local_id, 'caja.descuadre'),
+      ),
+    );
+  } catch (fallo) {
+    await apuntarUnFallo(fallo, {
+      mensaje: 'no se ha podido avisar de una devolución que no ha salido',
+      correlacionId: contexto.correlacionId,
+    });
+  }
 }
 
 // ── Darle todos los pasos ────────────────────────────────────────────────────────

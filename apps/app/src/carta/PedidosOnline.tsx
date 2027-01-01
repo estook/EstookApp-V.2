@@ -471,6 +471,7 @@ function ElPrecio({
 const LO_DE_COBRAR_POR_INTERNET = {
   activado: 'Con Estook Pay. Se cobra cuando aceptas el pedido.',
   revisando: 'Se está revisando tu alta para cobrar por internet.',
+  falta_algo: 'Falta algo de tu alta. Míralo en Ajustes, en Cobro con tarjeta.',
   sin_alta: 'Activa antes el cobro con tarjeta, en Ajustes.',
   no_pedido: 'Tu cobro con tarjeta es solo para el local. Escríbenos a info@estook.com.',
   rechazado: 'No se ha aprobado cobrar por internet. Escríbenos a info@estook.com.',

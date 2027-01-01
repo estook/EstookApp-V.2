@@ -4,7 +4,7 @@
 
 ## 1 · Ponerlo
 
-1. En GitHub, fusiona el pull request «Los Ajustes nuevos».
+1. En GitHub, fusiona el pull request [«Los Ajustes nuevos», el #392](https://github.com/estook/EstookApp-V.2/pull/392).
    - **Qué debe salir antes:** las tres comprobaciones obligatorias en verde. Si alguna está en rojo, no fusiones y dime cuál.
 2. En PowerShell, en la carpeta del proyecto, uno cada vez:
 

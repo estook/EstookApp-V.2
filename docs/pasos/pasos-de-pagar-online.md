@@ -25,25 +25,29 @@
 3. En GitHub, **Actions** → **Desplegar la API** → **Run workflow**, y escribe **desplegar**.
    - **Debe quedar en verde.**
 
-## 2 · Prepararlo en Tapaya
+## 2 · Tapaya, ya preparado
 
-1. Entra en el panel de **pruebas** de Tapaya. A la izquierda, en «Online payments», toca **Defaults** y baja hasta **Redirect URLs**.
-2. En **Allowed websites**, añade `https://estook.com`.
-3. En **Default success URL** y **Default cancel URL**, elige `https://estook.com` en «Domain», deja «Path and parameters» vacío y guarda.
-   - **Si no se hace:** al pagar, tu cliente leerá «La página de pago no se ha abierto».
-4. En la misma página, deja encendidos **Apple Pay** y **Google Pay**, y mira que **Checkout color** sea el naranja, `#FF7A00`.
-5. A la izquierda, en **APIs** → **Webhooks**, en el aviso que ya tienes, marca también los de `payment.online` y los de `checkout.session`.
-   - **Si no se hace:** funciona igual, pero más lento cuando el cliente cierra la página.
-6. A la izquierda, en **Pricing offers**, mira que haya **dos ofertas**: la que ya tienes, de «In-store payments», y otra de **Online payments**. Si falta la segunda, créala como la primera, con tu comisión («Your commission») **a cero**.
-   - **Si no se hace:** el alta del otro local dirá que no está listo de nuestro lado.
+**Hecho y mirado en su panel de pruebas el 1-ene** (`platform.tapaya.com`), menos lo de debajo de la tabla. Queda aquí para cuando se haga igual en la cuenta de verdad:
+
+| A la izquierda     | Qué tiene que poner                                                                                                                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Defaults**       | **Checkout color**, `#FF7A00`. En **Redirect URLs**: «Allowed websites», `https://estook.com`; «Default success URL» y «Default cancel URL», `estook.com` y «Path and parameters» vacío                  |
+| **Pricing offers** | Una oferta en **In-store payments** y otra en **Online payments**, las dos en euros y con «Your commission» a cero. **Ojo:** la de internet sale en florines húngaros (HUF); se añade EUR y se quita HUF |
+| **APIs**           | En la pestaña **Webhooks**, «Selected events» con el grupo **Online payments** entero (17 de 17) y el de **Merchants** (14 de 14). La clave no se cambia. «Send test webhook» manda uno de prueba        |
+| **Application**    | Solo **Plugin**. «Tipping», apagado. En **App theme**, los logos y estos colores: en claro, `#FF7A00`, `#111C1F`, `#FFF1E5` y `#111C1F`; en oscuro, `#FF7A00`, `#111C1F`, `#33220F` y `#FFFFFF`          |
+| **Settings**       | «In-store payments» y «Online payments» encendidos, «Vault» apagado, EUR y `#FF7A00`                                                                                                                     |
+
+**Falta una cosa, y es tuya:** en **Application** → **App theme** → **Receipt logo**, toca la papelera. Ese logo es el del recibo, y se decidió dejarlo vacío para que salga el nombre de cada bar ([0161](../decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md)).
 
 ## 3 · Un local que pueda cobrar por internet
 
-IKATZ se dio de alta solo para cobrar en el local, y Tapaya no deja añadirle internet. Hace falta otro:
+> **Todavía no se puede** (1-ene). El alta de Estook dice que otro local «se añade desde Ajustes», y en Ajustes no hay dónde. Hasta que se construya, no sigas con este apartado ni con los siguientes.
 
-1. En la misma cuenta, abre **otro local** (o usa uno que ya tengas) y entra en él.
-2. En **Ajustes** → **Cobro con tarjeta**, haz el alta con datos de prueba, como la primera vez.
-3. En el panel de pruebas de Tapaya, mira que ese comercio lleve **los dos canales**, el local e internet, y espera a que los apruebe.
+IKATZ se dio de alta solo para cobrar en el local, y en su ficha de Tapaya no hay forma de añadirle internet (mirado el 1-ene). Hace falta otro:
+
+1. En la misma cuenta, abre **otro local** y entra en él.
+2. En **Ajustes** → **Cobro con tarjeta**, haz el alta con datos de prueba. **No subas un DNI de verdad**: es el entorno de pruebas, y aprueba el alta solo en cuanto está completa.
+3. En el panel de pruebas de Tapaya, en **Merchants**, mira que ese comercio lleve **los dos canales**, el local e internet.
 4. En Estook, abre **Carta** → **Carta online** → **Pedidos online** y mira «Cómo se paga».
    - **Debe salir:** «Online, con tarjeta», encendido.
    - **Si pone «Se está revisando tu alta»:** Tapaya aún no ha dicho que sí. No es un fallo.

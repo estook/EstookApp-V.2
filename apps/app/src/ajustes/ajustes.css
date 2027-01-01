@@ -20,11 +20,11 @@
 [data-tema='oscuro'] .aj-hoja {
   --aj-tinte: 22%;
 }
-/* En el teléfono la letra de fábrica es la pequeña (0,82): las medidas ya son las del teléfono. */
+/* En el teléfono la letra de fábrica es la pequeña (0,82): las medidas ya son las del teléfono. Sin tope, que
+   «Grande» tiene que verse más grande que «Normal». La de la hoja va con ella, más abajo. */
 @media (max-width: 639px) {
-  .aj,
-  .aj-hoja {
-    --e: min(calc(var(--escala) / 0.82), 1.15);
+  .aj {
+    --e: calc(var(--escala) / 0.82);
   }
 }
 .aj-sr {
@@ -793,6 +793,11 @@ a.aj-fila:hover {
   --aj-tinte: 11%;
   --aj-hundido: light-dark(#f7f5f1, #191d21);
 }
+@media (max-width: 639px) {
+  .aj-hoja {
+    --e: calc(var(--escala) / 0.82);
+  }
+}
 header.aj-hoja {
   display: flex;
   align-items: center;
@@ -808,6 +813,11 @@ header.aj-hoja h2 {
   font-weight: 700;
   letter-spacing: -0.012em;
 }
+@media (max-width: 639px) {
+  header.aj-hoja h2 {
+    font-size: calc(16px * var(--e));
+  }
+}
 header.aj-hoja button {
   display: grid;
   place-items: center;
@@ -819,6 +829,33 @@ header.aj-hoja button {
 }
 header.aj-hoja button:hover {
   background: var(--aj-hundido);
+}
+/* Los campos cortos, de dos en dos también en el móvil: la hoja se acaba antes. En el alta, como estaban. */
+@media (max-width: 639px) {
+  .aj-hoja .aj-parejas {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 12px;
+  }
+}
+/* Un interruptor con su texto va en su recuadro y a la derecha. El de una lista o una tabla ya tiene su sitio. */
+.aj-hoja div:has(> label > input[role='switch']):not(:has(> .sr-only)) {
+  flex-direction: row-reverse;
+  align-items: center;
+  min-height: 58px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 16px;
+}
+.aj-hoja div:has(> label > input[role='switch']):not(:has(> .sr-only)) > div {
+  flex: 1;
+  min-width: 0;
+}
+.aj-hoja div:has(> label > input[role='switch']) > div > label {
+  font-size: calc(14px * var(--e));
+  font-weight: 600;
+}
+.aj-hoja div:has(> label > input[role='switch']) > div > p {
+  font-size: calc(13px * var(--e));
 }
 .aj-pie {
   position: relative;

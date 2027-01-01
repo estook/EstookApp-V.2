@@ -143,7 +143,7 @@ export function LaFichaDelLocal({
         ayuda="Sale en los documentos que genera Estook."
       />
 
-      <div className="grid gap-e4 sm:grid-cols-2">
+      <div className="aj-parejas grid gap-e4 sm:grid-cols-2">
         <Campo
           etiqueta="Código postal"
           name="codigo-postal"
@@ -164,7 +164,7 @@ export function LaFichaDelLocal({
         />
       </div>
 
-      <div className="grid gap-e4 sm:grid-cols-2">
+      <div className="aj-parejas grid gap-e4 sm:grid-cols-2">
         <Campo
           etiqueta="Provincia"
           name="provincia"

@@ -45,6 +45,11 @@ test('en el móvil se entra en la Puesta en marcha la primera vez, y en la lista
   await page.getByRole('button', { name: 'Subirlo: Sube tu logo' }).click();
   const hoja = page.getByRole('dialog', { name: 'Logo y color' });
   await expect(hoja).toBeVisible();
+  // La letra de la hoja, la del teléfono: otra regla la dejaba un 18 % más pequeña (0272).
+  const letra = await hoja
+    .getByRole('heading', { name: 'Logo y color' })
+    .evaluate((h) => Number.parseFloat(getComputedStyle(h).fontSize));
+  expect(letra).toBeGreaterThanOrEqual(16);
   await hoja.getByRole('button', { name: 'Listo' }).click();
   await expect(page).toHaveURL(/#\/ajustes\/puesta-en-marcha$/);
 
@@ -62,12 +67,20 @@ test('el buscador de Ajustes encuentra lo que está en la caja, y dice si no hay
   await entrarEnLaApp(page, ROSA);
   await irA(page, 'ajustes');
   const buscar = page.getByRole('searchbox', { name: 'Buscar en Ajustes' });
+  // En el móvil se busca en la lista, y la primera vez se entra en la Puesta en marcha.
+  const volverALaLista = async () => {
+    const volver = page.getByRole('button', { name: 'Ajustes', exact: true }).first();
+    if (!(await buscar.isVisible())) await volver.click();
+    await expect(buscar).toBeVisible();
+  };
+  await volverALaLista();
   await buscar.fill('impresora');
   await expect(page.getByRole('button', { name: /^Impresoras y cajón/ })).toBeVisible();
   await buscar.fill('logo');
   await page.getByRole('button', { name: /^Logo y color/ }).click();
   await expect(page).toHaveURL(/#\/ajustes\/local#tu-marca$/);
   await page.keyboard.press('Escape');
+  await volverALaLista();
   await buscar.fill('zxcv');
   await expect(page.getByText('Nada con «zxcv»')).toBeVisible();
   await page.getByRole('button', { name: 'Escríbenos' }).click();

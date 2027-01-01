@@ -42,20 +42,24 @@ test('quien abre una pantalla que no es suya vuelve al Panel, y se le dice', asy
   await expect(page.getByText('Esa pantalla no está entre tus apps')).toBeVisible();
 });
 
-test('Google y el punto exacto van juntos en Tu local, y Conexiones es solo de ventas', async ({
+test('las direcciones de antes llevan a su sitio: el punto exacto a Fichajes y Conexiones a los canales', async ({
   page,
 }) => {
   await entrarEnLaApp(page, ROSA);
   // En su hoja desde las bases firmes (0084).
   await abrirSinQueSeCaiga(page, `${APP}#/ajustes/local#google`);
-  await expect(page.getByRole('heading', { level: 2, name: 'Dónde está tu local' })).toBeVisible();
-  await expect(page.getByText('Marcar a mano el punto exacto')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Tu ficha de Google' })).toBeVisible();
+
+  // El punto exacto tenía su ancla en «Tu local»: ahora está en Fichajes (0272).
+  await abrirSinQueSeCaiga(page, `${APP}#/ajustes/local#donde-esta-el-local`);
+  const punto = page.getByRole('dialog', { name: 'Desde dónde se ficha' });
+  await expect(punto.getByText('El punto exacto, marcado a mano')).toBeVisible();
+  await expect(page).toHaveURL(/#\/ajustes\/fichajes#donde-esta-el-local$/);
 
   await abrirSinQueSeCaiga(page, `${APP}#/ajustes/conexiones`);
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'Estook TPV', exact: true }),
-  ).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Dónde está tu local' })).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/ajustes\/canales$/);
+  await expect(page.getByRole('region', { name: 'Estook TPV' })).toBeVisible();
+  await expect(punto).toHaveCount(0);
 });
 
 test('los iconos de las apps no se encogen, ni con el menú abierto ni plegado', async ({

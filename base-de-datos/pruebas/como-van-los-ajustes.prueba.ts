@@ -202,6 +202,38 @@ describe('cómo van los Ajustes', () => {
     const sara = await lo.api.entrar(SARA);
     expect(elFallo(await lo.api.ejecutar(sara, 'conectar_glovo', {}))).toBe('sin_permiso');
   });
+
+  it('sin Pro no se pide nada de Estook TPV, ni la noche en que la caja sigue hasta el cierre', async () => {
+    const ponerElPlan = async (plan: string) => {
+      const suya = `(select organizacion_id from estook.local where id = $1)`;
+      await lasFilas(`update estook.organizacion set es_ejemplo = false where id = ${suya}`, [
+        lo.barCentro,
+      ]);
+      await lasFilas(
+        `update estook.suscripcion set plan = $2, estado = 'activa', de_la_casa = false
+          where organizacion_id = ${suya}`,
+        [lo.barCentro, plan],
+      );
+    };
+    await ponerElPlan('pro');
+    const conPro = await van(lo.api, lo.rosa);
+    expect(conPro.aparatos).not.toBeNull();
+    expect(conPro.canales).not.toBeNull();
+
+    await ponerElPlan('esencial');
+    const [fila] = await lasFilas<{ sigue: boolean }>(
+      `select coalesce(s.tpv_hasta > now(), false) as sigue from estook.suscripcion s
+         join estook.local l on l.organizacion_id = s.organizacion_id where l.id = $1`,
+      [lo.barCentro],
+    );
+    // La caja sigue hasta acabar el servicio (0232), y aun así no hay nada suyo que poner en marcha.
+    expect(fila?.sigue).toBe(true);
+    const sinPro = await van(lo.api, lo.rosa);
+    expect(sinPro.aparatos).toBeNull();
+    expect(sinPro.pedidosOnline).toBeNull();
+    expect(sinPro.canales).toBeNull();
+    expect(sinPro.facturacion).toBeNull();
+  });
 });
 
 describe('con la API desplegada antes de la 0217', () => {

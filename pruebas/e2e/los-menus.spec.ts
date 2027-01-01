@@ -12,7 +12,7 @@ import { APP } from './en-la-app.ts';
  *     Escandallos › Menús, donde salen para desgranarlos
  *   · un día sin tocar repite el anterior
  *   · descargar el cartel en A3
- *   · apagarlo en Ajustes › Tu local esconde la pestaña
+ *   · apagarlo en Ajustes › Ventas y canales esconde la pestaña
  *
  * Se trabaja **en la semana siguiente**: un sábado o un domingo la semana ya ha pasado y
  * no se toca, y la prueba haría otra cosa según el día en que corra.
@@ -106,12 +106,12 @@ test('el menú del día: montarlo, lo que deja, descargarlo y apagarlo', async (
   await expect(delMenu.getByText('Lentejas estofadas')).toBeVisible();
   await expect(delMenu.getByText('Sin escandallo').first()).toBeVisible();
 
-  // ── Apagarlo en Ajustes › Tu local: la pestaña se va ──
+  // ── Apagarlo en Ajustes › Ventas y canales: la pestaña se va ──
   await abrirSinQueSeCaiga(page, `${APP}#/ajustes/local#tu-carta`);
-  const interruptor = page.getByRole('switch', { name: 'Tu local sirve menús' });
+  const interruptor = page.getByRole('switch', { name: 'Menús del día' });
   await expect(interruptor).toBeChecked();
-  // Se pulsa el rótulo: la casilla de verdad está escondida a propósito.
-  await page.getByText('Tu local sirve menús', { exact: true }).click();
+  // Se pulsa el interruptor pintado: la casilla de verdad está escondida a propósito.
+  await interruptor.locator('xpath=..').click();
   await expect(interruptor).not.toBeChecked();
   await abrirSinQueSeCaiga(page, `${APP}#/carta/carta/por-secciones`);
   await expect(page.getByRole('navigation', { name: 'Carta' }).getByText('Menús')).toHaveCount(0);

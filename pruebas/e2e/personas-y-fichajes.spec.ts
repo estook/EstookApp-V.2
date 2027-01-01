@@ -232,11 +232,13 @@ test('el registro para la Inspección, las pausas en Ajustes y el informe en PDF
   await entrar(page, ROSA);
 
   // Las pausas: cuenta y deja de contar, y se guarda.
-  await abrirSinQueSeCaiga(page, `${APP}#/ajustes/local#pausas`);
-  const cuenta = page.getByLabel('La pausa cuenta como trabajo');
-  await cuenta.check();
+  await abrirSinQueSeCaiga(page, `${APP}#/ajustes/fichajes#pausas`);
+  const cuenta = page.getByRole('switch', { name: 'La pausa cuenta como trabajo' });
+  // Se toca lo que se ve, el interruptor pintado.
+  await cuenta.locator('xpath=..').click();
+  await expect(cuenta).toBeChecked();
   await expect(page.getByText('Guardado.', { exact: true })).toBeVisible();
-  await cuenta.uncheck();
+  await cuenta.locator('xpath=..').click();
   await expect(cuenta).not.toBeChecked();
 
   // El registro de jornada, en hoja y en PDF.

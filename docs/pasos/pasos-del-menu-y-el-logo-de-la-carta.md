@@ -88,4 +88,4 @@ No hace falta `bd:migrar`: esta PR no trae migración.
 ## 9 · El icono de la pestaña
 
 - Con el logo de IKATZ (apaisado), la pestaña sigue con el icono de Estook: es lo esperado.
-- Si algún día subes un logo cuadrado (en Ajustes › Tu marca), la pestaña de la carta llevará ese logo.
+- Si algún día subes un logo cuadrado (en Ajustes › Datos y marca › Logo y color), la pestaña de la carta llevará ese logo.

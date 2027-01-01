@@ -196,25 +196,28 @@ test('Equipo enseña horas, coste, retrasos e incidencias, y cada una lleva a su
 test('cuándo es llegar tarde lo cambia quien lleva el local', async ({ page }, info) => {
   test.skip(info.project.name !== 'escritorio', UNA_VEZ);
   await entrar(page, ROSA);
-  // En su hoja desde las bases firmes (0084).
-  await abrirSinQueSeCaiga(page, `${APP}#/ajustes/local#llegar-tarde`);
+  await abrirSinQueSeCaiga(page, `${APP}#/ajustes/fichajes#llegar-tarde`);
 
-  const margen = page.getByLabel('Cuenta como retraso');
-  await expect(margen).toHaveValue('5', { timeout: 15_000 });
+  const margen = page.getByRole('radiogroup', {
+    name: 'Una entrada es tarde si pasa de la hora en',
+  });
+  const elDe = (minutos: number) =>
+    margen.getByRole('radio', { name: `${String(minutos)} min`, exact: true });
+  await expect(elDe(5)).toBeChecked({ timeout: 15_000 });
 
-  await margen.selectOption('10');
+  await elDe(10).click();
   // Dice que está guardado, y entonces quien lo ha cambiado se va.
   await expect(
     page.getByRole('status').filter({ hasText: 'Guardado: más de 10 min.' }),
   ).toBeVisible();
   await recargarSinQueSeCaiga(page);
-  await expect(page.getByLabel('Cuenta como retraso')).toHaveValue('10', { timeout: 15_000 });
+  await expect(elDe(10)).toBeChecked({ timeout: 15_000 });
 
   // Y se deja como estaba, que es lo de fábrica.
-  await page.getByLabel('Cuenta como retraso').selectOption('5');
+  await elDe(5).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Guardado: más de 5 min.' }),
   ).toBeVisible();
   await recargarSinQueSeCaiga(page);
-  await expect(page.getByLabel('Cuenta como retraso')).toHaveValue('5', { timeout: 15_000 });
+  await expect(elDe(5)).toBeChecked({ timeout: 15_000 });
 });

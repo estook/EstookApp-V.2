@@ -11,8 +11,8 @@
 
 ## 1 · Lo de toda la empresa, solo para ti
 
-1. Con **tu cuenta**, entra en **Ajustes**. Sale **«Organización»**, con el nombre del negocio y el doble factor.
-2. Con **la cuenta de gerente**, entra en **Ajustes**. **No sale «Organización»**: lo demás de Ajustes, igual que
+1. Con **tu cuenta**, entra en **Ajustes**. Sale **«Empresa y seguridad»**, con el nombre del negocio y el doble factor.
+2. Con **la cuenta de gerente**, entra en **Ajustes**. **No sale «Empresa y seguridad»**: lo demás de Ajustes, igual que
    antes.
 
 ## 2 · La ficha, solo hacia abajo
@@ -31,7 +31,7 @@
 
 ## 4 · El doble factor, cuando la empresa deja de exigirlo (la 0138)
 
-1. Con **tu cuenta**, en **Ajustes › Organización**, mira «Exigir el doble factor a todo el mundo»: está quitado.
+1. Con **tu cuenta**, en **Ajustes › Empresa y seguridad**, mira «Doble factor para todos»: está quitado.
 2. Sal y vuelve a entrar con la cuenta a la que se lo seguía pidiendo. **Ya no te pide el código**: al migrar, a
    quien lo activó cuando era obligatorio (del 11 al 28 de octubre) se le quita.
-3. Si alguien lo activó **por su cuenta**, lo sigue teniendo, y se lo puede quitar en **Ajustes › Mi cuenta**.
+3. Si alguien lo activó **por su cuenta**, lo sigue teniendo, y se lo puede quitar en **Ajustes › Tu cuenta › Doble factor**.

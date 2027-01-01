@@ -87,7 +87,8 @@ export function usarLosAjustes({
 
   const datos = van.data;
   // Con la API sin poner al día no se sabe: se ofrece, y dentro cada uno dice lo que hay.
-  const sinSaberlo = datos === undefined && van.isError;
+  // Si ya falló, sigue sin saberse mientras se vuelve a preguntar: si no, la Puesta en marcha saldría y se iría.
+  const sinSaberlo = datos === undefined && (van.isError || van.errorUpdateCount > 0);
   const organizacion = yo?.organizacion ?? null;
   const quien = useMemo<QuienMira>(
     () => ({
@@ -120,13 +121,15 @@ export function usarLosAjustes({
               como: cuenta.como,
               diasQuedan: cuenta.diasQuedan,
               enPausa: cuenta.enPausa === true,
+              conEstookTpv: cuenta.conEstookTpv !== false,
             },
       correoDeRecuperacion: llevaLaEmpresa ? { puesto: organizacion.correoDeRecuperacion } : null,
       uberSeSolto: desdeCuando(datos?.canales?.uber.soltadaEn ?? null),
     }),
     [datos, cuenta, llevaLaEmpresa, organizacion],
   );
-  const conPuesta = loLleva && !van.isError;
+  // En Pausa no hay nada que poner en marcha: se mira y no se toca. Vuelve al volver.
+  const conPuesta = loLleva && !sinSaberlo && cuenta?.enPausa !== true;
   return {
     quien,
     ajustes,
@@ -139,7 +142,7 @@ export function usarLosAjustes({
       [conPuesta, datos, puesta.isLoading, puesta.data, ajustes, sabe],
     ),
     conPuesta,
-    llegando: loLleva && van.isLoading,
+    llegando: loLleva && van.isLoading && !sinSaberlo,
     preguntandoElCobro: cobro.preguntando,
   };
 }

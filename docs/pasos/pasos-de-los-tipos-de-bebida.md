@@ -68,8 +68,8 @@ git pull
 - **Qué debe salir debajo de Carta:** **Comida**, **Bebidas**, **Menús** (si tu local da menús) y
   **Carta online**. **Canales ya no está.**
 - **Carta online:** arriba, **El QR de tu carta**; debajo, **La que subiste** (la carta en PDF o fotos).
-- **En Ajustes › Tu local › Tu carta** quedan tus menús y un botón, **«El QR y la carta que subiste, en
-  Carta online»**, que te lleva allí.
+- **En Ajustes › Ventas y canales** están **«Menús del día»** y **«Carta online y QR»**, que te lleva
+  allí.
 
 ## 6 · Bebidas, por tipos
 

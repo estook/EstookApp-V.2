@@ -1,5 +1,10 @@
 import { IconoHecho } from '@estook/iconos';
-import { laSeccion, type Ajuste, type IdDeSeccion } from '../pantallas/lasSeccionesDeAjustes.ts';
+import {
+  laSeccion,
+  loQueHay,
+  type Ajuste,
+  type IdDeSeccion,
+} from '../pantallas/lasSeccionesDeAjustes.ts';
 import { Aparato } from './Aparato.tsx';
 import { Avisos } from './Avisos.tsx';
 import { Canales } from './Canales.tsx';
@@ -29,7 +34,8 @@ export function LaSeccion({
   readonly soloMirar: boolean;
   readonly llegando: boolean;
 }) {
-  const { nombre, queHay, color } = laSeccion(id);
+  const seccion = laSeccion(id);
+  const { nombre, color } = seccion;
   const suyos = ajustes.filter((a) => a.seccion === id);
   const de: DeLaSeccion = { ajustes: suyos, sabe, soloMirar };
   return (
@@ -38,7 +44,7 @@ export function LaSeccion({
         <FichaDeLaSeccion id={id} lado={48} />
         <div className="aj-que">
           <h2>{nombre}</h2>
-          <p>{queHay}</p>
+          <p>{loQueHay(seccion, sabe.cuenta?.conEstookTpv !== false)}</p>
         </div>
         <ComoVa ajustes={suyos} sabe={sabe} />
       </header>

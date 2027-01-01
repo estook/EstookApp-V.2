@@ -21,15 +21,15 @@
   con flechas para ir atrás.
 - **La letra, «Automática»**: más pequeña en el móvil, normal en la tablet y el ordenador. Quien ya eligió una,
   la conserva.
-- **Ajustes › Tu local › Datos del local**: el nombre, la calle y el teléfono del local, por fin editables, y
-  **Ajustes › Organización › Nombre del negocio**.
+- **Ajustes › Datos y marca › Nombre, dirección y teléfono**: el nombre, la calle y el teléfono del local, por fin editables, y
+  **Ajustes › Empresa y seguridad › Nombre del negocio**.
 - **Al crear una cuenta**: «¿Cuántos locales tienes?» antes de pagar; «Busca tu local en Google» rellena la
   dirección; y ya no se pregunta la hora de cierre.
-- **Con Pro**: nada de «¿Cómo entran tus ventas?». Al acabar el alta y en Ajustes › Conexiones, «Tus ventas entran
-  solas con Estook TPV», con la descarga para Windows y **«Vincular un aparato»**. **El cierre a mano sigue** hasta
+- **Con Pro**: nada de «¿Cómo entran tus ventas?». Al acabar el alta, «Tus ventas entran
+  solas con Estook TPV»; y en Ajustes › Ventas y canales, la descarga y **«Vincular un aparato»**. **El cierre a mano sigue** hasta
   que el TPV cobre (T7).
 - **Estook TPV**: «Continuar con Google» debajo de «Entrar». En la caja para Windows, Google no deja: el código se
-  saca en el móvil, en Ajustes › Conexiones › «Vincular un aparato».
+  saca en el móvil, en Ajustes › Ventas y canales › «Vincular un aparato».
 
 ## Lo que te toca · fusionar, desplegar y Google
 
@@ -74,9 +74,9 @@ Si algo falla, no sigas y pásame una foto de lo que dice la pantalla.
    «Es este». **Tienen que rellenarse** la calle, el código postal, la población, la provincia y el teléfono, y
    debajo, «Tu día en Estook acaba a las 05:00».
 3. **Al acabar el alta, con Pro**: **tiene que salir** «Tus ventas entran solas con Estook TPV», sin «Lo apunto yo».
-4. **En IKATZ, Ajustes › Tu local › Datos del local**: cambia el teléfono y guarda. Vuelve a entrar: **tiene que
-   seguir** el nuevo. En **Ajustes › Organización**, cambia el nombre del negocio y mira que sale arriba.
-5. **En Ajustes › Conexiones › «Vincular un aparato»**: elige «Comandero», «Sacar el código», y escríbelo en
+4. **En IKATZ, Ajustes › Datos y marca › Nombre, dirección y teléfono**: cambia el teléfono y guarda. Vuelve a entrar: **tiene que
+   seguir** el nuevo. En **Ajustes › Empresa y seguridad**, cambia el nombre del negocio y mira que sale arriba.
+5. **En Ajustes › Ventas y canales › «Vincular un aparato»**: elige «Comandero», «Sacar el código», y escríbelo en
    Estook TPV desde otro móvil, en «Tengo un código». **Tiene que vincularse** con ese nombre.
 6. **En Estook TPV, desde el navegador** (no la caja para Windows), «Vincular este aparato» → «Entrar con mi
    correo» → **«Continuar con Google»** con la cuenta de Google con la que entras en Estook. **Tiene que llevarte**

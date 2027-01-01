@@ -155,6 +155,10 @@ describe('se busca por lo que se escribe', () => {
     expect(fuera).toEqual(['impresoras']);
     expect(enOtroSitioQueVe(CAMARERA)).toEqual([]);
     expect(enOtroSitioQueVe(GESTION).map((x) => x.donde)).not.toContain('Estook TPV');
+    // En Gestión no hay Servicio: se dice el nombre que lleva en su menú.
+    expect(enOtroSitioQueVe(GESTION).find((x) => x.id === 'configurar-el-appcc')?.donde).toBe(
+      'APPCC',
+    );
     expect(enOtroSitioQueVe(GERENTE).map((x) => x.id)).not.toContain('tu-gestoria');
   });
 });

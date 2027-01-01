@@ -119,15 +119,16 @@ let desdeDonde = '/';
 export function usarEntrarEn(): (id: string, ir?: string | null) => Promise<void> {
   const { cambiarDeSitio } = usarSesion();
   const navegar = useNavigate();
-  const { pathname } = useLocation();
+  // Con su ancla: desde la hoja de «Tus locales» se vuelve a la hoja, no a la sección (0272).
+  const { pathname, hash } = useLocation();
   return useCallback(
     async (id, ir) => {
-      desdeDonde = pathname;
+      desdeDonde = pathname + hash;
       // Si el cambio no sale, no se navega: quedarse aquí es lo único honesto.
       if (!(await cambiarDeSitio({ local: id }))) return;
       void navegar(ir ?? '/');
     },
-    [cambiarDeSitio, navegar, pathname],
+    [cambiarDeSitio, navegar, pathname, hash],
   );
 }
 

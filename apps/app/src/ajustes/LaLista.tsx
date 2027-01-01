@@ -1,6 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import type { LosAjustes } from '../ganchos/usarLosAjustes.ts';
-import type { GrupoDeAjustes, IdDeSeccion, Seccion } from '../pantallas/lasSeccionesDeAjustes.ts';
+import {
+  loQueHay,
+  type GrupoDeAjustes,
+  type IdDeSeccion,
+  type Seccion,
+} from '../pantallas/lasSeccionesDeAjustes.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { comoVaLaSeccion, type LoQueSeSabe } from './comoVanLosAjustes.ts';
 import { PUESTA_EN_MARCHA, RUTA_DE_LA_PUESTA } from './laPuesta.ts';
@@ -60,7 +65,7 @@ export function LaLista({
                 <FichaDeLaSeccion id={seccion.id} />
                 <span className="aj-que">
                   {seccion.nombre}
-                  <small>{seccion.queHay}</small>
+                  <small>{loQueHay(seccion, los.quien.conEstookTpv !== false)}</small>
                 </span>
                 <ComoVa
                   ajustes={los.ajustes.filter((a) => a.seccion === seccion.id)}

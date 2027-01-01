@@ -111,7 +111,9 @@ test('una cuenta de Gestión: se paga, se pone el total, y se pasa a Pro', async
   await page.getByLabel('Dirección fiscal').fill('Calle Mayor, 1, 28013 Madrid');
   await pasar.click();
   // «69,00 €» ya se lee antes de pagar: lo que dice que se ha cambiado es el plan.
-  await expect(page.getByText('Estook Pro · 1 restaurante')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('region', { name: 'Tu plan' })).toContainText('Estook Pro', {
+    timeout: 15_000,
+  });
   await expect(page.getByRole('button', { name: 'Ver qué cambia con Pro' })).toHaveCount(0);
   await irA(page, 'negocio/resumen');
   await expect(page.getByRole('heading', { level: 1 }).first()).not.toHaveText('Cuentas');
@@ -120,9 +122,8 @@ test('una cuenta de Gestión: se paga, se pone el total, y se pasa a Pro', async
   await irA(page, 'ajustes/suscripcion');
   await page.getByRole('button', { name: 'Cambiar de plan' }).click();
   await page
-    .getByRole('listitem')
-    .filter({ hasText: 'Gestión' })
-    .getByRole('button', { name: 'Cambiar' })
+    .getByRole('dialog', { name: 'Tu plan' })
+    .getByRole('button', { name: /^Gestión/ })
     .click();
   await expect(page.getByText('Gestión no lleva Estook TPV')).toBeVisible();
   await foto(page, info, '11-volver-a-gestion');

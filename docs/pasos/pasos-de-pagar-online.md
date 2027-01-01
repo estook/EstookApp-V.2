@@ -72,7 +72,7 @@
 
 La caja de Windows está puesta en IKATZ y se deja como está. Esta se abre en el navegador:
 
-1. En Estook, en Pizzeriacazzo: **Ajustes** → **Conexiones** → **Vincular un aparato**. Elige **Caja** y, en «Su cajón», **Cajón 1**. Toca **Sacar el código**.
+1. En Estook, en Pizzeriacazzo: **Ajustes** → **Ventas y canales** → **Vincular un aparato**. Elige **Caja** y, en «Su cajón», **Cajón 1**. Toca **Sacar el código**.
    - **Debe salir:** un código de seis cifras, que dura diez minutos.
 2. Abre **estook.com/tpv** en un navegador donde no tengas otra caja de Estook (Microsoft Edge, por ejemplo) → **Tengo un código** → escríbelo.
 3. Toca **Abrir caja**, con el PIN de Dirección o de un gerente. Si te pide fichar, ficha. Como es la primera vez, te pide contar el cajón: pon lo que quieras.

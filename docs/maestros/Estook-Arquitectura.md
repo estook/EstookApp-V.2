@@ -722,7 +722,8 @@ Cerrado y probado. Ampliar es normal; reescribir, no, sin decisión escrita.
 - **La red de debajo de cada pantalla** (`SiAlgoFalla`).
 - **La zona segura del móvil** (`env(safe-area-inset-top)`) y **los campos a 16 px como
   mínimo en pantallas táctiles** (`base.css`).
-- **Qué ajustes hay y dónde viven**, en `pantallas/lasSeccionesDeAjustes.ts`.
+- **Qué ajustes hay, dónde viven y quién ve cada uno**, en `pantallas/lasSeccionesDeAjustes.ts`, también con las
+  direcciones de antes ([0272](../decisiones/0272-los-ajustes-nuevos.md)). **Cómo va cada uno**, en `ajustes/comoVanLosAjustes.ts`.
 - **Las cifras con flecha**: una sola tarjeta, `TarjetaDeIndicador`, y cada cifra en el
   dominio, contada como la pantalla de la que sale.
 - **El modo cocina se hace en `cocina.css`**, y los ajustes del aparato se aplican en la

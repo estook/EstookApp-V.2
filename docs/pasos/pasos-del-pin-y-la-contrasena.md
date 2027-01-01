@@ -65,8 +65,8 @@ enlace, así que «¿La has olvidado?» no funciona hasta que despliegues.
 
 ## Probarlo en IKATZ
 
-1. **Tu PIN en Mi acceso.** En Estook › Ajustes › **Mi acceso** › **Mi PIN** salen **todos tus
-   locales**. Donde no tengas PIN pone «Todavía no tienes PIN en este local» y el botón **«Ponerme
+1. **Tu PIN en Tu cuenta.** En Estook › Ajustes › **Tu cuenta** › **Tu PIN** salen **todos tus
+   locales**. Donde no tengas PIN pone «Todavía no tienes» y el botón **«Ponerme
    un PIN»**; donde sí, **«Uno nuevo»**. Pulsa uno: sale el PIN de 6 cifras **una sola vez**.
 2. **He olvidado mi contraseña.** Sal de Estook. En la puerta ya **no hay pestaña «Con PIN»**.
    Pulsa **«¿La has olvidado o no tienes una?»**, escribe tu correo → **Mandarme el enlace**.

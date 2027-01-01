@@ -1,7 +1,14 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, unico } from './cuenta-nueva.ts';
-import { API, APP, consultarEnLaApi, ejecutarEnLaApi, tokenDe } from './en-la-app.ts';
+import {
+  API,
+  APP,
+  consultarEnLaApi,
+  ejecutarEnLaApi,
+  salirDeEsteAparato,
+  tokenDe,
+} from './en-la-app.ts';
 
 /**
  * **Entrar en Estook con el PIN** (0200), como lo hace un camarero en su móvil: su correo, el
@@ -89,7 +96,7 @@ async function estaDentro(page: Page, nombre = 'Iris') {
 
 async function salir(page: Page) {
   await abrirSinQueSeCaiga(page, `${APP}#/ajustes/cuenta`);
-  await page.getByRole('button', { name: /^Salir/ }).click();
+  await salirDeEsteAparato(page);
   await expect(page.locator('main.puerta')).toBeVisible();
 }
 
@@ -165,7 +172,7 @@ test('un camarero entra en su móvil con su PIN, y si lo olvida saca otro', asyn
 
   // ── La siguiente vez, su nombre y el teclado: ni correo ni código ──
   await abrirSinQueSeCaiga(page, `${APP}#/ajustes/cuenta`);
-  await page.getByRole('button', { name: /^Salir/ }).click();
+  await salirDeEsteAparato(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Hola, Iris' })).toBeVisible();
   await cabeALoAncho(page);
 
@@ -206,7 +213,7 @@ test('un camarero entra en su móvil con su PIN, y si lo olvida saca otro', asyn
 
   // ── Y el nuevo, con el teclado del ordenador ──
   await abrirSinQueSeCaiga(page, `${APP}#/ajustes/cuenta`);
-  await page.getByRole('button', { name: /^Salir/ }).click();
+  await salirDeEsteAparato(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Hola, Iris' })).toBeVisible();
   await page.keyboard.type(nuevo);
   // Sigue donde estaba, en su cuenta.

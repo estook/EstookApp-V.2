@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 1 de enero de 2027, con los Ajustes nuevos** ([0272](../decisiones/0272-los-ajustes-nuevos.md), con la maqueta **aprobada por Richi**), sin cambiar de versión: el **Manifiesto** (capítulo 26) dice cómo están ordenados los Ajustes; la **Arquitectura**, dónde vive cada cosa; y el **Plan**, el **Anexo** y **Roles**, que Estook TPV está en Ajustes › Ventas y canales.
+
 **El 1 de enero de 2027, con la pausa antes de Los menús** ([0270](../decisiones/0270-la-pausa-del-1-ene.md), pedida por Richi), sin cambiar de versión: el **Anexo** dice en 1.2 que el Congreso confirmó el Real Decreto-ley 43/2026, con su BOE. El **Manifiesto** (capítulo 8, el alta) cambiará con el bloque 5, no antes.
 
 **El 1 de enero de 2027, con Tapaya repasado** ([0269](../decisiones/0269-tapaya-repasado.md), pedido por Richi): ningún maestro cambia.

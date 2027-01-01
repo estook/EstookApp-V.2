@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   esDeEstookTpv,
+  llevaEstookTpv,
   sePuedeDejar,
   type AjusteParaOtroDia,
   type ComoVaLaFacturacion,
@@ -15,7 +16,7 @@ import { laTiendaDeGlovo } from '../glovo.ts';
 import { losAjustesDeLaCartaOnline } from '../la-carta-online.ts';
 import { laTiendaGuardada } from '../la-tienda-online.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
-import { laOrganizacionLlevaEstookTpv } from '../pago.ts';
+import { laSuscripcionDe, paraElDominio } from '../pago.ts';
 import { losAjustesDeReservas } from '../reservas.ts';
 import { laTiendaDeUber } from '../uber-eats.ts';
 import { cuandoSeSolto } from '../uber-soltado.ts';
@@ -187,7 +188,10 @@ export const comoVanLosAjustes = consulta<Record<string, never>, ComoVanLosAjust
     `;
     if (fila === undefined) throw new FalloDeAplicacion('no_existe');
 
-    const conTpv = await laOrganizacionLlevaEstookTpv(contexto, organizacionId);
+    // Por el plan, como `quien_soy`, y no por `laOrganizacionLlevaEstookTpv`: el día que se deja Pro la caja sigue
+    // hasta acabar el servicio, pero ya no hay nada suyo que poner en marcha.
+    const suscripcion = await laSuscripcionDe(contexto, organizacionId);
+    const conTpv = suscripcion === null || llevaEstookTpv(paraElDominio(suscripcion));
 
     return {
       ejemplo: fila.es_ejemplo,
@@ -246,14 +250,11 @@ async function losObjetivos(
   contexto: Contexto,
   localId: string,
 ): Promise<NonNullable<ComoVanLosAjustes['objetivos']>> {
-  const filas = await contexto.sql<{ clave: string; valor: string }[]>`
-    select clave::text as clave, valor::text as valor from estook.objetivo
+  const filas = await contexto.sql<{ clave: string; puntos: number }[]>`
+    select clave::text as clave, round(valor * 100, 1)::float8 as puntos from estook.objetivo
      where local_id = ${localId}::uuid and hasta is null and valor is not null
   `;
-  const de = (clave: string) => {
-    const valor = filas.find((f) => f.clave === clave)?.valor;
-    return valor === undefined ? null : Math.round(Number(valor) * 1000) / 10;
-  };
+  const de = (clave: string) => filas.find((f) => f.clave === clave)?.puntos ?? null;
   return { genero: de('materia_prima'), personal: de('personal'), merma: de('merma') };
 }
 

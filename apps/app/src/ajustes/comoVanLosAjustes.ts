@@ -44,6 +44,8 @@ export interface LoQueSeSabe {
     readonly como: 'al_dia' | 'prueba' | 'impago' | 'solo_lectura' | 'sin_pagar';
     readonly diasQuedan: number | null;
     readonly enPausa: boolean;
+    /** Sin Estook TPV no hay tickets: se dice dónde sale de verdad cada cosa. */
+    readonly conEstookTpv: boolean;
   } | null;
   /** Nulo a quien no lleva la empresa entera. */
   readonly correoDeRecuperacion: { readonly puesto: string | null } | null;
@@ -61,9 +63,22 @@ const comoCifra = (numero: number) => numero.toLocaleString('es-ES', { maximumFr
 
 const EN_CUANTOS = ['ningún', 'un', 'dos', 'tres', 'cuatro', 'cinco'] as const;
 
+/** En Pausa o en solo lectura se mira y no se toca: la API solo deja pagar, y lo demás no se le pide a nadie. */
+export function soloSeMira({ cuenta }: LoQueSeSabe): boolean {
+  return cuenta !== null && (cuenta.enPausa || cuenta.como === 'solo_lectura');
+}
+
 /** Cómo está un ajuste. Vacío si no se sabe todavía, o si no es de los que están bien o mal. */
 export function comoVa(id: string, sabe: LoQueSeSabe): ComoVaUno {
+  const va = comoEsta(id, sabe);
+  const seLePide = va.estado === 'falta' || va.estado === 'mal' || va.estado === 'espera';
+  if (!seLePide || id === 'suscripcion' || !soloSeMira(sabe)) return va;
+  return va.pone === undefined ? {} : { pone: va.pone };
+}
+
+function comoEsta(id: string, sabe: LoQueSeSabe): ComoVaUno {
   const { van } = sabe;
+  const conTickets = sabe.cuenta?.conEstookTpv !== false;
   // Lo que no es del local se sabe por la sesión, sin esperar a la API.
   if (id === 'suscripcion') return elPlan(sabe);
   if (id === 'correo-de-recuperacion') {
@@ -115,7 +130,7 @@ export function comoVa(id: string, sabe: LoQueSeSabe): ComoVaUno {
         pone: `${faltan.length === 1 ? 'Falta' : 'Faltan'} ${enLista(faltan)}`,
         paso: {
           que: `Pon ${enLista(faltan)}`,
-          debajo: faltan.length === 1 ? 'Sale en cada ticket' : 'Salen en cada ticket',
+          debajo: `${faltan.length === 1 ? 'Sale' : 'Salen'} en ${conTickets ? 'cada ticket' : 'tu carta online'}`,
           boton: faltan.length === 1 ? 'Ponerlo' : 'Ponerlos',
         },
       };
@@ -139,13 +154,20 @@ export function comoVa(id: string, sabe: LoQueSeSabe): ComoVaUno {
     case 'tu-marca':
       if (local === null) return {};
       return local.conLogo
-        ? { estado: 'bien', pone: 'En la carta, el ticket y tus documentos' }
+        ? {
+            estado: 'bien',
+            pone: conTickets
+              ? 'En la carta, el ticket y tus documentos'
+              : 'En la carta y en tus documentos',
+          }
         : {
             estado: 'falta',
             pone: 'Falta el logo',
             paso: {
               que: 'Sube tu logo',
-              debajo: 'Sale en la carta, el ticket y los PDF',
+              debajo: conTickets
+                ? 'Sale en la carta, el ticket y los PDF'
+                : 'Sale en la carta y en los PDF',
               boton: 'Subirlo',
             },
           };
@@ -420,7 +442,11 @@ function unPasoDeLaFacturacion(
   }
   return {
     estado: 'falta',
-    paso: { que: suyo.que, debajo: suyo.debajo, boton: suyo.boton },
+    paso: {
+      que: suyo.que,
+      debajo: `Paso ${String(suyo.paso)} de 5 · ${suyo.debajo}`,
+      boton: suyo.boton,
+    },
   };
 }
 
@@ -610,7 +636,7 @@ export function laCuenta(
     ];
   });
   const deTrabajar =
-    puesta === undefined || puesta.oculta
+    puesta === undefined || puesta.oculta || soloSeMira(sabe)
       ? []
       : puesta.pasos.flatMap(({ paso, hecho }): readonly UnPaso[] => {
           if (paso === 'logo') return [];
@@ -636,7 +662,8 @@ export function laCuenta(
   const falta = todos.filter((p) => p.estado === 'falta');
   const otroDia = falta.filter(aparte);
   return {
-    todos: todos.length - otroDia.length,
+    // Lo que va detrás de otro paso no se cuenta hasta que le toca: así lo listo y lo que queda suman.
+    todos: todos.filter((p) => p.estado !== 'espera').length - otroDia.length,
     toca: [...mal, ...falta.filter((p) => !aparte(p))],
     mal: mal.length,
     marcha: todos.filter((p) => p.estado === 'marcha'),

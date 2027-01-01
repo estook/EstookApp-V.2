@@ -136,7 +136,7 @@ export function TuMarca() {
   }
 
   return (
-    <Tarjeta titulo="Tu marca">
+    <Tarjeta titulo="Logo y color">
       {/* El ancla de «tu marca»: el buscador y «tu cuenta» llevan aquí. */}
       <span id="tu-marca" />
 

@@ -100,10 +100,16 @@ const NUEVO: ComoVanLosAjustes = {
 
 const sabe = (van: ComoVanLosAjustes | undefined, mas: Partial<LoQueSeSabe> = {}): LoQueSeSabe => ({
   van,
-  cuenta: { como: 'al_dia', diasQuedan: null, enPausa: false },
+  cuenta: { como: 'al_dia', diasQuedan: null, enPausa: false, conEstookTpv: true },
   correoDeRecuperacion: { puesto: 'lucia@ejemplo.es' },
   ...mas,
 });
+const EN_PAUSA = {
+  como: 'solo_lectura' as const,
+  diasQuedan: null,
+  enPausa: true,
+  conEstookTpv: false,
+};
 const TRABAJO = (hechos: boolean): LaPuestaEnMarcha => ({
   oculta: false,
   pasos: (['logo', 'producto', 'proveedor', 'horario', 'equipo'] as const).map((paso) => ({
@@ -143,6 +149,16 @@ describe('la cuenta de la Puesta en marcha', () => {
     expect(loQueQueda(c)).toBe('Te quedan 13 pasos');
     // El logo no sale dos veces: es un ajuste y también era un paso del Panel.
     expect(c.toca.filter((p) => p.id === 'logo')).toEqual([]);
+  });
+
+  it('lo listo, lo que queda y lo que está en marcha suman el total', () => {
+    for (const van of [LISTO, NUEVO]) {
+      const c = cuenta(sabe(van), TRABAJO(false));
+      expect(c.listos.length + c.toca.length + c.marcha.length).toBe(c.todos);
+    }
+    // De la facturación se cuenta el paso de ahora, y dice por cuál va.
+    const nuevo = cuenta(sabe(NUEVO)).toca.find((p) => p.id === 'facturacion');
+    expect(nuevo?.debajo).toContain('Paso 1 de 5');
   });
 
   it('«Ahora no» lo aparta: no cuenta en el número ni en el total', () => {
@@ -279,12 +295,43 @@ describe('lo que dice cada fila', () => {
   });
 
   it('un cobro que falla dice cuántos días quedan; la Pausa no es un fallo', () => {
-    const impago = { como: 'impago' as const, diasQuedan: 6, enPausa: false };
+    const impago = { como: 'impago' as const, diasQuedan: 6, enPausa: false, conEstookTpv: true };
     expect(comoVa('suscripcion', sabe(LISTO, { cuenta: impago })).paso?.debajo).toBe(
       'Te quedan 6 días para pagarla',
     );
-    const pausa = { como: 'solo_lectura' as const, diasQuedan: null, enPausa: true };
-    expect(comoVa('suscripcion', sabe(LISTO, { cuenta: pausa })).estado).toBe('bien');
+    expect(comoVa('suscripcion', sabe(LISTO, { cuenta: EN_PAUSA })).estado).toBe('bien');
+  });
+
+  it('en Pausa o en solo lectura no se pide lo que la API no deja hacer: solo pagar', () => {
+    const lo = sabe(NUEVO, { cuenta: EN_PAUSA });
+    expect(cuenta(lo, TRABAJO(false)).toca).toEqual([]);
+    const sinPagar = { ...EN_PAUSA, enPausa: false };
+    expect(cuenta(sabe(NUEVO, { cuenta: sinPagar }), TRABAJO(false)).toca.map((p) => p.id)).toEqual(
+      ['suscripcion'],
+    );
+    // Lo que hay puesto se sigue leyendo, sin decir que falta.
+    expect(comoVa('datos-del-local', lo)).toEqual({ pone: 'Faltan la dirección y el teléfono' });
+    expect(cuenta(sabe(LISTO, { cuenta: EN_PAUSA })).toca).toEqual([]);
+  });
+
+  it('sin Estook TPV no se habla de tickets', () => {
+    const sinTpv = {
+      como: 'al_dia' as const,
+      diasQuedan: null,
+      enPausa: false,
+      conEstookTpv: false,
+    };
+    for (const van of [NUEVO, LISTO]) {
+      for (const id of ['datos-del-local', 'tu-marca']) {
+        const va = comoVa(id, sabe(van, { cuenta: sinTpv }));
+        expect(va.estado).toBeDefined();
+        expect(JSON.stringify(va)).not.toMatch(/ticket/i);
+      }
+    }
+    expect(comoVa('datos-del-local', sabe(NUEVO)).paso?.debajo).toBe('Salen en cada ticket');
+    expect(comoVa('datos-del-local', sabe(NUEVO, { cuenta: sinTpv })).paso?.debajo).toBe(
+      'Salen en tu carta online',
+    );
   });
 
   it('mientras no se sabe, no se dice nada: ni listo ni falta', () => {

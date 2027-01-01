@@ -318,7 +318,7 @@ function FichaDelPaso({ paso, lado }: { readonly paso: UnPaso; readonly lado: nu
 function loQueSeDice(cuenta: LaCuenta, sinEmpezar: boolean): string {
   if (cuenta.mal > 0) return 'Lo demás sigue funcionando.';
   if (cuenta.toca.length > 0) {
-    if (sinEmpezar) return 'Empieza por el primero: van por orden.';
+    if (sinEmpezar && cuenta.toca.length > 1) return 'Empieza por el primero: van por orden.';
     return cuenta.marcha.length > 0
       ? 'Lo que está en marcha no depende de ti.'
       : 'Lo demás está listo.';

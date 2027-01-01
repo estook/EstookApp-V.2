@@ -30,7 +30,7 @@ Documentos hermanos: **Manifiesto** (qué es el producto), **Arquitectura** (có
 | ¿Un «modo formación»?                      | **No existe en producción.** Se practica en el local de ejemplo (4.12)                                                                                                                                                                          |
 | ¿Partidas en cocina?                       | **No.** A cocina llega el ticket entero de la mesa, y marcha el camarero ([0106](../decisiones/0106-estook-tpv-la-sala-y-la-cocina.md))                                                                                                         |
 | ¿Dónde se monta lo de vender?              | **En Estook TPV**: el plano, la botonera, los aparatos, la caja y el PIN. En Estook no se añade nada más ([0107](../decisiones/0107-estook-tpv-el-tpv-entero.md), 11.1)                                                                         |
-| ¿En qué planes entra?                      | **Solo en Pro y en Cadena, y lo cierra la API** ([0120](../decisiones/0120-estook-tpv-es-de-pro.md)). Con Esencial, el botón de Ajustes sale con «PRO» y vende Estook TPV; un aparato de un local sin Pro espera, sin borrar nada               |
+| ¿En qué planes entra?                      | **Solo en Pro y en Cadena, y lo cierra la API** ([0120](../decisiones/0120-estook-tpv-es-de-pro.md)). Con Esencial, Ajustes › Ventas y canales lo enseña con «PRO» y vende Estook TPV; un aparato de un local sin Pro espera, sin borrar nada   |
 
 ## Lo que sigue pendiente de Richi, y no frena nada hasta la Fase 4
 
@@ -1414,7 +1414,7 @@ estook.com/tpv/  →  «Vincular este aparato»
         → pantalla del PIN
 ```
 
-**Con Google** ([0142](../decisiones/0142-la-pausa-del-8-nov.md), Richi, 8-nov: quien crea la cuenta con Google no tiene contraseña y no podía vincular el primero): debajo de «Entrar», **«Continuar con Google»**, que va y vuelve a `estook.com/tpv/` y sigue igual que con el correo. **En la caja para Windows** Google no deja entrar desde dentro de un programa, así que ese botón explica el otro camino: **el código se saca en Estook**, en el móvil (Ajustes › Conexiones › «Vincular un aparato», eligiendo antes qué será), y se escribe en «Tengo un código». Es el mismo código de siempre (6 cifras, 10 minutos, un uso), a nombre de quien lo saca, con Pro y con el permiso de vincular.
+**Con Google** ([0142](../decisiones/0142-la-pausa-del-8-nov.md), Richi, 8-nov: quien crea la cuenta con Google no tiene contraseña y no podía vincular el primero): debajo de «Entrar», **«Continuar con Google»**, que va y vuelve a `estook.com/tpv/` y sigue igual que con el correo. **En la caja para Windows** Google no deja entrar desde dentro de un programa, así que ese botón explica el otro camino: **el código se saca en Estook**, en el móvil (Ajustes › Ventas y canales › «Vincular un aparato», eligiendo antes qué será), y se escribe en «Tengo un código». Es el mismo código de siempre (6 cifras, 10 minutos, un uso), a nombre de quien lo saca, con Pro y con el permiso de vincular.
 
 **La sesión personal no se queda en el aparato.** Lo que se queda es **la llave del aparato**, la misma pieza que ya usa fichar (0068): 32 bytes al azar que solo tiene el aparato; Estook guarda su huella (SHA-256) y nada más.
 

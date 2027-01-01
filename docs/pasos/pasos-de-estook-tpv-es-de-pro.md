@@ -17,7 +17,7 @@ Los comandos van con `.\estook.cmd` y **uno por recuadro**: PowerShell no entien
 
 ## Lo que cambia para ti, en dos frases
 
-- **En Ajustes de Estook, arriba, el botón «Estook TPV»**, oscuro y con el borde naranja. Con Pro
+- **En Ajustes de Estook, en «Ventas y canales», lo primero es «Estook TPV»**, oscuro y naranja. Con Pro
   abre Estook TPV o descarga el programa de Windows; con Esencial sale con «PRO» y explica qué gana
   el local pasando a Pro.
 - **Estook TPV es solo de Pro (y de Cadena)**, y lo cierra la API: un local en Esencial no vincula
@@ -61,11 +61,11 @@ Lo decidido, en la [0120](../decisiones/0120-estook-tpv-es-de-pro.md).
 
 ## Probarlo
 
-1. **En IKATZ, en el ordenador**: Ajustes. Arriba, **«Estook TPV»** en oscuro con el borde naranja.
-   Tócalo.
-   - **Qué debe salir:** una hoja con **«Abrir Estook TPV»** y **«Descargar para Windows»**.
-2. **En IKATZ, en el móvil**: Ajustes › **«Estook TPV»**.
-   - **Qué debe salir:** se abre Estook TPV directamente.
-3. **Con una cuenta en Esencial** (Pizzeriacazzo, o una de prueba): Ajustes.
-   - **Qué debe salir:** el botón en gris con **«PRO»**. Al tocarlo, **«Actualiza a Pro para cobrar
+1. **En IKATZ, en el ordenador**: Ajustes › **Ventas y canales**.
+   - **Qué debe salir:** arriba, **«Estook TPV»**, con **«Abrir»**, **«Vincular un aparato»**,
+     la descarga para **Windows** y la de **Android**, que dice «Próximamente».
+2. **En IKATZ, en el móvil**: lo mismo, y toca **«Abrir»**.
+   - **Qué debe salir:** se abre Estook TPV.
+3. **Con una cuenta en Esencial** (Pizzeriacazzo, o una de prueba): Ajustes › **Ventas y canales**.
+   - **Qué debe salir:** **«Estook TPV»** con **«PRO»**. Al tocar **«Ver Pro»**, **«Actualiza a Pro para cobrar
      con nuestro TPV»**, lo que gana, el precio y **«Pasar a Pro»**.

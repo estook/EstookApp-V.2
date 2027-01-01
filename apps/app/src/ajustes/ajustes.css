@@ -374,20 +374,20 @@ a.aj-fila:hover {
       color-mix(in srgb, var(--color-naranja-en-oscuro) 60%, transparent),
       transparent 64%
     ),
-    linear-gradient(140deg, #1f3036, #101a1d);
+    linear-gradient(140deg, #1f3036, #101a1d) #1f3036;
   box-shadow: var(--sombra-tarjeta);
 }
 .aj-marcha.bien,
 .aj-portada.bien {
   background:
     radial-gradient(90% 170% at 100% 0, rgba(38, 166, 110, 0.6), transparent 64%),
-    linear-gradient(140deg, #17352a, #0e1c18);
+    linear-gradient(140deg, #17352a, #0e1c18) #17352a;
 }
 .aj-marcha.mal,
 .aj-portada.mal {
   background:
     radial-gradient(90% 170% at 100% 0, rgba(214, 69, 54, 0.65), transparent 64%),
-    linear-gradient(140deg, #3a201d, #1a1110);
+    linear-gradient(140deg, #3a201d, #1a1110) #3a201d;
 }
 .aj-marcha {
   --aj-late: var(--color-naranja);
@@ -487,6 +487,11 @@ a.aj-fila:hover {
   flex: none;
   width: var(--t);
   height: var(--t);
+}
+/* Mientras se cuenta: el aro, sin nada dentro. */
+.aj-aro:empty {
+  border: calc(var(--t) * 0.1) solid rgba(255, 255, 255, 0.2);
+  border-radius: 99px;
 }
 .aj-aro > svg:first-child {
   width: 100%;
@@ -831,6 +836,20 @@ header.aj-hoja button:hover {
   height: 1px;
   background: var(--color-borde);
 }
+/* La letra de los botones, la misma en la hoja que en los pasos. */
+.aj-pie button,
+.aj-manda > button:last-child,
+.aj-fila > button {
+  font-size: calc(13.5px * var(--e));
+  font-weight: 600;
+}
+.aj-pie button {
+  font-size: calc(14px * var(--e));
+}
+.aj-pie > .aj-sitio > button:last-child,
+.aj-paso.primero > .aj-manda > button:last-child {
+  font-weight: 700;
+}
 /* Una lista de dos o tres cosas dentro de una hoja: lo que es, y su botón. */
 .aj-enlista {
   border: 1px solid var(--color-borde);
@@ -850,6 +869,19 @@ header.aj-hoja button:hover {
 .aj-enlista .aj-que {
   flex: 1;
   min-width: 0;
+}
+/* Con un botón largo, en el móvil va debajo y a lo ancho. */
+@media (max-width: 639px) {
+  .aj-enlista > li.largo {
+    flex-wrap: wrap;
+    padding-block: 12px;
+  }
+  .aj-enlista > li.largo > .aj-que {
+    flex: 1 0 100%;
+  }
+  .aj-enlista > li.largo > button {
+    flex: 1;
+  }
 }
 
 .aj-atras {
@@ -901,10 +933,22 @@ header.aj-hoja button:hover {
   .aj-lados {
     display: block;
   }
-  .con-seccion .aj-arriba,
+  .con-seccion .aj-busca,
   .con-seccion .aj-lista,
   .sin-seccion .aj-derecha {
     display: none;
+  }
+  /* Dentro de una sección el título no se ve, pero sigue: es el de la pantalla para quien la escucha. */
+  .con-seccion .aj-arriba {
+    display: block;
+    margin: 0;
+  }
+  .con-seccion .aj-arriba h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .aj-lista {
     position: static;
@@ -1092,7 +1136,7 @@ header.aj-hoja button:hover {
   color: #fff;
   background:
     radial-gradient(90% 170% at 100% 0, rgba(255, 190, 70, 0.5), transparent 60%),
-    linear-gradient(140deg, #3a2c0c, #1a1508);
+    linear-gradient(140deg, #3a2c0c, #1a1508) #3a2c0c;
 }
 .aj-plan > .aj-que {
   flex: 1 1 200px;

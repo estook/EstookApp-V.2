@@ -12,8 +12,9 @@ export function Avisos({ ajustes, sabe }: DeLaSeccion) {
   const miMovil = usarMiMovil();
   const elegidos = usarMisAvisosElegidos();
   const { como, mirar } = usarComoEstaEsteMovil(miMovil.data);
-  const conMovil = elegidos.data?.hayMovil === true;
-  // Sin avisos al móvil en Estook, no hay nada que pueda sonar.
+  // Sin avisos al móvil en Estook, no hay nada que pueda sonar. Se quita cuando se sabe, que casi nunca pasa:
+  // ponerla al saberlo empujaba la fila de debajo justo cuando se iba a tocar.
+  const conMovil = elegidos.data?.hayMovil !== false;
   const suyos = ajustes.filter((a) => a.id !== 'cuando-suena' || conMovil);
   const { abierto, cerrar } = usarLaHojaAbierta('avisos', suyos);
 

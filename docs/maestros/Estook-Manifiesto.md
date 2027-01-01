@@ -1272,7 +1272,15 @@ Y siempre que la API lo permita, Estook gestiona desde su interfaz el ciclo del 
 
 # 26 · Ajustes
 
-Apps (encender y apagar partes, con el aviso concreto de qué pasa; se ocultan, no se borran) · Local y marca · Tema y tamaño de letra · **Objetivos** (materia prima, personal y margen por familia: son los que ponen en verde o rojo los semáforos de toda la app) · **Tus ventas** (cobro con Estook, con tu TPV y cuál, o a mano) · **Facturación** (datos fiscales, series, autorización ante Hacienda, estado de los envíos y la declaración responsable; solo si cobra con Estook) · **Dónde está el local** (para los fichajes, con su radio) · **Integraciones** · Organización (locales, áreas, area managers y catálogo maestro, solo con más de un local) · Mi acceso (contraseña, PIN, doble factor, mis dispositivos) · Avisos y contacto · Plan y facturación.
+**Tres grupos, de lo tuyo a lo de todos** ([0272](../decisiones/0272-los-ajustes-nuevos.md)). Cada cosa está en un solo sitio, dice cómo está sin entrar, y nadie ve lo que no es suyo:
+
+- **Tú**: Tu cuenta (contraseña, PIN, doble factor, sesiones, idioma, ayuda y salir) · Pantalla (letra, tema y modo cocina) · Avisos.
+- **El local, con su nombre**: Datos y marca · Fichajes (desde dónde, cuándo es tarde y las pausas) · **Costes y objetivos** (los que ponen en verde o rojo los semáforos de toda la app) · **Ventas y canales** (Estook TPV o tu TPV, la carta, los pedidos online, Uber Eats, Glovo, las reservas y los menús) · **Facturación** (la empresa, las series, la autorización ante Hacienda y la declaración responsable; solo con Estook TPV) · Cobro con tarjeta.
+- **Tu empresa**: Plan y locales · Empresa y seguridad.
+
+**Arriba, la Puesta en marcha**: lo que falta, lo que está en marcha y lo que está listo, con su número en el botón de Ajustes. **El buscador encuentra también lo que se ajusta en otro sitio** («impresora» lleva a Estook TPV).
+
+Queda por construir encender y apagar partes de la app, con el aviso de qué pasa: se ocultan, no se borran.
 
 ---
 

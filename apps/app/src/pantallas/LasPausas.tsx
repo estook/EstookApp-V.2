@@ -70,7 +70,7 @@ export function LasPausas() {
   }
 
   return (
-    <Tarjeta titulo="Las pausas de descanso">
+    <Tarjeta titulo="Pausas de descanso">
       <div className="flex flex-col gap-e3">
         {error !== null && (
           <Aviso tono="mal" titulo={error.quePasa}>

@@ -602,6 +602,8 @@ function Salir({ ajuste, alCerrar }: { ajuste: Ajuste; alCerrar: () => void }) {
         <Boton
           tono="principal"
           onClick={() => {
+            // Al volver a entrar se sigue en Tu cuenta, sin esta hoja abierta otra vez.
+            alCerrar();
             void salir();
           }}
         >

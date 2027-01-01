@@ -86,6 +86,8 @@ export interface Seccion {
   readonly nombre: string;
   /** Qué es, en una línea. */
   readonly queHay: string;
+  /** Sin Estook TPV no hay tickets: lo que se dice entonces. */
+  readonly queHaySinTpv?: string;
   readonly icono: Icono;
   /** El color de su ficha y de su cabecera. */
   readonly color: string;
@@ -121,6 +123,7 @@ export const SECCIONES: readonly Seccion[] = [
     grupo: 'local',
     nombre: 'Datos y marca',
     queHay: 'Lo que ve tu cliente en el ticket, la carta y Google',
+    queHaySinTpv: 'Lo que ve tu cliente en la carta y en Google',
     icono: IconoLocal,
     color: '#0f8b8d',
   },
@@ -740,7 +743,7 @@ export function seccionesQueVe(quien: QuienMira): readonly Seccion[] {
 export interface EnOtroSitio {
   readonly id: string;
   readonly nombre: string;
-  readonly donde: 'Estook TPV' | 'Equipo' | 'Servicio' | 'Negocio';
+  readonly donde: 'Estook TPV' | 'Equipo' | 'Servicio' | 'APPCC' | 'Negocio';
   readonly icono: Icono;
   readonly ruta: string;
   readonly palabras: string;
@@ -889,7 +892,10 @@ export function enOtroSitioQueVe(quien: QuienMira): readonly EnOtroSitio[] {
       return conNegocio && puedeEditar(permisos, 'accion.exportar_contabilidad');
     }
     return conNegocio && puedeEditar(permisos, 'accion.poner_objetivos');
-  });
+  }).map((x) =>
+    // En Gestión no hay Servicio: el APPCC va por su cuenta en el menú (0236).
+    x.id === 'configurar-el-appcc' && quien.enGestion === true ? { ...x, donde: 'APPCC' } : x,
+  );
 }
 
 // ── Buscar ───────────────────────────────────────────────────────────────────
@@ -914,6 +920,11 @@ export function laSeccion(id: IdDeSeccion): Seccion {
   const suya = SECCIONES.find((s) => s.id === id);
   if (suya === undefined) throw new Error(`No hay ninguna sección «${id}» en Ajustes`);
   return suya;
+}
+
+/** Qué hay en una sección, en una línea. */
+export function loQueHay(seccion: Seccion, conEstookTpv: boolean): string {
+  return conEstookTpv ? seccion.queHay : (seccion.queHaySinTpv ?? seccion.queHay);
 }
 
 export function nombreDeLaSeccion(id: IdDeSeccion): string {

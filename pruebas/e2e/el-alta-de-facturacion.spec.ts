@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
-import { APP, consultarEnLaApi, ejecutarEnLaApi, entrarEnLaApp, tokenDe } from './en-la-app.ts';
+import {
+  APP,
+  abrirElAjuste,
+  consultarEnLaApi,
+  ejecutarEnLaApi,
+  entrarEnLaApp,
+  tokenDe,
+} from './en-la-app.ts';
 import { entrarEnElAdmin, irALaSeccion } from './entrar-en-el-admin.ts';
 
 /**
@@ -35,16 +42,19 @@ test('el gerente hace el alta en cinco pasos, con el NIF comprobado al escribirl
 }) => {
   test.setTimeout(120_000);
   await abrirLaFacturacion(page);
-  await expect(page.getByText('En pruebas', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Estás en pruebas: nada llega a Hacienda/)).toBeVisible();
 
+  // Cada paso es una fila con su hoja, y dice si falta (0272).
+  const paso = (nombre: string) => page.getByRole('button', { name: new RegExp(`^${nombre}`) });
+  const falta = (nombre: string) => paso(nombre).getByText('Falta', { exact: true });
+  const hoja = page.getByRole('dialog');
   const empresa = page.getByText('IKATZ RESTAURACION SL · B12345674');
-  const seguir = page.getByRole('button', { name: 'Seguir' });
-  const lista = page.getByText('Lista', { exact: true });
-  await expect(empresa.or(seguir).first()).toBeVisible();
+  const lista = page.getByText(/El alta está terminada/);
+  await expect(empresa.or(falta('Tu empresa')).first()).toBeVisible();
 
   // ── 1 · La empresa ──
   if (!(await empresa.isVisible())) {
-    await seguir.click();
+    await paso('Tu empresa').click();
     await page.getByLabel('NIF de la empresa').fill('b12345674');
     // **Al escribirlo**, sin tocar nada más: Hacienda dice de quién es.
     await expect(page.getByText('✓ En Hacienda: IKATZ RESTAURACION SL')).toBeVisible();
@@ -60,28 +70,30 @@ test('el gerente hace el alta en cinco pasos, con el NIF comprobado al escribirl
   await expect(empresa).toBeVisible();
 
   // ── 2, 3 y 4 · lo que siga por dar ──
-  for (let vuelta = 0; vuelta < 3; vuelta += 1) {
-    const falta = page.getByText(/Te falta: /);
-    if (!(await falta.isVisible())) break;
-    const texto = (await falta.textContent()) ?? '';
-    if (/autorización/.test(texto)) break;
-    await seguir.click();
-    if (/dónde tributa/.test(texto)) {
-      await expect(page.getByText('Península y Baleares · IVA')).toBeVisible();
-      await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-    } else if (/series/.test(texto)) {
-      await page.getByRole('button', { name: 'No', exact: true }).click();
-      await page.getByRole('button', { name: 'Guardar las series' }).click();
-    } else {
-      await page.getByRole('button', { name: 'Darla de alta' }).click();
+  const laFirma = falta('Autorización ante Hacienda');
+  for (const nombre of ['Dónde tributa', 'Las series', 'Alta para enviar a Hacienda']) {
+    await expect(falta(nombre).or(laFirma).or(lista).first()).toBeVisible();
+    if (!(await falta(nombre).isVisible())) {
+      if (await laFirma.or(lista).first().isVisible()) break;
+      continue;
     }
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await paso(nombre).click();
+    if (nombre === 'Dónde tributa') {
+      await expect(hoja.getByText('Península y Baleares · IVA')).toBeVisible();
+      await hoja.getByRole('button', { name: 'Guardar', exact: true }).click();
+    } else if (nombre === 'Las series') {
+      await hoja.getByRole('button', { name: 'No', exact: true }).click();
+      await hoja.getByRole('button', { name: 'Guardar las series' }).click();
+    } else {
+      await hoja.getByRole('button', { name: 'Darla de alta' }).click();
+    }
+    await expect(hoja).toHaveCount(0);
   }
 
   // ── 5 · La autorización: una sociedad, con el modelo y el certificado de su representante ──
-  await expect(page.getByText(/Te falta: la autorización ante Hacienda/).or(lista)).toBeVisible();
+  await expect(laFirma.or(lista).first()).toBeVisible();
   if (!(await lista.isVisible())) {
-    await seguir.click();
+    await paso('Autorización ante Hacienda').click();
     await page.getByLabel('Nombre y apellidos').fill('Rosa Iglesias');
     await page.getByLabel('Su DNI o NIE').fill('12345678A');
     await expect(page.getByText(/La letra no cuadra/)).toBeVisible();
@@ -109,7 +121,7 @@ test('el gerente hace el alta en cinco pasos, con el NIF comprobado al escribirl
 
 test('«Pide tu factura» se apaga y se vuelve a encender', async ({ page }) => {
   await abrirLaFacturacion(page);
-  const interruptor = page.getByRole('switch', { name: 'Encendido' });
+  const interruptor = page.getByRole('switch', { name: '«Pide tu factura» en el ticket' });
   // Se pulsa el rótulo: la casilla de verdad está escondida a propósito (como en Fogón).
   const antes = await interruptor.isChecked();
   await interruptor.locator('xpath=..').click();
@@ -122,7 +134,7 @@ test('la declaración responsable se lee y se baja en PDF, y dice que es un borr
   page,
 }) => {
   await abrirLaFacturacion(page);
-  await page.getByRole('button', { name: 'Leerla' }).click();
+  await page.getByRole('button', { name: /^Declaración responsable/ }).click();
   // La de la ley (Orden HAC/1177/2024, art. 15; 0173): su título, y sin firmar hasta que la firma
   // quien hace Estook en el admin.
   await expect(
@@ -156,8 +168,7 @@ test('la dirección se la da a la gestoría y se la quita, en «Quién la lleva�
   const muelle = yo.locales.find((l) => l.nombre === 'Bar Muelle');
   expect(muelle, 'Elena no está en Bar Muelle').toBeDefined();
   await ejecutarEnLaApi(page.request, token, 'cambiar_de_contexto', { local_id: muelle?.id });
-  await abrirSinQueSeCaiga(page, `${APP}#/ajustes/facturacion`);
-  await expect(page.getByRole('heading', { name: 'Quién la lleva' })).toBeVisible();
+  await abrirElAjuste(page, 'ajustes/facturacion#quien-la-lleva', 'Quién la lleva');
   await expect(page.getByText('Siempre', { exact: true })).toBeVisible();
   const gestoria = page.getByRole('switch', {
     name: 'Asesoria Cuenta Clara lleva la facturación',

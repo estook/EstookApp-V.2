@@ -36,7 +36,7 @@ git pull
 
 **Necesitas** la cuenta de prueba de la [111](pasos-de-stripe-de-verdad.md), que paga Pro al año con la tarjeta de mentira. IKATZ no vale, porque no paga.
 
-1. En **Ajustes → Suscripción**, toca **Cambiar de plan** → **Cada mes** → en Pro, **Cambiar**.
+1. En **Ajustes → Plan y locales**, toca **Cambiar de plan** → **Cada mes** → **Pro**.
    - **Debe salir:** «Hoy no se cobra nada», el día que acaba tu año, y que ese día pagas **83,49 € al mes, IVA incluido**.
 2. Toca **Sí, cambiar**.
    - **Debe salir:** un aviso con la fecha: «El … pasas a pagar al mes». El plan de arriba sigue siendo **Pro · anual**.

@@ -134,7 +134,7 @@ export function DondeSeFicha({
       )}
 
       <ul className="aj-enlista">
-        <li className="flex-wrap">
+        <li className="largo">
           <Que
             titulo="El punto exacto, marcado a mano"
             debajo="Estando dentro del local suele ser más exacto que el de Google, y es el que manda"

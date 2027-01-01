@@ -59,7 +59,7 @@ const PANTALLAS = [
   },
   { nombre: 'ajustes-del-aparato', direccion: 'ajustes/aparato', espera: 'Tema' },
   // R · la campana (0052): lo que cada uno elige que le llegue.
-  { nombre: 'ajustes-avisos', direccion: 'ajustes/avisos', espera: 'Notificaciones' },
+  { nombre: 'ajustes-avisos', direccion: 'ajustes/avisos', espera: 'Qué avisos te llegan' },
 ] as const;
 
 const FAMILIAS = [

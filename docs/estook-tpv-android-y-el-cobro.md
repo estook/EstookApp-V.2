@@ -665,6 +665,10 @@ En la reunión de hacia el 8 de enero, por orden de importancia:
 20. **Bizum por internet**: si lo van a tener, y cuándo.
 21. **El importe mínimo por internet**, y si guardan una parte del dinero a los negocios nuevos.
 22. **Cuántas peticiones deja su API**, para una cena de sábado con muchos locales a la vez.
+23. **Una empresa con varios locales. Es la primera que hay que hacer.** Su documentación dice que un CIF repetido en otro comercio
+    de la misma plataforma se rechaza (`DUPLICATE_REGISTRATION_NUMBER`), y Estook da de alta un comercio por local. ¿Cómo se da de
+    alta el segundo local de la misma sociedad: otro comercio con permiso, o un solo comercio con varios locales? ¿Y cómo se separa
+    entonces el dinero de cada uno? (Visto el 1-ene de 2027.)
 
 ## Fuentes
 

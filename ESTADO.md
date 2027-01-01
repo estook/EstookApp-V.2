@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 31 de diciembre de 2026 · **En producción, todo hasta la #386: 216 migraciones y la API** (mirado el 31-dic). La caja para Windows, en la 1.19.0.
+Última actualización: 1 de enero de 2027 · **En producción, todo hasta la #387: 216 migraciones y la API** (mirado el 1-ene). La caja para Windows, en la 1.19.0.
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -11,9 +11,13 @@
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
 - **Los pedidos online, parte 1, en producción** (31-dic, [0265](docs/decisiones/0265-pedidos-online-parte-1.md), #384, con la migración 0215 y la API): la tienda de cada local, para recoger y a domicilio, pagando en el local o en la puerta. **Falta que Richi los pruebe**, con [sus pasos](docs/pasos/pasos-de-los-pedidos-online-1.md) desde el apartado 2 (la 142).
-- **Volver al pedido** (31-dic, [0268](docs/decisiones/0268-volver-al-pedido.md)): construido, en su pull request, **sin migración ni API**. Falta que Richi lo fusione y lo pruebe, con [sus pasos](docs/pasos/pasos-de-volver-al-pedido.md) (la 145).
+- **Volver al pedido** (31-dic, [0268](docs/decisiones/0268-volver-al-pedido.md)): en producción desde el 1-ene (#387), sin migración ni API. Falta que Richi lo pruebe, con [sus pasos](docs/pasos/pasos-de-volver-al-pedido.md) (la 145).
 - **Las cartas y la tienda, en catalán, gallego y euskera** (31-dic, [0266](docs/decisiones/0266-las-cartas-en-catalan-gallego-y-euskera.md), #385): en producción. Falta que Richi lo pruebe, con [sus pasos](docs/pasos/pasos-de-las-cartas-en-cinco-idiomas.md) desde el apartado 2 (la 143).
-- **Pagar los pedidos online con tarjeta** (31-dic, [0267](docs/decisiones/0267-pagar-online.md), #386): en producción, con la migración 0216 y la API. **Solo lo ve IKATZ, en pruebas.** No se ha hecho ningún pago de prueba de verdad: lo hace Richi, con [sus pasos](docs/pasos/pasos-de-pagar-online.md) desde el apartado 2 (la 144). El 31-dic estaba preparando el panel de Tapaya.
+- **Pagar los pedidos online con tarjeta** (31-dic, [0267](docs/decisiones/0267-pagar-online.md), #386): en producción, con la migración 0216 y la API. **En pruebas.** El panel de Tapaya, preparado y mirado el 1-ene: a Richi le falta quitar el «Receipt logo». IKATZ no admite internet, así que **el pago de prueba (la 144) se hace en Pizzeriacazzo**, con [sus pasos](docs/pasos/pasos-de-pagar-online.md) desde el apartado 3.
+- **Tapaya no deja repetir un CIF** (su documentación, visto el 1-ene): con lo de hoy, una empresa con dos locales solo podría cobrar con tarjeta en uno. **Es lo primero que hay que preguntar en la reunión** de hacia el 8-ene ([pregunta 23](docs/estook-tpv-android-y-el-cobro.md)); no afecta a un restaurante con un solo local.
+- **No se puede abrir otro local una vez acabado el alta** (visto el 1-ene): `crear_local` solo se usa en el paso «¿Cuántos locales llevas?», que dice «se añade desde Ajustes», y en Ajustes no está. Le pasaría a cualquier cliente con un segundo local. Falta su maqueta y construirlo, **antes de vender**.
+- **Pagar online sin la facturación puesta** (visto el 1-ene en `cobrar-lo-online.ts`): el dinero se cobra antes de hacer el ticket, así que a un local sin facturación se le cobraría al cliente y no habría ni ticket ni apunte en la caja. Hoy no le pasa a nadie. **Falta que no se pueda encender hasta tenerla puesta.**
+- **La madrugada del día 1 de mes** (1-ene, #388, solo la app): «Todo lo comprado» se abría en el mes anterior, sin lo de hoy, y el botón «Ver las de diciembre» abría noviembre. Arreglado, con sus pruebas (lección 445).
 - **Los idiomas en toda la app y el TPV** (31-dic, pedido por Richi): estudiado en la [0263](docs/decisiones/0263-los-idiomas-en-toda-la-aplicacion.md), con su puesto casi al final. **Hoy, Ajustes › Idioma guarda lo elegido y no cambia nada**: falta que Richi diga si se arregla ya.
 - **Los logos de Uber Eats y Glovo, los de verdad** ([0264](docs/decisiones/0264-los-logos-de-uber-eats-y-glovo.md), #382): fusionados el 31-dic, sin migración ni API. Falta que Richi los mire.
 - **Un solo cobro y la venta rápida con su número** ([0260](docs/decisiones/0260-un-solo-cobro-y-la-rapida-con-su-numero.md), aprobada por Richi con [su maqueta](docs/maquetas/un-solo-cobro-y-las-rapidas.html)): en producción desde el 31-dic (#379), con la migración 0214 y la API. Falta que Richi lo pruebe. El servidor todavía acepta un efectivo sin PIN, por las cajas sin actualizar (0260, apartado 4).
@@ -46,7 +50,7 @@
 
 |             |                                                                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **`main`**  | Todo fusionado hasta la **#386** (31-dic). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                              |
+| **`main`**  | Todo fusionado hasta la **#387** (1-ene). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                               |
 | **Base**    | Supabase, **216 de 216** migraciones (31-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
 | **API**     | Con todo lo de `main` (31-dic)                                                                                                                               |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar        |
@@ -58,7 +62,7 @@
 
 ## 2 · Lo que es de Richi
 
-**Ahora, lo primero:** fusionar «Volver al pedido» y probarlo (la 145). Después, preparar Tapaya y hacer el pago de prueba, con [sus pasos](docs/pasos/pasos-de-pagar-online.md) desde el apartado 2 (la 144). Y probar los pedidos online, con [los suyos](docs/pasos/pasos-de-los-pedidos-online-1.md) desde el apartado 2 (la 142), y las cartas en cinco idiomas (la 143).
+**Ahora, lo primero:** probar «Volver al pedido» (la 145) y los pedidos online, con [los suyos](docs/pasos/pasos-de-los-pedidos-online-1.md) desde el apartado 2 (la 142), y las cartas en cinco idiomas (la 143).
 
 **Y lo ya desplegado:**
 

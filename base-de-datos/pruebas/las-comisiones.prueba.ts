@@ -225,7 +225,8 @@ describe('un mes detrás de otro', () => {
         ana,
       ]),
     ).rejects.toThrow('solo se añaden');
-  });
+    // El primer latido hace todo lo de un mes: con el ordenador ocupado pasa de cinco segundos.
+  }, 30_000);
 
   it('se paga con su IVA y su retención, una sola vez, y nunca antes del cierre ni en el futuro', async () => {
     m.reloj.ahora = dia(2, 5);

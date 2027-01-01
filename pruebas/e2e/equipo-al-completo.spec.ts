@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
-import { elDia } from './el-dia.ts';
+import { elDia, laJornada } from './el-dia.ts';
 import { APP, consultarEnLaApi, consultasSueltas, ejecutarEnLaApi } from './en-la-app.ts';
 import { unPdf } from './un-pdf.ts';
 
@@ -12,9 +12,9 @@ import { unPdf } from './un-pdf.ts';
  *
  * Con `CON_FOTOS=<carpeta>` deja una foto de cada pantalla, para ponerla junto a la maqueta.
  */
-/** El mes que acaba de terminar: «2026-11», y como se lee: «noviembre». */
-function elMesPasado(): { mes: string; letra: string } {
-  const [ano, mes] = elDia().split('-').map(Number) as [number, number];
+/** El mes que acaba de terminar, visto desde ese día: «2026-11», y como se lee: «noviembre». */
+function elMesPasado(hoy: string): { mes: string; letra: string } {
+  const [ano, mes] = hoy.split('-').map(Number) as [number, number];
   const primero = new Date(Date.UTC(ano, mes - 2, 15));
   return {
     mes: primero.toISOString().slice(0, 7),
@@ -130,21 +130,10 @@ test('Fichajes, con sus incidencias dentro, y las horas del mes', async ({
   const bar = await unEquipo(page, request, `fichajes-${unico(info)}`);
   const ivan = await bar.persona('Iván', 'Soto', 'camarero', 20);
   await bar.persona('Óscar', 'Díaz', 'cocinero', null);
-  const { mes, letra } = elMesPasado();
-  // Diez días de diez horas: 100 h, con un contrato de veinte a la semana.
-  for (let dia = 1; dia <= 10; dia++) {
-    const fecha = `${mes}-${String(dia).padStart(2, '0')}`;
-    await bar.hacer('apuntar_fichaje_que_falta', {
-      persona_id: ivan,
-      entro_en: `${fecha}T09:00:00Z`,
-      salio_en: `${fecha}T19:00:00Z`,
-      motivo: 'No había móvil',
-    });
-  }
-  // Y uno de ayer que se quedó sin la salida: a mano no hay ubicación, así que son dos incidencias.
+  // Uno de ayer que se quedó sin la salida: a mano no hay ubicación, así que son dos incidencias.
   await bar.hacer('apuntar_fichaje_que_falta', {
     persona_id: ivan,
-    entro_en: `${elDia(-1)}T09:00:00Z`,
+    entro_en: `${laJornada(-1)}T09:00:00Z`,
     salio_en: null,
     motivo: 'Se le olvidó',
   });
@@ -181,7 +170,22 @@ test('Fichajes, con sus incidencias dentro, y las horas del mes', async ({
   await expect(page.getByLabel('De quién')).toHaveValue(ivan);
   await page.getByRole('button', { name: 'Volver a Fichajes' }).click();
 
+  // Los del mes pasado, después: Fichajes enseña treinta días, y a primeros de mes también los contaba.
+  const { mes, letra } = elMesPasado(elDia());
+  // Diez días de diez horas: 100 h, con un contrato de veinte a la semana.
+  for (let dia = 1; dia <= 10; dia++) {
+    const fecha = `${mes}-${String(dia).padStart(2, '0')}`;
+    await bar.hacer('apuntar_fichaje_que_falta', {
+      persona_id: ivan,
+      entro_en: `${fecha}T09:00:00Z`,
+      salio_en: `${fecha}T19:00:00Z`,
+      motivo: 'No había móvil',
+    });
+  }
+
   await page.getByRole('button', { name: `Ver las de ${letra}` }).click();
+  // Abre el mes que dice, y no el que proponga el servidor: de madrugada el día 1 no son el mismo.
+  await expect(page).toHaveURL(new RegExp(`mes=${mes}`));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Las horas de ${letra}`);
   const suya = page.getByRole('listitem').filter({ hasText: 'Iván Soto' });
   await expect(suya).toContainText('100 h');
@@ -206,7 +210,8 @@ test('subir una nómina: a su gente y la propia, y arreglar la que no era', asyn
   const bar = await unEquipo(page, request, `nominas-${unico(info)}`);
   await bar.persona('Óscar', 'Díaz', 'cocinero', null);
   await bar.persona('Iván', 'Soto', 'camarero', 40);
-  const { letra } = elMesPasado();
+  // La nómina que falta la dice el servidor, por su jornada.
+  const { letra } = elMesPasado(laJornada());
 
   await abrirSinQueSeCaiga(page, `${APP}#/equipo/nominas`);
   // De alta hoy: el mes pasado no le tocaba a quien no tiene la fecha en su ficha.

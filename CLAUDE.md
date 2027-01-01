@@ -16,7 +16,7 @@ Trabajan **dos cuentas de la IA por turnos, nunca a la vez**, en el mismo ordena
 
 ## Richi y cómo hablarle
 
-- Richi es el dueño de Estook y no es programador. **IKATZ** es su cuenta de prueba.
+- Richi es el dueño de Estook y no es programador. **IKATZ** y **Pizzeriacazzo** son cuentas suyas de prueba.
 - **Todo en castellano de España**: el chat, los pasos, los documentos, los commits y los textos del código.
 - **Muy claro y sin dar nada por sabido.** Ante una duda de producto: qué es y de dónde sale, qué hay hecho, un ejemplo de restaurante, las opciones y una recomendación. **Lo lógico no se pregunta**: se hace como las empresas del sector y se explica.
 - **Al cerrar, siempre**: un resumen corto, lo que necesitas de él y **sus pasos numerados** (qué hacer, dónde, qué debe salir y qué hacer si falla). Sus comandos, en PowerShell y **uno por bloque** (no entiende `&&`): `git checkout main`, `git pull` y `.\estook.cmd bd:migrar`. **Él fusiona y despliega** en GitHub.
@@ -32,11 +32,11 @@ Trabajan **dos cuentas de la IA por turnos, nunca a la vez**, en el mismo ordena
 7. **Lo más sencillo gana**: un botón principal y lo demás plegado, poco texto, aspecto moderno con color (nada gris ni plano), maquetas profesionales, igual que la maqueta y simétrico (se comparan lado a lado). **Los textos dicen qué es**, como una empresa seria («Pedido recogido», nunca «Ya lo recogió»), y **nada se sale de su sitio en ningún ancho**: se mide antes de enseñarlo. **La velocidad manda sobre el tamaño. No se generaliza el negocio**: lo de cada local no se supone.
 8. **En servicio nada para a la cocina** (ni PIN ni pasos de más). Estook es **un compañero, no un policía**: sin trabajo nuevo para la plantilla, y **nadie espera a un servicio de fuera** con un cliente delante ([0214](docs/decisiones/0214-el-ticket-nada-mas-cobrar.md)).
 9. **Cada tema vive en un solo documento** y los demás enlazan; **el orden, solo en [el camino](docs/MAPA-de-modulos.md)**; lo que falta de cada módulo, en su ficha del Plan (parte D), y lo hecho, en [las suyas](docs/modulos-hechos.md). Un maestro no frena el producto: se propone lo mejor y se cambia con su decisión.
-10. **Comprobar antes de afirmar**: ni en el chat ni en un documento se dice algo que no se ha mirado.
+10. **Nunca se da nada por hecho** (Richi, 1-ene): **se comprueba, se busca o se le pregunta**. Ni en el chat ni en un documento se dice algo que no se ha mirado, y **un paso para él se comprueba antes de dárselo**: que la pantalla y el botón existen, y que se puede hacer.
     **Y el efecto rebote** ([0186](docs/decisiones/0186-tres-fallos-ocultos-y-el-efecto-rebote.md)): al tocar algo, se busca **todo lo que lo lee o depende
     de ello** y se mira; no basta con que lo tocado funcione. Lo mirado va en el PR.
 11. **Sin marcas de IA** (Richi, 22-dic): nada de «generado por», firmas ni marcas de agua de una IA, **ni en el código, ni en los comentarios, ni en los commits, ni en los pull requests** (sin `Co-Authored-By` ni pie). Lo vigila una prueba. Nombrar el servicio que usa Fogón no es una marca.
-12. **Una auditoría cada cuatro entregas de código** (Plan, E5). **No se vende nada** hasta que todo esté al 100 % y el amigo dé su visto bueno (M28).
+12. **Una auditoría cada cuatro entregas de código** (Plan, E5). **Hoy todo es de prueba y no hay ningún cliente.** Con todo listo, el piloto con su amigo en Giulietta (M28): impresoras, cajones, cortes de internet, pagos, todo. **No se vende nada** antes de que esté al 100 % y él dé su visto bueno.
 
 ## Cómo se trabaja
 
@@ -71,27 +71,28 @@ Trabajan **dos cuentas de la IA por turnos, nunca a la vez**, en el mismo ordena
 
 ## Dónde está cada cosa
 
-| Para…                                   | Se lee                                                                                                                                                                                            |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Qué queda y en qué orden**            | **[El camino](docs/MAPA-de-modulos.md)**, y en ningún otro sitio                                                                                                                                  |
-| Saber si algo existe ya en la app       | [Lo que hay en la app](docs/lo-que-hay-en-la-app.md)                                                                                                                                              |
-| **Qué entra en lo que falta**           | **Su ficha en la parte D del [Plan](docs/maestros/Estook-Plan-de-Desarrollo.md)**: la única fuente. Las reglas y «Sin suposiciones», en A1; qué documento se toca, en A2                          |
-| Las reglas de lo ya construido          | [Las fichas de lo hecho](docs/modulos-hechos.md)                                                                                                                                                  |
-| Qué es Estook                           | [Manifiesto](docs/maestros/Estook-Manifiesto.md)                                                                                                                                                  |
-| Cómo está hecho, y qué no se toca       | [Arquitectura](docs/maestros/Estook-Arquitectura.md) (lo que no se toca, capítulo 17)                                                                                                             |
-| Estook TPV y la facturación             | [Anexo](docs/maestros/Estook-Anexo-TPV-y-Facturacion.md), **que manda en lo suyo**                                                                                                                |
-| Quién ve qué                            | [Roles](docs/maestros/Estook-Roles-y-Administracion.md)                                                                                                                                           |
-| Qué desencadena cada cambio             | [Auditoría de flujos](docs/maestros/Estook-Auditoria-de-Flujos.md)                                                                                                                                |
-| Por qué está hecho así                  | [`docs/decisiones/`](docs/decisiones/LEEME.md) (268)                                                                                                                                              |
-| Lo que decidió la IA por su cuenta      | [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md)                                                                                                                                    |
-| Lo aprendido fallando (444)             | [`docs/lecciones.md`](docs/lecciones.md): se busca por tema, no se lee entero                                                                                                                     |
-| Lo legal, y lo ya investigado           | [`docs/legal/`](docs/legal/cumplimiento.md) · [lo investigado](docs/legal/lo-investigado.md)                                                                                                      |
-| Lo que Richi tiene que probar           | [`docs/pruebas-pendientes.md`](docs/pruebas-pendientes.md), con sus pasos en [`docs/pasos/`](docs/pasos/)                                                                                         |
-| Lo que hizo cada entrega                | [`docs/historia-de-los-modulos.md`](docs/historia-de-los-modulos.md) · lo que decía ESTADO antes, en [`docs/historia/`](docs/historia/LEEME.md)                                                   |
-| Las auditorías                          | [`docs/auditorias/`](docs/auditorias/LEEME.md)                                                                                                                                                    |
-| Lo que cuesta cada local                | [`docs/coste-por-local.md`](docs/coste-por-local.md)                                                                                                                                              |
-| El cobro con tarjeta (Tapaya)           | [`docs/estook-tpv-android-y-el-cobro.md`](docs/estook-tpv-android-y-el-cobro.md), apartado 11                                                                                                     |
-| Dónde vive cada pieza, servicio y clave | [Arquitectura](docs/maestros/Estook-Arquitectura.md), capítulos 10 a 13, y [`config/claves.md`](config/claves.md) (los nombres, nunca los valores)                                                |
-| Una pantalla nueva o cambiada           | Su maqueta en [`docs/maquetas/`](docs/maquetas/) y la decisión que la aprobó                                                                                                                      |
-| La web, el admin y las copias           | [La web](docs/web-publica.md) · [el panel de administración](docs/panel-de-administracion.md) · [las copias de seguridad](docs/copias-de-seguridad.md) · [si algo se cae](docs/si-algo-se-cae.md) |
-| Impresoras, Verifacti y entornos        | [Impresoras y cajones](docs/impresoras-y-cajones.md) · [el precio de Verifacti](docs/el-precio-de-verifacti.md) · [los entornos](docs/entornos.md)                                                |
+| Para…                                   | Se lee                                                                                                                                                                   |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Qué queda y en qué orden**            | **[El camino](docs/MAPA-de-modulos.md)**, y en ningún otro sitio                                                                                                         |
+| Saber si algo existe ya en la app       | [Lo que hay en la app](docs/lo-que-hay-en-la-app.md)                                                                                                                     |
+| **Qué entra en lo que falta**           | **Su ficha en la parte D del [Plan](docs/maestros/Estook-Plan-de-Desarrollo.md)**: la única fuente. Las reglas y «Sin suposiciones», en A1; qué documento se toca, en A2 |
+| Las reglas de lo ya construido          | [Las fichas de lo hecho](docs/modulos-hechos.md)                                                                                                                         |
+| Qué es Estook                           | [Manifiesto](docs/maestros/Estook-Manifiesto.md)                                                                                                                         |
+| Cómo está hecho, y qué no se toca       | [Arquitectura](docs/maestros/Estook-Arquitectura.md) (lo que no se toca, capítulo 17)                                                                                    |
+| Estook TPV y la facturación             | [Anexo](docs/maestros/Estook-Anexo-TPV-y-Facturacion.md), **que manda en lo suyo**                                                                                       |
+| Quién ve qué                            | [Roles](docs/maestros/Estook-Roles-y-Administracion.md)                                                                                                                  |
+| Qué desencadena cada cambio             | [Auditoría de flujos](docs/maestros/Estook-Auditoria-de-Flujos.md)                                                                                                       |
+| Por qué está hecho así                  | [`docs/decisiones/`](docs/decisiones/LEEME.md) (268)                                                                                                                     |
+| Lo que decidió la IA por su cuenta      | [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md)                                                                                                           |
+| Lo aprendido fallando (446)             | [`docs/lecciones.md`](docs/lecciones.md): se busca por tema, no se lee entero                                                                                            |
+| Lo legal, y lo ya investigado           | [`docs/legal/`](docs/legal/cumplimiento.md) · [lo investigado](docs/legal/lo-investigado.md)                                                                             |
+| Lo que Richi tiene que probar           | [`docs/pruebas-pendientes.md`](docs/pruebas-pendientes.md), con sus pasos en [`docs/pasos/`](docs/pasos/)                                                                |
+| Lo que hizo cada entrega                | [`docs/historia-de-los-modulos.md`](docs/historia-de-los-modulos.md) · lo que decía ESTADO antes, en [`docs/historia/`](docs/historia/LEEME.md)                          |
+| Las auditorías                          | [`docs/auditorias/`](docs/auditorias/LEEME.md)                                                                                                                           |
+| Lo que cuesta cada local                | [`docs/coste-por-local.md`](docs/coste-por-local.md)                                                                                                                     |
+| El cobro con tarjeta (Tapaya)           | [`docs/estook-tpv-android-y-el-cobro.md`](docs/estook-tpv-android-y-el-cobro.md), apartado 11                                                                            |
+| Dónde vive cada pieza, servicio y clave | [Arquitectura](docs/maestros/Estook-Arquitectura.md), capítulos 10 a 13, y [`config/claves.md`](config/claves.md) (los nombres, nunca los valores)                       |
+| Una pantalla nueva o cambiada           | Su maqueta en [`docs/maquetas/`](docs/maquetas/) y la decisión que la aprobó                                                                                             |
+| La web y el admin                       | [La web](docs/web-publica.md) · [el panel de administración](docs/panel-de-administracion.md)                                                                            |
+| Las copias y las caídas                 | [las copias de seguridad](docs/copias-de-seguridad.md) · [si algo se cae](docs/si-algo-se-cae.md)                                                                        |
+| Impresoras, Verifacti y entornos        | [Impresoras y cajones](docs/impresoras-y-cajones.md) · [el precio de Verifacti](docs/el-precio-de-verifacti.md) · [los entornos](docs/entornos.md)                       |

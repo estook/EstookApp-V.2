@@ -84,7 +84,10 @@ export function TodoLoComprado({ ver }: { readonly ver: LoQueSeVe }) {
   // El mes va en la dirección: al volver de una ficha se sigue en el mismo.
   const elegido = /^\d{4}-(0[1-9]|1[0-2])$/.exec(parametros.get('mes') ?? '')?.[0] ?? null;
   const reloj = usarLectura<AQuienSeCompra>('a_quien_se_compra', {});
-  const mes = elegido ?? reloj.data?.hoy.slice(0, 7) ?? null;
+  // El día del calendario, como la lista: de madrugada la jornada aún es la de ayer, y el día 1 se abría
+  // el mes anterior, sin lo de hoy.
+  const deHoy = reloj.data?.hoyDelCalendario ?? reloj.data?.hoy;
+  const mes = elegido ?? deHoy?.slice(0, 7) ?? null;
   const compras = usarLectura<MisAlbaranes>(
     'mis_albaranes',
     { vista: sonPedidos ? 'todos' : COMO_LO_PIDE_LA_API[ver], mes: mes ?? '' },
@@ -102,7 +105,7 @@ export function TodoLoComprado({ ver }: { readonly ver: LoQueSeVe }) {
   const conPrecios = compras.data?.puedeVerPrecios === true;
   const deCompras = compras.data?.cuantos;
   const dePedidos = pedidos.data?.cuantos;
-  const hoy = compras.data?.hoy ?? reloj.data?.hoy ?? '';
+  const hoy = compras.data?.hoy ?? deHoy ?? '';
   const lista = sonPedidos ? pedidos : compras;
   const hayMas = lista.data?.hayMas === true;
   const filas = sonPedidos ? pedidos.data?.pedidos.length : compras.data?.albaranes.length;

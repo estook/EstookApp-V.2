@@ -65,7 +65,7 @@ De más a menos importante:
 - **Los plazos y los límites** de los textos: el [apartado 2](../legal/las-condiciones.md) de las condiciones los dice, con otra opción para cada uno. Son de Richi.
 - **La casilla no pide «aceptar» la privacidad**, sino haberla leído: es una información, no un contrato.
 - **Poner el ensayo con aparatos en la fila 9** y unir la entrega 5 del reparto con Android · 2.
-- **Una lista de pruebas que se vigila sola**: a la del 25-dic le faltaban 29. Ahora una prueba comprueba que están todas y una sola vez (lección 454).
+- **Una lista de pruebas que se vigila sola**: a la del 25-dic le faltaban 26. Ahora una prueba comprueba que están todas y una sola vez (lección 454).
 - **El camino y ESTADO, más cortos**, con los de antes enteros en [la historia](../historia/LEEME.md).
 
 ## 6 · El efecto rebote, mirado

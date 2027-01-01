@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 /**
  * **La lista de lo que tiene que probar Richi, entera** (lección 454; 0274).
  *
- * El apartado 0 de las pruebas pendientes dice en qué orden se hacen. El 1-ene-2027 le faltaban 29: cada
+ * El apartado 0 de las pruebas pendientes dice en qué orden se hacen. El 1-ene-2027 le faltaban 26: cada
  * entrega apuntaba la suya abajo y nadie la ponía en el orden, así que nunca le habría tocado. Cada prueba
  * sale en el orden una sola vez, o en la línea de las que no se hacen aparte.
  */

@@ -13,7 +13,7 @@
 
 ## 0 · La lista, en orden
 
-**Rehecha el 1-ene-2027**: a la del 25-dic le faltaban 29 pruebas de lo construido después (de la 117 a la 146). Cada número es una prueba de los apartados 1 a 3, donde están sus pasos, y sale **una sola vez**. Se para en cuanto algo falle.
+**Rehecha el 1-ene-2027**: a la del 25-dic le faltaban 26 pruebas de lo construido después (la 117, la 118, de la 122 a la 143, la 145 y la 146). Cada número es una prueba de los apartados 1 a 3, donde están sus pasos, y sale **una sola vez**. Se para en cuanto algo falle.
 
 | Orden  | Qué                                                     | Números, en este orden                             | Con qué                                                                                                                          |
 | ------ | ------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |

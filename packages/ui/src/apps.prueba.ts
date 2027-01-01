@@ -286,12 +286,13 @@ describe('los modulos que se nombran en pantalla', () => {
     }
   }
 
-  it('entre los dos documentos hay treinta y nueve fichas de modulo', () => {
+  it('entre los dos documentos hay cuarenta y cuatro fichas de modulo', () => {
     // De M0 a M32, mas M20A, M20B, M20C y M20D (Estook TPV para Android, 0134;
     // M31 es el iPhone y el iPad; M32, las reservas, 0153; M33, el plan de gestión,
-    // y M34, medir con lo de pago, 0224). Si esto se cae, es que el Plan ha cambiado
-    // de forma y hay que mirarlo antes de creerse el resto de esta descripcion.
-    expect([...delPlan.keys()]).toHaveLength(39);
+    // y M34, medir con lo de pago, 0224; de M35 a M39, lo nuevo antes de vender, 0274).
+    // Si esto se cae, es que el Plan ha cambiado de forma y hay que mirarlo antes de
+    // creerse el resto de esta descripcion.
+    expect([...delPlan.keys()]).toHaveLength(44);
   });
 
   it('cada modulo del catalogo se llama como en el Plan', () => {

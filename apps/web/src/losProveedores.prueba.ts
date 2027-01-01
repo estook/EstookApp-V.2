@@ -12,7 +12,8 @@ const DE_QUIEN_ES: Readonly<Record<string, string | null>> = {
   'api.resend.com': 'Resend',
   'api.stripe.com': 'Stripe',
   'api.cloudflare.com': 'Cloudflare',
-  'api.verifacti.com': 'Verifacti',
+  // Por su dominio: su dirección entera solo puede estar en `servidor/facturacion` (Anexo 2, regla 4).
+  'verifacti.com': 'Verifacti',
   'api.tapaya.com': 'Tapaya',
   'api.sandbox.tapaya.com': 'Tapaya',
   'api.glovoapp.com': 'Uber Eats y Glovo',
@@ -36,6 +37,13 @@ const DE_QUIEN_ES: Readonly<Record<string, string | null>> = {
   'ejemplo.estook.com': null,
   'inventado.com': null,
 };
+
+/** El dueño de una dirección: la suya, o la de su dominio. Sin ninguna de las dos, no se sabe. */
+function elDueno(direccion: string): string | null | undefined {
+  if (direccion in DE_QUIEN_ES) return DE_QUIEN_ES[direccion];
+  const dominio = direccion.split('.').slice(-2).join('.');
+  return DE_QUIEN_ES[dominio];
+}
 
 const SERVIDOR = new URL('../../../servidor/', import.meta.url);
 
@@ -62,11 +70,11 @@ describe('las empresas del contrato de datos', () => {
     );
     expect(direcciones.size).toBeGreaterThan(10);
     const sinDueno = [...direcciones].filter(
-      (d) => !(d in DE_QUIEN_ES) && !d.endsWith('.supabase.co'),
+      (d) => elDueno(d) === undefined && !d.endsWith('.supabase.co'),
     );
     expect(sinDueno, 'hay una empresa nueva: se apunta aquí y en losProveedores.ts').toEqual([]);
     for (const d of direcciones) {
-      const dueno = DE_QUIEN_ES[d];
+      const dueno = elDueno(d);
       if (dueno != null) expect(nombres, d).toContain(dueno);
     }
   });

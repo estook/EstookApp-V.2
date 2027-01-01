@@ -464,7 +464,9 @@ function RegistroParaLaInspeccion() {
 /** El resumen de horas que se da cada mes con la nómina (0204). */
 function LasHorasDelMes() {
   const navegar = useNavigate();
-  const mes = mesEnLetra(elMesPasado(`${esteMes()}-15`)).split(' ')[0] ?? '';
+  // Abre el mes que dice: de madrugada el día 1, el servidor propondría el de antes.
+  const elMes = elMesPasado(`${esteMes()}-15`);
+  const mes = mesEnLetra(elMes).split(' ')[0] ?? '';
   return (
     <Tarjeta titulo="Las horas del mes" degradado="horas" icono={<IconoDocumento size={19} />}>
       <div className="flex flex-col gap-e3">
@@ -474,7 +476,7 @@ function LasHorasDelMes() {
         </p>
         <Boton
           onClick={() => {
-            void navegar('/equipo/fichajes?ver=horas');
+            void navegar(`/equipo/fichajes?ver=horas&mes=${elMes}`);
           }}
         >
           Ver las de {mes}

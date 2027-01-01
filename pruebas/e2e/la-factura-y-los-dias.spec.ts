@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
 import { elDia } from './el-dia.ts';
-import { API, APP, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
+import { API, APP, consultarEnLaApi, consultasSueltas, ejecutarEnLaApi } from './en-la-app.ts';
 import { unPdf } from './un-pdf.ts';
 
 /**
@@ -189,6 +189,15 @@ test('una factura que cuadra solo se guarda, y no entra dos veces', async ({
   ]);
 
   // ── Lo comprado, por días ──────────────────────────────────────────────────
+  // Como si fuera la madrugada del día 1, con la jornada todavía en el mes anterior: se abre el mes del
+  // calendario, que es donde está lo de hoy (lección 445).
+  await consultasSueltas(page);
+  await page.route('**/consultas/a_quien_se_compra*', async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const cuerpo = (await respuesta.json()) as { datos: { hoy: string } };
+    cuerpo.datos.hoy = elDia(-Number(elDia().slice(8)));
+    await ruta.fulfill({ response: respuesta, json: cuerpo });
+  });
   await abrirSinQueSeCaiga(page, `${APP}#/almacen/compras/pedidos?ver=todo`);
   const deHoy = page.getByRole('region', { name: /^Hoy,/ });
   await expect(deHoy.getByText('102,00 €').first()).toBeVisible();
@@ -199,6 +208,7 @@ test('una factura que cuadra solo se guarda, y no entra dos veces', async ({
   // Este mes es el último que hay.
   await expect(page.getByRole('button', { name: 'El mes siguiente' })).toBeDisabled();
   await mirar(page, proyecto, 'dias');
+  await page.unroute('**/consultas/a_quien_se_compra*');
 
   // ── Una compra: su factura, lo primero ─────────────────────────────────────
   await deHoy.getByRole('button', { name: /Albarán 8804/ }).click();

@@ -91,6 +91,8 @@ export const TIPOS_DE_AVISO = [
   'appcc.papel',
   // ── Los pedidos online (decisión 0265) ──────────────────────────────────
   'pedido_online.espera',
+  // ── Los Ajustes nuevos (decisión 0272) ──────────────────────────────────
+  'uber.desconectado',
 ] as const;
 
 export type TipoDeAviso = (typeof TIPOS_DE_AVISO)[number];
@@ -110,6 +112,7 @@ export const AVISOS_QUE_NO_SON_DE_GESTION: readonly TipoDeAviso[] = [
   'caja.descuadre',
   'caja.otro_dia',
   'pedido_online.espera',
+  'uber.desconectado',
 ];
 
 /** Cómo se agrupan en Ajustes → Avisos. */
@@ -549,6 +552,17 @@ export const COMO_ES_EL_AVISO: Readonly<Record<TipoDeAviso, ComoEsElAviso>> = {
   'pedido_online.espera': {
     nombre: 'Un pedido online espera',
     explica: 'Si nadie lo acepta en 2 minutos. A los 10 se anula solo.',
+    grupo: 'Carta',
+    deTuEquipo: false,
+    correoDeFabrica: false,
+    movilDeFabrica: true,
+  },
+
+  // Uber Eats se suelta sin que lo pida el local (0272): otro programa se queda la tienda, o la quitan en
+  // Uber. **Al móvil**: desde ese momento no entra ningún pedido, y nadie lo nota hasta que hay hambre.
+  'uber.desconectado': {
+    nombre: 'Uber Eats se ha desconectado',
+    explica: 'Si Uber corta la conexión. Desde entonces no llegan sus pedidos.',
     grupo: 'Carta',
     deTuEquipo: false,
     correoDeFabrica: false,

@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { CODIGOS_DE_PASO, CUANTOS_PASOS, numeroDelPaso } from '@estook/dominio';
+import {
+  AJUSTES_PARA_OTRO_DIA,
+  CODIGOS_DE_PASO,
+  CUANTOS_PASOS,
+  numeroDelPaso,
+  type AjusteParaOtroDia,
+} from '@estook/dominio';
 import { publicar } from '../../eventos/bandeja.ts';
 import { elLocalDeLaSesion, laOrganizacionDeLaSesion } from '../alta.ts';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
@@ -67,6 +73,34 @@ export const ocultarElRecordatorio = comando<Record<string, never>, { oculto: bo
     `;
 
     return { oculto: true };
+  },
+});
+
+/**
+ * **«Ahora no»**, en la Puesta en marcha de Ajustes (0272). Lo opcional —la ficha de Google, el logo y la carta
+ * online— se deja para otro día y deja de contar en el número del menú. Se apunta en el local, como «No me lo
+ * recuerdes más», para que valga en todos los aparatos; y sigue a la vista, en «Para otro día».
+ */
+export const dejarUnAjusteParaOtroDia = comando<
+  { ajuste: AjusteParaOtroDia },
+  { paraOtroDia: readonly string[] }
+>({
+  nombre: 'dejar_un_ajuste_para_otro_dia',
+  entrada: z.object({ ajuste: z.enum(AJUSTES_PARA_OTRO_DIA) }).strict(),
+  exige: 'app.ajustes',
+
+  async ejecutar(contexto, entrada) {
+    const localId = elLocalDeLaSesion(contexto);
+    const [fila] = await contexto.sql<{ dejados: string[] }[]>`
+      update estook.local
+         set ajustes_para_otro_dia = (
+               select array(select distinct unnest(ajustes_para_otro_dia || array[${entrada.ajuste}]::text[]))
+             )
+       where id = ${localId}::uuid
+      returning ajustes_para_otro_dia as dejados
+    `;
+    if (fila === undefined) throw new FalloDeAplicacion('sin_permiso');
+    return { paraOtroDia: fila.dejados };
   },
 });
 

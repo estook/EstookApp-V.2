@@ -60,6 +60,7 @@ import { cerrarSesion } from './comandos/cerrar-sesion.ts';
 import { entrarEnDemostracion, salirDeLaDemostracion } from './comandos/demostracion.ts';
 import { quitarLosEjemplos } from './comandos/ejemplos.ts';
 import {
+  dejarUnAjusteParaOtroDia,
   ocultarElRecordatorio,
   retomarElAlta,
   saltarPaso,
@@ -365,6 +366,7 @@ import { elAlta } from './consultas/el-alta.ts';
 import { miAcceso } from './consultas/mi-acceso.ts';
 import { miPanel } from './consultas/mi-panel.ts';
 import { lasCaras } from './consultas/las-caras.ts';
+import { comoVanLosAjustes } from './consultas/como-van-los-ajustes.ts';
 import { laPuestaEnMarcha } from './consultas/la-puesta-en-marcha.ts';
 import { miCarta, unPlato } from './consultas/mi-carta.ts';
 import { losAgotados } from './consultas/agotados.ts';
@@ -974,6 +976,7 @@ export const catalogo = {
     [miPanel.nombre]: miPanel,
     // Las caras del equipo, firmadas de una vez para toda la app (0084).
     [lasCaras.nombre]: lasCaras,
+    [comoVanLosAjustes.nombre]: comoVanLosAjustes,
     [laPuestaEnMarcha.nombre]: laPuestaEnMarcha,
     [miCarta.nombre]: miCarta,
     [unPlato.nombre]: unPlato,
@@ -1306,6 +1309,7 @@ export const catalogo = {
     [saltarPaso.nombre]: saltarPaso,
     [terminarElAlta.nombre]: terminarElAlta,
     [retomarElAlta.nombre]: retomarElAlta,
+    [dejarUnAjusteParaOtroDia.nombre]: dejarUnAjusteParaOtroDia,
     [ocultarElRecordatorio.nombre]: ocultarElRecordatorio,
     // M5 · importar el equipo desde un fichero.
     [proponerImportacion.nombre]: proponerImportacion,

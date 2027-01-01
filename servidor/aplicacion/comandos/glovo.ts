@@ -29,7 +29,8 @@ import { apuntarLaPausaSinFin } from '../las-pausas.ts';
 import { laNotaConSuAlergia, laNotaDelPedido, loQueCabeEnUnaNota } from '../la-nota-del-reparto.ts';
 
 /**
- * **Glovo** (M29 · Glovo · 1; decisión 0184): lo que se hace desde Estook TPV.
+ * **Glovo** (M29 · Glovo · 1; decisión 0184): lo que se hace desde Estook TPV. Conectarlo, soltarlo y
+ * «Aceptar solos», también desde Estook (0272): Ajustes → Ventas y canales.
  *
  *   conectar_glovo                  el código del local para Glovo («EST-7K2QX9»), el mismo siempre
  *   desconectar_glovo               Estook deja de recibir sus pedidos
@@ -54,8 +55,9 @@ export const conectarGlovo = comando<Record<string, never>, { codigo: string }>(
   nombre: 'conectar_glovo',
   entrada: z.object({}).strict(),
   exige: 'accion.ajustes_del_tpv',
-  enElTpv: 'solo',
+  enElTpv: 'tambien',
   enLosAparatos: ['caja'],
+  deEstookTpv: true,
 
   async ejecutar(contexto) {
     const glovo = elGlovo(contexto);
@@ -93,7 +95,7 @@ export const desconectarGlovo = comando<Record<string, never>, { desconectada: b
   nombre: 'desconectar_glovo',
   entrada: z.object({}).strict(),
   exige: 'accion.ajustes_del_tpv',
-  enElTpv: 'solo',
+  enElTpv: 'tambien',
   enLosAparatos: ['caja'],
 
   async ejecutar(contexto) {
@@ -112,8 +114,9 @@ export const guardarLoDeGlovo = comando<{ aceptar_solos: boolean }, { aceptarSol
   nombre: 'guardar_lo_de_glovo',
   entrada: z.object({ aceptar_solos: z.boolean() }).strict(),
   exige: 'accion.ajustes_del_tpv',
-  enElTpv: 'solo',
+  enElTpv: 'tambien',
   enLosAparatos: ['caja'],
+  deEstookTpv: true,
 
   async ejecutar(contexto, entrada) {
     const localId = elLocalDelServicio(contexto);

@@ -226,6 +226,39 @@ export const miCobroConTarjeta = consulta<Record<string, never>, MiCobroConTarje
   },
 });
 
+export interface EnQueVaElCobro {
+  readonly estado: EstadoEnAjustes;
+  /** Con el cobro en el local activado, lo de internet se aprueba aparte (0267). */
+  readonly internet: EnQueVaInternet;
+  /** Si han pedido algo que está sin contestar. */
+  readonly faltaAlgo: boolean;
+}
+
+/**
+ * En qué va, para la Puesta en marcha (0272): lo mismo que `mi_cobro_con_tarjeta`, sin lo del formulario.
+ * **Nulo si no se le ofrece**: ni puede empezarlo ni lo empezó.
+ */
+export async function enQueVaElCobro(
+  contexto: Contexto,
+  localId: string,
+): Promise<EnQueVaElCobro | null> {
+  const tapaya = contexto.cobroConTarjeta ?? null;
+  if (tapaya === null) return null;
+  const local = await elLocal(contexto, localId);
+  const fila = await elCobro(contexto, localId);
+  const suya = fila !== null && fila.entorno === tapaya.entorno ? fila : null;
+  if (suya === null) {
+    return sePuedeEmpezar(tapaya, local)
+      ? { estado: 'sin_empezar', internet: 'no_pedido', faltaAlgo: false }
+      : null;
+  }
+  return {
+    estado: suya.estado,
+    internet: suya.internet ?? 'no_pedido',
+    faltaAlgo: loQueFaltaGuardado(suya.lo_que_falta).length > 0,
+  };
+}
+
 // ── Empezarlo: los cuatro pasos, de una vez ───────────────────────────────────────
 
 const texto = (max: number) => z.string().trim().min(1).max(max);

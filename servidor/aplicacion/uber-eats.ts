@@ -14,6 +14,7 @@ import { tocarElServicio } from './al-segundo.ts';
 import { apuntarQueHayQueDecir } from './por-decir-a-las-plataformas.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { yaNoTrabaja } from './cerrar-un-local.ts';
+import { apuntarQueSeSolto } from './uber-soltado.ts';
 import { enNombreDelSistema } from './pago.ts';
 
 /**
@@ -677,13 +678,16 @@ async function atenderUnoDeUber(
     if (tiendaDelAviso !== null) {
       const soltadas = await enNombreDelSistema(
         contexto,
-        () => contexto.sql<{ local_id: string }[]>`
+        () => contexto.sql<{ local_id: string; nombre: string }[]>`
           delete from estook.tienda_de_uber
            where tienda_id = ${tiendaDelAviso} and entorno = ${uber.entorno}
-          returning local_id::text as local_id
+          returning local_id::text as local_id, nombre
         `,
       );
-      for (const s of soltadas) await tocarElServicio(contexto, s.local_id);
+      for (const s of soltadas) {
+        await apuntarQueSeSolto(contexto, s.local_id, s.nombre);
+        await tocarElServicio(contexto, s.local_id);
+      }
     }
     return;
   }

@@ -93,6 +93,8 @@ const ICONO_DEL_AVISO: Readonly<Record<TipoDeAviso, Icono>> = {
   'appcc.papel': IconoDocumento,
   // Los pedidos online (0265)
   'pedido_online.espera': IconoReparto,
+  // Los Ajustes nuevos (0272)
+  'uber.desconectado': IconoAtencion,
 };
 
 const TRAMOS: readonly TramoDeAvisos[] = ['Hoy', 'Ayer', 'Esta semana', 'Antes'];

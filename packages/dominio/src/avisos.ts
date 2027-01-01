@@ -526,7 +526,7 @@ export const COMO_ES_EL_AVISO: Readonly<Record<TipoDeAviso, ComoEsElAviso>> = {
   // tarda días y nadie se queda mirando la pantalla.
   'tarjeta.alta': {
     nombre: 'El cobro con tarjeta',
-    explica: 'Cuando se activa, si falta algo o si no se puede activar. A quien lleva el plan.',
+    explica: 'Cuando se activa, si falta algo, si no se puede activar o si una devolución no sale.',
     grupo: 'Negocio',
     deTuEquipo: false,
     correoDeFabrica: true,

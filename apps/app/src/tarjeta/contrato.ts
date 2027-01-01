@@ -42,7 +42,10 @@ export interface MiCobroConTarjeta {
   readonly sePuedeEmpezar: boolean;
   readonly estado: EstadoDelCobroConTarjeta;
   readonly motivo: string | null;
+  /** Con el estado en «activado», lo que piden solo para cobrar por internet. */
   readonly loQueFalta: readonly LoQueFalta[];
+  /** Cobrar los pedidos online, que se aprueba aparte (0267). */
+  readonly internet?: 'no_pedido' | 'revisando' | 'activado' | 'rechazado';
   readonly empezadoEn: string | null;
   readonly papelesEn: string | null;
   readonly activadoEn: string | null;

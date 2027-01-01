@@ -9,13 +9,14 @@
  * la del domingo. Pasó el 29-sep-2026 con `el-pedido-los-informes-y-google.prueba.ts`: en
  * GitHub, verde; en el ordenador, un martes, rojo. Una sola vuelta no lo ve nunca.
  *
- * Esto pasa las pruebas en **veintiséis momentos**: los siete días de una semana a la
+ * Esto pasa las pruebas en **veintisiete momentos**: los siete días de una semana a la
  * 01:00, a las 12:00 y a las 23:30 de Madrid; el lunes también a las 04:30 (antes de la
- * hora de corte); la noche del cambio de hora de octubre; y el cambio de año. Mueve el
+ * hora de corte); la noche del cambio de hora de octubre; el cambio de año; y el día 1 ya
+ * pasado el corte, cuando «este mes» aún no tiene ninguna caja cerrada. Mueve el
  * reloj del proceso y el de la base de las pruebas (`desplazar-el-reloj.mjs`).
  *
  * **Se usa al escribir o tocar una prueba con fechas**, antes de darla por buena. No va en
- * la integración continua: son veintiséis vueltas, y con una prueba concreta tarda poco.
+ * la integración continua: son veintisiete vueltas, y con una prueba concreta tarda poco.
  */
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -40,6 +41,8 @@ const LOS_MOMENTOS = [
   // El cambio de año.
   '2026-12-31T23:30:00+01:00',
   '2027-01-01T01:00:00+01:00',
+  // El día 1 de un mes, ya en su jornada.
+  '2027-01-01T12:00:00+01:00',
 ];
 
 const ficheros = process.argv.slice(2);

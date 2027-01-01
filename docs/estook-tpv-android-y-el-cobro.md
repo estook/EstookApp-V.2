@@ -669,6 +669,13 @@ En la reunión de hacia el 8 de enero, por orden de importancia:
     de la misma plataforma se rechaza (`DUPLICATE_REGISTRATION_NUMBER`), y Estook da de alta un comercio por local. ¿Cómo se da de
     alta el segundo local de la misma sociedad: otro comercio con permiso, o un solo comercio con varios locales? ¿Y cómo se separa
     entonces el dinero de cada uno? (Visto el 1-ene de 2027.)
+24. **Las sucursales de un mismo comercio** (`GET /integrator/merchant/{id}/location`): su API las lee y cada pago dice de cuál es,
+    pero no dice cómo se crean. ¿Cómo se abre la segunda, y su tienda online?
+25. **Con sucursales, ¿puede cada una cobrar en su propia cuenta bancaria**, y salir con su nombre en el extracto del cliente?
+26. **Los ingresos de los pagos online**, ¿dicen también de qué sucursal son? ¿Y qué pasa si una se cierra?
+27. **La IP de quien firma** (`signerIp`): su API la rechaza mientras falte un papel (`API-0034`), y los papeles se suben después del
+    alta. ¿Cuándo y cómo se manda?
+28. **Cobrar con tarjeta en la puerta del cliente**: ¿hay que marcar `mobile` desde el alta, además de `fixed`? ¿Cambia el precio?
 
 ## Fuentes
 

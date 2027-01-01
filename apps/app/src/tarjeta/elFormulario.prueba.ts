@@ -297,6 +297,13 @@ describe('lo que el proveedor no acepta, marcado en su campo', () => {
       { paso: 1, campo: 'personas' },
     ]);
     expect(losCamposQueNoAcepta(null, autonomo)).toEqual([]);
+    // Con su porqué, si se sabe: el NIF que ya cobra en otro local.
+    expect(
+      losCamposQueNoAcepta(
+        [{ paso: 'identity', campo: 'registrationNumber', porque: 'Ya está en tu otro local.' }],
+        autonomo,
+      ),
+    ).toEqual([{ paso: 0, campo: 'nif', porque: 'Ya está en tu otro local.' }]);
   });
 
   it('el 422 de IKATZ del 3-dic: cada campo que pidió, en su casilla', () => {

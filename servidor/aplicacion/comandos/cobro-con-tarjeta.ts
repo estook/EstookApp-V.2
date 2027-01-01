@@ -7,6 +7,7 @@ import {
   esDeUnaPersona,
   type DatosDelAlta,
   type DireccionDelAlta,
+  type EnQueVaInternet,
   type EntornoDeTapaya,
   type FicheroDelPapel,
   type LoQueFaltaDelAlta,
@@ -57,7 +58,10 @@ export interface MiCobroConTarjeta {
   readonly sePuedeEmpezar: boolean;
   readonly estado: EstadoEnAjustes;
   readonly motivo: string | null;
+  /** Con el estado en «activado», lo que piden solo para cobrar por internet. */
   readonly loQueFalta: readonly LoQueFaltaDelAlta[];
+  /** Cobrar los pedidos online, que se aprueba aparte (0267). */
+  readonly internet: EnQueVaInternet;
   readonly empezadoEn: string | null;
   readonly papelesEn: string | null;
   readonly activadoEn: string | null;
@@ -157,6 +161,7 @@ interface FilaDelCobro {
   tapaya_comercio: string | null;
   motivo: string | null;
   lo_que_falta: unknown;
+  internet: EnQueVaInternet | null;
   cuenta_acaba_en: string | null;
   empezado_en: Date;
   papeles_en: Date | null;
@@ -166,8 +171,8 @@ interface FilaDelCobro {
 async function elCobro(contexto: Contexto, localId: string): Promise<FilaDelCobro | null> {
   const [fila] = await contexto.sql<FilaDelCobro[]>`
     select estado, entorno, tapaya_comercio, motivo, lo_que_falta, cuenta_acaba_en,
-           empezado_en, papeles_en, activado_en
-      from estook.cobro_con_tarjeta where local_id = ${localId}::uuid
+           to_jsonb(c) ->> 'internet' as internet, empezado_en, papeles_en, activado_en
+      from estook.cobro_con_tarjeta c where local_id = ${localId}::uuid
   `;
   return fila ?? null;
 }
@@ -206,6 +211,7 @@ export const miCobroConTarjeta = consulta<Record<string, never>, MiCobroConTarje
       estado: vale ? fila.estado : 'sin_empezar',
       motivo: vale ? fila.motivo : null,
       loQueFalta: vale ? loQueFaltaGuardado(fila.lo_que_falta) : [],
+      internet: (vale ? fila.internet : null) ?? 'no_pedido',
       empezadoEn: vale ? fila.empezado_en.toISOString() : null,
       papelesEn: vale && fila.papeles_en !== null ? fila.papeles_en.toISOString() : null,
       activadoEn: vale && fila.activado_en !== null ? fila.activado_en.toISOString() : null,
@@ -551,8 +557,11 @@ async function elComercio(contexto: Contexto, tapaya: Tapaya, localId: string): 
   if (fila === null || fila.entorno !== tapaya.entorno || fila.tapaya_comercio === null) {
     throw new FalloDeAplicacion('no_existe');
   }
-  if (fila.estado === 'activado' || fila.estado === 'rechazado')
-    throw new FalloDeAplicacion('ya_hecho');
+  // Activado en el local, aún pueden pedir algo para cobrar por internet: eso sí se contesta.
+  const sigueAbierto =
+    fila.estado !== 'rechazado' &&
+    (fila.estado !== 'activado' || loQueFaltaGuardado(fila.lo_que_falta).length > 0);
+  if (!sigueAbierto) throw new FalloDeAplicacion('ya_hecho');
   return fila.tapaya_comercio;
 }
 

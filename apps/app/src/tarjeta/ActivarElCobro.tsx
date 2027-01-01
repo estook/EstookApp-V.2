@@ -408,8 +408,8 @@ function ElFormulario({
   const [mirado, setMirado] = useState(false);
   const [enviando, setEnviando] = useState<string | null>(null);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
-  // Los campos que el proveedor no ha aceptado, marcados hasta que se tocan.
-  const [noAcepta, setNoAcepta] = useState<ReadonlySet<string>>(new Set());
+  // Los campos que el proveedor no ha aceptado, marcados con su porqué hasta que se tocan.
+  const [noAcepta, setNoAcepta] = useState<ReadonlyMap<string, string>>(new Map());
   const hoy = hoyAqui();
 
   const poner = (cambio: Partial<Formulario>) => {
@@ -417,10 +417,10 @@ function ElFormulario({
     const tocados = Object.keys(cambio);
     if (tocados.some((c) => noAcepta.has(c) || c === 'personas')) {
       setNoAcepta((antes) => {
-        const quedan = new Set(antes);
+        const quedan = new Map(antes);
         for (const c of tocados) quedan.delete(c);
         if (tocados.includes('personas')) {
-          for (const c of antes) if (c.startsWith('persona')) quedan.delete(c);
+          for (const c of antes.keys()) if (c.startsWith('persona')) quedan.delete(c);
         }
         return quedan;
       });
@@ -428,8 +428,7 @@ function ElFormulario({
   };
   const falta = mirado ? loQueFaltaEnElPaso(paso, f, hoy) : {};
   // Con `exactOptionalPropertyTypes`, un campo sin error no lleva la propiedad: se esparce.
-  const textoDelError = (campo: string): string | undefined =>
-    falta[campo] ?? (noAcepta.has(campo) ? NO_LO_ACEPTA : undefined);
+  const textoDelError = (campo: string): string | undefined => falta[campo] ?? noAcepta.get(campo);
   const err = (campo: string) => {
     const texto = textoDelError(campo);
     return texto === undefined ? {} : { error: texto };
@@ -461,7 +460,7 @@ function ElFormulario({
       // Lo que no acepta se marca en su campo, y se vuelve al primer paso donde hay algo.
       if (alta.error.codigo === 'tarjeta_no_acepta') {
         const donde = losCamposQueNoAcepta(alta.error.detalle?.['campos'], f);
-        setNoAcepta(new Set(donde.map((d) => d.campo)));
+        setNoAcepta(new Map(donde.map((d) => [d.campo, d.porque ?? NO_LO_ACEPTA])));
         const primero = Math.min(...donde.map((d) => d.paso));
         if (Number.isFinite(primero)) setPaso(primero);
       }

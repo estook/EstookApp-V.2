@@ -584,6 +584,12 @@ const LO_QUE_PONE_ESTOOK = new Set([
   'countryid',
 ]);
 
+/**
+ * El NIF ya lo tiene otro comercio de Estook en Tapaya, que no deja repetirlo («already onboarded under this
+ * integrator»). Puede ser **este mismo local**, si el alta se hizo y se perdió la respuesta.
+ */
+export const EL_NIF_YA_ESTA = 'DUPLICATE_REGISTRATION_NUMBER';
+
 /** El alta no vale (422): **no se ha creado nada** en Tapaya, y se dice qué campo falla. */
 export class TapayaNoLoAcepta extends Error {
   readonly errores: readonly LoQueNoAcepta[];
@@ -856,7 +862,10 @@ export interface ElAltaEnTapaya {
   readonly estado: Exclude<EstadoDelCobroConTarjeta, 'sin_empezar'>;
   /** Lo que dice Tapaya cuando falta algo o lo rechaza, tal cual. */
   readonly motivo: string | null;
-  /** Lo que pide o lo que aún no se ha dado, ya leído. Vacío si está activado o rechazado. */
+  /**
+   * Lo que pide o lo que aún no se ha dado, ya leído. Vacío si está rechazado, o activado del todo: activado
+   * en el local y con internet en revisión, lo que falte para internet.
+   */
   readonly loQueFalta: readonly LoQueFaltaDelAlta[];
   /** Si puede cobrar por internet (0267), que se aprueba aparte. */
   readonly internet?: EnQueVaInternet;
@@ -1071,12 +1080,18 @@ export function elAltaDe(cuerpo: unknown): ElAltaEnTapaya {
   const personas = Array.isArray(leidoEntero.stakeholders)
     ? (leidoEntero.stakeholders as readonly PersonaEnTapaya[])
     : [];
-  const resto = terminado ? [] : loQueFaltaDe(pipeline, personas);
+  const internet = enQueVaInternet(pipeline);
+  // Cobrando ya en el local, internet se aprueba aparte (0267) y puede pedir algo solo para eso.
+  const sigueInternet = leido === 'activado' && (pide !== null || internet === 'revisando');
+  const resto = terminado && !sigueInternet ? [] : loQueFaltaDe(pipeline, personas);
   return {
     estado,
-    internet: enQueVaInternet(pipeline),
-    motivo: estado === 'falta_algo' || estado === 'rechazado' ? motivo : null,
-    // Activado o rechazado ya no falta nada; revisando puede faltar un papel sin subir.
+    internet,
+    motivo:
+      estado === 'falta_algo' || estado === 'rechazado' || (sigueInternet && resto.length > 0)
+        ? motivo
+        : null,
+    // Activado del todo, o rechazado, ya no falta nada; revisando puede faltar un papel sin subir.
     loQueFalta: firmar ? [laLineaDelContrato(personas), ...resto] : resto,
   };
 }
@@ -1340,7 +1355,10 @@ export function tapayaDeVerdad(
         throw fallo;
       }
       if (!alta.ok) {
-        if (alta.estado === 409 || alta.estado >= 500) {
+        // El NIF repetido es de un 422, pero no es un dato mal escrito: puede ser el alta de este mismo
+        // local, hecha antes y con la respuesta perdida. Sin mirarlo, el dueño no podía seguir.
+        const repetido = loQueNoAceptaDe(alta.cuerpo).some((e) => e.codigo === EL_NIF_YA_ESTA);
+        if (alta.estado === 409 || alta.estado >= 500 || repetido) {
           const yaEsta = await elComercioDe(datos.localId);
           if (yaEsta !== null) return { comercio: yaEsta };
         }
@@ -1363,7 +1381,12 @@ export function tapayaDeVerdad(
             paymentProcessorId: PROCESADOR_EN_TIENDA,
             capability: cuerpo.capability,
             supportPhone: cuerpo.business.supportPhone,
-            terminal: cuerpo.terminal,
+            // Cada canal que se pide, con lo suyo y con lo que vende: sin eso contesta 400.
+            terminal: {
+              ...cuerpo.terminal,
+              productDescriptionAnswers: cuerpo.productDescriptionAnswers,
+            },
+            ...(cuerpo.online === undefined ? {} : { online: cuerpo.online }),
             signerIp: ipDelDueno,
           },
         ).catch(() => null);

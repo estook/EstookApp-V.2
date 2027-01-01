@@ -1003,6 +1003,23 @@ export function TuCobroConTarjeta() {
           detalle={cabeza.detalle}
           etiqueta={enPruebas}
         />
+        {lo.loQueFalta.length > 0 && (
+          <>
+            <Aviso
+              tono="atencion"
+              titulo={
+                lo.internet === 'revisando'
+                  ? 'Para cobrar los pedidos online falta algo'
+                  : 'Necesitamos una cosa más'
+              }
+              accion={botonDeMirar}
+            >
+              {lo.motivo ?? 'En el local no cambia nada. Contéstalo aquí abajo.'}
+            </Aviso>
+            {errorAlMirar !== null && <ErrorEnCristiano error={errorAlMirar} />}
+            <LoQueFaltaEnLista faltas={lo.loQueFalta} />
+          </>
+        )}
         <div className="grid grid-cols-2 gap-e3">
           <div className="flex flex-col gap-e1 rounded-mayor border border-bien/30 bg-bien-suave p-e4">
             <span className="text-diminuta text-texto-suave">El dinero llega</span>

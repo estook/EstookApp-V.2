@@ -8,7 +8,7 @@ import {
 } from '@estook/dominio';
 
 /**
- * Las páginas legales de la web (0042): la privacidad y las condiciones.
+ * Las páginas legales de la web (0042): la privacidad, las condiciones y el contrato de datos (0274).
  *
  * ── Son un borrador razonable, no un texto revisado por un abogado ───────────
  *
@@ -51,16 +51,21 @@ const INDICE = [
   { destino: '/condiciones/#quienes-somos', texto: 'Aviso legal', de: null },
   { destino: '/privacidad/', texto: 'Privacidad', de: 'privacidad' },
   { destino: '/condiciones/', texto: 'Condiciones de uso', de: 'condiciones' },
+  { destino: '/contrato-de-datos/', texto: 'Contrato de datos', de: 'contrato-de-datos' },
   { destino: '/privacidad/#cookies', texto: 'Cookies', de: null },
   { destino: '/licencias/', texto: 'Licencias', de: 'licencias' },
 ] as const;
 
-/** El identificador de un apartado, sacado de su título: «Quiénes somos» → `quienes-somos`. */
+/**
+ * El identificador de un apartado, sacado de su título y sin su número: «1. Quiénes somos» →
+ * `quienes-somos`. Así, si un punto cambia de número, los enlaces siguen valiendo.
+ */
 function idDelApartado(titulo: string): string {
   return titulo
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
+    .replace(/^\d+\.\s*/, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 }
@@ -76,7 +81,7 @@ export function PaginaLegal({
   children,
 }: {
   readonly titulo: string;
-  readonly pagina: 'privacidad' | 'condiciones' | 'licencias';
+  readonly pagina: 'privacidad' | 'condiciones' | 'contrato-de-datos' | 'licencias';
   /** Lo que va debajo del título; en los textos legales, su versión. */
   readonly fecha?: string;
   readonly children: ReactNode;

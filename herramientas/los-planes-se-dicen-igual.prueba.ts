@@ -123,6 +123,9 @@ describe('las condiciones', () => {
     for (const que of [
       'Estook no cobra a tus clientes ni tiene nunca tu dinero',
       'Tapaya cobra una comisión por cada cobro',
+      // Lo que obliga de verdad va arriba, y el límite dice cuándo no vale (Ley 7/1998, art. 7; CC, 1102).
+      'titulo="En corto"',
+      'dolo o culpa grave',
       ...['Stripe', 'Verifacti', 'Uber Eats y Glovo', 'Google', 'Anthropic'],
     ]) {
       expect(condiciones).toContain(que);

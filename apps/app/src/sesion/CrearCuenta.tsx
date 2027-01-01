@@ -14,6 +14,7 @@ import {
   CampoDeLaPuerta,
   DIRECCION_DE_LA_PRIVACIDAD,
   DIRECCION_DE_LAS_CONDICIONES,
+  DIRECCION_DEL_CONTRATO_DE_DATOS,
   EnlaceDeLaPuerta,
   LasSeisCifras,
   MarcoDeLaPuerta,
@@ -97,7 +98,8 @@ export function CrearCuenta({
 
   function faltaLoComun(): string | null {
     if (!negocioVale) return 'Escribe el nombre de tu negocio.';
-    if (!acepta) return 'Para crear tu cuenta tienes que aceptar las condiciones y la privacidad.';
+    if (!acepta)
+      return 'Para crear tu cuenta tienes que aceptar las condiciones y el contrato de datos.';
     return null;
   }
 
@@ -323,11 +325,15 @@ export function CrearCuenta({
               }}
             />
             <span>
-              Estoy de acuerdo con las{' '}
+              Acepto las{' '}
               <a href={DIRECCION_DE_LAS_CONDICIONES} target="_blank" rel="noreferrer">
                 condiciones de uso
               </a>
-              , que incluyen los servicios de otras empresas, y con la{' '}
+              , que incluyen los servicios y las comisiones de otras empresas, y el{' '}
+              <a href={DIRECCION_DEL_CONTRATO_DE_DATOS} target="_blank" rel="noreferrer">
+                contrato de datos
+              </a>
+              . He leído la{' '}
               <a href={DIRECCION_DE_LA_PRIVACIDAD} target="_blank" rel="noreferrer">
                 política de privacidad
               </a>

@@ -7,5 +7,6 @@
   <url><loc>https://estook.com/contacto/</loc><changefreq>yearly</changefreq><priority>0.6</priority></url>
   <url><loc>https://estook.com/privacidad/</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://estook.com/condiciones/</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://estook.com/contrato-de-datos/</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://estook.com/licencias/</loc><changefreq>monthly</changefreq><priority>0.1</priority></url>
 </urlset>

@@ -50,6 +50,9 @@ export default defineConfig(({ mode }) => {
           contacto: fileURLToPath(new URL('./contacto/index.html', import.meta.url)),
           privacidad: fileURLToPath(new URL('./privacidad/index.html', import.meta.url)),
           condiciones: fileURLToPath(new URL('./condiciones/index.html', import.meta.url)),
+          contratoDeDatos: fileURLToPath(
+            new URL('./contrato-de-datos/index.html', import.meta.url),
+          ),
           licencias: fileURLToPath(new URL('./licencias/index.html', import.meta.url)),
         },
       },

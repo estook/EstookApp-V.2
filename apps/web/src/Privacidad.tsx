@@ -1,8 +1,9 @@
 import { Apartado, ElTitular, Lista, PaginaLegal, TITULAR } from './Legal.tsx';
+import { LOS_PROVEEDORES } from './losProveedores.ts';
 
 /**
  * La política de privacidad (0042). Dice lo que Estook hace **de verdad** con los
- * datos: si un día se añade un proveedor que los toque, se añade aquí también.
+ * datos: si un día se añade un proveedor que los toque, se añade en `losProveedores.ts`.
  */
 export function Privacidad() {
   return (
@@ -62,8 +63,16 @@ export function Privacidad() {
 
       <Apartado titulo="Los datos de tu equipo">
         <p>
-          Lo que escribes sobre las personas de tu equipo (nombres, horarios, fichajes) es tuyo: tú
-          eres el responsable y Estook lo trata por encargo tuyo, solo para darte el servicio.
+          Lo que escribes sobre las personas de tu equipo (nombres, contratos, nóminas, horarios,
+          fichajes) es tuyo: tú eres el responsable y Estook lo trata por encargo tuyo, solo para
+          darte el servicio, como dice el <a href="/contrato-de-datos/">contrato de datos</a>.
+        </p>
+        <p>
+          <strong>Si trabajas en un local que usa Estook:</strong> al fichar desde tu móvil se pide
+          la ubicación, solo en ese momento, para saber a cuántos metros del local estás; se guardan
+          los metros, no el sitio. Si no la das, fichas igual. También puedes fichar al llegar, en
+          Estook TPV o en la tablet del local, donde no se pide. Para ver, corregir o borrar tus
+          datos, habla con tu local, que es el responsable.
         </p>
       </Apartado>
 
@@ -101,60 +110,28 @@ export function Privacidad() {
       </Apartado>
 
       <Apartado titulo="Quién nos ayuda a darte el servicio">
-        <p>Usamos estos proveedores, cada uno solo para lo suyo:</p>
+        <p>Usamos estas empresas, cada una solo para lo suyo:</p>
         <Lista>
-          <li>Supabase: la base de datos y el servidor, alojados en la Unión Europea.</li>
-          <li>Resend: el envío de correos, como el código para crear tu cuenta.</li>
-          <li>
-            Google: entrar con tu cuenta de Google, si lo eliges, y la ficha de tu local en Google
-            Maps, si la buscas.
-          </li>
-          <li>
-            Stripe: el pago de la suscripción. Tu tarjeta la guarda Stripe, nunca Estook; nosotros
-            solo sabemos su marca y sus cuatro últimas cifras, para enseñártelas.
-          </li>
-          <li>
-            Tapaya s.r.o.: el cobro con tarjeta, si lo activas. Recibe los datos del negocio, de
-            quienes lo llevan y la cuenta del banco que pones al activarlo, para comprobar el
-            negocio como exige la ley. Estook no guarda esos datos ni los documentos: solo en qué
-            punto está y las cuatro últimas cifras de la cuenta. De quien paga un pedido online con
-            tarjeta recibe su nombre, su teléfono, su correo si lo da y lo que ha pedido.
-          </li>
-          <li>
-            Verifacti: el registro de los tickets y las facturas en Hacienda, si usas Estook TPV.
-          </li>
-          <li>
-            Uber Eats y Glovo: los pedidos y la carta, si conectas tu tienda. De cada pedido nos
-            llega el nombre de quien lo pide y, si lo reparte el local, su teléfono y su dirección.
-          </li>
-          <li>Cloudflare: hacer los documentos en PDF. No se queda con ninguno.</li>
-          <li>
-            Sentry: el registro de errores de la aplicación, sin tu nombre, tu correo ni tu
-            dirección IP.
-          </li>
-          <li>GitHub: la publicación de esta web y de la aplicación.</li>
-          <li>
-            Formspree: el formulario de Contacto de esta web. Recibe lo que escribes en él (tu
-            nombre, tu correo, tu local y tu mensaje) y nos lo hace llegar a info@estook.com, para
-            contestarte.
-          </li>
-          <li>
-            Anthropic: Fogón, la inteligencia artificial de Estook, si tu negocio la tiene
-            encendida. Lee tu pregunta y un resumen corto de tu local, sin nombres de personas, y no
-            lo usa para entrenar.
-          </li>
+          {LOS_PROVEEDORES.map((p) => (
+            <li key={p.nombre}>
+              <strong>{p.nombre}</strong>, {p.quien}: {p.paraQue}.
+            </li>
+          ))}
         </Lista>
         <p>
           Cuando alguno trata datos fuera del Espacio Económico Europeo, lo hace con las garantías
-          que exige el Reglamento General de Protección de Datos, como las cláusulas contractuales
-          tipo de la Comisión Europea.
+          que exige el Reglamento General de Protección de Datos: el Marco de Privacidad de Datos
+          entre la Unión Europea y Estados Unidos o las cláusulas contractuales tipo de la Comisión
+          Europea. Si quieres saber cuál aplica a cada una, pregúntanos.
         </p>
       </Apartado>
 
       <Apartado titulo="Cuánto tiempo">
         <p>
-          Mientras tengas la cuenta. Si te das de baja, borramos tus datos o los anonimizamos, salvo
-          lo que la ley nos obligue a guardar y durante el tiempo que nos obligue.
+          Mientras tengas la cuenta. Si te das de baja, tienes 60 días para llevarte tus datos;
+          después los borramos o quitamos lo que permita saber de quién son, salvo lo que la ley
+          obligue a guardar y durante el tiempo que obligue. El detalle está en el{' '}
+          <a href="/contrato-de-datos/#cuando-te-vas">contrato de datos</a>.
         </p>
       </Apartado>
 

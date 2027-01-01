@@ -58,10 +58,10 @@ export function esCodigoDeRegistro(texto: string): boolean {
 // ── Las condiciones ──────────────────────────────────────────────────────────
 
 /**
- * **La versión de las condiciones y la privacidad** (0235): la enseña la web y la guarda el servidor, con su
+ * **La versión de las condiciones, la privacidad y el contrato de datos** (0235, 0274): la enseña la web y la guarda el servidor, con su
  * día, al crear cada cuenta. Se cambia cada vez que cambie el texto: así se sabe qué aceptó cada una.
  */
-export const VERSION_DE_LAS_CONDICIONES = '28 de diciembre de 2026';
+export const VERSION_DE_LAS_CONDICIONES = '1 de enero de 2027';
 
 // ── La oferta de prueba ──────────────────────────────────────────────────────
 

@@ -18,7 +18,7 @@ export function MiFichaEnTodos() {
     [
       'PIN y contraseña',
       () => {
-        void navegar('/ajustes/cuenta#mi-acceso');
+        void navegar('/ajustes/cuenta');
       },
     ],
     [

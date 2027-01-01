@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Boton, ErrorEnCristiano, Tarjeta } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { AlPie } from '../ajustes/piezas.tsx';
 import { FalloDeLaApi } from '../datos/FalloDeLaApi.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
@@ -38,9 +39,9 @@ export function ElTicketDePrueba() {
         <p className="text-secundario text-texto-suave">
           Sale por la impresora de la caja, con su QR y «PRUEBA · SIN VALIDEZ». No cuenta en ventas.
         </p>
-        <div>
+        <AlPie>
           <Boton
-            tono="secundario"
+            tono="principal"
             cargando={imprimir.isPending}
             textoCargando="Mandando a Hacienda"
             onClick={() => {
@@ -49,7 +50,7 @@ export function ElTicketDePrueba() {
           >
             Imprimir un ticket de prueba
           </Boton>
-        </div>
+        </AlPie>
         {imprimir.data !== undefined && (
           <p className="text-secundario">
             Hecho: <strong className="tabular-nums">{imprimir.data.numero}</strong>.{' '}

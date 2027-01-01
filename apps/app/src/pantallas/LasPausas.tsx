@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Aviso, Tarjeta } from '@estook/ui';
+import { Aviso, Interruptor, Tarjeta } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { MiFichaje } from '../equipo/contrato.ts';
@@ -77,41 +77,24 @@ export function LasPausas() {
             {error.queSePuedeHacer}
           </Aviso>
         )}
-        <label className="flex min-h-toque items-start gap-e2 text-cuerpo">
-          <input
-            type="checkbox"
-            checked={enUso}
-            disabled={guardando}
-            onChange={(e) => {
-              void guardar({ enUso: e.currentTarget.checked, cuenta });
-            }}
-            className="mt-[3px] size-[20px] shrink-0 accent-[var(--color-naranja)]"
-          />
-          <span>
-            Se ficha la pausa
-            <span className="block text-secundario text-texto-suave">
-              Dentro del turno salen «Empezar pausa» y «Volver», en el móvil y en el aparato del
-              local.
-            </span>
-          </span>
-        </label>
-        <label className="flex min-h-toque items-start gap-e2 text-cuerpo">
-          <input
-            type="checkbox"
-            checked={cuenta}
-            disabled={guardando || !enUso}
-            onChange={(e) => {
-              void guardar({ enUso, cuenta: e.currentTarget.checked });
-            }}
-            className="mt-[3px] size-[20px] shrink-0 accent-[var(--color-naranja)]"
-          />
-          <span>
-            La pausa cuenta como trabajo
-            <span className="block text-secundario text-texto-suave">
-              Márcalo solo si lo dice tu convenio o el contrato. Si no, la ley dice que no cuenta.
-            </span>
-          </span>
-        </label>
+        <Interruptor
+          etiqueta="Se ficha la pausa"
+          ayuda="Dentro del turno salen «Empezar pausa» y «Volver», en el móvil y en el aparato del local."
+          puesto={enUso}
+          disabled={guardando}
+          alCambiar={(puesto) => {
+            void guardar({ enUso: puesto, cuenta });
+          }}
+        />
+        <Interruptor
+          etiqueta="La pausa cuenta como trabajo"
+          ayuda="Ponlo solo si lo dice tu convenio o el contrato. Si no, la ley dice que no cuenta."
+          puesto={cuenta}
+          disabled={guardando || !enUso}
+          alCambiar={(puesto) => {
+            void guardar({ enUso, cuenta: puesto });
+          }}
+        />
         <p role="status" className="text-secundario text-bien">
           {guardando ? 'Guardando…' : guardado ? 'Guardado.' : ''}
         </p>

@@ -1468,7 +1468,7 @@ function Objetivos() {
     <Tarjeta
       titulo="Objetivos"
       icono={<IconoEstrella />}
-      ir="/ajustes/local#objetivos"
+      ir="/ajustes/costes#objetivos"
       leyendo={consulta}
       derecha="7 días, sin IVA"
     >
@@ -1477,7 +1477,7 @@ function Objetivos() {
       ) : conObjetivo.length === 0 ? (
         <Silueta
           icono={<IconoEstrella />}
-          paso={{ texto: 'Poner tus objetivos', ir: '/ajustes/local#objetivos' }}
+          paso={{ texto: 'Poner tus objetivos', ir: '/ajustes/costes#objetivos' }}
         >
           Cómo vas frente a lo que te propones: ventas, food cost, personal y merma.
         </Silueta>

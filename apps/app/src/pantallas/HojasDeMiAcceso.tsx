@@ -1,15 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { porQueNoValeLaClave } from '@estook/dominio';
-import { Boton, Botones, Campo, CampoDeClaveNueva, ErrorEnCristiano, Hoja } from '@estook/ui';
+import { Boton, Campo, CampoDeClaveNueva, ErrorEnCristiano } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { AlPie } from '../ajustes/piezas.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
- * Las dos hojas de «Mi acceso» (M4).
- *
- * Cambiar la contrasena y activar el segundo factor. Estan aparte de `MiAcceso`
- * porque juntos pasaban de las trescientas lineas que fija A2, y porque son otra
- * cosa: la tarjeta **ensena**, y estas dos **piden algo y lo guardan**.
+ * Cambiar la contraseña, y poner y quitar el doble factor (M4): lo de dentro de sus hojas de Ajustes › Tu
+ * cuenta (0272). Su botón va al pie de la hoja.
  */
 
 // ── Cambiar mi contraseña ────────────────────────────────────────────────────
@@ -17,16 +15,15 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 export function CambiarMiClave({
   yaTiene,
   conPin = false,
-  alCerrar,
   alHecho,
 }: {
   yaTiene: boolean;
   /** Quien entró con su PIN y todavía no tiene contraseña dice su PIN (0083). */
   conPin?: boolean;
-  alCerrar: () => void;
   alHecho: () => void;
 }) {
   const { cliente } = usarSesion();
+  const suFormulario = useId();
   const [actual, setActual] = useState('');
   const [nueva, setNueva] = useState('');
   const [repetida, setRepetida] = useState('');
@@ -60,103 +57,102 @@ export function CambiarMiClave({
   }
 
   return (
-    <Hoja abierta titulo="Cambiar mi contraseña" alCerrar={alCerrar}>
-      <form
-        onSubmit={(evento) => {
-          void alEnviar(evento);
-        }}
-        className="flex flex-col gap-e4"
-      >
-        {yaTiene && (
-          <Campo
-            etiqueta="La de ahora"
-            tipo="contrasena"
-            autoComplete="current-password"
-            // Se pide **siempre** que ya haya una. Sin esto, a quien se dejara la
-            // sesión abierta en la tablet del pase le podrían cambiar la
-            // contraseña de un clic y quedarse con la cuenta.
-            ayuda="Se pide para que nadie pueda cambiarla desde una sesión que te dejaste abierta."
-            value={actual}
-            onChange={(evento) => {
-              setActual(evento.target.value);
-            }}
-            obligatorio
-          />
-        )}
-
-        {conPin && (
-          <Campo
-            etiqueta="Tu PIN"
-            tipo="contrasena"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            ayuda="El de Estook TPV y fichar. Así nadie puede ponerte una contraseña desde un móvil que te dejaste abierto."
-            value={pin}
-            onChange={(evento) => {
-              setPin(evento.target.value);
-            }}
-            obligatorio
-          />
-        )}
-
-        <CampoDeClaveNueva
-          etiqueta="La nueva"
-          value={nueva}
-          falta={falta}
-          onChange={(evento) => {
-            setNueva(evento.target.value);
-            setFalta(null);
-          }}
-          obligatorio
-        />
-
+    <form
+      id={suFormulario}
+      onSubmit={(evento) => {
+        void alEnviar(evento);
+      }}
+      className="flex flex-col gap-e4"
+    >
+      {yaTiene && (
         <Campo
-          etiqueta="Repítela"
+          etiqueta="La de ahora"
           tipo="contrasena"
-          autoComplete="new-password"
-          value={repetida}
+          autoComplete="current-password"
+          // Se pide **siempre** que ya haya una. Sin esto, a quien se dejara la
+          // sesión abierta en la tablet del pase le podrían cambiar la
+          // contraseña de un clic y quedarse con la cuenta.
+          ayuda="Se pide para que nadie pueda cambiarla desde una sesión que te dejaste abierta."
+          value={actual}
           onChange={(evento) => {
-            setRepetida(evento.target.value);
+            setActual(evento.target.value);
           }}
-          {...(noCoinciden ? { error: 'No es igual que la de arriba.' } : {})}
           obligatorio
         />
+      )}
 
-        {error && <ErrorEnCristiano error={error} />}
+      {conPin && (
+        <Campo
+          etiqueta="Tu PIN"
+          tipo="contrasena"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          ayuda="El de Estook TPV y fichar. Así nadie puede ponerte una contraseña desde un móvil que te dejaste abierto."
+          value={pin}
+          onChange={(evento) => {
+            setPin(evento.target.value);
+          }}
+          obligatorio
+        />
+      )}
 
-        <p className="text-secundario text-texto-suave">
-          Al cambiarla se cierran <strong>todas tus demás sesiones</strong>. Si alguien la sabía,
-          deja de valerle.
-        </p>
+      <CampoDeClaveNueva
+        etiqueta="La nueva"
+        value={nueva}
+        falta={falta}
+        onChange={(evento) => {
+          setNueva(evento.target.value);
+          setFalta(null);
+        }}
+        obligatorio
+      />
 
-        <Botones>
-          <Boton
-            type="submit"
-            tono="principal"
-            cargando={enviando}
-            disabled={nueva === '' || nueva !== repetida}
-          >
-            Guardar
-          </Boton>
-          <Boton tono="texto" onClick={alCerrar}>
-            Dejarlo
-          </Boton>
-        </Botones>
-      </form>
-    </Hoja>
+      <Campo
+        etiqueta="Repítela"
+        tipo="contrasena"
+        autoComplete="new-password"
+        value={repetida}
+        onChange={(evento) => {
+          setRepetida(evento.target.value);
+        }}
+        {...(noCoinciden ? { error: 'No es igual que la de arriba.' } : {})}
+        obligatorio
+      />
+
+      {error && <ErrorEnCristiano error={error} />}
+
+      <p className="text-secundario text-texto-suave">
+        Al cambiarla se cierran <strong>todas tus demás sesiones</strong>. Si alguien la sabía, deja
+        de valerle.
+      </p>
+
+      <AlPie>
+        <Boton
+          type="submit"
+          form={suFormulario}
+          tono="principal"
+          cargando={enviando}
+          disabled={nueva === '' || nueva !== repetida}
+        >
+          Guardar
+        </Boton>
+      </AlPie>
+    </form>
   );
 }
 
 // ── Activar el doble factor ──────────────────────────────────────────────────
 
 export function ActivarDobleFactor({
-  alCerrar,
+  empezadoSinTerminar,
   alHecho,
 }: {
-  alCerrar: () => void;
+  /** Si ya lo empezó otro día: el botón lo dice. */
+  empezadoSinTerminar: boolean;
   alHecho: () => void;
 }) {
   const { cliente } = usarSesion();
+  const suFormulario = useId();
   const [alta, setAlta] = useState<{ enlace: string; secreto: string } | null>(null);
   const [codigo, setCodigo] = useState('');
   const [respaldo, setRespaldo] = useState<readonly string[] | null>(null);
@@ -198,7 +194,8 @@ export function ActivarDobleFactor({
   // Los códigos de respaldo, que es lo último y lo que no se puede volver a ver.
   if (respaldo) {
     return (
-      <Hoja abierta titulo="Tus códigos de respaldo" alCerrar={alHecho}>
+      <>
+        <h3 className="mb-e1 text-cuerpo font-semibold">Tus códigos de respaldo</h3>
         <p className="text-secundario text-texto-suave">
           Para cuando pierdas el móvil. <strong>Se enseñan una sola vez.</strong> Apúntalos donde
           los encuentres sin el teléfono; cada uno vale una vez.
@@ -210,38 +207,42 @@ export function ActivarDobleFactor({
             </li>
           ))}
         </ul>
-        <Boton tono="principal" ancho onClick={alHecho}>
-          Ya los tengo apuntados
-        </Boton>
-      </Hoja>
+        <AlPie>
+          <Boton tono="principal" onClick={alHecho}>
+            Ya los tengo apuntados
+          </Boton>
+        </AlPie>
+      </>
     );
   }
 
   return (
-    <Hoja abierta titulo="Activar el doble factor" alCerrar={alCerrar}>
+    <>
       {alta === null ? (
         <div className="flex flex-col gap-e3">
           <p className="text-secundario text-texto-suave">
-            Necesitas una aplicación de autenticación en el móvil. Te enseñaremos una clave para
-            meter en ella, y luego el código que salga.
+            Un código de seis dígitos que cambia cada treinta segundos, desde una aplicación de
+            autenticación. Funciona sin cobertura y no cuesta nada.
+          </p>
+          <p className="text-secundario text-texto-suave">
+            Necesitas esa aplicación en el móvil. Te enseñaremos una clave para meter en ella, y
+            luego el código que salga.
           </p>
           {error && <ErrorEnCristiano error={error} />}
-          <Botones>
+          <AlPie>
             <Boton
               tono="principal"
               onClick={() => {
                 void empezar();
               }}
             >
-              Empezar
+              {empezadoSinTerminar ? 'Terminar de activarlo' : 'Activarlo'}
             </Boton>
-            <Boton tono="texto" onClick={alCerrar}>
-              Dejarlo
-            </Boton>
-          </Botones>
+          </AlPie>
         </div>
       ) : (
         <form
+          id={suFormulario}
           onSubmit={(evento) => {
             void confirmar(evento);
           }}
@@ -275,17 +276,14 @@ export function ActivarDobleFactor({
 
           {error && <ErrorEnCristiano error={error} />}
 
-          <Botones>
-            <Boton type="submit" tono="principal" cargando={enviando}>
+          <AlPie>
+            <Boton type="submit" form={suFormulario} tono="principal" cargando={enviando}>
               Confirmar
             </Boton>
-            <Boton tono="texto" onClick={alCerrar}>
-              Dejarlo
-            </Boton>
-          </Botones>
+          </AlPie>
         </form>
       )}
-    </Hoja>
+    </>
   );
 }
 
@@ -305,14 +303,9 @@ export function ActivarDobleFactor({
  * abierta en la tablet del pase le quitarían el segundo factor de un clic, que es
  * justo de lo que el segundo factor protege.
  */
-export function QuitarDobleFactor({
-  alCerrar,
-  alHecho,
-}: {
-  alCerrar: () => void;
-  alHecho: () => void;
-}) {
+export function QuitarDobleFactor({ alHecho }: { alHecho: () => void }) {
   const { cliente } = usarSesion();
+  const suFormulario = useId();
   const [contrasena, setContrasena] = useState('');
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -332,37 +325,44 @@ export function QuitarDobleFactor({
   }
 
   return (
-    <Hoja abierta titulo="Quitar el doble factor" alCerrar={alCerrar}>
-      <form
-        onSubmit={(evento) => {
-          void alEnviar(evento);
+    <form
+      id={suFormulario}
+      onSubmit={(evento) => {
+        void alEnviar(evento);
+      }}
+      className="flex flex-col gap-e4"
+    >
+      <p className="text-secundario text-texto-suave">
+        Dejarás de necesitar el código de seis dígitos para entrar. Tus códigos de respaldo dejarán
+        de valer.
+      </p>
+
+      <Campo
+        etiqueta="Tu contraseña"
+        tipo="contrasena"
+        name="contrasena"
+        autoComplete="current-password"
+        ayuda="Se pide para que nadie pueda quitarlo desde una sesión que te dejaste abierta."
+        value={contrasena}
+        onChange={(evento) => {
+          setContrasena(evento.target.value);
         }}
-        className="flex flex-col gap-e4"
-      >
-        <p className="text-secundario text-texto-suave">
-          Dejarás de necesitar el código de seis dígitos para entrar. Tus códigos de respaldo
-          dejarán de valer.
-        </p>
+        obligatorio
+      />
 
-        <Campo
-          etiqueta="Tu contraseña"
-          tipo="contrasena"
-          name="contrasena"
-          autoComplete="current-password"
-          ayuda="Se pide para que nadie pueda quitarlo desde una sesión que te dejaste abierta."
-          value={contrasena}
-          onChange={(evento) => {
-            setContrasena(evento.target.value);
-          }}
-          obligatorio
-        />
+      {error && <ErrorEnCristiano error={error} />}
 
-        {error && <ErrorEnCristiano error={error} />}
-
-        <Boton type="submit" tono="peligro" cargando={enviando} textoCargando="Quitando" ancho>
+      <AlPie>
+        <Boton
+          type="submit"
+          form={suFormulario}
+          tono="peligro"
+          cargando={enviando}
+          textoCargando="Quitando"
+        >
           Quitarlo
         </Boton>
-      </form>
-    </Hoja>
+      </AlPie>
+    </form>
   );
 }

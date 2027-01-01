@@ -60,7 +60,7 @@ async function laTiendaParaLaCarta(contexto: Contexto, localId: string) {
   const tienda = await laTiendaDeUber(contexto, localId);
   if ((contexto.uber ?? null) === null || tienda === null) {
     throw new FalloDeAplicacion('no_existe', {
-      porque: 'Uber Eats no está conectado: conéctalo en Estook TPV › Ajustes › Integraciones.',
+      porque: 'Uber Eats no está conectado: conéctalo en Ajustes › Ventas y canales.',
     });
   }
   return tienda;
@@ -474,7 +474,7 @@ export const guardarElHorarioDeUber = comando<
     const google = await elHorarioDeGoogleDelLocal(contexto, localId);
     if (entrada.de_google && !google.hayFicha) {
       throw new FalloDeAplicacion('faltan_datos', {
-        porque: 'Tu local no está en Google: ponlo en Estook › Ajustes › Tu local.',
+        porque: 'Tu local no está en Google: ponlo en Estook › Ajustes › Datos y marca.',
       });
     }
     const antes = await laCartaEnUberGuardada(contexto, localId);

@@ -393,7 +393,7 @@ export async function empezarLaPausa(
   const local = await elLocal(contexto, abierto.local_id);
   if (!local.pausasEnUso) {
     throw new FalloDeAplicacion('sin_permiso', {
-      porque: 'En este local no se fichan las pausas. Se cambia en Ajustes → Tu local.',
+      porque: 'En este local no se fichan las pausas. Se cambia en Ajustes › Fichajes.',
     });
   }
 

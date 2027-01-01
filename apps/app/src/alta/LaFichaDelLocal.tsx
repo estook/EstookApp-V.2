@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import type { ClienteApi, ErrorDeLaApi } from '@estook/cliente-api';
 import { Boton, Campo } from '@estook/ui';
+import { AlPie } from '../ajustes/piezas.tsx';
 import { BuscarTuLocal, type CasillasDeGoogle } from './BuscarTuLocal.tsx';
 
 /**
@@ -42,6 +43,7 @@ export function LaFichaDelLocal({
   /** En el alta, abierto de entrada; en Ajustes, detrás de «Rellenar desde Google». */
   readonly conBuscador: boolean;
 }) {
+  const suFormulario = useId();
   const [nombre, setNombre] = useState(ficha.nombre);
   const [direccion, setDireccion] = useState(ficha.direccion ?? '');
   const [codigoPostal, setCodigoPostal] = useState(ficha.codigoPostal ?? '');
@@ -88,8 +90,23 @@ export function LaFichaDelLocal({
     setEnviando(false);
   }
 
+  const guardar = (aLoAncho: boolean) => (
+    <Boton
+      type="submit"
+      form={suFormulario}
+      tono="principal"
+      ancho={aLoAncho}
+      cargando={enviando}
+      textoCargando="Guardando"
+      disabled={nombre.trim() === '' || cpMal}
+    >
+      {boton}
+    </Boton>
+  );
+
   return (
     <form
+      id={suFormulario}
       onSubmit={(evento) => {
         void alEnviar(evento);
       }}
@@ -179,16 +196,7 @@ export function LaFichaDelLocal({
         </p>
       </details>
 
-      <Boton
-        type="submit"
-        tono="principal"
-        ancho
-        cargando={enviando}
-        textoCargando="Guardando"
-        disabled={nombre.trim() === '' || cpMal}
-      >
-        {boton}
-      </Boton>
+      <AlPie fuera={guardar(true)}>{guardar(false)}</AlPie>
     </form>
   );
 }

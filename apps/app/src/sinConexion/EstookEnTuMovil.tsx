@@ -178,7 +178,7 @@ export function EstookEnTuMovil() {
     >
       <p className="text-secundario text-texto-suave">
         Cinco minutos antes de tu turno y lo que no puede esperar. Nunca en tus horas de descanso:
-        lo eliges en Ajustes → Avisos.
+        lo eliges en Ajustes › Avisos.
       </p>
       <div>
         <Boton

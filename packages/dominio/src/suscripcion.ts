@@ -281,7 +281,7 @@ export interface LoQueSabeElReloj {
   readonly cancelaAlAcabar?: boolean;
 }
 
-const A_SUSCRIPCION = 'Lo tienes todo en Estook, en Ajustes → Suscripción.';
+const A_SUSCRIPCION = 'Lo tienes todo en Estook, en Ajustes › Plan y locales.';
 
 /**
  * El correo de hoy para esta cuenta, si le toca alguno. Lo llama el reloj una vez al
@@ -367,7 +367,7 @@ export function elCorreoDeHoy(
         asunto: `${nombre}: tu Pausa acaba el ${fechaEnLetra(acaba)}`,
         parrafos: [
           `Tu Pausa llega a los seis meses el ${fechaEnLetra(acaba)}. Ese día vuelves solo a ${vuelveA}, como tenías antes, y todo se abre otra vez para apuntar.`,
-          'Si reabres antes, vuelve cuando quieras desde Ajustes → Suscripción: se cobra solo la diferencia de lo que quede del mes.',
+          'Si reabres antes, vuelve cuando quieras desde Ajustes › Plan y locales: se cobra solo la diferencia de lo que quede del mes.',
           'Si no vas a seguir, cancela antes de esa fecha y no se te cobrará nada más.',
         ],
       };

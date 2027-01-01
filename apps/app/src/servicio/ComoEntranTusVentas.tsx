@@ -71,7 +71,7 @@ export function ComoEntranTusVentas({ modo }: { readonly modo: 'tarjeta' | 'ajus
   // Con Pro no se pregunta (la pausa del 8-nov, 0142): sus ventas son de Estook TPV. Sin el dato
   // del plan (la API sin desplegar), se pregunta como siempre: es lo que había.
   if (yo?.cuenta?.conEstookTpv === true) {
-    return modo === 'tarjeta' ? null : <TusVentasConEstookTpv modo={modo} />;
+    return modo === 'alta' ? <TusVentasConEstookTpv /> : null;
   }
 
   if (como === null) return null;
@@ -165,13 +165,7 @@ export function ComoEntranTusVentas({ modo }: { readonly modo: 'tarjeta' | 'ajus
   }
 
   if (modo === 'ajustes') {
-    return (
-      <Tarjeta titulo="Tus ventas">
-        {/* El ancla del buscador: «cómo entran las ventas» lleva aquí. */}
-        <span id="tus-ventas" />
-        {cuerpo}
-      </Tarjeta>
-    );
+    return <Tarjeta titulo="Tus ventas">{cuerpo}</Tarjeta>;
   }
 
   return (

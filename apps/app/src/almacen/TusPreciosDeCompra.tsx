@@ -90,8 +90,6 @@ export function TusPreciosDeCompra() {
 
   return (
     <Tarjeta titulo="Tus precios de compra">
-      {/* El ancla del buscador: «IVA de los precios» lleva aquí. */}
-      <span id="precios-con-iva" />
       <div className="flex flex-col gap-e3">
         {error !== null && <ErrorEnCristiano error={error} />}
         {hecho !== null && (

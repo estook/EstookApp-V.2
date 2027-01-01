@@ -30,6 +30,7 @@ import { BotonDeHacer, HojaDeHacer } from './acciones/BotonDeHacer.tsx';
 import { usarComoSeLlama, usarVolverAlCentro } from './ganchos/usarElCentro.ts';
 import { usarElLocalDelAviso } from './ganchos/usarElLocalDelAviso.ts';
 import { usarElMenuAbierto } from './ganchos/usarElMenuAbierto.ts';
+import { usarLoQueQuedaEnAjustes } from './ganchos/usarLosAjustes.ts';
 import { usarQueHacer } from './ganchos/usarQueHacer.ts';
 import { BandaDeDemostracion } from './sesion/BandaDeDemostracion.tsx';
 import { AbrirLaRueda } from './ganchos/usarLaRueda.ts';
@@ -158,6 +159,7 @@ export function Esqueleto() {
   const appActiva = misApps.find((app) => app.id === primero) ?? null;
   const enPanel = primero === '';
   const enAjustes = primero === 'ajustes';
+  const quedanAjustes = usarLoQueQuedaEnAjustes();
 
   // Lo de la izquierda de la barra de arriba del ordenador: dónde estás, en corto.
   // En el Panel, «Panel» (0084): el local ya sale en el menú y en el saludo, y
@@ -320,6 +322,7 @@ export function Esqueleto() {
           }
           enPanel={enPanel}
           enAjustes={enAjustes}
+          quedanAjustes={quedanAjustes}
           abierto={menuAbierto}
           alCambiarAbierto={setMenuAbierto}
           alIrAApp={irAApp}
@@ -496,6 +499,7 @@ export function Esqueleto() {
           <BarraMovil
             enPanel={enPanel}
             enAjustes={enAjustes}
+            quedanAjustes={quedanAjustes}
             alIrAlPanel={() => {
               void navegar('/');
             }}
@@ -597,7 +601,7 @@ export function Esqueleto() {
             void navegar('/ajustes');
           }}
           alIrAMiAcceso={() => {
-            void navegar('/ajustes/cuenta#mi-acceso');
+            void navegar('/ajustes/cuenta');
           }}
           alIrAMiFicha={() => {
             void navegar('/mi-ficha');

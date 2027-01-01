@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   LA_AUTORIZACION_EN_LLANO,
   comoEsElNif,
@@ -12,6 +12,7 @@ import {
 } from '@estook/dominio';
 import { Aviso, Boton, Botones, Campo, ComoFactura, ErrorEnCristiano, Selector } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { AlPie } from '../ajustes/piezas.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarUnPasoDelAlta } from '../ganchos/usarLaFacturacion.ts';
 import { bajarElDocumento, type UnDocumento } from '../documentos/BotonDelDocumento.tsx';
@@ -62,10 +63,6 @@ function Pregunta({
       </div>
     </fieldset>
   );
-}
-
-function Pie({ children }: { readonly children: ReactNode }) {
-  return <div className="mt-e2">{children}</div>;
 }
 
 // ── Paso 1 · tu empresa ───────────────────────────────────────────────────────────
@@ -299,32 +296,30 @@ export function PasoDeLaEmpresa({
         obligatorio
       />
       {error !== null && <ErrorEnCristiano error={error} />}
-      <Pie>
-        <Botones>
-          <Boton
-            disabled={!listo}
-            cargando={haciendo}
-            textoCargando="Guardando"
-            onClick={() => {
-              void hacer('guardar_la_empresa', {
-                empresa_id: e?.id ?? null,
-                nif: comprobado?.nif ?? nif,
-                nombre: nombre.trim(),
-                ...(comercial.trim() === '' ? {} : { nombre_comercial: comercial.trim() }),
-                calle: calle.trim(),
-                numero: numero.trim(),
-                codigo_postal: codigoPostal,
-                municipio: municipio.trim(),
-                titular_id: titular,
-              }).then((r) => {
-                if (r !== null) alAcabar();
-              });
-            }}
-          >
-            Guardar la empresa
-          </Boton>
-        </Botones>
-      </Pie>
+      <AlPie>
+        <Boton
+          disabled={!listo}
+          cargando={haciendo}
+          textoCargando="Guardando"
+          onClick={() => {
+            void hacer('guardar_la_empresa', {
+              empresa_id: e?.id ?? null,
+              nif: comprobado?.nif ?? nif,
+              nombre: nombre.trim(),
+              ...(comercial.trim() === '' ? {} : { nombre_comercial: comercial.trim() }),
+              calle: calle.trim(),
+              numero: numero.trim(),
+              codigo_postal: codigoPostal,
+              municipio: municipio.trim(),
+              titular_id: titular,
+            }).then((r) => {
+              if (r !== null) alAcabar();
+            });
+          }}
+        >
+          Guardar la empresa
+        </Boton>
+      </AlPie>
       <QuitarLaEmpresa lo={lo} alAcabar={alAcabar} />
     </div>
   );
@@ -464,32 +459,30 @@ export function PasoDeDondeTributa({
         </p>
       )}
       {error !== null && <ErrorEnCristiano error={error} />}
-      <Pie>
-        <Botones>
-          <Boton
-            cargando={haciendo}
-            textoCargando="Guardando"
-            onClick={() => {
-              void (async () => {
-                const contestado = await hacer('contestar_donde_tributa', {
-                  en_sii: sii === 'si',
-                  foral: foral ?? 'no',
-                });
-                if (contestado === null) return;
-                // Con el SII, la base ya la ha puesto fuera; sin él, la elegida si ha cambiado.
-                const antes = e?.modalidad === 'fuera_sii' ? 'verifactu' : e?.modalidad;
-                if (sii !== 'si' && modalidad !== antes) {
-                  const elegida = await hacer('elegir_la_modalidad', { modalidad });
-                  if (elegida === null) return;
-                }
-                alAcabar();
-              })();
-            }}
-          >
-            Guardar
-          </Boton>
-        </Botones>
-      </Pie>
+      <AlPie>
+        <Boton
+          cargando={haciendo}
+          textoCargando="Guardando"
+          onClick={() => {
+            void (async () => {
+              const contestado = await hacer('contestar_donde_tributa', {
+                en_sii: sii === 'si',
+                foral: foral ?? 'no',
+              });
+              if (contestado === null) return;
+              // Con el SII, la base ya la ha puesto fuera; sin él, la elegida si ha cambiado.
+              const antes = e?.modalidad === 'fuera_sii' ? 'verifactu' : e?.modalidad;
+              if (sii !== 'si' && modalidad !== antes) {
+                const elegida = await hacer('elegir_la_modalidad', { modalidad });
+                if (elegida === null) return;
+              }
+              alAcabar();
+            })();
+          }}
+        >
+          Guardar
+        </Boton>
+      </AlPie>
     </div>
   );
 }
@@ -564,24 +557,22 @@ export function PasoDeLasSeries({
         </Aviso>
       )}
       {error !== null && <ErrorEnCristiano error={error} />}
-      <Pie>
-        <Botones>
-          <Boton
-            disabled={repetidas || !todasValen || otro === null}
-            cargando={haciendo}
-            textoCargando="Guardando"
-            onClick={() => {
-              void hacer('poner_las_series', { ...series, otro_programa: otro === 'si' }).then(
-                (r) => {
-                  if (r !== null) alAcabar();
-                },
-              );
-            }}
-          >
-            Guardar las series
-          </Boton>
-        </Botones>
-      </Pie>
+      <AlPie>
+        <Boton
+          disabled={repetidas || !todasValen || otro === null}
+          cargando={haciendo}
+          textoCargando="Guardando"
+          onClick={() => {
+            void hacer('poner_las_series', { ...series, otro_programa: otro === 'si' }).then(
+              (r) => {
+                if (r !== null) alAcabar();
+              },
+            );
+          }}
+        >
+          Guardar las series
+        </Boton>
+      </AlPie>
     </div>
   );
 }
@@ -611,22 +602,20 @@ export function PasoDeVerifacti({
         </Aviso>
       )}
       {error !== null && <ErrorEnCristiano error={error} />}
-      <Pie>
-        <Botones>
-          <Boton
-            disabled={!lo.conectada}
-            cargando={haciendo}
-            textoCargando="Dándola de alta"
-            onClick={() => {
-              void hacer('dar_de_alta_en_verifacti', {}).then((r) => {
-                if (r !== null) alAcabar();
-              });
-            }}
-          >
-            Darla de alta
-          </Boton>
-        </Botones>
-      </Pie>
+      <AlPie>
+        <Boton
+          disabled={!lo.conectada}
+          cargando={haciendo}
+          textoCargando="Dándola de alta"
+          onClick={() => {
+            void hacer('dar_de_alta_en_verifacti', {}).then((r) => {
+              if (r !== null) alAcabar();
+            });
+          }}
+        >
+          Darla de alta
+        </Boton>
+      </AlPie>
     </div>
   );
 }

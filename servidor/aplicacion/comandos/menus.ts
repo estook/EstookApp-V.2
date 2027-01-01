@@ -311,7 +311,8 @@ export const archivarMenu = comando<{ menu_id: string }, { menuId: string }>({
     const menu = await elMenuDelLocal(contexto, localId, entrada.menu_id);
     if (menu.clase === 'del_dia') {
       throw new FalloDeAplicacion('faltan_datos', {
-        porque: 'El menú del día no se quita: si no lo sirves, apágalo en Ajustes › Tu local.',
+        porque:
+          'El menú del día no se quita: si no lo sirves, apágalo en Ajustes › Ventas y canales.',
       });
     }
     await contexto.sql`

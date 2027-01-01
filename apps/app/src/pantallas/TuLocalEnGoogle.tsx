@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { LETRAS_PARA_BUSCAR } from '@estook/dominio';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { Aviso, Boton, Campo, Cargando, Etiqueta, Tarjeta, clases } from '@estook/ui';
-import { IconoBuscar, IconoUbicacion } from '@estook/iconos';
+import { IconoBuscar } from '@estook/iconos';
+import { Que } from '../ajustes/piezas.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarQueEspere } from '../ganchos/usarQueEspere.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
@@ -28,8 +29,8 @@ import { comoSeLeeLaFecha } from '../almacen/contrato.ts';
  * ── Y sin clave, apagado y dicho ─────────────────────────────────────────────
  *
  * Si el servidor no tiene la clave de Google, la tarjeta lo dice y no enseña un
- * buscador que no puede buscar (0022). Marcar el local desde el propio local, en la
- * tarjeta de abajo, sigue funcionando igual.
+ * buscador que no puede buscar (0022). Marcar el punto a mano, desde el propio local, está en Ajustes ›
+ * Fichajes (`DondeSeFicha`, 0272).
  */
 interface MiLocalEnGoogle {
   readonly conectado: boolean;
@@ -62,16 +63,7 @@ function sesionNueva(): string {
   return crypto.randomUUID();
 }
 
-export function TuLocalEnGoogle({
-  aMano,
-}: {
-  /**
-   * Marcar el punto a mano, **dentro de la misma tarjeta** (Richi, 26-sep: «dos cosas
-   * que tienen que ir juntas estaban separadas y confunden»). Recibe si hay que
-   * enseñarlo abierto: sin ninguna posición, es lo único que queda.
-   */
-  readonly aMano?: (abiertoDeEntrada: boolean) => ReactNode;
-} = {}) {
+export function TuLocalEnGoogle() {
   const { cliente } = usarSesion();
   const cache = useQueryClient();
   const consulta = usarLectura<MiLocalEnGoogle>('mi_local_en_google');
@@ -184,14 +176,15 @@ export function TuLocalEnGoogle({
   }
 
   if (consulta.isError) {
-    return aMano === undefined ? null : (
-      <Tarjeta titulo="Dónde está tu local">{aMano(true)}</Tarjeta>
+    return (
+      <Aviso tono="mal" titulo="No se ha podido leer tu ficha de Google">
+        Vuelve a intentarlo en un momento.
+      </Aviso>
     );
   }
 
   return (
-    <Tarjeta titulo="Dónde está tu local">
-      <span id="tu-local-en-google" />
+    <Tarjeta titulo="Tu ficha de Google">
       {datos === undefined ? (
         <Cargando que="tu local en Google" lineas={2} />
       ) : !datos.conectado ? (
@@ -202,8 +195,8 @@ export function TuLocalEnGoogle({
           </p>
           <p className="text-secundario text-texto-suave">
             Cuando lo esté, buscarás aquí tu local por su nombre y se guardarán su dirección, su
-            horario, su valoración y su ubicación para fichar. Mientras, márcalo a mano desde el
-            propio local, aquí debajo.
+            horario, su valoración y su ubicación para fichar. Mientras, marca el punto a mano en
+            Fichajes › Desde dónde se ficha.
           </p>
         </div>
       ) : (
@@ -216,31 +209,22 @@ export function TuLocalEnGoogle({
           {dicho !== null && <Aviso tono="bien" titulo={dicho} />}
 
           {datos.ficha !== null && !buscando && (
-            <div className="flex flex-col gap-e2">
-              <div>
-                <p className="text-seccion font-semibold">{datos.ficha.nombre ?? 'Sin nombre'}</p>
-                {datos.ficha.direccion !== null && (
-                  <p className="text-secundario text-texto-suave">{datos.ficha.direccion}</p>
-                )}
-              </div>
-              <p className="flex flex-wrap items-center gap-e2 text-secundario">
-                {datos.ficha.valoracion !== null && (
-                  <Etiqueta tono="marca">
-                    ★ {datos.ficha.valoracion.toLocaleString('es-ES')}
-                    {datos.ficha.resenas === null ? '' : ` · ${datos.ficha.resenas} reseñas`}
-                  </Etiqueta>
-                )}
-                {datos.ficha.telefono !== null && <span>{datos.ficha.telefono}</span>}
-                {datos.ficha.web !== null && (
-                  <a
-                    href={datos.ficha.web}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-texto underline"
-                  >
-                    Su web
-                  </a>
-                )}
+            <div className="flex flex-col gap-e3">
+              <Aviso
+                tono="bien"
+                titulo={[
+                  datos.ficha.nombre ?? 'Tu ficha',
+                  ...(datos.ficha.valoracion === null
+                    ? []
+                    : [
+                        `${datos.ficha.valoracion.toLocaleString('es-ES')}${datos.ficha.resenas === null ? '' : ` con ${String(datos.ficha.resenas)} reseñas`}`,
+                      ]),
+                ].join(' · ')}
+              >
+                {datos.ficha.direccion}
+                {datos.ficha.telefono === null ? '' : ` · ${datos.ficha.telefono}`}
+              </Aviso>
+              <p className="flex flex-wrap gap-e3 text-secundario">
                 {datos.ficha.mapa !== null && (
                   <a
                     href={datos.ficha.mapa}
@@ -249,6 +233,16 @@ export function TuLocalEnGoogle({
                     className="text-texto underline"
                   >
                     Verlo en Google Maps
+                  </a>
+                )}
+                {datos.ficha.web !== null && (
+                  <a
+                    href={datos.ficha.web}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-texto underline"
+                  >
+                    Su web
                   </a>
                 )}
               </p>
@@ -264,30 +258,30 @@ export function TuLocalEnGoogle({
                   </ul>
                 </details>
               )}
-              <p className="flex items-center gap-e1 text-secundario font-medium text-texto-suave">
-                <IconoUbicacion size={14} />
-                {datos.posicionDe === 'google'
-                  ? 'Los fichajes se miden desde esta ubicación'
-                  : datos.posicionDe === 'a_mano'
-                    ? 'Los fichajes se miden desde la ubicación marcada a mano'
-                    : 'Sin ubicación para fichar'}
-                {` · leído el ${comoSeLeeLaFecha(datos.ficha.leidoEn.slice(0, 10))}`}
-              </p>
-              <div className="flex flex-wrap gap-e2">
-                <Boton
-                  tono="secundario"
-                  cargando={guardando}
-                  textoCargando="Pidiéndoselo a Google"
-                  onClick={() => {
-                    void actualizar();
-                  }}
-                >
-                  Traerlo otra vez de Google
-                </Boton>
-                <Boton tono="texto" onClick={empezarABuscar}>
-                  No es este: buscarlo
-                </Boton>
-              </div>
+              <ul className="aj-enlista">
+                <li>
+                  <Que
+                    titulo="Traerlo otra vez"
+                    debajo={`Leído el ${comoSeLeeLaFecha(datos.ficha.leidoEn.slice(0, 10))}`}
+                  />
+                  <Boton
+                    tamano="s"
+                    cargando={guardando}
+                    textoCargando="Pidiéndoselo a Google"
+                    onClick={() => {
+                      void actualizar();
+                    }}
+                  >
+                    Traer
+                  </Boton>
+                </li>
+                <li>
+                  <Que titulo="No es este local" />
+                  <Boton tamano="s" onClick={empezarABuscar}>
+                    Buscar otro
+                  </Boton>
+                </li>
+              </ul>
             </div>
           )}
 
@@ -403,9 +397,6 @@ export function TuLocalEnGoogle({
             cuesta.
           </p>
         </div>
-      )}
-      {aMano !== undefined && datos !== undefined && (
-        <div className="mt-e3 border-t border-borde pt-e3">{aMano(!datos.tienePosicion)}</div>
       )}
     </Tarjeta>
   );

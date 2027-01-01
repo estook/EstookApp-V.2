@@ -3,7 +3,8 @@ import type { App } from '../apps.ts';
 import { destinosConstruidos } from '../apps.ts';
 import { clases } from '../clases.ts';
 import { acentoParaTexto } from '../color.ts';
-import { NumeroRojo } from './piezasDelMenu.tsx';
+import { loQueQuedaPorHacer } from './loQueQuedaPorHacer.ts';
+import { NumeroDelAcento, NumeroRojo } from './piezasDelMenu.tsx';
 import { EstrellaDeLasApps } from './EstrellaDeLasApps.tsx';
 
 /**
@@ -30,6 +31,8 @@ import { EstrellaDeLasApps } from './EstrellaDeLasApps.tsx';
 export interface BarraMovilProps {
   readonly enPanel: boolean;
   readonly enAjustes: boolean;
+  /** Lo que queda por configurar: el número de «Ajustes» (0272). */
+  readonly quedanAjustes?: number;
   readonly alIrAlPanel: () => void;
   readonly alIrAAjustes: () => void;
   readonly alAbrirLaRueda: () => void;
@@ -40,6 +43,7 @@ export interface BarraMovilProps {
 export function BarraMovil({
   enPanel,
   enAjustes,
+  quedanAjustes = 0,
   alIrAlPanel,
   alIrAAjustes,
   alAbrirLaRueda,
@@ -59,6 +63,7 @@ export function BarraMovil({
       <Posicion
         nombre="Ajustes"
         activa={enAjustes}
+        quedan={quedanAjustes}
         alPulsar={alIrAAjustes}
         icono={<IconoAjustes size={24} />}
       />
@@ -174,9 +179,12 @@ export function Posicion({
   segunSuPalabra = false,
   apretada = false,
   cuantos = 0,
+  quedan = 0,
 }: {
   /** Lo que espera ahí, en rojo encima del icono. */
   readonly cuantos?: number;
+  /** Lo que queda por configurar, con el color de la app (0272). */
+  readonly quedan?: number;
   readonly segunSuPalabra?: boolean;
   /** Muchas en la barra: letra un punto más pequeña y más juntas. */
   readonly apretada?: boolean;
@@ -193,6 +201,7 @@ export function Posicion({
       // Lo que hace que un lector de pantalla diga «pagina actual» sin que haya
       // que escribirlo en el texto.
       aria-current={activa ? 'page' : undefined}
+      {...loQueQuedaPorHacer(quedan)}
       className={clases(
         // `min-w-0`: sin él, un botón flexible no baja del ancho de su palabra, el
         // recorte de abajo no llegaba a actuar y a 320 px la barra se salía por los
@@ -212,11 +221,11 @@ export function Posicion({
       // 4,5:1 en claro (entrega V).
       {...(activa && acento !== undefined ? { style: { color: acentoParaTexto(acento) } } : {})}
     >
-      {cuantos > 0 ? (
+      {cuantos > 0 || quedan > 0 ? (
         <span className="relative">
           {icono}
           <span className="absolute -right-[14px] -top-[8px]">
-            <NumeroRojo cuantos={cuantos} />
+            {cuantos > 0 ? <NumeroRojo cuantos={cuantos} /> : <NumeroDelAcento cuantos={quedan} />}
           </span>
         </span>
       ) : (

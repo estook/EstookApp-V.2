@@ -60,8 +60,8 @@ export const IDIOMAS = ['es', 'ca', 'gl', 'eu', 'en'] as const;
 export type Idioma = (typeof IDIOMAS)[number];
 
 export const NOMBRE_DEL_IDIOMA: Readonly<Record<Idioma, string>> = {
-  es: 'Espanol',
-  ca: 'Catala',
+  es: 'Castellano',
+  ca: 'Català',
   gl: 'Galego',
   eu: 'Euskara',
   en: 'English',

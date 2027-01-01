@@ -159,7 +159,7 @@ export function ElHorarioEnUber({
                 etiqueta="Usar el horario de Google"
                 ayuda={
                   !horario.hayGoogle
-                    ? 'Tu local no está en Google: ponlo en Estook › Ajustes › Tu local'
+                    ? 'Tu local no está en Google: ponlo en Estook › Ajustes › Datos y marca'
                     : deGoogle
                       ? 'El que tienes puesto en Google'
                       : 'Apagado: el horario de abajo es el tuyo'

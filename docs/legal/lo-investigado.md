@@ -92,6 +92,16 @@ Leído el 30-dic-2026, para la [0257](../decisiones/0257-lo-que-ahorra-teclear.m
 - **CITADO.** Sus datos son «meramente informativos».
 - **Lo que se le manda**: lo escrito en «Calle y número» y el municipio o el código postal del local. Ni el nombre, ni el teléfono, ni el piso, ni qué local pregunta.
 
+### A37 · Cobrar sin la facturación puesta
+
+Leído el 1-ene-2027, para la [0270](../decisiones/0270-la-pausa-del-1-ene.md), apartado 4.
+
+- **CITADO.** Hay que hacer factura o ticket de las ventas, y también «por los pagos recibidos con anterioridad» a entregar lo vendido ([RD 1619/2012, art. 2.1](https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696)). La AEAT dice lo mismo de [los pagos anticipados](https://sede.agenciatributaria.gob.es/Sede/iva/facturacion-registro/facturacion-iva/obligacion-facturar.html).
+- **CITADO.** Se hace en el momento de la operación; si el cliente es una empresa o un profesional, antes del día 16 del mes siguiente (art. 11.1).
+- **CITADO.** No hace falta en el régimen simplificado, salvo si la cuota se calcula por ingresos (art. 3.1.c), ni en el recargo de equivalencia (art. 3.1.b). Pero **siempre** si el cliente la pide como empresa o profesional (art. 2.2.a).
+- **INTERPRETACIÓN.** Un pedido online pagado con tarjeta al pedir es un pago por adelantado: su ticket se hace al cobrarlo, no al recogerlo.
+- **RESUELTO.** El Real Decreto-ley 43/2026, que lleva VERI\*FACTU de los restaurantes al 6 de octubre de 2028, está convalidado: [BOE-A-2026-27040](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-27040), del 24-dic-2026.
+
 ## B · Pagos
 
 | N.º    | Lo que dice la fuente                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Etiqueta                                                                         |

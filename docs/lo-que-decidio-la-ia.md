@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- La pausa antes de Los menús (1-ene), en la [0270](decisiones/0270-la-pausa-del-1-ene.md), apartado 5: que lo que queda para el final tenga su documento, y que el encargo entero de Richi viva en la decisión.
 - Tapaya, repasado (1-ene), en la [0269](decisiones/0269-tapaya-repasado.md), apartado 3: que una devolución que no sale se avise también a quien la hizo y al gerente, y que las palabras de Tapaya no lleguen a la pantalla.
 - Volver al pedido (31-dic), en la [0268](decisiones/0268-volver-al-pedido.md), apartado 2: que el móvil del cliente recuerde solo la llave de su pedido, doce horas; que quien vuelve sin ella no lo vea; y que Fogón siga traduciendo cada hora.
 - Pagar online (31-dic), en la [0267](decisiones/0267-pagar-online.md), apartado 5: que lo de la web sea «tarjeta» con su señal y no otra forma de pago, que salga marcado pagar ahora, que los diez minutos cuenten desde que paga, y que un ticket de la web no se pueda cambiar a efectivo.

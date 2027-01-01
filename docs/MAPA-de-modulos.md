@@ -15,6 +15,19 @@ del código.** No se empieza una con un fallo de la anterior. Las que esperan a 
 
 ## 1 · Lo que queda, en orden
 
+### La pausa del 1-ene · va antes que todo lo demás
+
+Richi paró antes de Los menús «para dejar perfecto lo más importante» ([0270](decisiones/0270-la-pausa-del-1-ene.md), con el encargo entero). **Entre bloque y bloque se le espera**, y una pantalla nueva no se programa sin su maqueta aprobada.
+
+| Bloque | Qué                                                       | Cómo va                                                                                                                                             |
+| ------ | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1      | Repasar Tapaya y poner los documentos al día              | Hecho ([0269](decisiones/0269-tapaya-repasado.md)), menos la limpieza, que espera su sí                                                             |
+| 2      | No cobrar online sin la facturación puesta                | Las opciones, en la 0270, apartado 4. **Espera a que Richi decida**                                                                                 |
+| 3      | Los ajustes nuevos: inventario, maqueta y construirlos    | Por hacer: primero el inventario y la maqueta                                                                                                       |
+| 4      | Añadir un local, cerrarlo, y cada uno con su plan         | Por hacer: primero la propuesta y la maqueta                                                                                                        |
+| 5      | El alta de verdad: una que no se omite y otra que explica | Por hacer: primero la propuesta y las maquetas                                                                                                      |
+| 6      | Probarlo todo con una cuenta nueva                        | Por hacer. **Al acabar se abre [lo que queda para el final](lo-que-queda-para-el-final.md)** y se le recuerda a Richi, antes de seguir con lo demás |
+
 ### A · Lo que pidió Richi al cerrar la auditoría
 
 La auditoría a fondo está hecha: [el informe final](auditorias/auditoria-2026-12-25-parte-6-el-informe-final.md) dice qué falta para vender. Lo que contestó Richi, en la [0224](decisiones/0224-lo-que-decidio-richi-del-informe-final.md), **va antes del APPCC**.

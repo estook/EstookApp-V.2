@@ -21,6 +21,7 @@ import type { HorarioDeLaSemana } from './la-carta-en-las-plataformas.ts';
 
 const ABIERTA: LoQueAbreLaTienda = {
   empezada: true,
+  seSabeQuienVende: true,
   recoger: true,
   aDomicilio: false,
   hayCajaAbierta: true,

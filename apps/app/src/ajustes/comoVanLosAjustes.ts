@@ -8,6 +8,7 @@ import {
   type Icono,
 } from '@estook/iconos';
 import { plural, sePuedeDejar } from '@estook/dominio';
+import { loQueFaltaPorDecir } from '../carta/laTiendaOnline.ts';
 import type { LaPuestaEnMarcha, PasoDeLaPuestaEnMarcha } from '../ganchos/usarLaPuestaEnMarcha.ts';
 import { rutaDelAjuste, type Ajuste } from '../pantallas/lasSeccionesDeAjustes.ts';
 import type { ComoVanLosAjustes } from './contrato.ts';
@@ -275,6 +276,17 @@ function comoEsta(id: string, sabe: LoQueSeSabe): ComoVaUno {
       const lo = van.pedidosOnline;
       if (lo === null) return {};
       if (!lo.empezada) return { pone: 'Sin empezar' };
+      if (lo.falta !== undefined && lo.falta.length > 0) {
+        return {
+          estado: 'falta',
+          pone: 'No pueden abrir todavía',
+          paso: {
+            que: 'Di quién vende en tu tienda online',
+            debajo: loQueFaltaPorDecir(lo.falta).frase,
+            boton: 'Verlo',
+          },
+        };
+      }
       if (lo.recoger && lo.aDomicilio)
         return { estado: 'bien', pone: 'Para recoger y a domicilio' };
       if (lo.recoger) return { estado: 'bien', pone: 'Para recoger' };

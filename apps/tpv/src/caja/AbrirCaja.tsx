@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
-import { enDinero, laCajaDeOtroDia } from '@estook/dominio';
+import {
+  COMO_SE_DICE_LO_QUE_FALTA,
+  enDinero,
+  esLoQueFaltaParaVender,
+  laCajaDeOtroDia,
+} from '@estook/dominio';
+import { puedeEditar } from '@estook/permisos';
 import { Cargando, ErrorEnCristiano } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { LoApruebaUnEncargado } from '../mesa/LoApruebaUnEncargado.tsx';
@@ -65,6 +71,29 @@ export function AbrirCaja({
             irA('caja/cerrar');
           },
         }}
+        alVolver={alVolver}
+      />
+    );
+  }
+
+  // **Sin la facturación no hay ticket, y sin ticket no se cobra** (0275): se dice aquí, antes de abrir, y no
+  // con el cliente delante. Con la caja ya abierta no sale nunca.
+  if (c.abierta === null && esLoQueFaltaParaVender(c.faltaParaVender)) {
+    const puedePonerla = puedeEditar(yo.permisos, 'accion.alta_de_facturacion');
+    return (
+      <Aviso
+        titulo="Antes de abrir, acaba tu facturación"
+        frase={`${COMO_SE_DICE_LO_QUE_FALTA[c.faltaParaVender]} Cada cobro lleva su ticket, y todavía no se puede hacer. Las mesas y la cocina funcionan igual.${puedePonerla ? '' : ' La pone quien lleva el local, en Estook › Ajustes › Facturación.'}`}
+        {...(puedePonerla
+          ? {
+              accion: {
+                texto: 'Ir a Facturación',
+                alTocar: () => {
+                  irA('ajustes/facturacion');
+                },
+              },
+            }
+          : {})}
         alVolver={alVolver}
       />
     );

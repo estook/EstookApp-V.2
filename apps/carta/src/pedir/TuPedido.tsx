@@ -467,8 +467,8 @@ export function TuPedido({
         <details>
           <summary>{di('quien_vende')}</summary>
           <p>
-            {[vende.nombre, vende.nif, vende.direccion, vende.telefono]
-              .filter((x) => x !== null && x !== '')
+            {[vende.nombre, vende.nif, vende.direccion, vende.telefono, vende.correo]
+              .filter((x) => x != null && x !== '')
               .join(' · ')}
           </p>
         </details>

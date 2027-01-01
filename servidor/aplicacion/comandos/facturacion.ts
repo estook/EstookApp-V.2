@@ -27,6 +27,7 @@ import { apuntarUnFallo } from '../../infraestructura/fallos.ts';
 import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elLocalDeLaSesion } from '../alta.ts';
 import { hacerElPdf, hechoEl, type UnPdf } from '../documentos.ts';
+import { PAGOS_SIN_TICKET, hayPagosSinTicket } from '../hay-pago-online.ts';
 import {
   enLaBase,
   exigirElPaso,
@@ -808,6 +809,10 @@ export const quitarLaEmpresa = comando<Record<string, never>, { readonly quitada
 
   async ejecutar(contexto) {
     const localId = elLocalDeLaSesion(contexto);
+    // **Primero sale el ticket de lo ya pagado en la web** (0275): sin la empresa no se podría hacer nunca.
+    if (await hayPagosSinTicket(contexto, localId)) {
+      throw new FalloDeAplicacion('faltan_datos', { porque: PAGOS_SIN_TICKET });
+    }
     await enLaBase(() => contexto.sql`select estook.quitar_la_empresa(${localId}::uuid)`);
     return { quitada: true };
   },

@@ -60,6 +60,9 @@ export function DatosDelLocal() {
           poblacion: alta.ficha.poblacion,
           provincia: alta.ficha.provincia,
           telefono: alta.ficha.telefono,
+          ...(alta.ficha.correoParaClientes === undefined
+            ? {}
+            : { correoParaClientes: alta.ficha.correoParaClientes }),
           horaDeCorte: alta.ficha.horaDeCorte,
         }}
         cliente={cliente}

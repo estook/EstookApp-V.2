@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 1 de enero de 2027, con las puertas de la ley** ([0275](../decisiones/0275-las-puertas-de-la-ley.md), pedidas por Richi), sin cambiar de versión: el **Anexo** (11.6) dice que sin la facturación no se abre la caja, y que no se cierra con un pedido pagado en la web sin su ticket; y el **Plan**, que la parte 2 de M35 está hecha.
+
 **El 1 de enero de 2027, con las condiciones y el camino nuevo** ([0274](../decisiones/0274-las-condiciones-y-el-camino-nuevo.md), pedido por Richi), sin cambiar de versión: el **Plan** ordena su parte D en lo nuevo y lo que ya teníamos, con cinco fichas más (M35 a M39), y «Llevarte tus datos» sale de M27. El **Manifiesto** avisa en el capítulo 8 de que el alta cambia.
 
 **El 1 de enero de 2027, con lo que la ley pide al empezar** ([0273](../decisiones/0273-lo-que-la-ley-pide-al-empezar.md), pedido por Richi; solo documentos): ningún maestro cambia todavía. Cambiarán con los bloques 2 y 5.

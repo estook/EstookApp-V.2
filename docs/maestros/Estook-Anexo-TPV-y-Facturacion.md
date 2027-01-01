@@ -1528,6 +1528,8 @@ En el aparato nuevo
 2. **«Está correcto · Abrir caja»** con un toque, o **«Contar»**: billetes y monedas, de 500 € a 1 céntimo, con el `+` y el `−` o escribiendo la cantidad de cada uno, y el total sumándose solo.
 3. **Empezar**: el cajón se abre para meter el fondo, y queda a nombre de quien la empezó.
 
+**Sin poder hacer tickets no se abre** ([0275](../decisiones/0275-las-puertas-de-la-ley.md)): si falta algo de la facturación, lo dice ahí, antes de abrir, y lleva a ponerlo. Las mesas y la cocina siguen igual, y una caja ya abierta no se cierra por eso. **Tampoco se cierra la última con un pedido ya pagado en la web y sin su ticket.**
+
 **Durante el día:**
 
 - **«Abrir el cajón»**, un solo botón para todo lo que no es una venta, que **siempre pregunta para qué** (Richi, 28-oct; como el «No sale», «Pay out» y «Cash in» de Toast): **Cambio** (sin importe), **Sacar dinero** (importe y motivo: **compras, un proveedor, propinas, al banco u otro**) o **Meter dinero** (importe y motivo: **cambio del banco u otro**); con «otro», se escribe. Con permiso de encargado: si quien está dentro no lo tiene, lo aprueba uno con su PIN ahí mismo. Rastro siempre (10.6); sale en el X y en el Z.

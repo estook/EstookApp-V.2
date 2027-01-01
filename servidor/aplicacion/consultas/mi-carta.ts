@@ -75,6 +75,8 @@ export interface UnPlato {
   readonly alergenos: readonly string[];
   /** Los que trae su receta, sumados de sus ingredientes: no se pueden quitar desde aquí. */
   readonly alergenosDeLaReceta: readonly string[];
+  /** Alguien ha dicho que no lleva ninguno (0275). Falso y sin ninguno: nadie lo ha mirado. */
+  readonly sinAlergenos: boolean;
   /** De 0 (nada) a 3 guindillas. */
   readonly picante: number;
   /** Vegetariano, vegano. */
@@ -164,6 +166,7 @@ interface FilaDePlato {
   precios: Record<string, number> | null;
   unidades_por_racion: number | null;
   alergenos: string[];
+  sin_alergenos: boolean;
   picante: number;
   distintivos: string[];
   en_la_carta: boolean;
@@ -222,6 +225,7 @@ export async function losPlatos(
              p.foto_clave, p.miniatura_clave, p.orden, p.activo, p.version,
              p.unidades_por_racion, p.alergenos, p.picante, p.distintivos, p.en_la_carta,
              p.recomendado, to_jsonb(p) ->> 'categoria_fiscal' as categoria_fiscal,
+             coalesce((to_jsonb(p) ->> 'sin_alergenos')::boolean, false) as sin_alergenos,
              (select s.nombre from estook.seccion_de_carta s where s.id = p.seccion_id) as seccion,
              (select to_jsonb(s) ->> 'categoria_fiscal'
                 from estook.seccion_de_carta s where s.id = p.seccion_id) as del_tipo,
@@ -265,6 +269,7 @@ export async function losPlatos(
       unidadesPorRacion: f.unidades_por_racion,
       alergenos: f.alergenos,
       alergenosDeLaReceta: [...alergenosDeLaReceta(receta?.lineas ?? [], elLibro.libro)],
+      sinAlergenos: f.sin_alergenos,
       picante: f.picante,
       distintivos: f.distintivos,
       vinculadoA:

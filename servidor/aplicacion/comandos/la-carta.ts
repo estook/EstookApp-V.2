@@ -20,6 +20,7 @@ import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { decodificar, esDeVerdadDeEseTipo } from '../ficheros.ts';
 import { elLocalDeLaCarta } from '../consultas/mi-carta.ts';
+import { hayPuertasEnLaBase } from '../las-puertas.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
 import { comoLista } from '../listas.ts';
 import { enNombreDelSistema } from '../pago.ts';
@@ -471,6 +472,8 @@ export const entradaCambiarPlato = z
       .array(z.enum(ALERGENOS as unknown as [string, ...string[]]))
       .max(14)
       .optional(),
+    /** «No lleva ninguno» (0275). Con alguno puesto no cuenta. */
+    sin_alergenos: z.boolean().optional(),
     picante: z.number().int().min(0).max(3).optional(),
     distintivos: z
       .array(z.enum(['vegetariano', 'vegano']))
@@ -490,6 +493,7 @@ interface FilaDelPlato {
   activo: boolean;
   unidades_por_racion: number | null;
   alergenos: string[];
+  sin_alergenos: boolean;
   picante: number;
   distintivos: string[];
 }
@@ -502,8 +506,9 @@ async function elPlatoParaEscribir(
   // `for update`: además del candado, aplica las políticas de escribir (0068).
   const filas = await contexto.sql<FilaDelPlato[]>`
     select nombre, descripcion, seccion_id, precio_centimos, version, activo,
-           unidades_por_racion, alergenos, picante, distintivos
-      from estook.plato
+           unidades_por_racion, alergenos, picante, distintivos,
+           coalesce((to_jsonb(p) ->> 'sin_alergenos')::boolean, false) as sin_alergenos
+      from estook.plato p
      where id = ${platoId}::uuid and local_id = ${localId}::uuid
        for update
   `;
@@ -592,6 +597,17 @@ export const cambiarPlato = comando<EntradaCambiarPlato, { platoId: string; vers
     if (distintivos.join(',') !== antes.distintivos.join(',')) {
       eraAntes['distintivos'] = antes.distintivos;
       cambiado['distintivos'] = distintivos;
+    }
+
+    // Poner uno quita el «No lleva ninguno», y antes que nada: la base no deja las dos cosas (0218).
+    const sinAlergenos = alergenos.length === 0 && (entrada.sin_alergenos ?? antes.sin_alergenos);
+    if (sinAlergenos !== antes.sin_alergenos && (await hayPuertasEnLaBase(contexto))) {
+      apunta('sin_alergenos', antes.sin_alergenos, sinAlergenos);
+      await contexto.sql`
+        update estook.plato
+           set sin_alergenos = ${sinAlergenos}, alergenos = ${comoLista(alergenos)}::text::text[]
+         where id = ${entrada.plato_id}::uuid
+      `;
     }
 
     const filas = await contexto.sql<{ version: number }[]>`

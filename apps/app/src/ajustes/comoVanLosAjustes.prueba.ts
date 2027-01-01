@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { LoDeQuienVende } from '@estook/dominio';
 import { PERMISOS, type PermisosResueltos } from '@estook/permisos';
 import type { LaPuestaEnMarcha } from '../ganchos/usarLaPuestaEnMarcha.ts';
 import { AJUSTES, ajustesQueVe, type QuienMira } from '../pantallas/lasSeccionesDeAjustes.ts';
@@ -59,7 +60,7 @@ const LISTO: ComoVanLosAjustes = {
   objetivos: { genero: 30, personal: 33, merma: 3 },
   aparatos: { cajas: 1, otros: 2 },
   carta: { publicada: true, abre: 'estook', lenguas: 3 },
-  pedidosOnline: { empezada: true, recoger: true, aDomicilio: true },
+  pedidosOnline: { empezada: true, recoger: true, aDomicilio: true, falta: [] },
   canales: losCanales,
   facturacion: { como: { estado: 'lista' }, firmaPedida: false },
   cobro: { estado: 'activado', internet: 'activado', faltaAlgo: false },
@@ -332,6 +333,23 @@ describe('lo que dice cada fila', () => {
     expect(comoVa('datos-del-local', sabe(NUEVO, { cuenta: sinTpv })).paso?.debajo).toBe(
       'Salen en tu carta online',
     );
+  });
+
+  it('una tienda online que no puede abrir dice qué falta; sin empezar, no se pide nada (0275)', () => {
+    const con = (falta: readonly LoDeQuienVende[], empezada = true) =>
+      comoVa(
+        'pedidos-online',
+        sabe({ ...LISTO, pedidosOnline: { empezada, recoger: true, aDomicilio: false, falta } }),
+      );
+    expect(con([])).toEqual({ estado: 'bien', pone: 'Para recoger' });
+    expect(con(['correo']).paso?.debajo).toBe('Falta un correo para tus clientes.');
+    expect(con(['empresa', 'telefono', 'correo'])).toMatchObject({
+      estado: 'falta',
+      paso: {
+        debajo: 'Faltan los datos de tu empresa, el teléfono y un correo para tus clientes.',
+      },
+    });
+    expect(con(['correo'], false).estado).toBeUndefined();
   });
 
   it('mientras no se sabe, no se dice nada: ni listo ni falta', () => {

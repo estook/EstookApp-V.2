@@ -228,7 +228,8 @@ test.describe('el catálogo', () => {
     // pasa justo al cambiar de plan. Noventa y seis. Y la 0228 quita `entra_con_contrasena`: quien
     // lleva un local también entra con su PIN. Noventa y cinco. Y la 0231 añade `gestion_no_lo_lleva`:
     // lo que el plan de gestión no lleva. Noventa y seis. Y la 0234 añade dos: `local_cerrado` y
-    // `local_se_cierra`. Noventa y ocho.
+    // `local_se_cierra`. Noventa y ocho. Y la 0275 añade `falta_la_facturacion`: sin poder hacer su
+    // ticket no se cobra. Noventa y nueve.
     await abrir(page);
     await irA(page, 'Avisos y vacíos');
 
@@ -236,7 +237,7 @@ test.describe('el catálogo', () => {
       has: page.getByRole('heading', { name: 'ErrorEnCristiano' }),
     });
     const avisos = seccion.getByRole('alert');
-    await expect(avisos).toHaveCount(98);
+    await expect(avisos).toHaveCount(99);
 
     const texto = (await seccion.innerText()).toLowerCase();
     for (const codigo of [

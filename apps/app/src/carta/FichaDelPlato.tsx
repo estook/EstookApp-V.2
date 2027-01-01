@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { TOPE_DE_RECOMENDADOS, centimos } from '@estook/dominio';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -336,8 +336,16 @@ function ParaEditar({
     plato.unidadesPorRacion === null ? '' : String(plato.unidadesPorRacion),
   );
   const [alergenos, setAlergenos] = useState<readonly string[]>(plato.alergenos);
+  const [sinAlergenos, setSinAlergenos] = useState(plato.sinAlergenos === true);
   const [picante, setPicante] = useState(plato.picante);
   const [distintivos, setDistintivos] = useState<readonly string[]>(plato.distintivos);
+  // Desde Pedidos online se viene a poner los alérgenos: la lista sale abierta, y a la vista (0275).
+  const [parametros] = useSearchParams();
+  const aLosAlergenos = parametros.get('ver') === 'alergenos';
+  const susAlergenos = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (aLosAlergenos) susAlergenos.current?.scrollIntoView({ block: 'start' });
+  }, [aLosAlergenos]);
   const [vinculando, setVinculando] = useState(false);
   const { permisos } = usarSesion();
   const refrescarLasFichas = usarRefrescarLasFichas();
@@ -369,6 +377,7 @@ function ParaEditar({
     Object.keys(preciosCambiados).length > 0 ||
     unidadesLeidas !== plato.unidadesPorRacion ||
     !mismaLista(alergenos, plato.alergenos) ||
+    sinAlergenos !== (plato.sinAlergenos === true) ||
     picante !== plato.picante ||
     !mismaLista(distintivos, plato.distintivos);
 
@@ -392,6 +401,7 @@ function ParaEditar({
         ? {}
         : { unidades_por_racion: unidadesLeidas }),
       ...(mismaLista(alergenos, plato.alergenos) ? {} : { alergenos }),
+      ...(sinAlergenos === (plato.sinAlergenos === true) ? {} : { sin_alergenos: sinAlergenos }),
       ...(picante === plato.picante ? {} : { picante }),
       ...(mismaLista(distintivos, plato.distintivos) ? {} : { distintivos }),
     });
@@ -600,8 +610,11 @@ function ParaEditar({
       )}
 
       <details
+        ref={susAlergenos}
         open={
+          aLosAlergenos ||
           plato.alergenos.length > 0 ||
+          plato.sinAlergenos === true ||
           plato.picante > 0 ||
           plato.distintivos.length > 0 ||
           plato.unidadesPorRacion !== null ||
@@ -616,7 +629,13 @@ function ParaEditar({
           <ElegirAlergenos
             puestos={alergenos}
             deLaReceta={plato.alergenosDeLaReceta}
-            alCambiar={setAlergenos}
+            alCambiar={(puestos) => {
+              setAlergenos(puestos);
+              if (puestos.length > 0) setSinAlergenos(false);
+            }}
+            {...(plato.sinAlergenos === undefined
+              ? {}
+              : { ninguno: { puesto: sinAlergenos, alCambiar: setSinAlergenos } })}
           />
           {plato.alergenosDeLaReceta.length > 0 && (
             <p className="text-etiqueta text-texto-suave">

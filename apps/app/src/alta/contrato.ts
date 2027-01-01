@@ -36,6 +36,8 @@ export interface ElAltaDelLocal {
     readonly poblacion: string | null;
     readonly provincia: string | null;
     readonly telefono: string | null;
+    /** El que ve quien compra por internet (0275). Una API de antes no lo dice. */
+    readonly correoParaClientes?: string | null;
     readonly zonaHoraria: string;
     readonly horaDeCorte: string;
     readonly territorio: string;

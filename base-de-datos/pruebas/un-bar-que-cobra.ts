@@ -230,6 +230,14 @@ export async function levantarUnBar({
     },
   );
   for (const c of creados) plato[c.nombre] = c.platoId;
+  // Lo que pide la ley para vender por internet (0275): quién vende, y los alérgenos dichos.
+  await comoDuena(
+    "update estook.local set correo_para_clientes = 'hola@bar-de-prueba.example' where id = $1",
+    [local],
+  );
+  await comoDuena('update estook.plato set sin_alergenos = true where seccion_id = $1', [
+    seccionId,
+  ]);
   for (const [nombre, deQue, cantidad, unidad] of [
     ['Hamburguesa', 'Carne', 200, 'g'],
     ['Caña', 'Cerveza', 1, 'ud'],

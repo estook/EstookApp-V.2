@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
   COLOR_DE_LA_TIENDA_DE_SERIE,
@@ -10,7 +11,9 @@ import {
   elEnlaceDeLaTienda,
   elHorarioEnCorto,
   losCodigosPostalesDe,
+  type LoDeQuienVende,
 } from '@estook/dominio';
+import { puedeEditar } from '@estook/permisos';
 import {
   IconoAlmacen,
   IconoAnadir,
@@ -25,6 +28,7 @@ import {
   IconoReparto,
 } from '@estook/iconos';
 import {
+  Aviso,
   Boton,
   ErrorEnCristiano,
   LogoDePlataforma,
@@ -35,9 +39,11 @@ import {
 } from '@estook/ui';
 import { ElHorarioDeLaTienda } from './ElHorarioDeLaTienda.tsx';
 import { usarLosCambiosDeLaTienda, type Hacer } from '../ganchos/usarLosCambiosDeLaTienda.ts';
+import { usarSesion } from '../sesion/Sesion.tsx';
 import {
   comoSeDiceLaTienda,
   enEurosParaEscribir,
+  loQueFaltaPorDecir,
   losPlatosDe,
   type MiTiendaOnline,
   type PlatoOnline,
@@ -109,9 +115,9 @@ export function PedidosOnline({
         >
           {como.estado}
         </span>{' '}
-        · {como.mas}
-        {tienda.direccion !== null && <CopiarElEnlace local={tienda.direccion} />}
+        · {como.mas} {tienda.direccion !== null && <CopiarElEnlace local={tienda.direccion} />}
       </Franja>
+      <LoQueFaltaParaAbrir falta={tienda.faltaDeQuienVende ?? []} />
       {error !== null && <ErrorEnCristiano error={error} />}
       <Segmentos
         etiqueta="Qué miras de tu tienda"
@@ -132,6 +138,40 @@ export function PedidosOnline({
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * **Sin quien vende, la tienda no abre** (0275; Ley 34/2002, art. 10): qué falta y dónde se pone. Quien no puede
+ * cambiar los Ajustes lo lee y sabe a quién decírselo.
+ */
+function LoQueFaltaParaAbrir({ falta }: { readonly falta: readonly LoDeQuienVende[] }) {
+  const navegar = useNavigate();
+  const { permisos } = usarSesion();
+  if (falta.length === 0) return null;
+  const { frase, boton, ruta } = loQueFaltaPorDecir(falta);
+  const puede = puedeEditar(permisos, 'app.ajustes');
+  return (
+    <Aviso
+      tono="atencion"
+      titulo="Tu tienda no puede abrir todavía"
+      {...(puede
+        ? {
+            accion: (
+              <Boton
+                onClick={() => {
+                  void navegar(ruta);
+                }}
+              >
+                {boton}
+              </Boton>
+            ),
+          }
+        : {})}
+    >
+      {frase} La ley pide que quien compra sepa quién vende.
+      {!puede && ' Lo pone quien lleva el local, en Ajustes.'}
+    </Aviso>
   );
 }
 
@@ -269,6 +309,7 @@ const LO_QUE_SE_VE: Readonly<
   a_la_venta: { texto: 'A la venta', tono: 'bg-bien-suave text-bien' },
   agotado: { texto: 'Agotado', tono: 'bg-mal-suave text-mal' },
   sin_precio: { texto: 'Sin precio', tono: 'bg-atencion-suave text-atencion' },
+  sin_alergenos: { texto: 'No se vende', tono: 'bg-atencion-suave text-atencion' },
   fuera: { texto: 'Fuera', tono: 'bg-fondo text-texto-suave' },
   al_peso: { texto: 'Al peso', tono: 'bg-fondo text-texto-suave' },
 };
@@ -336,9 +377,12 @@ function LaLista({
                   <div className="min-w-0">
                     <b className="line-clamp-2 font-semibold leading-tight">{p.nombre}</b>
                     {p.faltanAlergenos ? (
-                      <small className="block text-[12px] font-semibold text-atencion">
+                      <Link
+                        to={`/carta/carta?plato=${p.id}&ver=alergenos`}
+                        className="-my-[6px] inline-flex min-h-[32px] items-center text-[12px] font-semibold text-atencion underline-offset-2 hover:underline"
+                      >
                         Faltan sus alérgenos
-                      </small>
+                      </Link>
                     ) : (
                       <small
                         className={clases(
@@ -472,6 +516,7 @@ const LO_DE_COBRAR_POR_INTERNET = {
   activado: 'Con Estook Pay. Se cobra cuando aceptas el pedido.',
   revisando: 'Se está revisando tu alta para cobrar por internet.',
   falta_algo: 'Falta algo de tu alta. Míralo en Ajustes, en Cobro con tarjeta.',
+  sin_facturacion: 'Acaba antes tu facturación, en Ajustes: cada cobro lleva su ticket.',
   sin_alta: 'Activa antes el cobro con tarjeta, en Ajustes.',
   no_pedido: 'Tu cobro con tarjeta es solo para el local. Escríbenos a info@estook.com.',
   rechazado: 'No se ha aprobado cobrar por internet. Escríbenos a info@estook.com.',

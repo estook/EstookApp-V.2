@@ -140,6 +140,7 @@ export async function sinElAlta(page: Page) {
   expect(respuesta.ok(), await respuesta.text()).toBe(true);
   await recargarSinQueSeCaiga(page);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    /Buen(?:os|as) (?:días|tardes|noches)/,
+    // El primer día en Gestión saluda con «Hola», en cuanto sabe que no hay nada hecho.
+    /Hola|Buen(?:os|as) (?:días|tardes|noches)/,
   );
 }

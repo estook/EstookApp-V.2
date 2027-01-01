@@ -137,11 +137,21 @@ export function ElegirAlergenos({
   puestos,
   deLaReceta,
   alCambiar,
+  ninguno,
 }: {
   readonly puestos: readonly string[];
   readonly deLaReceta: readonly string[];
   readonly alCambiar: (puestos: readonly string[]) => void;
+  /**
+   * «No lleva ninguno» (0275): dejarlo en blanco no es decirlo, y sin decirlo el plato no se vende por
+   * internet. Sin esto, no sale.
+   */
+  readonly ninguno?: {
+    readonly puesto: boolean;
+    readonly alCambiar: (puesto: boolean) => void;
+  };
 }) {
+  const sinNada = puestos.length === 0 && deLaReceta.length === 0;
   return (
     <div role="group" aria-label="Alérgenos" className="grid grid-cols-2 gap-e2 sm:grid-cols-3">
       {ALERGENOS.map((a) => {
@@ -175,6 +185,25 @@ export function ElegirAlergenos({
           </button>
         );
       })}
+      {ninguno !== undefined && sinNada && (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={ninguno.puesto}
+          onClick={() => {
+            ninguno.alCambiar(!ninguno.puesto);
+          }}
+          className={clases(
+            'col-span-full flex min-h-toque items-center justify-center gap-e2 rounded-medio border px-e3 text-secundario transition-colors duration-rapido',
+            ninguno.puesto
+              ? 'border-texto bg-fondo font-semibold'
+              : 'border-dashed border-borde-fuerte text-texto-suave hover:bg-fondo',
+          )}
+        >
+          {ninguno.puesto && <IconoHecho size={16} className="shrink-0" />}
+          No lleva ninguno de los catorce
+        </button>
+      )}
     </div>
   );
 }

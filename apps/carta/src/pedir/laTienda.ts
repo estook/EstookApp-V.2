@@ -99,6 +99,8 @@ export interface LaTienda {
     readonly nif: string | null;
     readonly direccion: string | null;
     readonly telefono: string | null;
+    /** Una API de antes no lo dice (0275). */
+    readonly correo?: string | null;
   };
   readonly ahora: LaTiendaAhora;
 }

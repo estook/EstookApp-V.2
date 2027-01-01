@@ -23,6 +23,8 @@ export interface LaFicha {
   readonly poblacion: string | null;
   readonly provincia: string | null;
   readonly telefono: string | null;
+  /** El que ve quien compra por internet (0275). Solo en Ajustes: en el alta no se pregunta todavía. */
+  readonly correoParaClientes?: string | null;
   readonly horaDeCorte: string;
 }
 
@@ -50,6 +52,8 @@ export function LaFichaDelLocal({
   const [poblacion, setPoblacion] = useState(ficha.poblacion ?? '');
   const [provincia, setProvincia] = useState(ficha.provincia ?? '');
   const [telefono, setTelefono] = useState(ficha.telefono ?? '');
+  const conCorreo = ficha.correoParaClientes !== undefined;
+  const [correo, setCorreo] = useState(ficha.correoParaClientes ?? '');
   const [horario, setHorario] = useState<readonly string[] | null>(null);
   const [deGoogle, setDeGoogle] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -80,6 +84,7 @@ export function LaFichaDelLocal({
       poblacion: poblacion.trim() || null,
       provincia: provincia.trim() || null,
       telefono: telefono.trim() || null,
+      ...(conCorreo ? { correo_para_clientes: correo.trim() || null } : {}),
     });
     if (!respuesta.ok) {
       alFallar(respuesta.error);
@@ -185,6 +190,21 @@ export function LaFichaDelLocal({
           }}
         />
       </div>
+
+      {conCorreo && (
+        <Campo
+          etiqueta="Correo para tus clientes"
+          tipo="correo"
+          name="correo-para-clientes"
+          // El de la cuenta es de una persona: el navegador no lo tiene que proponer aquí.
+          autoComplete="off"
+          ayuda="Lo ve quien te compra por internet. El de tu cuenta no se enseña a nadie."
+          value={correo}
+          onChange={(evento) => {
+            setCorreo(evento.target.value);
+          }}
+        />
+      )}
 
       <details className="text-secundario">
         <summary className="min-h-toque cursor-pointer py-e1 text-texto-suave">

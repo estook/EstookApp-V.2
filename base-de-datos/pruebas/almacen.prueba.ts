@@ -989,6 +989,9 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'puede_llevar_la_caja',
       'puede_ver_el_canal',
       // El rediseño del TPV, la entrada (0153): la hora y el nombre de pila de quien abrió la caja.
+      // La 0218 (0275): la base también niega un pago sin su ticket y un pedido online sin quien vende.
+      'que_el_pago_tenga_ticket',
+      'que_haya_quien_venda_online',
       'quien_abrio_la_caja',
       // El pago de los pedidos online (0267): la cuenta y el plan de un local, para quien pide sin tener
       // cuenta. Solo contesta al sistema.

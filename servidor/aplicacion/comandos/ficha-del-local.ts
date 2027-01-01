@@ -9,6 +9,7 @@ import {
 import { publicar } from '../../eventos/bandeja.ts';
 import { elLocalDeLaSesion, laOrganizacionDeLaSesion, respondido } from '../alta.ts';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
+import { hayPuertasEnLaBase } from '../las-puertas.ts';
 
 /**
  * La ficha del local (M5) · pasos 2, 4 y 6 del alta.
@@ -103,6 +104,8 @@ export const entradaDondeEsta = z
       .trim()
       .regex(/^[0-9+ ()-]{7,24}$/, 'Ese teléfono no tiene forma de teléfono.')
       .nullable(),
+    /** El que ve quien compra por internet (0275). Una app de antes no lo manda: se queda como está. */
+    correo_para_clientes: z.string().trim().max(120).check(z.email()).nullable().optional(),
     // Con nombre de zona, y de verdad (auditoría del 20-oct): una zona que no existe
     // dejaba el local sin poder calcular su jornada, y cada pantalla con fecha daba un 500.
     zona_horaria: z
@@ -147,6 +150,12 @@ export const guardarDondeEsta = comando<EntradaDondeEsta, { localId: string }>({
              zona_horaria  = coalesce(${entrada.zona_horaria ?? null}, zona_horaria)
        where id = ${localId}
     `;
+    if (entrada.correo_para_clientes !== undefined && (await hayPuertasEnLaBase(contexto))) {
+      await contexto.sql`
+        update estook.local set correo_para_clientes = ${entrada.correo_para_clientes}
+         where id = ${localId}
+      `;
+    }
 
     await contexto.sql`
       select estook.anotar(

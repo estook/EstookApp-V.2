@@ -310,7 +310,7 @@ export const AJUSTES: readonly Ajuste[] = [
     nombre: 'Nombre, dirección y teléfono',
     icono: IconoLocal,
     palabras:
-      'nombre local dirección calle teléfono código postal población provincia hora corte cierre editar cambiar',
+      'nombre local dirección calle teléfono correo email clientes código postal población provincia hora corte cierre editar cambiar',
   },
   {
     id: 'google',

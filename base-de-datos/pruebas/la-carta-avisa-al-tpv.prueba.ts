@@ -1,10 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { tokenDelAparato } from '@estook/dominio';
+import { codigoEn } from '../../servidor/dominio/doble-factor.ts';
+import { verifactiDeMentira } from '../../servidor/facturacion/verifacti-de-mentira.ts';
 import { alSegundoDeMentira } from '../../servidor/infraestructura/al-segundo.ts';
 import {
   LO_QUE_NO_MIRA_EL_TPV,
   TABLAS_DE_LA_CARTA,
 } from '../../servidor/aplicacion/la-carta-avisa.ts';
+import {
+  ADMIN_DE_EJEMPLO,
+  CLAVE_DE_EJEMPLO,
+  SECRETO_DEL_ADMIN_DE_EJEMPLO,
+} from '../semillas/acceso.ts';
 import { levantarBase, migraciones, reversiones, type BaseDePrueba } from './entorno.ts';
 import { elFallo, entrarFichando, losDatos, montarLaApi, type ApiDePrueba } from './despachador.ts';
 
@@ -51,12 +58,44 @@ async function crearPlatos(seccionId: string, platos: [string, number][]): Promi
   ).creados.map((p) => p.platoId);
 }
 
+/** La empresa de pruebas y sus series: sin poder hacer tickets, la caja no se abre (0275). */
+async function conLaFacturacion() {
+  await base.bd.query(
+    `insert into estook.suscripcion (organizacion_id, estado, de_la_casa)
+     select organizacion_id, 'activa', true from estook.local where id = $1
+     on conflict (organizacion_id) do update set de_la_casa = true`,
+    [barCentro],
+  );
+  const admin = losDatos<{ token: string }>(
+    await api.ejecutar(null, 'entrar_en_admin', {
+      correo: ADMIN_DE_EJEMPLO,
+      contrasena: CLAVE_DE_EJEMPLO,
+    }),
+  );
+  losDatos(
+    await api.ejecutar(admin.token, 'superar_doble_factor', {
+      codigo: await codigoEn(SECRETO_DEL_ADMIN_DE_EJEMPLO, new Date(Date.now())),
+    }),
+  );
+  losDatos(
+    await api.ejecutar(admin.token, 'admin_poner_la_empresa_de_pruebas', { local_id: barCentro }),
+  );
+  losDatos(
+    await api.ejecutar(rosa, 'poner_las_series', {
+      ticket: 'T-AV',
+      factura: 'F-AV',
+      rectificativa: 'R-AV',
+      otro_programa: false,
+    }),
+  );
+}
+
 const crearSeccion = async (nombre: string) =>
   losDatos<{ seccionId: string }>(await api.ejecutar(rosa, 'crear_seccion', { nombre })).seccionId;
 
 beforeAll(async () => {
   base = await levantarBase();
-  api = montarLaApi(base.bd, { alSegundo });
+  api = montarLaApi(base.bd, { alSegundo, facturacion: verifactiDeMentira() });
   barCentro = await base.localPorCodigo('bar-centro');
   llaveDeLaCaja = losDatos<{ llave: string }>(
     await api.ejecutar(await api.entrar(ROSA), 'vincular_el_primer_aparato', {
@@ -337,6 +376,7 @@ describe('lo que cambia la caja avisa a los demás aparatos al momento (0225)', 
        on conflict (local_id) do update set caja_la_abren = 'todos'`,
       [barCentro],
     );
+    await conLaFacturacion();
     const [mia, laDeSara] = [crypto.randomUUID(), crypto.randomUUID()];
     await avisa('abrir_caja', { turno_id: mia, contado: { '5000': 3 } });
     for (const [que, mas] of [

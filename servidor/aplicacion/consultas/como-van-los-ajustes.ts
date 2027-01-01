@@ -6,6 +6,7 @@ import {
   type AjusteParaOtroDia,
   type ComoVaLaFacturacion,
   type FuncionDelAparato,
+  type LoDeQuienVende,
 } from '@estook/dominio';
 import { elLocalDeLaSesion, laOrganizacionDeLaSesion } from '../alta.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
@@ -15,8 +16,10 @@ import { loDelLocal } from '../facturacion.ts';
 import { laTiendaDeGlovo } from '../glovo.ts';
 import { losAjustesDeLaCartaOnline } from '../la-carta-online.ts';
 import { laTiendaGuardada } from '../la-tienda-online.ts';
+import { loQueFaltaParaVenderOnline } from '../las-puertas.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
-import { laSuscripcionDe, paraElDominio } from '../pago.ts';
+import { enNombreDelSistema, laSuscripcionDe, paraElDominio } from '../pago.ts';
+import { quienVendeEnElLocal } from '../quien-vende.ts';
 import { losAjustesDeReservas } from '../reservas.ts';
 import { laTiendaDeUber } from '../uber-eats.ts';
 import { cuandoSeSolto } from '../uber-soltado.ts';
@@ -88,6 +91,8 @@ export interface ComoVanLosAjustes {
     readonly empezada: boolean;
     readonly recoger: boolean;
     readonly aDomicilio: boolean;
+    /** Lo que falta de quien vende para poder abrir (0275). */
+    readonly falta: readonly LoDeQuienVende[];
   } | null;
   /** Uber Eats, Glovo y las reservas: nulo sin Estook TPV o a quien no lleva los Ajustes del TPV. */
   readonly canales: {
@@ -289,10 +294,17 @@ async function losPedidosOnline(
   localId: string,
 ): Promise<NonNullable<ComoVanLosAjustes['pedidosOnline']>> {
   const tienda = await laTiendaGuardada(contexto, localId);
+  const empezada = tienda.empezadaEn !== null;
   return {
-    empezada: tienda.empezadaEn !== null,
+    empezada,
     recoger: tienda.recoger,
     aDomicilio: tienda.aDomicilio,
+    falta: empezada
+      ? await loQueFaltaParaVenderOnline(
+          contexto,
+          await enNombreDelSistema(contexto, () => quienVendeEnElLocal(contexto, localId)),
+        )
+      : [],
   };
 }
 

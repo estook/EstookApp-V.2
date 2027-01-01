@@ -50,9 +50,11 @@ Si otro programa se queda la tienda, o se quita en Uber, Estook borraba la conex
 - **En Pausa o en solo lectura** se ve todo y no se cambia nada del local. La contraseña, el doble factor, el idioma, la pantalla y el plan, sí: lo mismo que ya dejaba la API. El PIN no, y por eso no se pide.
 - **El aviso de Uber Eats desconectado** va a quien puede volver a conectarla, también al móvil, y cada uno lo apaga si quiere.
 
+**Y un fallo de antes, que salió al pasar las pruebas** (1-ene): al volver de un restaurante al Centro de control, a veces se acababa en el Resumen y no en la pantalla desde la que se entró. Se navegaba un turno antes de que la pantalla supiera el cambio de sitio. Arreglado en `cambiarDeSitio`, que usan todos los que cambian de restaurante (lección 453).
+
 ## 7 · Lo que se propone y no se ha hecho
 
-Richi preguntó si faltaba algún ajuste. Ninguno es urgente:
+Richi preguntó si faltaba algún ajuste. Lo que contestó de cada uno, en la [0273](0273-lo-que-la-ley-pide-al-empezar.md), apartado 1:
 
 1. **Un solo horario del local.** Hoy el horario se pone en Google, en Uber Eats, en los pedidos online, en las reservas y en los días de trabajo del APPCC. Con uno solo, cerrar el 1 de enero se diría una vez. Es el que más se nota.
 2. **Quién cambió qué**, y cuándo, en los ajustes del local.

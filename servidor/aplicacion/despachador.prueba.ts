@@ -1194,6 +1194,10 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         'empezar_a_conectar_uber',
         'conectar_la_tienda_de_uber',
         'desconectar_uber',
+        // Glovo (0184), también desde Estook (0272): Ajustes › Ventas y canales.
+        'conectar_glovo',
+        'desconectar_glovo',
+        'guardar_lo_de_glovo',
         // Lo que se lleva cada plataforma (0190, la parte 2): en Ajustes › Integraciones de la caja, y
         // la comisión sigue valiendo desde Estook, que la usa en lo que deja cada plato.
         'configurar_canal',
@@ -1387,9 +1391,6 @@ describe('la puerta de Estook TPV (T1, 0107)', () => {
         // El horario de la tienda en Uber (M29 · 2, 0192), en Ajustes › Integraciones de la caja.
         'guardar_el_horario_de_uber',
         // Glovo (M29 · Glovo · 1, 0184): conectarlo en la caja, sus pedidos y su tienda, en el tablero.
-        'conectar_glovo',
-        'desconectar_glovo',
-        'guardar_lo_de_glovo',
         'aceptar_pedido_de_glovo',
         'cancelar_pedido_de_glovo',
         'mas_tiempo_para_glovo',

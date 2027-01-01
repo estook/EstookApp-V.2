@@ -11,6 +11,7 @@ import {
 } from '@estook/dominio';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { Aviso, Boton, Campo, Cargando, ErrorEnCristiano, Tarjeta, aCentimos } from '@estook/ui';
+import { AlPie } from '../ajustes/piezas.tsx';
 import { usarMisObjetivos } from '../ganchos/usarMisObjetivos.ts';
 import { ListaDelSemaforo } from '../objetivos/Semaforo.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
@@ -208,7 +209,7 @@ export function TusObjetivos() {
               </p>
             )}
 
-            <div>
+            <AlPie>
               <Boton
                 tono="principal"
                 cargando={guardando}
@@ -220,7 +221,7 @@ export function TusObjetivos() {
               >
                 Guardar los objetivos
               </Boton>
-            </div>
+            </AlPie>
           </>
         )}
       </div>

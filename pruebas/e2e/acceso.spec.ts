@@ -1,6 +1,12 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
-import { elBotonDeVolver, entrarEnElRestaurante, escribirLaContrasena } from './en-la-app.ts';
+import {
+  abrirElAjuste,
+  elBotonDeVolver,
+  entrarEnElRestaurante,
+  escribirLaContrasena,
+  salirDeEsteAparato,
+} from './en-la-app.ts';
 
 /**
  * M4 · aceptacion, punto por punto.
@@ -157,7 +163,7 @@ test.describe('entrar', () => {
     await abrirSinQueSeCaiga(page, `${APP}#/ajustes/cuenta`);
 
     // El aparato se acuerda de ella y de cómo entró (0200): le pide solo la contraseña.
-    await page.getByRole('button', { name: /^Salir/ }).click();
+    await salirDeEsteAparato(page);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Hola, Rosa');
 
     // Y recargar no la resucita.
@@ -684,11 +690,10 @@ test('quien lleva el local puede dar una contraseña nueva, y se enseña una vez
 test('el doble factor se puede poner Y quitar, no solo poner', async ({ page }) => {
   await entrar(page, 'rosa@ejemplo.estook.com');
   // En su hoja desde las bases firmes (0084): «Contraseña y acceso».
-  await abrirSinQueSeCaiga(page, `${APP}#/ajustes/cuenta#mi-acceso`);
+  const hoja = await abrirElAjuste(page, 'ajustes/cuenta#doble-factor', 'Doble factor');
 
   // La sección existe y ofrece activarlo. Rosa no lo tiene puesto, así que lo
   // que se comprueba aquí es que la pantalla conoce las dos direcciones: antes
   // «Quitarlo» no existía en ningún estado, ni siquiera en el código.
-  await expect(page.getByRole('heading', { name: 'Doble factor' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Activarlo|Terminar de activarlo/ })).toBeVisible();
+  await expect(hoja.getByRole('button', { name: /Activarlo|Terminar de activarlo/ })).toBeVisible();
 });

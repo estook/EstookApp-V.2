@@ -40,7 +40,7 @@ git pull
 
 **Necesitas** la cuenta de prueba de la [111](pasos-de-stripe-de-verdad.md), con la tarjeta de mentira y **al menos dos restaurantes**. **No lo hagas con IKATZ.**
 
-1. Entra en Estook → **Ajustes** → **Suscripción**.
+1. Entra en Estook → **Ajustes** → **Plan y locales** → **Tus locales**.
    - **Debe salir:** «Tus restaurantes», con un «Cerrar» en cada uno.
 2. Toca **Cerrar** en el segundo.
    - **Debe salir:** qué pasa hasta ese día, qué pasa ese día, y cuánto pagas ahora y cuánto después. Pone que hoy no se cobra ni se devuelve nada.
@@ -48,7 +48,7 @@ git pull
    - **Debe salir:** arriba, hasta qué día está pagado y cuánto pagarás después. En su fila, «Se cierra el…» y **No cerrarlo**.
 4. Entra en ese restaurante.
    - **Debe salir:** todo como siempre. Hasta ese día se trabaja igual.
-5. Vuelve a Suscripción y toca **No cerrarlo**.
+5. Vuelve a **Tus locales** y toca **No cerrarlo**.
    - **Debe salir:** la fila como al principio.
 
 ## 6 · El único que queda

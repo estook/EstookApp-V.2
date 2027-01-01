@@ -37,6 +37,7 @@ import {
   unEstadoAlAzar,
 } from '../uber-eats.ts';
 import { apuntarLaPausaSinFin } from '../las-pausas.ts';
+import { olvidarQueSeSolto } from '../uber-soltado.ts';
 import { laNotaConSuAlergia, laNotaDelPedido, loQueCabeEnUnaNota } from '../la-nota-del-reparto.ts';
 
 /**
@@ -141,6 +142,7 @@ export const conectarLaTiendaDeUber = comando<{ tienda_id: string }, TiendaConec
                retraso_minutos = null, retraso_hasta = null, tiempo_mandado = null
       `,
     );
+    await olvidarQueSeSolto(contexto, localId);
     // El token del dueño se usa aquí y se tira con la conexión a medias.
     await borrarLasConexiones(contexto, localId);
     // Si Uber dice que no, el fallo deshace lo de arriba: la tienda y el token siguen para reintentar.
@@ -166,7 +168,15 @@ export const desconectarUber = comando<Record<string, never>, { desconectada: bo
   async ejecutar(contexto) {
     const localId = elLocalDelServicio(contexto);
     const tienda = await laTiendaDeUber(contexto, localId);
+    // «Ya no lo uso»: la que se soltó sola deja de salir en Ajustes (0272).
+    await olvidarQueSeSolto(contexto, localId);
     if (tienda === null) return { desconectada: false };
+    // Se suelta aquí antes de decírselo a Uber: así, cuando Uber avisa de que se ha soltado, ya no está y
+    // nadie recibe un «se ha desconectado» de algo que acaba de pedir. Si Uber no contesta, se deshace.
+    await enNombreDelSistema(
+      contexto,
+      () => contexto.sql`delete from estook.tienda_de_uber where local_id = ${localId}::uuid`,
+    );
     const uber = contexto.uber ?? null;
     if (uber !== null && uber.entorno === tienda.entorno) {
       try {
@@ -178,10 +188,6 @@ export const desconectarUber = comando<Record<string, never>, { desconectada: bo
         }
       }
     }
-    await enNombreDelSistema(
-      contexto,
-      () => contexto.sql`delete from estook.tienda_de_uber where local_id = ${localId}::uuid`,
-    );
     await tocarElServicio(contexto, localId);
     return { desconectada: true };
   },

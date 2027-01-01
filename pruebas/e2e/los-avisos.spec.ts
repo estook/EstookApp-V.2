@@ -3,6 +3,7 @@ import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import {
   API,
   APP,
+  abrirElAjuste,
   consultarEnLaApi,
   elBotonDeVolver,
   entrarEnElRestaurante,
@@ -203,7 +204,7 @@ const QUIEN_Y_QUE: Readonly<Record<string, { readonly correo: string; readonly a
   'movil-safari': { correo: MARCOS, aviso: 'Una nota nueva en el Tablón' },
 };
 
-test('al abrir Avisos, «Notificaciones» sale ya en su sitio y no se mueve', async ({ page }) => {
+test('al abrir Avisos, cada fila sale ya en su sitio y no se mueve', async ({ page }) => {
   await entrarEnLaApp(page, MARCOS);
   await irA(page, 'ajustes/avisos');
   // Lo de arriba, tarde y en dos veces, como con poca cobertura: es cuando saltaba.
@@ -215,8 +216,8 @@ test('al abrir Avisos, «Notificaciones» sale ya en su sitio y no se mueve', as
     const ventana = window as unknown as { sitios: number[] };
     ventana.sitios = [];
     const mirar = () => {
-      const suya = Array.from(document.querySelectorAll('summary')).find((s) =>
-        s.textContent.includes('Notificaciones'),
+      const suya = Array.from(document.querySelectorAll('button')).find((b) =>
+        b.textContent.includes('Qué avisos te llegan'),
       );
       const y = suya === undefined ? null : Math.trunc(suya.getBoundingClientRect().y);
       if (y !== null && ventana.sitios.at(-1) !== y) ventana.sitios.push(y);
@@ -225,8 +226,8 @@ test('al abrir Avisos, «Notificaciones» sale ya en su sitio y no se mueve', as
     requestAnimationFrame(mirar);
   });
   await recargarSinQueSeCaiga(page);
-  await expect(page.locator('summary', { hasText: 'Notificaciones' })).toBeVisible();
-  await expect(page.getByRole('radiogroup', { name: 'Cuándo suena el móvil' })).toBeVisible();
+  const suFila = page.getByRole('button', { name: /^Qué avisos te llegan/ });
+  await expect(suFila).toContainText(/\d+ encendidos/);
   // Un momento más, por si algo llega después y lo empuja.
   await page.waitForTimeout(1000);
   const sitios = await page.evaluate(() => (window as unknown as { sitios: number[] }).sitios);
@@ -248,9 +249,7 @@ test('Ajustes → Avisos: cada uno elige lo suyo, y solo ve lo que le puede lleg
     por_correo: false,
   });
   await entrarEnLaApp(page, correo);
-  await irA(page, 'ajustes/avisos');
-  // «Notificaciones» va plegado (la Ampliación, 0153, arreglo 3): se abre para ver lo que llega.
-  await page.locator('summary', { hasText: 'Notificaciones' }).click();
+  await abrirElAjuste(page, 'ajustes/avisos#mis-avisos', 'Qué avisos te llegan');
   await expect(page.getByText(aviso, { exact: true })).toBeVisible({ timeout: 10_000 });
   // A quien no manda pedidos no se le enseña la subida de un precio.
   await expect(page.getByText('Un proveedor sube un precio', { exact: true })).toHaveCount(0);
@@ -271,8 +270,7 @@ test('Ajustes → Avisos: cada uno elige lo suyo, y solo ve lo que le puede lleg
 
   // Se ha guardado: sigue así al volver.
   await recargarSinQueSeCaiga(page);
-  // Al recargar, «Notificaciones» vuelve plegado (0153).
-  await page.locator('summary', { hasText: 'Notificaciones' }).click();
+  // La hoja sigue abierta al recargar: está en la dirección (0272).
   await expect(campana).not.toBeChecked({ timeout: 10_000 });
   // Y se deja como estaba, para las demás pruebas.
   const devuelto = page.waitForResponse((r) => r.url().includes('/guardar_mis_avisos'));
@@ -283,7 +281,9 @@ test('Ajustes → Avisos: cada uno elige lo suyo, y solo ve lo que le puede lleg
 
 test('el enlace a «Desde cuánto avisa una subida» lleva hasta ella', async ({ page }) => {
   await entrarEnLaApp(page, ROSA);
+  // La dirección de antes: se mudó a Costes y objetivos (0272).
   await irA(page, 'ajustes/avisos#subida-de-precio');
+  await expect(page).toHaveURL(/#\/ajustes\/costes#subida-de-precio$/);
   await expect(
     page.getByRole('radiogroup', { name: 'Desde cuánto avisa una subida de precio' }),
   ).toBeInViewport({ timeout: 10_000 });
@@ -293,7 +293,7 @@ test('la subida de precio la elige quien lleva el local, de fábrica en un 5 %',
   page,
 }) => {
   await entrarEnLaApp(page, ROSA);
-  await irA(page, 'ajustes/avisos');
+  await irA(page, 'ajustes/costes#subida-de-precio');
   const umbral = page.getByRole('radiogroup', { name: 'Desde cuánto avisa una subida de precio' });
   await expect(umbral).toBeVisible({ timeout: 10_000 });
   await expect(umbral.getByRole('radio', { name: '5 %', exact: true })).toHaveAttribute(

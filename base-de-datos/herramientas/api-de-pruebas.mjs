@@ -212,9 +212,10 @@ process.env['VERIFACTI_SECRETO_DE_LOS_AVISOS'] = SECRETO_DE_LOS_AVISOS;
 /**
  * El Stripe de mentira (0048): guarda en memoria y avisa firmado, por el mismo
  * camino que Stripe. Su página de pago es `/api/pruebas/stripe/pagar`, más abajo.
- * La app vuelve a `localhost:5174`, que es donde la sirven las pruebas.
+ * La app vuelve a `localhost:5174/app/`, que es donde la sirven las pruebas: con su carpeta, como la de verdad. Sin ella
+ * había un salto más, y Safari en Windows pierde lo de detrás de la `#` en el segundo.
  */
-process.env['APP_URL'] = process.env['APP_URL'] ?? 'http://localhost:5174/';
+process.env['APP_URL'] = process.env['APP_URL'] ?? 'http://localhost:5174/app/';
 const pagos = pagosDeMentira(`http://localhost:${PUERTO}/api`);
 
 /**

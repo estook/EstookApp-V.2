@@ -780,8 +780,15 @@ test.describe('accesibilidad', () => {
     await page.getByRole('radio', { name: 'Pequeña' }).click();
     const pequena = await medir();
 
+    await page.getByRole('radio', { name: 'Normal' }).click();
+    const normal = await medir();
+
     await page.getByRole('radio', { name: 'Grande' }).click();
     const grande = await medir();
+
+    // Las tres se distinguen: en el móvil «Normal» y «Grande» llegaron a salir iguales (0272).
+    expect(normal).toBeGreaterThan(pequena);
+    expect(grande).toBeGreaterThan(normal);
 
     // 0,9 y 1,15: la grande tiene que ser claramente mayor.
     expect(grande).toBeGreaterThan(pequena * 1.2);

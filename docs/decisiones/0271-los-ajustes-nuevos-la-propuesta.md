@@ -1,6 +1,6 @@
 # 0271 · Los Ajustes nuevos: la propuesta
 
-**1 de enero de 2027. Propuesta: espera el sí de Richi, y hasta entonces no se programa.** Es el bloque 3 de [la pausa](0270-la-pausa-del-1-ene.md). La maqueta está en [`los-ajustes-nuevos.html`](../maquetas/los-ajustes-nuevos.html) y lo que hay hoy, uno a uno, en [los ajustes de hoy](../los-ajustes-de-hoy.md).
+**1 de enero de 2027. Aprobada por Richi, con cambios, y construida en la [0272](0272-los-ajustes-nuevos.md)**, que dice lo que contestó y lo que quedó distinto. Es el bloque 3 de [la pausa](0270-la-pausa-del-1-ene.md). La maqueta está en [`los-ajustes-nuevos.html`](../maquetas/los-ajustes-nuevos.html) y lo que hay hoy, uno a uno, en [los ajustes de hoy](../los-ajustes-de-hoy.md).
 
 **Rediseñar cambia el aspecto, no lo que hace**: no se pierde ningún ajuste. La maqueta lleva, en «Antes y ahora», de dónde sale y dónde queda cada uno.
 

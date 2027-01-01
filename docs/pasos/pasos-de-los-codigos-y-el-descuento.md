@@ -50,7 +50,7 @@ git pull
    - **Debe salir:** «Elige tu plan», con cada precio rebajado, el normal tachado y lo que se paga después.
 3. Elige **Pro** y paga con la tarjeta de prueba de Stripe, `4242 4242 4242 4242`, con cualquier fecha futura y cualquier número detrás.
    - **Debe salir:** el mismo importe en Estook y en Stripe.
-4. En la app, entra en **Ajustes** → **Suscripción**.
+4. En la app, entra en **Ajustes** → **Plan y locales**.
    - **Debe salir:** lo que pagas ahora, cuántos meses quedan y lo que pagarás después.
 
 ## 6 · Sin código, y ponerlo después

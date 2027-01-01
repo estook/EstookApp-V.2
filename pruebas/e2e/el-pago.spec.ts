@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { recargarSinQueSeCaiga } from './abrir.ts';
 import { entrarEnLaApp, irA } from './en-la-app.ts';
 import { entrarEnElAdmin } from './entrar-en-el-admin.ts';
@@ -19,21 +19,37 @@ import {
  * `?pago=hecho&sesion=…`. Su aviso entra firmado por la misma puerta que el de verdad.
  *
  *   · sin pago no hay app: se elige plan, se paga y se entra al alta
- *   · Ajustes → Suscripción: el plan, la renovación, cancelar y seguir, y la Pausa (0135)
+ *   · Ajustes › Plan y locales: el plan, la renovación, cancelar y seguir, y la Pausa (0135)
  *   · subir se cobra hoy; bajar espera a que acabe lo pagado, se ve y se puede quitar (0227)
  *   · un cobro que falla: el aviso de arriba con los días que quedan
  *   · las cuentas de la casa lo dicen, y el admin ve quién ha pagado (en Clientes, desde A2)
  */
 const API = 'http://localhost:5177/api';
-/** La foto de la tarjeta, para enseñarla: solo con `CON_FOTOS_DEL_PAGO=<carpeta>`. */
+/** La foto de la pantalla, para enseñarla: solo con `CON_FOTOS_DEL_PAGO=<carpeta>`. */
 async function fotoSiSePide(page: Page, info: TestInfo, nombre: string) {
   const carpeta = process.env['CON_FOTOS_DEL_PAGO'];
   if (carpeta === undefined) return;
-  await page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'Tu suscripción' }) })
-    .last()
-    .screenshot({ path: `${carpeta}/${nombre}-${info.project.name}.png` });
+  await page.screenshot({ path: `${carpeta}/${nombre}-${info.project.name}.png` });
+}
+
+/** La tarjeta de arriba de Ajustes › Plan y locales: el plan, lo que se paga y cuándo se renueva. */
+const elPlan = (page: Page) => page.getByRole('region', { name: 'Tu plan' });
+const laFila = (page: Page, nombre: string) =>
+  page.getByRole('button', { name: new RegExp(`^${nombre}`) });
+
+/** La hoja de una de sus filas, abierta al tocarla. */
+async function laHojaDe(page: Page, nombre: string): Promise<Locator> {
+  await laFila(page, nombre).click();
+  const hoja = page.getByRole('dialog', { name: nombre });
+  await expect(hoja).toBeVisible();
+  return hoja;
+}
+
+async function cambiarDePlan(page: Page): Promise<Locator> {
+  await elPlan(page).getByRole('button', { name: 'Cambiar de plan' }).click();
+  const hoja = page.getByRole('dialog', { name: 'Tu plan' });
+  await expect(hoja).toBeVisible();
+  return hoja;
 }
 
 const ELENA = 'elena@ejemplo.estook.com';
@@ -76,7 +92,7 @@ test('sin pago no hay app: se elige plan, se paga y se entra al alta', async ({
   await pagarPro(page);
 });
 
-test('Ajustes → Suscripción: el plan, la renovación, cancelar y seguir', async ({
+test('Ajustes › Plan y locales: el plan, la renovación, cancelar y seguir', async ({
   page,
   request,
 }, info) => {
@@ -94,92 +110,83 @@ test('Ajustes → Suscripción: el plan, la renovación, cancelar y seguir', asy
   await cobrar();
 
   await irA(page, 'ajustes/suscripcion');
-  const tarjeta = page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'Tu suscripción' }) })
-    .last();
-  await expect(tarjeta).toContainText('Estook Esencial · 1 restaurante');
-  await expect(tarjeta).toContainText('39,00 € + IVA al mes');
-  await expect(tarjeta).toContainText(/Se renueva el|Tu prueba acaba el/);
-  await expect(tarjeta).toContainText('Visa ···· 4242');
+  const suPlan = elPlan(page);
+  await expect(suPlan).toContainText('Estook Esencial');
+  await expect(suPlan).toContainText('39,00 € + IVA al mes · 1 restaurante');
+  await expect(suPlan).toContainText(/Se renueva el|Tu prueba acaba el/);
+  await expect(laFila(page, 'Tarjeta y facturas')).toContainText('Visa ···· 4242');
 
-  await tarjeta.getByRole('button', { name: 'Cancelar la suscripción' }).click();
-  await tarjeta.getByRole('button', { name: 'Sí, cancelar' }).click();
-  await expect(tarjeta.getByText('Cancelada')).toBeVisible();
-  await expect(tarjeta).toContainText(/Se cancela el|no se cobrará nada/);
+  const cancelar = await laHojaDe(page, 'Cancelar la suscripción');
+  await cancelar.getByRole('button', { name: 'Sí, cancelar' }).click();
+  await expect(cancelar).toBeHidden();
+  await expect(suPlan.getByText('Cancelada')).toBeVisible();
+  await expect(suPlan).toContainText(/Se cancela el|no se cobrará nada/);
+  await expect(laFila(page, 'Cancelar la suscripción')).toHaveCount(0);
 
-  await tarjeta.getByRole('button', { name: 'Seguir con la suscripción' }).click();
-  await expect(tarjeta.getByRole('button', { name: 'Cancelar la suscripción' })).toBeVisible();
+  await suPlan.getByRole('button', { name: 'Seguir con la suscripción' }).click();
+  await expect(laFila(page, 'Cancelar la suscripción')).toBeVisible();
 
   // La tarjeta y las facturas, en el portal de Stripe; vuelve aquí.
   // Se espera a que el portal conteste y la app vuelva a cargar: la dirección de vuelta
   // es la misma que la de ahora, así que mirar la dirección no espera a nada.
   const delPortal = page.waitForResponse((r) => r.url().includes('/pruebas/stripe/portal'));
-  await tarjeta.getByRole('button', { name: 'Tarjeta y facturas' }).click();
+  const portal = await laHojaDe(page, 'Tarjeta y facturas');
+  await portal.getByRole('button', { name: 'Abrirla' }).click();
   await delPortal;
   await page.waitForLoadState('load');
-  await expect(page).toHaveURL(/#\/ajustes\/suscripcion/);
-  await expect(page.getByRole('heading', { name: 'Tu suscripción' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/ajustes\/suscripcion$/);
+  await expect(suPlan).toBeVisible();
 
   // Y cambiar de plan: a Pro, que con un local es Pro.
-  const deNuevo = page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'Tu suscripción' }) })
-    .last();
-  await deNuevo.getByRole('button', { name: 'Cambiar de plan' }).click();
-  await deNuevo
-    .getByRole('listitem')
-    .filter({ hasText: 'Pro' })
-    .getByRole('button', { name: 'Cambiar' })
-    .click();
+  const planes = await cambiarDePlan(page);
+  await planes.getByRole('button', { name: /^Pro/ }).click();
   // Subir entra hoy, también pagando al mes: 69 € menos 39 €, con el IVA (0227).
-  await expect(deNuevo.getByText('¿Cambiar a Pro, cada mes?')).toBeVisible();
-  await expect(deNuevo).toContainText('Hoy se cobran 36,30 €, IVA incluido');
-  await expect(deNuevo).toContainText('83,49 € al mes, IVA incluido');
-  await deNuevo.getByRole('button', { name: 'Sí, cambiar' }).click();
-  await expect(deNuevo).toContainText('Estook Pro · 1 restaurante');
-  await expect(deNuevo).toContainText('69,00 € + IVA');
+  await expect(planes.getByText('¿Cambiar a Pro, cada mes?')).toBeVisible();
+  await expect(planes).toContainText('Hoy se cobran 36,30 €, IVA incluido');
+  await expect(planes).toContainText('83,49 € al mes, IVA incluido');
+  await planes.getByRole('button', { name: 'Sí, cambiar' }).click();
+  await expect(planes).toBeHidden();
+  await expect(suPlan).toContainText('Estook Pro');
+  await expect(suPlan).toContainText('69,00 € + IVA al mes · 1 restaurante');
 
   // La Pausa (0135) baja, así que espera a que acabe lo pagado (0227): se ve, y se puede quitar.
   const pedirLaPausa = async () => {
-    await deNuevo.getByRole('button', { name: 'Cambiar de plan' }).click();
-    await deNuevo
-      .getByRole('listitem')
-      .filter({ hasText: 'Pausa' })
-      .getByRole('button', { name: 'Pausar' })
-      .click();
-    await expect(deNuevo.getByText('¿Pausar tu cuenta?')).toBeVisible();
-    await expect(deNuevo).toContainText('9,00 € + IVA al mes');
-    await expect(deNuevo).toContainText('Hoy no se cobra nada. Sigues con todo lo de ahora hasta');
-    await deNuevo.getByRole('button', { name: 'Sí, pausar' }).click();
-    await expect(deNuevo.getByText(/^El .* empieza tu Pausa$/)).toBeVisible();
-    await expect(deNuevo).toContainText('Estook Pro · 1 restaurante');
+    const pausar = await laHojaDe(page, 'Pausar por temporada');
+    await expect(pausar.getByText('¿Pausar tu cuenta?')).toBeVisible();
+    await expect(pausar).toContainText('9,00 € + IVA al mes');
+    await expect(pausar).toContainText('Hoy no se cobra nada. Sigues con todo lo de ahora hasta');
+    await pausar.getByRole('button', { name: 'Sí, pausar' }).click();
+    await expect(pausar).toBeHidden();
+    await expect(page.getByText(/^El .* empieza tu Pausa$/)).toBeVisible();
+    await expect(suPlan).toContainText('Estook Pro');
   };
   await pedirLaPausa();
-  await deNuevo.getByRole('button', { name: 'Quitar la Pausa' }).click();
-  await expect(deNuevo.getByText(/empieza tu Pausa$/)).toHaveCount(0);
-  await expect(deNuevo).toContainText('Se renueva el');
+  await page.getByRole('button', { name: 'Quitar la Pausa' }).click();
+  await expect(page.getByText(/empieza tu Pausa$/)).toHaveCount(0);
+  await expect(suPlan).toContainText('Se renueva el');
 
   // Y el día que acaba lo pagado, entra sola. Se vuelve cuando se quiere.
   await pedirLaPausa();
   await cobrar();
   await recargarSinQueSeCaiga(page);
-  await expect(deNuevo.getByText(/^En Pausa desde el/)).toBeVisible();
-  await expect(deNuevo).toContainText('Pausa · 1 restaurante');
-  await expect(deNuevo.getByRole('button', { name: 'Pagar ahora' })).toHaveCount(0);
+  await expect(page.getByText(/^En Pausa desde el/)).toBeVisible();
+  await expect(suPlan).toContainText('Pausa');
+  await expect(suPlan).toContainText('1 restaurante');
+  await expect(page.getByRole('button', { name: 'Pagar ahora' })).toHaveCount(0);
 
-  await deNuevo.getByRole('button', { name: 'Volver a Pro' }).click();
-  await expect(deNuevo.getByText('¿Volver a Pro?')).toBeVisible();
-  await expect(deNuevo).toContainText('Hoy se cobran 72,60 €, IVA incluido');
-  await deNuevo.getByRole('button', { name: 'Sí, volver' }).click();
-  await expect(deNuevo).toContainText('Estook Pro · 1 restaurante');
-  await expect(deNuevo.getByText(/^En Pausa desde el/)).toHaveCount(0);
+  await suPlan.getByRole('button', { name: 'Volver a Pro' }).click();
+  const volver = page.getByRole('dialog');
+  await expect(volver.getByText('¿Volver a Pro?')).toBeVisible();
+  await expect(volver).toContainText('Hoy se cobran 72,60 €, IVA incluido');
+  await volver.getByRole('button', { name: 'Sí, volver' }).click();
+  await expect(volver).toBeHidden();
+  await expect(suPlan).toContainText('Estook Pro');
+  await expect(page.getByText(/^En Pausa desde el/)).toHaveCount(0);
 
   // Una al año: la segunda, con la fecha y sin botón.
-  await deNuevo.getByRole('button', { name: 'Cambiar de plan' }).click();
-  const laPausa = deNuevo.getByRole('listitem').filter({ hasText: 'Pausa' });
-  await expect(laPausa).toContainText('La Pausa se puede una vez al año');
-  await expect(laPausa.getByRole('button', { name: 'Pausar' })).toBeDisabled();
+  const otraPausa = await laHojaDe(page, 'Pausar por temporada');
+  await expect(otraPausa).toContainText('La Pausa se puede una vez al año');
+  await expect(otraPausa.getByRole('button', { name: 'Sí, pausar' })).toHaveCount(0);
 });
 
 test('a anual: dice cuánto se cobra hoy, y si el banco no lo aprueba no cambia nada (0223)', async ({
@@ -197,56 +204,43 @@ test('a anual: dice cuánto se cobra hoy, y si el banco no lo aprueba no cambia 
     expect(r.ok()).toBe(true);
   };
   await irA(page, 'ajustes/suscripcion');
-  const tarjeta = page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'Tu suscripción' }) })
-    .last();
-  const pedirElAnual = async () => {
-    await tarjeta.getByRole('button', { name: 'Cambiar de plan' }).click();
-    await tarjeta.getByRole('tab', { name: /Cada año/ }).click();
-    await tarjeta
-      .getByRole('listitem')
-      .filter({ hasText: 'Pro' })
-      .getByRole('button', { name: 'Cambiar' })
-      .click();
-    await expect(tarjeta.getByText('¿Cambiar a Pro, cada año?')).toBeVisible();
-    // 759 € menos los 69 € del mes que acaba de pagar, con el IVA.
-    await expect(tarjeta).toContainText('Hoy se cobran 834,90 €, IVA incluido');
-  };
+  const suPlan = elPlan(page);
 
   await laTarjeta('no');
-  await pedirElAnual();
-  await tarjeta.getByRole('button', { name: 'Sí, cambiar' }).click();
-  await expect(tarjeta).toContainText('El banco no ha aprobado el pago');
-  await expect(tarjeta).toContainText('Estook Pro · 1 restaurante');
+  const planes = await cambiarDePlan(page);
+  await planes.getByRole('radio', { name: /Cada año/ }).click();
+  await planes.getByRole('button', { name: /^Pro/ }).click();
+  await expect(planes.getByText('¿Pagar cada año? Un mes gratis')).toBeVisible();
+  // 759 € menos los 69 € del mes que acaba de pagar, con el IVA.
+  await expect(planes).toContainText('Hoy se cobran 834,90 €, IVA incluido');
+  await planes.getByRole('button', { name: 'Sí, cambiar' }).click();
+  await expect(planes).toContainText('El banco no ha aprobado el pago');
+  await expect(suPlan).toContainText('69,00 € + IVA al mes');
 
   await laTarjeta('si');
-  await tarjeta.getByRole('button', { name: 'Sí, cambiar' }).click();
-  await expect(tarjeta).toContainText('Estook Pro · 1 restaurante');
-  await expect(tarjeta).toContainText('759,00 € + IVA al año');
-  await expect(tarjeta.getByText('El banco no ha aprobado el pago')).toHaveCount(0);
+  await planes.getByRole('button', { name: 'Sí, cambiar' }).click();
+  await expect(planes).toBeHidden();
+  await expect(suPlan).toContainText('Estook Pro');
+  await expect(suPlan).toContainText('759,00 € + IVA al año');
+  await expect(page.getByText('El banco no ha aprobado el pago')).toHaveCount(0);
 
   // Y de vuelta a pagar al mes: hoy nada, y entra cuando acaba el año (0227).
-  await tarjeta.getByRole('button', { name: 'Cambiar de plan' }).click();
-  await tarjeta.getByRole('tab', { name: 'Cada mes' }).click();
-  await tarjeta
-    .getByRole('listitem')
-    .filter({ hasText: 'Pro' })
-    .getByRole('button', { name: 'Cambiar' })
-    .click();
-  await expect(tarjeta).toContainText('Ese día entra el cambio y pagas 83,49 € al mes');
-  await tarjeta.getByRole('button', { name: 'Sí, cambiar' }).click();
-  await expect(tarjeta.getByText(/^El .* pasas a pagar al mes$/)).toBeVisible();
-  await expect(tarjeta).toContainText('759,00 € + IVA al año');
-  await expect(tarjeta).toContainText('Después, 69,00 € + IVA al mes.');
+  await cambiarDePlan(page);
+  await planes.getByRole('radio', { name: 'Cada mes' }).click();
+  await planes.getByRole('button', { name: /^Pro/ }).click();
+  await expect(planes).toContainText('Ese día entra el cambio y pagas 83,49 € al mes');
+  await planes.getByRole('button', { name: 'Sí, cambiar' }).click();
+  await expect(page.getByText(/^El .* pasas a pagar al mes$/)).toBeVisible();
+  await expect(suPlan).toContainText('759,00 € + IVA al año');
+  await expect(page.getByText('Después, 69,00 € + IVA al mes.')).toBeVisible();
   await fotoSiSePide(page, info, 'lo-pedido');
 
   // Cancelar vale por lo último: la bajada se queda sin efecto, y se dice.
-  await tarjeta.getByRole('button', { name: 'Cancelar la suscripción' }).click();
-  await expect(tarjeta).toContainText('El cambio que tenías pedido se queda sin efecto.');
-  await tarjeta.getByRole('button', { name: 'Sí, cancelar' }).click();
-  await expect(tarjeta).toContainText(/Se cancela el/);
-  await expect(tarjeta.getByText(/pasas a pagar al mes$/)).toHaveCount(0);
+  const cancelar = await laHojaDe(page, 'Cancelar la suscripción');
+  await expect(cancelar).toContainText('El cambio que tenías pedido se queda sin efecto.');
+  await cancelar.getByRole('button', { name: 'Sí, cancelar' }).click();
+  await expect(suPlan).toContainText(/Se cancela el/);
+  await expect(page.getByText(/pasas a pagar al mes$/)).toHaveCount(0);
 });
 
 test('quien paga al año y quiere un plan mayor al mes: espera, o sube hoy dentro de su año (0227)', async ({
@@ -258,26 +252,19 @@ test('quien paga al año y quiere un plan mayor al mes: espera, o sube hoy dentr
   await pagarEsencial(page, 'ano');
   await sinElAlta(page);
   await irA(page, 'ajustes/suscripcion');
-  const tarjeta = page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'Tu suscripción' }) })
-    .last();
-  await expect(tarjeta).toContainText('Estook Esencial · 1 restaurante');
-  await tarjeta.getByRole('button', { name: 'Cambiar de plan' }).click();
-  await tarjeta.getByRole('tab', { name: 'Cada mes' }).click();
-  await tarjeta
-    .getByRole('listitem')
-    .filter({ hasText: 'Pro' })
-    .getByRole('button', { name: 'Cambiar' })
-    .click();
-  await expect(tarjeta).toContainText('Hoy no se cobra nada.');
+  await expect(elPlan(page)).toContainText('Estook Esencial');
+  const planes = await cambiarDePlan(page);
+  await planes.getByRole('radio', { name: 'Cada mes' }).click();
+  await planes.getByRole('button', { name: /^Pro/ }).click();
+  await expect(planes).toContainText('Hoy no se cobra nada.');
   await fotoSiSePide(page, info, 'dos-maneras');
-  await tarjeta.getByRole('button', { name: 'Subir hoy, pagando al año' }).click();
+  await planes.getByRole('button', { name: 'Subir hoy, pagando al año' }).click();
   // 759 € menos 429 €, con el IVA.
-  await expect(tarjeta).toContainText('Hoy se cobran 399,30 €, IVA incluido');
+  await expect(planes).toContainText('Hoy se cobran 399,30 €, IVA incluido');
   await fotoSiSePide(page, info, 'subir-hoy');
-  await tarjeta.getByRole('button', { name: 'Sí, cambiar' }).click();
-  await expect(tarjeta).toContainText('Estook Pro · 1 restaurante');
+  await planes.getByRole('button', { name: 'Sí, cambiar' }).click();
+  await expect(planes).toBeHidden();
+  await expect(elPlan(page)).toContainText('Estook Pro');
 });
 
 test('un cobro que falla: arriba, los días que quedan y que no se pierde nada', async ({

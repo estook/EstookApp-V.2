@@ -269,7 +269,7 @@ export function enPuntos(puntos: number): string {
 }
 
 const CERRAR_LA_CAJA = { texto: 'Cerrar la caja', ir: '/servicio/cierres' } as const;
-const PONER_OBJETIVOS = { texto: 'Poner tus objetivos', ir: '/ajustes/local#objetivos' } as const;
+const PONER_OBJETIVOS = { texto: 'Poner tus objetivos', ir: '/ajustes/costes#objetivos' } as const;
 
 /**
  * Las cinco cifras del semáforo, con su color y su porqué.

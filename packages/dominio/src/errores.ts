@@ -241,7 +241,7 @@ export const ERRORES = {
   pago_no_pasa: error(
     'pago_no_pasa',
     'El banco no ha aprobado el pago, así que todo sigue como estaba.',
-    'No se ha cobrado nada. En Ajustes → Suscripción → «Tarjeta y facturas» puedes confirmarlo con tu banco, si sale como pendiente, o cambiar la tarjeta y volver a intentarlo.',
+    'No se ha cobrado nada. En Ajustes › Plan y locales › «Tarjeta y facturas» puedes confirmarlo con tu banco, si sale como pendiente, o cambiar la tarjeta y volver a intentarlo.',
     402,
     { texto: 'Ver mi suscripción', accion: 'ir_a_suscripcion' },
   ),
@@ -276,7 +276,7 @@ export const ERRORES = {
   estook_tpv_es_de_pro: error(
     'estook_tpv_es_de_pro',
     'Este local no tiene Estook TPV: es de Pro.',
-    'El aparato sigue vinculado y no se ha borrado nada. En cuanto el local pase a Pro o a Pay, entra como siempre. Lo cambia quien lleva la suscripción, en Estook › Ajustes › Suscripción.',
+    'El aparato sigue vinculado y no se ha borrado nada. En cuanto el local pase a Pro o a Pay, entra como siempre. Lo cambia quien lleva la suscripción, en Estook › Ajustes › Plan y locales.',
     403,
   ),
 
@@ -284,7 +284,7 @@ export const ERRORES = {
   gestion_no_lo_lleva: error(
     'gestion_no_lo_lleva',
     'El plan Gestión no lleva esto.',
-    'Lo tuyo sigue igual. Si lo necesitas, quien lleva la suscripción puede pasar a otro plan en Ajustes › Suscripción.',
+    'Lo tuyo sigue igual. Si lo necesitas, quien lleva la suscripción puede pasar a otro plan en Ajustes › Plan y locales.',
     403,
   ),
 
@@ -292,13 +292,13 @@ export const ERRORES = {
   local_cerrado: error(
     'local_cerrado',
     'Este local está cerrado en Estook.',
-    'No se ha borrado nada: quien lleva la suscripción puede ver y descargar lo suyo, o volver a abrirlo, en Estook › Ajustes › Suscripción.',
+    'No se ha borrado nada: quien lleva la suscripción puede ver y descargar lo suyo, o volver a abrirlo, en Estook › Ajustes › Plan y locales.',
     403,
   ),
   local_se_cierra: error(
     'local_se_cierra',
     'Este local ya ha acabado: no se abren más mesas ni cajas.',
-    'Lo que queda abierto se cobra y se cierra como siempre. Si vais a seguir, quien lleva la suscripción lo puede volver a abrir en Estook › Ajustes › Suscripción.',
+    'Lo que queda abierto se cobra y se cierra como siempre. Si vais a seguir, quien lleva la suscripción lo puede volver a abrir en Estook › Ajustes › Plan y locales.',
     403,
   ),
 

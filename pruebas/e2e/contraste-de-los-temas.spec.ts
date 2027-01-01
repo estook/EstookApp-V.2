@@ -56,7 +56,13 @@ const PANTALLAS = [
   { quien: ROSA, direccion: 'calendario/calendario/propuestas' },
   { quien: ROSA, direccion: 'equipo/personas/con-acceso' },
   { quien: ROSA, direccion: 'calendario' },
+  { quien: ROSA, direccion: 'ajustes/puesta-en-marcha' },
+  { quien: ROSA, direccion: 'ajustes/cuenta' },
   { quien: ROSA, direccion: 'ajustes/aparato' },
+  { quien: ROSA, direccion: 'ajustes/avisos#mis-avisos' },
+  { quien: ROSA, direccion: 'ajustes/local#tu-marca' },
+  { quien: ROSA, direccion: 'ajustes/costes#objetivos' },
+  { quien: ROSA, direccion: 'ajustes/canales' },
   { quien: VERA, direccion: 'almacen/resumen' },
   { quien: VERA, direccion: 'almacen/productos/todo' },
 ] as const;

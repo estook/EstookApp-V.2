@@ -101,7 +101,7 @@ async function noSiEsProximamente(
  */
 function elAvisoDelPago(diasDePrueba: number | null, oferta: string | null): string {
   const renovacion =
-    'La suscripción se renueva sola al final de cada periodo, al precio de tu plan más IVA. La cancelas cuando quieras en Estook, en Ajustes → Suscripción, y sigue hasta el final de lo pagado, que no se devuelve.';
+    'La suscripción se renueva sola al final de cada periodo, al precio de tu plan más IVA. La cancelas cuando quieras en Estook, en Ajustes › Plan y locales, y sigue hasta el final de lo pagado, que no se devuelve.';
   const conOferta = oferta === null ? '' : `${oferta} `;
   return diasDePrueba === null
     ? `${conOferta}${renovacion}`
@@ -204,7 +204,7 @@ export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url
       (fila.estado === 'activa' || fila.estado === 'prueba' || fila.estado === 'impago')
     ) {
       throw new FalloDeAplicacion('ya_hecho', {
-        porque: 'Ya tienes una suscripción. La llevas desde Ajustes → Suscripción.',
+        porque: 'Ya tienes una suscripción. La llevas desde Ajustes › Plan y locales.',
       });
     }
 

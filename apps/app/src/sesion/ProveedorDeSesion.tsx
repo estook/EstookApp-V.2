@@ -216,6 +216,12 @@ export function ProveedorDeSesion({ children }: { readonly children: ReactNode }
       // **Se espera a que vuelva.** Sin el `await`, quien llama navegaría con la
       // sesión todavía en el local viejo, que es medio problema resuelto.
       await cache.refetchQueries({ queryKey: ['quien_soy'] });
+      // **Y a que la pantalla lo sepa**: la caché avisa a React en el turno siguiente (`setTimeout` a cero).
+      // Sin esperar ese turno, se navegaba con el sitio de antes pintado, y su guarda devolvía a la portada:
+      // al volver al Centro no se volvía a «Comparar», y solo a veces (lección 453).
+      await new Promise((listo) => {
+        setTimeout(listo, 0);
+      });
       return true;
     },
     [cliente, cache, avisarDeUnFallo],

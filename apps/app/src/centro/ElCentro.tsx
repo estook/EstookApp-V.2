@@ -333,7 +333,7 @@ function Marco() {
             void navegar('/ajustes');
           }}
           alIrAMiAcceso={() => {
-            void navegar('/ajustes/cuenta#mi-acceso');
+            void navegar('/ajustes/cuenta');
           }}
           alIrAMiFicha={() => {
             void navegar('/mi-ficha');

@@ -497,6 +497,38 @@ En la [ley de consumidores](https://www.boe.es/buscar/act.php?id=BOE-A-2007-2055
 - **CITADO.** En Galicia, quien compra puede usar cualquiera de las dos lenguas, y es la Administración la que fomenta que las ofertas estén en gallego ([Ley 2/2012, art. 46](https://www.boe.es/buscar/act.php?id=BOE-A-2012-5595)). **PENDIENTE**: el País Vasco, la Comunidad Valenciana, Baleares y Navarra no se han mirado.
 - **CITADO.** «Las facturas podrán expedirse en cualquier lengua». Hacienda puede pedir la traducción al castellano o a otra lengua oficial de las expedidas «en una lengua no oficial» ([RD 1619/2012, art. 12.2](https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696)). Una en catalán, gallego o euskera no la necesita; una en inglés, si la piden, sí. Es para los idiomas de Estook ([0263](../decisiones/0263-los-idiomas-en-toda-la-aplicacion.md)).
 
+## K · Lo que se pide al empezar
+
+Leído el 1-ene-2027, para la [0273](../decisiones/0273-lo-que-la-ley-pide-al-empezar.md).
+
+### K1 · La multa al fabricante del programa
+
+- **CITADO.** Es infracción fabricar o vender programas de facturación o de gestión que «permitan no reflejar, total o parcialmente, la anotación de transacciones realizadas» ([Ley 58/2003, art. 201 bis.1.b](https://www.boe.es/buscar/act.php?id=BOE-A-2003-23186)). La multa es fija: **150.000 €** por cada ejercicio con ventas y por cada tipo de programa (201 bis.4). Tener uno que no cumple, 50.000 € por ejercicio. En vigor desde el 11 de octubre de 2021.
+- **INTERPRETACIÓN.** Cobrar online sin hacer ticket ni apuntarlo en la caja podría encajar ahí. Por eso no se deja encender sin la facturación.
+
+### K2 · Poder irse con los datos
+
+- **CITADO.** El [Reglamento (UE) 2023/2854, de Datos](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:32023R2854), se aplica desde el 12 de septiembre de 2025 (art. 50). Quien da un «servicio de tratamiento de datos» no puede poner trabas a que el cliente se vaya (art. 23), y el contrato lo dice por escrito antes de firmar (art. 25.1).
+- **CITADO.** Ese contrato lleva, como mínimo (art. 25.2): un preaviso de dos meses como mucho; el cambio en treinta días; la lista de los datos que se pueden sacar; al menos treinta días más para recogerlos; y el borrado al final.
+- **CITADO.** Desde el 12 de enero de 2027 no se cobra nada por el cambio (art. 29.1). Lo que se cobre por cancelar antes de tiempo se dice antes de contratar (art. 29.4).
+- **INTERPRETACIÓN.** Estook entra: la definición es amplia (art. 2) y el Reglamento cuenta el software como servicio entre sus tres modelos. El capítulo del cambio (arts. 23 a 31) no excluye a las microempresas, como sí hacen otros.
+- **PENDIENTE.** La prensa dice que la Unión está negociando cambios en este Reglamento, sin aprobar a mediados de diciembre. Se mira otra vez antes de escribir las cláusulas.
+- **CITADO.** La portabilidad del RGPD (art. 20) es de cada persona, con sus datos; lo de llevarse el negocio entero sale del Reglamento de Datos y de devolver los datos al acabar (RGPD, art. 28.3.g).
+
+### K3 · El contrato de datos con el restaurante
+
+- **CITADO.** El tratamiento del encargado «se regirá por un contrato» con un contenido mínimo ([RGPD, art. 28.3](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:32016R0679)), y vale en formato electrónico (art. 28.9).
+- **INTERPRETACIÓN.** Tiene que estar aceptado antes de meter datos del equipo: se acepta al crear la cuenta.
+
+### K4 · Contratar por internet
+
+- **CITADO.** Las condiciones se ponen a disposición antes de contratar, y se pueden guardar ([Ley 34/2002, art. 27.4](https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758)). La aceptación se confirma por correo en 24 horas, o en la misma página si se puede archivar (art. 28.1). Entre empresas se puede pactar que no (art. 28.3.a).
+- **CITADO.** Quien vende por internet enseña su nombre, su dirección, su correo y su NIF (art. 10.1). Le toca también al restaurante en su página de pedidos.
+
+### K5 · La ubicación al fichar
+
+- **CITADO.** «Con carácter previo», quien emplea informa «de forma expresa, clara e inequívoca» a su equipo ([Ley Orgánica 3/2018, art. 90.2](https://www.boe.es/buscar/act.php?id=BOE-A-2018-16673)).
+
 ## Lo que sí o sí necesita a un profesional, y cuándo
 
 | Qué                                                                             | Cuándo                                      |

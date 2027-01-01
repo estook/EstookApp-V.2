@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import type { CuandoSuena } from '@estook/dominio';
@@ -15,7 +15,6 @@ import {
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { CLAVE_DE_MI_MOVIL, type MiMovil } from '../ganchos/usarMiMovil.ts';
 import {
-  comoEstaEsteMovil,
   dejarDeRecibir,
   recibirEnEsteMovil,
   type ComoEstaElMovil,
@@ -50,28 +49,19 @@ function comoDesbloquear(): string {
 
 export function EsteMovil({
   datos,
-  alSaberlo,
+  como,
+  mirar,
 }: {
   readonly datos: MiMovil | undefined;
-  /** Cuando ya dice cómo está este móvil, y por tanto no va a cambiar de alto al cargar. */
-  readonly alSaberlo: () => void;
+  /** Cómo está este aparato: nulo mientras se mira. Lo sabe `usarComoEstaEsteMovil`. */
+  readonly como: ComoEstaElMovil | null;
+  readonly mirar: () => Promise<void>;
 }) {
   const { cliente } = usarSesion();
   const cache = useQueryClient();
-  const [como, setComo] = useState<ComoEstaElMovil | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [probado, setProbado] = useState<string | null>(null);
-
-  const mirar = useCallback(async () => {
-    if (datos === undefined) return;
-    setComo(await comoEstaEsteMovil(datos.encendido));
-    alSaberlo();
-  }, [datos, alSaberlo]);
-
-  useEffect(() => {
-    void mirar();
-  }, [mirar]);
 
   async function recibir() {
     if (datos?.clavePublica === null || datos?.clavePublica === undefined) return;
@@ -130,7 +120,7 @@ export function EsteMovil({
   const aqui = esUnMovil() ? 'este móvil' : 'este ordenador';
 
   return (
-    <Tarjeta titulo={esUnMovil() ? 'Este móvil' : 'Este ordenador'}>
+    <Tarjeta titulo="Este aparato">
       {datos === undefined || como === null ? (
         <Cargando que={aqui} lineas={1} />
       ) : (

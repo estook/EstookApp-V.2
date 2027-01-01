@@ -60,6 +60,9 @@ async function cabe(page: Page) {
 const laTarjeta = (page: Page, nombre: string): Locator =>
   page.getByRole('region', { name: nombre, exact: true });
 
+/** Ajustes › Plan y locales › «Tus locales», en su hoja (0272). */
+const TUS_LOCALES = 'ajustes/suscripcion#tus-locales';
+
 test('se cierra un restaurante, se echa atrás, se cierra de verdad y se vuelve a abrir', async ({
   page,
   request,
@@ -73,11 +76,11 @@ test('se cierra un restaurante, se echa atrás, se cierra de verdad y se vuelve 
     await hacer(page, 'crear_local', { nombre });
   }
   await recargarSinQueSeCaiga(page);
-  await irA(page, 'ajustes/suscripcion');
+  await irA(page, TUS_LOCALES);
 
   // 1 · Dónde se cierra.
-  const cuenta = laTarjeta(page, 'Tu suscripción');
-  await expect(cuenta).toContainText('Estook Pro · 5 restaurantes');
+  const cuenta = laTarjeta(page, 'Tu plan');
+  await expect(cuenta).toContainText('327,75 € + IVA al mes · 5 restaurantes');
   await expect(cuenta).toContainText('327,75 € + IVA al mes');
   const suyos = laTarjeta(page, 'Tus restaurantes');
   await expect(suyos.getByRole('listitem')).toHaveCount(5);
@@ -122,8 +125,7 @@ test('se cierra un restaurante, se echa atrás, se cierra de verdad y se vuelve 
   );
   expect(cobro.ok()).toBe(true);
   await recargarSinQueSeCaiga(page);
-  await expect(cuenta).toContainText('Estook Pro · 4 restaurantes');
-  await expect(cuenta).toContainText('262,20 € + IVA al mes');
+  await expect(cuenta).toContainText('262,20 € + IVA al mes · 4 restaurantes');
   await expect(suyos.getByRole('listitem')).toHaveCount(4);
   const cerrados = laTarjeta(page, 'Cerrados');
   await expect(cerrados).toContainText(
@@ -148,7 +150,7 @@ test('se cierra un restaurante, se echa atrás, se cierra de verdad y se vuelve 
   await foto(page, info, '7-volver', abrirLaOtra);
   await abrir.getByRole('button', { name: 'Volver a abrir La Terraza hoy' }).click();
   await expect(abrir).toBeHidden();
-  await expect(cuenta).toContainText('Estook Pro · 5 restaurantes');
+  await expect(cuenta).toContainText('327,75 € + IVA al mes · 5 restaurantes');
   await expect(cerrados).toHaveCount(0);
 });
 
@@ -177,7 +179,7 @@ test('si queda algo abierto ese día se dice, y si no se puede leer no se cierra
     await ruta.fulfill({ response: respuesta, json: cuerpo });
   });
   await recargarSinQueSeCaiga(page);
-  await irA(page, 'ajustes/suscripcion');
+  await irA(page, TUS_LOCALES);
   const suyos = laTarjeta(page, 'Tus restaurantes');
   await expect(suyos).toContainText(
     'Se cierra en cuanto terminéis. Quedan 2 mesas y la Caja 1 sin cerrar',
@@ -255,8 +257,13 @@ test('con un solo restaurante no hay nada que cerrar: está «Cancelar la suscri
   await cuentaNueva(page, request, `uno-${unico(info)}@correo-de-prueba.com`, 'Bar Único');
   await pagarPro(page);
   await sinElAlta(page);
-  await irA(page, 'ajustes/suscripcion');
-  await expect(laTarjeta(page, 'Tu suscripción')).toContainText('Estook Pro · 1 restaurante');
-  await expect(laTarjeta(page, 'Tus restaurantes')).toHaveCount(0);
+  await irA(page, TUS_LOCALES);
+  const hoja = page.getByRole('dialog', { name: 'Tus locales' });
+  await expect(hoja).toContainText('Bar Único');
+  await expect(hoja.getByRole('button', { name: /^Cerrar Bar/ })).toHaveCount(0);
+  await expect(hoja).toContainText('Añadir un local');
+  await page.keyboard.press('Escape');
+  await expect(hoja).toBeHidden();
+  await expect(laTarjeta(page, 'Tu plan')).toContainText('1 restaurante');
   await expect(page.getByRole('button', { name: 'Cancelar la suscripción' })).toBeVisible();
 });

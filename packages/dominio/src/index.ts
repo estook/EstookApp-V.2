@@ -1467,6 +1467,10 @@ export {
 } from './aparatos.ts';
 export type { AjustesDelBloqueo, FuncionDelAparato } from './aparatos.ts';
 
+// ── Los Ajustes nuevos (0272) ─────────────────────────────────────────────────
+export { AJUSTES_PARA_OTRO_DIA, sePuedeDejar } from './ajustes.ts';
+export type { AjusteParaOtroDia } from './ajustes.ts';
+
 // ── El PIN y la contraseña (0109) ────────────────────────────────────────────
 export { ENLACE_POR_CORREO } from './enlaces-por-correo.ts';
 export { ENTRAR_CON_PIN, pideElCodigoCadaVez } from './entrar-con-pin.ts';

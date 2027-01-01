@@ -58,7 +58,7 @@ móvil. La caja tiene que estar abierta para cobrar.
 
 1. En Estook, en el móvil: **Ajustes**. Arriba debe decir **«Pantalla»** (antes «Este aparato»), con el tema y
    la letra. La letra **«Automática»** es la pequeña en el móvil.
-2. **Ajustes › Avisos**: **«Notificaciones»** sale **plegado**; al tocarlo se abre con lo que te llega.
+2. **Ajustes › Avisos › «Qué avisos te llegan»**: al tocarlo se abre con lo que te llega.
 3. En el comandero del móvil, la letra debe verse **más pequeña que antes** (salvo que en Estook hubieras
    elegido otro tamaño en este mismo móvil).
 

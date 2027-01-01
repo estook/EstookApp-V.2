@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { clases } from '../clases.ts';
+import { loQueQuedaPorHacer } from './loQueQuedaPorHacer.ts';
 
 /**
  * Las piezas del menú de la izquierda: las comparten el de un local (`MenuDelOrdenador`) y el del Centro de
@@ -44,6 +45,33 @@ export function NumeroRojo({ cuantos }: { readonly cuantos: number }) {
   );
 }
 
+/**
+ * **Lo que queda por configurar**, en «Ajustes» (0272): con el color de la app, o el del local si la app va con
+ * él, y no en rojo, que es de lo que espera una respuesta. No entra en el nombre del botón, que sigue siendo
+ * «Ajustes»: quien no ve lo oye aparte (`loQueQuedaPorHacer`).
+ */
+export function NumeroDelAcento({
+  cuantos,
+  enOscuro = false,
+}: {
+  readonly cuantos: number;
+  /** Encima del menú, que es oscuro en los dos temas: el acento que se ve ahí. */
+  readonly enOscuro?: boolean;
+}) {
+  return (
+    <span
+      aria-hidden
+      data-pendientes={cuantos}
+      className={clases(
+        'grid h-[22px] min-w-[22px] shrink-0 place-items-center rounded-redondo px-[6px] text-etiqueta font-bold leading-none',
+        enOscuro ? 'bg-naranja-en-oscuro text-[#0f1215]' : 'bg-naranja text-sobre-naranja',
+      )}
+    >
+      {cuantos > 99 ? '99+' : cuantos}
+    </span>
+  );
+}
+
 export function Fila({
   abierto,
   etiqueta,
@@ -52,10 +80,13 @@ export function Fila({
   acento,
   alPulsar,
   cuantos = 0,
+  quedan = 0,
 }: {
   readonly abierto: boolean;
   /** Lo que espera ahí: el número rojo de la derecha. Cero no se pinta. */
   readonly cuantos?: number;
+  /** Lo que queda por configurar: el número con el color de la app. Cero no se pinta. */
+  readonly quedan?: number;
   readonly etiqueta: string;
   readonly activa: boolean;
   readonly icono: ReactNode;
@@ -70,6 +101,7 @@ export function Fila({
           onClick={alPulsar}
           aria-label={etiqueta}
           aria-current={activa ? 'page' : undefined}
+          {...loQueQuedaPorHacer(quedan)}
           className={clases(
             'relative grid size-12 place-items-center rounded-grande transition-colors duration-[--rapido]',
             activa ? 'bg-white/[0.08]' : 'hover:bg-white/[0.05]',
@@ -83,6 +115,11 @@ export function Fila({
               <NumeroRojo cuantos={cuantos} />
             </span>
           )}
+          {quedan > 0 && (
+            <span className="absolute -right-[3px] -top-[3px]">
+              <NumeroDelAcento cuantos={quedan} enOscuro />
+            </span>
+          )}
         </button>
         <Bocadillo>{etiqueta}</Bocadillo>
       </div>
@@ -93,6 +130,7 @@ export function Fila({
       type="button"
       onClick={alPulsar}
       aria-current={activa ? 'page' : undefined}
+      {...loQueQuedaPorHacer(quedan)}
       className={clases(
         'flex min-h-[42px] w-full items-center gap-e3 rounded-grande px-e2 text-left',
         'transition-colors duration-[--rapido]',
@@ -106,6 +144,7 @@ export function Fila({
       </PastillaDeIcono>
       <span className="min-w-0 flex-1 truncate text-secundario font-medium">{etiqueta}</span>
       {cuantos > 0 && <NumeroRojo cuantos={cuantos} />}
+      {quedan > 0 && <NumeroDelAcento cuantos={quedan} enOscuro />}
     </button>
   );
 }

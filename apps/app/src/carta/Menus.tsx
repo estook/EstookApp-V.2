@@ -137,7 +137,7 @@ export function Menus() {
 
 /**
  * La primera vez que se abre, se pregunta (0103): con «No», la pestaña se esconde y se
- * vuelve a encender en Ajustes › Tu local. Y si ya dijo que no, lo mismo, con el botón.
+ * vuelve a encender en Ajustes › Ventas y canales. Y si ya dijo que no, lo mismo, con el botón.
  */
 function SirvesMenus({ datos }: { readonly datos: MisMenus }) {
   const { cliente, refrescar: refrescarLaSesion } = usarSesion();
@@ -171,7 +171,7 @@ function SirvesMenus({ datos }: { readonly datos: MisMenus }) {
         titulo={noLosSirve ? 'No sirves menús' : '¿Sirves menú del día?'}
         frase={
           noLosSirve
-            ? 'Si empiezas a servirlo, enciéndelo aquí o en Ajustes › Tu local.'
+            ? 'Si empiezas a servirlo, enciéndelo aquí o en Ajustes › Ventas y canales.'
             : 'Lo montas una vez y lo cambias cada día en un minuto.'
         }
         {...(datos.puedeEditar

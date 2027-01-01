@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { MARGENES_DE_RETRASO } from '@estook/dominio';
-import { Aviso, Selector, Tarjeta } from '@estook/ui';
+import { Aviso, Tarjeta } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { Pastillas } from '../ajustes/Opciones.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { MiFichaje } from '../equipo/contrato.ts';
 
@@ -78,7 +79,10 @@ export function CuandoEsLlegarTarde() {
     minutos === 0 ? 'Desde el primer minuto' : `Más de ${minutos} min`;
   const opciones = [...new Set([...MARGENES_DE_RETRASO, ...(margen === undefined ? [] : [margen])])]
     .sort((a, b) => a - b)
-    .map((minutos) => ({ valor: String(minutos), texto: comoSeDice(minutos) }));
+    .map((minutos) => ({
+      valor: minutos,
+      nombre: minutos === 0 ? 'Nada' : `${String(minutos)} min`,
+    }));
   const enPantalla = guardando ?? margen;
 
   return (
@@ -89,21 +93,16 @@ export function CuandoEsLlegarTarde() {
             {error.queSePuedeHacer}
           </Aviso>
         )}
-        <p className="text-cuerpo">
-          Una entrada cuenta como retraso si se ficha después de la hora de su turno en el horario
-          publicado, pasado este margen.
-        </p>
-        <div className="max-w-[16rem]">
-          <Selector
-            etiqueta="Cuenta como retraso"
-            opciones={opciones}
-            value={enPantalla === undefined ? '' : String(enPantalla)}
-            disabled={margen === undefined || guardando !== null}
-            onChange={(e) => {
-              void guardar(Number(e.currentTarget.value));
-            }}
-          />
-        </div>
+        <p className="text-cuerpo font-semibold">Una entrada es tarde si pasa de la hora en</p>
+        <Pastillas
+          etiqueta="Una entrada es tarde si pasa de la hora en"
+          opciones={opciones}
+          valor={enPantalla ?? null}
+          disabled={margen === undefined || guardando !== null}
+          alElegir={(minutos) => {
+            void guardar(minutos);
+          }}
+        />
         <p role="status" className="text-secundario text-bien">
           {guardando !== null
             ? 'Guardando…'
@@ -112,8 +111,9 @@ export function CuandoEsLlegarTarde() {
               : ''}
         </p>
         <p className="text-secundario text-texto-suave">
-          Con 5 minutos, quien entra a las 9:00 y ficha a las 9:05 llega a tiempo; a las 9:06,
-          tarde. Al cambiarlo se vuelven a contar también los días de antes.
+          Se compara con el horario publicado. Con 5 minutos, quien entra a las 9:00 y ficha a las
+          9:05 llega a tiempo; a las 9:06, tarde. Al cambiarlo se vuelven a contar también los días
+          de antes.
         </p>
       </div>
     </Tarjeta>

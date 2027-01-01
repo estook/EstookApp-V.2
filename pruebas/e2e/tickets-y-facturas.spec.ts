@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
-import { APP, consultarEnLaApi, ejecutarEnLaApi, entrarEnLaApp } from './en-la-app.ts';
+import {
+  APP,
+  abrirElAjuste,
+  consultarEnLaApi,
+  ejecutarEnLaApi,
+  entrarEnLaApp,
+} from './en-la-app.ts';
 import { entrarEnElAdmin, irALaSeccion } from './entrar-en-el-admin.ts';
 import { LA_PUERTA } from './la-puerta-del-tpv.ts';
 
@@ -66,11 +72,11 @@ test('el ticket de prueba sale con su número, y en Tickets y facturas con su QR
   await recargarSinQueSeCaiga(page);
 
   // Ajustes › Facturación › Probar el papel.
-  await abrirSinQueSeCaiga(page, `${APP}#/ajustes/facturacion`);
-  const probar = page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'Probar el papel' }) })
-    .last();
+  const probar = await abrirElAjuste(
+    page,
+    'ajustes/facturacion#ticket-de-prueba',
+    'Probar el papel',
+  );
   await expect(probar).toContainText('PRUEBA · SIN VALIDEZ');
   await probar.getByRole('button', { name: 'Imprimir un ticket de prueba' }).click();
   await expect(probar.getByText(/Hecho: T-BF-\d{4}-\d{6}/)).toBeVisible();
@@ -381,11 +387,7 @@ test('el ticket de prueba sale con su número, y en Tickets y facturas con su QR
   await page.getByRole('combobox', { name: /Tipo/ }).selectOption('');
 
   // Ajustes › Facturación › Quién hace qué: hacer facturas, sin lo fiscal.
-  await abrirSinQueSeCaiga(page, `${APP}#/ajustes/facturacion`);
-  const quien = page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'Quién hace qué' }) })
-    .last();
+  const quien = await abrirElAjuste(page, 'ajustes/facturacion#quien-hace-que', 'Quién hace qué');
   await expect(quien).toContainText('Hacer facturas no da acceso a la empresa ni a las series');
   await quien.getByRole('button', { name: /Factura a mano/ }).click();
   await expect(quien).toContainText('Con conceptos libres');

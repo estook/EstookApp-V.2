@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
-import { escribirLaContrasena } from './en-la-app.ts';
+import { abrirElAjuste, escribirLaContrasena } from './en-la-app.ts';
 
 /**
  * El local en Google, desde la pantalla (M7, entrega 5 · decisión 0040).
@@ -39,13 +39,12 @@ test('se busca el local en Google, se elige y queda su ficha con lo gastado del 
 }) => {
   await entrar(page, ROSA);
   // En su hoja desde las bases firmes (0084).
-  await abrirSinQueSeCaiga(page, `${APP}#/ajustes/local#google`);
-  await expect(page.getByRole('heading', { level: 2, name: 'Dónde está tu local' })).toBeVisible();
+  await abrirElAjuste(page, 'ajustes/local#google', 'Tu ficha de Google');
 
   // O lo busca por primera vez, o ya estaba enlazado (el otro navegador corre a la
   // vez) y se vuelve a buscar: las dos llevan al mismo buscador.
   const buscarPrimero = page.getByRole('button', { name: 'Buscar mi local en Google' });
-  const buscarOtraVez = page.getByRole('button', { name: 'No es este: buscarlo' });
+  const buscarOtraVez = page.getByRole('button', { name: 'Buscar otro' });
   await expect(buscarPrimero.or(buscarOtraVez)).toBeVisible();
   await buscarPrimero.or(buscarOtraVez).click();
 
@@ -64,12 +63,12 @@ test('se busca el local en Google, se elige y queda su ficha con lo gastado del 
   await expect(
     page.getByText(/Tu teléfono, tu dirección y tu ubicación siguen como estaban/),
   ).toBeVisible();
-  await expect(page.getByText('★ 4,4 · 212 reseñas')).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('4,4 con 212 reseñas')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Verlo en Google Maps' })).toBeVisible();
   // Y lo gastado del tope, a la vista: es lo que se pidió cuidar.
   await expect(page.getByText(/Este mes: \d+ de 40 fichas/)).toBeVisible();
 
   // Traerla otra vez el mismo día no vuelve a pedirla: una vez cada 24 horas.
-  await page.getByRole('button', { name: 'Traerlo otra vez de Google' }).click();
+  await page.getByRole('button', { name: 'Traer', exact: true }).click();
   await expect(page.getByText(/Ya se trajo en las últimas 24 horas/)).toBeVisible();
 });

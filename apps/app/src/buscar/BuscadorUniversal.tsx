@@ -13,11 +13,12 @@ import {
   type ResultadoDeBusqueda,
 } from '@estook/ui';
 import { hayApi } from '../datos/cliente.ts';
-import { usarSiSeVeElCobroConTarjeta } from '../ganchos/usarMiCobroConTarjeta.ts';
+import { usarIrAUnAjuste } from '../ganchos/usarIrAUnAjuste.ts';
+import { usarLosAjustes } from '../ganchos/usarLosAjustes.ts';
 import { usarVolverAlCentro } from '../ganchos/usarElCentro.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import {
-  ajustesQueVe,
+  enOtroSitioQueVe,
   nombreDeLaSeccion,
   rutaDelAjuste,
 } from '../pantallas/lasSeccionesDeAjustes.ts';
@@ -63,7 +64,7 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
   // M4: el cliente es el de la sesion. Antes se creaba uno con el identificador
   // de desarrollo puesto a mano; ahora lleva el token de quien ha entrado, asi
   // que el buscador encuentra exactamente lo que esa persona puede ver.
-  const { cliente, yo, permisos, cambiarDeSitio } = usarSesion();
+  const { cliente, yo, cambiarDeSitio } = usarSesion();
   const [escrito, setEscrito] = useState('');
   const [reposado, setReposado] = useState('');
 
@@ -105,11 +106,9 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
     },
   });
 
-  // «Cobro con tarjeta» solo se busca si se le ofrece (0161). El buscador está puesto desde que se
-  // entra: preguntarlo aquí es saberlo ya al abrir Ajustes (0199, punto 7).
-  const { seVe: veElCobroConTarjeta } = usarSiSeVeElCobroConTarjeta(
-    hayApi && yo?.local !== null && yo?.local !== undefined && yo.cuenta?.laLlevo === true,
-  );
+  // Los mismos que enseña la pantalla de Ajustes, a quien los ve (0272).
+  const { ajustes, quien } = usarLosAjustes({ activa: abierto });
+  const irAUnAjuste = usarIrAUnAjuste();
 
   const acciones = useMemo<readonly Accion[]>(
     () => [
@@ -166,34 +165,29 @@ export function BuscadorUniversal({ abierto, alCerrar, apps }: BuscadorUniversal
         (entrega V, mejora 7): «nadie tiene que saber que el tema está en
         Ajustes». Salen del mismo catálogo que la pantalla de Ajustes.
       */
-      ...ajustesQueVe({
-        permisos,
-        tieneLocal: yo?.local !== null && yo?.local !== undefined,
-        tieneOrganizacion: yo?.organizacion !== null && yo?.organizacion !== undefined,
-        llevaLaSuscripcion: yo?.cuenta?.laLlevo === true,
-        deTodaLaOrganizacion: yo?.organizacion?.alcance === 'organizacion',
-        veElCobroConTarjeta,
-        enGestion: yo?.cuenta?.enGestion === true,
-      }).map((ajuste) => ({
+      ...ajustes.map((ajuste) => ({
         id: `ajuste-${ajuste.id}`,
         nombre: ajuste.nombre,
         donde: `Ajustes · ${nombreDeLaSeccion(ajuste.seccion)}`,
         palabras: ajuste.palabras,
         icono: <IconoAjustes size={18} />,
         hacer: () => {
-          void navegar(rutaDelAjuste(ajuste));
+          irAUnAjuste(ajuste.va?.ruta ?? rutaDelAjuste(ajuste));
+        },
+      })),
+      // Y lo que se ajusta en otra pantalla o en la caja: la impresora, las mesas, el APPCC (0272).
+      ...enOtroSitioQueVe(quien).map((uno) => ({
+        id: `ajuste-fuera-${uno.id}`,
+        nombre: uno.nombre,
+        donde: uno.donde === 'Estook TPV' ? 'Estook TPV · Ajustes' : uno.donde,
+        palabras: uno.palabras,
+        icono: <IconoAjustes size={18} />,
+        hacer: () => {
+          irAUnAjuste(uno.ruta);
         },
       })),
     ],
-    [
-      apps,
-      navegar,
-      permisos,
-      yo?.local,
-      yo?.organizacion,
-      yo?.cuenta?.laLlevo,
-      veElCobroConTarjeta,
-    ],
+    [apps, navegar, ajustes, quien, irAUnAjuste],
   );
 
   /*

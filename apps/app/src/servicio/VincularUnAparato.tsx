@@ -2,11 +2,13 @@ import { useState } from 'react';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import { puedeEditar } from '@estook/permisos';
 import { Boton, Campo, ErrorEnCristiano, Segmentado, Selector } from '@estook/ui';
+import { AlPie } from '../ajustes/piezas.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 
 /**
- * «Vincular un aparato», desde Estook (la pausa del 8-nov, 0142).
+ * El código de un aparato, desde Estook (la pausa del 8-nov, 0142). Es lo de dentro de la hoja «Vincular un
+ * aparato» de Ajustes › Ventas y canales (0272).
  *
  * Quien entra con Google no tiene contraseña, y la caja para Windows no deja entrar con Google
  * (Google no lo permite dentro de un programa). Así que el código de siempre —6 cifras, 10
@@ -36,9 +38,13 @@ interface DondeSePuedeVincular {
   }[];
 }
 
-export function VincularUnAparato() {
+export function ElCodigoDeUnAparato({
+  alAcabar,
+}: {
+  /** El código ya está apuntado. */
+  readonly alAcabar: () => void;
+}) {
   const { yo, permisos, cliente } = usarSesion();
-  const [abierto, setAbierto] = useState(false);
   const [funcion, setFuncion] = useState<Funcion>('caja');
   const [nombre, setNombre] = useState(NOMBRE_DE_FABRICA.caja);
   const [cajon, setCajon] = useState('');
@@ -46,7 +52,7 @@ export function VincularUnAparato() {
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const [codigo, setCodigo] = useState<{ codigo: string; caducaEn: string } | null>(null);
   const puede = puedeEditar(permisos, 'accion.vincular_aparatos');
-  const donde = usarLectura<DondeSePuedeVincular>('donde_puedo_vincular', {}, puede && abierto);
+  const donde = usarLectura<DondeSePuedeVincular>('donde_puedo_vincular', {}, puede);
 
   if (!puede) return null;
   const cajones = donde.data?.locales.find((l) => l.id === yo?.local?.id)?.cajones ?? [];
@@ -77,21 +83,6 @@ export function VincularUnAparato() {
     setCodigo(respuesta.datos);
   }
 
-  if (!abierto) {
-    return (
-      <div>
-        <Boton
-          tono="secundario"
-          onClick={() => {
-            setAbierto(true);
-          }}
-        >
-          Vincular un aparato
-        </Boton>
-      </div>
-    );
-  }
-
   if (codigo !== null) {
     const hora = new Date(codigo.caducaEn).toLocaleTimeString('es-ES', {
       hour: '2-digit',
@@ -111,21 +102,17 @@ export function VincularUnAparato() {
         <p className="text-secundario text-texto-suave">
           {nombre} · caduca a las {hora} · sirve una vez
         </p>
-        <Boton
-          tono="texto"
-          onClick={() => {
-            setCodigo(null);
-            setAbierto(false);
-          }}
-        >
-          Hecho
-        </Boton>
+        <AlPie>
+          <Boton tono="principal" onClick={alAcabar}>
+            Hecho
+          </Boton>
+        </AlPie>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-e3 rounded-grande border border-borde p-e4">
+    <div className="flex flex-col gap-e3">
       <p className="text-cuerpo font-semibold">¿Qué va a ser?</p>
       <Segmentado
         etiqueta="Qué va a ser el aparato"
@@ -168,7 +155,7 @@ export function VincularUnAparato() {
         />
       )}
       {error !== null && <ErrorEnCristiano error={error} />}
-      <div className="flex flex-wrap gap-e2">
+      <AlPie>
         <Boton
           tono="principal"
           cargando={sacando}
@@ -180,15 +167,7 @@ export function VincularUnAparato() {
         >
           Sacar el código
         </Boton>
-        <Boton
-          tono="texto"
-          onClick={() => {
-            setAbierto(false);
-          }}
-        >
-          Cancelar
-        </Boton>
-      </div>
+      </AlPie>
     </div>
   );
 }

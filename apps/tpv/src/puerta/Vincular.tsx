@@ -468,7 +468,7 @@ function ConMiCorreo({
       setAviso(
         datos.debeCambiarClave
           ? 'Antes tienes que poner tu propia contraseña: entra en Estook, cámbiala y vuelve aquí.'
-          : 'Tu cuenta tiene que activar el segundo factor: hazlo en Estook › Mi acceso y vuelve aquí.',
+          : 'Tu cuenta tiene que activar el segundo factor: hazlo en Estook › Ajustes › Tu cuenta y vuelve aquí.',
       );
       token.current = null;
       return;
@@ -634,7 +634,8 @@ function ConMiCorreo({
               <ol className="flex list-decimal flex-col gap-e1 pl-e5 text-texto-suave">
                 <li>En tu móvil, entra en Estook (también con Google).</li>
                 <li>
-                  Ve a <b className="text-texto">Ajustes › Conexiones › «Vincular un aparato»</b> y
+                  Ve a{' '}
+                  <b className="text-texto">Ajustes › Ventas y canales › «Vincular un aparato»</b> y
                   elige «Caja».
                 </li>
                 <li>Sale un código de 6 cifras: escríbelo aquí.</li>

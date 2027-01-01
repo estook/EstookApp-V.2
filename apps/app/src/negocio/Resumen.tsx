@@ -403,7 +403,7 @@ function TusObjetivos({ d }: { readonly d: ElResumen }) {
           );
         })}
       </div>
-      <Enlace ir="/ajustes/local#objetivos">Cambiarlos en Ajustes</Enlace>
+      <Enlace ir="/ajustes/costes#objetivos">Cambiarlos en Ajustes</Enlace>
       {pista.dibujo}
     </section>
   );

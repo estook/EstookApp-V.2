@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { cerrarLaCajaDe, ejecutarEnLaApi, entrarEnLaApp, irA, tokenDe } from './en-la-app.ts';
+import {
+  abrirElAjuste,
+  cerrarLaCajaDe,
+  ejecutarEnLaApi,
+  entrarEnLaApp,
+  irA,
+  tokenDe,
+} from './en-la-app.ts';
 
 /**
  * R2 · los informes y la nota en Google (decisión 0053), desde la pantalla.
@@ -104,9 +111,7 @@ test('Ajustes → Avisos: los informes, con el correo de Tu mes de fábrica y el
   page,
 }) => {
   await entrarEnLaApp(page, ROSA);
-  await irA(page, 'ajustes/avisos');
-  // «Notificaciones» va plegado (la Ampliación, 0153, arreglo 3): se abre para ver lo que llega.
-  await page.locator('summary', { hasText: 'Notificaciones' }).click();
+  await abrirElAjuste(page, 'ajustes/avisos#mis-avisos', 'Qué avisos te llegan');
   const negocio = page.getByRole('region', { name: 'Negocio' });
   await expect(negocio.getByText('Tu día', { exact: true })).toBeVisible();
   await expect(negocio.getByText('Tu semana', { exact: true })).toBeVisible();

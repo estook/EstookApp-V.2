@@ -380,6 +380,8 @@ export const LO_QUE_PIDE_EL_AVISO: Readonly<Record<TipoDeAviso, readonly Permiso
   'appcc.papel': ['accion.llevar_appcc'],
   // Un pedido online que nadie acepta (0265): al gerente que lleva el TPV, no a cada camarero que libra.
   'pedido_online.espera': ['accion.ajustes_del_tpv'],
+  // Uber Eats se ha desconectado (0272): a quien puede volver a conectarlo.
+  'uber.desconectado': ['accion.ajustes_del_tpv'],
 };
 
 export function puedeRecibirElAviso(

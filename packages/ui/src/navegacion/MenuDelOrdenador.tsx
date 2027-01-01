@@ -61,6 +61,8 @@ export interface MenuDelOrdenadorProps {
   readonly destinoActivo: string | null;
   readonly enPanel: boolean;
   readonly enAjustes: boolean;
+  /** Lo que queda por configurar: el número de «Ajustes» (0272). */
+  readonly quedanAjustes?: number;
   readonly abierto: boolean;
   readonly alCambiarAbierto: (abierto: boolean) => void;
   readonly alIrAApp: (app: App, destino?: string) => void;
@@ -97,6 +99,7 @@ export function MenuDelOrdenador({
   destinoActivo,
   enPanel,
   enAjustes,
+  quedanAjustes = 0,
   abierto,
   alCambiarAbierto,
   alIrAApp,
@@ -247,6 +250,7 @@ export function MenuDelOrdenador({
           abierto={abierto}
           etiqueta="Ajustes"
           activa={enAjustes}
+          quedan={quedanAjustes}
           icono={<IconoAjustes size={18} />}
           acento="var(--color-texto-suave)"
           alPulsar={alIrAAjustes}

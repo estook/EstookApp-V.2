@@ -57,11 +57,11 @@ Con un correo que no hayas usado, y con Stripe en modo prueba. La tarjeta es la 
 
 ## 6 · Pasar a Pro, y volver
 
-1. **Ajustes › Suscripción › Pasar a Pro.**
+1. **Ajustes › Plan y locales › Ver qué cambia con Pro.**
    - **Debe salir:** lo que se cobra hoy, y las casillas del NIF, el nombre y la dirección. Sin ellas no deja seguir.
 2. Escríbelas y confirma.
    - **Debe salir:** Pro, con Servicio y Negocio en el menú, y todo lo que habías puesto.
-3. Vuelve a Suscripción y pide **Gestión**.
+3. Vuelve a Plan y locales, **Cambiar de plan**, y pide **Gestión**.
    - **Debe salir:** el día en que entra, que hoy no se cobra nada, y el aviso de que Estook TPV sigue ese día hasta que acabe el servicio.
 4. Quítalo.
    - **Debe salir:** que sigues en Pro, como antes.

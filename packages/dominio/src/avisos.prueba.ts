@@ -306,6 +306,8 @@ describe('los avisos al móvil (I · 0070)', () => {
       'appcc.papel',
       // Un pedido online sin aceptar (0265): a los diez minutos se anula, y hay un cliente esperando.
       'pedido_online.espera',
+      // Uber Eats, desconectado (0272): no entra ningún pedido hasta que se conecta otra vez.
+      'uber.desconectado',
     ]);
   });
 

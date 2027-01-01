@@ -40,9 +40,9 @@ git pull
 1. En una ventana de incógnito, `estook.com` → **Crear cuenta**, con otro correo tuyo.
 2. Elige Pro al mes. En la página de Stripe tiene que poner **«Modo de prueba»** o **«Entorno de prueba»**. Si no lo pone, no pagues.
 3. Tiene que pedirte el **NIF** y no dejarte pagar sin él. Para la prueba, escribe `B12345674`. Tarjeta `4242 4242 4242 4242`, una fecha que no haya pasado y tres números cualquiera. **Si no te pide el NIF, mándame una foto y no sigas con la C.**
-4. **Qué debe salir:** vuelve a Estook y entra. En **Ajustes → Suscripción**, el plan y «Visa ···· 4242».
+4. **Qué debe salir:** vuelve a Estook y entra. En **Ajustes → Plan y locales**, el plan y «Visa ···· 4242».
 5. Pulsa **Cancelar la suscripción** → **Sí, cancelar**, y después deshazlo con el botón que sale: lo dice cada vez. Abre **Tarjeta y facturas**: sale la factura con el IVA aparte.
-6. **Pásate a anual**: Ajustes → Suscripción → **Cambiar de plan** → Pro al año. Antes de confirmar tiene que decir cuánto se cobra hoy: **unos 834,90 €, IVA incluido**, si lo haces el mismo día. Confirma, y en **Tarjeta y facturas** sale esa factura pagada. Es dinero de mentira.
+6. **Pásate a anual**: Ajustes → Plan y locales → **Cambiar de plan** → **Cada año** → Pro. Antes de confirmar tiene que decir cuánto se cobra hoy: **unos 834,90 €, IVA incluido**, si lo haces el mismo día. Confirma, y en **Tarjeta y facturas** sale esa factura pagada. Es dinero de mentira.
 7. **Si ya está puesta la [prueba 115](pasos-de-subir-y-bajar-de-plan.md)**, haz ahora sus pasos del 4 al 6 con esta misma cuenta. Si no, déjalo para entonces: hasta ese día, volver a pagar al mes deja un saldo a favor, que es lo que se ha quitado.
 8. En Stripe, con tu cuenta en modo de prueba: **Desarrolladores** → **Webhooks** → el de Estook. Los últimos avisos, en verde (200).
 
@@ -67,7 +67,7 @@ git pull
 
 1. Otra cuenta nueva, con otro correo tuyo, en una ventana de incógnito. Elige Pro al mes.
 2. La página te pide tu NIF: ponlo. **Ya no** dice «prueba» y pone **69,00 € + 21 % de IVA = 83,49 €**. Si pone otra cosa, no pagues y dímelo. Si está encendida la oferta de días gratis, hoy no cobra: apágala antes en el admin.
-3. Paga con tu tarjeta. Tienes que entrar en Estook, y verla en Ajustes → Suscripción.
+3. Paga con tu tarjeta. Tienes que entrar en Estook, y verla en Ajustes → Plan y locales.
 4. En **Stripe → Desarrolladores → Webhooks**: el aviso de Estook existe y sus envíos están en verde.
 5. En **el admin → Ventas**: el cobro, como real. Y abre la factura en PDF: tu nombre, tu NIF, el número y el IVA aparte.
 

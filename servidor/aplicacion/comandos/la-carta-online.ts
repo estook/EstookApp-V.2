@@ -79,7 +79,7 @@ async function laDireccionDeLaCarta(contexto: Contexto, localId: string): Promis
   return filas[0]?.direccion ?? null;
 }
 
-async function tieneCartaSubida(contexto: Contexto, localId: string): Promise<boolean> {
+export async function tieneCartaSubida(contexto: Contexto, localId: string): Promise<boolean> {
   const filas = await contexto.sql<{ paginas: number }[]>`
     select coalesce(array_length(carta_paginas, 1), 0)::int as paginas
       from estook.local where id = ${localId}::uuid

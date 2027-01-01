@@ -32,7 +32,7 @@ Lo hecho y por qué, en la [0104](../decisiones/0104-m10-2-los-menus-y-tu-zona.m
    - **Descargar**: el botón abre cuatro cosas. **Cartel en A3** (para la puerta: imprímelo en una copistería en A3, o en A4 en casa), **PDF en A4**, **Por WhatsApp…** y **Imagen** para Instagram.
    - **El Panel de un camarero**: con la cuenta de un camarero nuevo, en el Panel sale **«Menú del día»** con el de hoy y su precio.
    - **Analiza mi zona**: Carta → Análisis → **Tu zona** → **Analiza mi zona**. Tarda un minuto: Fogón busca en internet. Saldrá cada plato tuyo comparado con los de alrededor, cada precio con su enlace. Gasta 8 créditos y se puede una vez cada diez días (desde la 0135). Si dice que falta algo (la dirección del local, o que Fogón está apagado), lo dice con un enlace a donde se arregla.
-   - **Apagarlo**: Ajustes → Tu local → Tu carta → **Tu local sirve menús**. Apagado, la pestaña Menús desaparece; enciéndelo otra vez para seguir.
+   - **Apagarlo**: Ajustes → Ventas y canales → **Menús del día**. Apagado, la pestaña Menús desaparece; enciéndelo otra vez para seguir.
 5. **En GitHub**, después de fusionar: la vuelta de `main` tiene que salir en verde **en pocos minutos**.
 
 **Si «Analiza mi zona» dice que Fogón no ha podido contestar:** entra en el admin → **Fogón** → **Probar la conexión**, y pásame lo que diga. Si fuera que el modelo no admite buscar en internet, no hay que hacer nada: lo pide solo a otro modelo.
@@ -41,4 +41,4 @@ Lo hecho y por qué, en la [0104](../decisiones/0104-m10-2-los-menus-y-tu-zona.m
 
 ## Y una cosa arreglada de paso
 
-En **Ajustes → Tu local → Tu carta → El QR de tu carta** había letras rotas desde el 8 de octubre («EnseÃ±a», «Escanea con la cÃ¡mara del mÃ³vil», también en el cartel del QR que se imprime). Ya está bien. **Si imprimiste ese cartel del QR, vuelve a imprimirlo.**
+En **El QR de tu carta** (hoy, en Carta → Carta online) había letras rotas desde el 8 de octubre («EnseÃ±a», «Escanea con la cÃ¡mara del mÃ³vil», también en el cartel del QR que se imprime). Ya está bien. **Si imprimiste ese cartel del QR, vuelve a imprimirlo.**

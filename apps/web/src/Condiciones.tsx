@@ -89,7 +89,7 @@ export function Condiciones() {
             mes; a los seis meses vuelves solo al plan que tenías, y te avisamos por correo siete
             días antes. El plan Gestión no tiene Pausa.
           </li>
-          <li>Las facturas te llegan por correo y las tienes en Ajustes → Suscripción.</li>
+          <li>Las facturas te llegan por correo y las tienes en Ajustes › Plan y locales.</li>
           <li>
             Si cambiamos los precios, te avisamos con al menos 30 días, y el cambio se aplica a
             partir de tu siguiente renovación.
@@ -99,9 +99,9 @@ export function Condiciones() {
 
       <Apartado titulo="Cancelar">
         <p>
-          Puedes cancelar cuando quieras, en Ajustes → Suscripción. Sigues teniendo acceso hasta el
-          final del periodo que ya has pagado y no se te vuelve a cobrar; después la cuenta queda en
-          solo lectura, con tus datos.
+          Puedes cancelar cuando quieras, en Ajustes › Plan y locales. Sigues teniendo acceso hasta
+          el final del periodo que ya has pagado y no se te vuelve a cobrar; después la cuenta queda
+          en solo lectura, con tus datos.
         </p>
         <p>
           <strong>Lo ya pagado no se devuelve</strong>, tampoco si pagas al año y te vas antes de

@@ -19,14 +19,14 @@ del código.** No se empieza una con un fallo de la anterior. Las que esperan a 
 
 Richi paró antes de Los menús «para dejar perfecto lo más importante» ([0270](decisiones/0270-la-pausa-del-1-ene.md), con el encargo entero). **Entre bloque y bloque se le espera**, y una pantalla nueva no se programa sin su maqueta aprobada.
 
-| Bloque | Qué                                                       | Cómo va                                                                                                                                                                                                              |
-| ------ | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1      | Repasar Tapaya y poner los documentos al día              | Hecho ([0269](decisiones/0269-tapaya-repasado.md)), menos la limpieza, que espera su sí                                                                                                                              |
-| 2      | No cobrar online sin la facturación puesta                | Las opciones, en la 0270, apartado 4. **Espera a que Richi decida**                                                                                                                                                  |
-| 3      | Los ajustes nuevos: inventario, maqueta y construirlos    | Hechos [el inventario](los-ajustes-de-hoy.md) y [la maqueta](maquetas/los-ajustes-nuevos.html) ([0271](decisiones/0271-los-ajustes-nuevos-la-propuesta.md)). **Espera a que Richi la apruebe**; después se construye |
-| 4      | Añadir un local, cerrarlo, y cada uno con su plan         | Por hacer: primero la propuesta y la maqueta                                                                                                                                                                         |
-| 5      | El alta de verdad: una que no se omite y otra que explica | Por hacer: primero la propuesta y las maquetas                                                                                                                                                                       |
-| 6      | Probarlo todo con una cuenta nueva                        | Por hacer. **Al acabar se abre [lo que queda para el final](lo-que-queda-para-el-final.md)** y se le recuerda a Richi, antes de seguir con lo demás                                                                  |
+| Bloque | Qué                                                       | Cómo va                                                                                                                                               |
+| ------ | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1      | Repasar Tapaya y poner los documentos al día              | Hecho ([0269](decisiones/0269-tapaya-repasado.md)), menos la limpieza, que espera su sí                                                               |
+| 2      | No cobrar online sin la facturación puesta                | **Se exige** (Richi, 1-ene, [0273](decisiones/0273-lo-que-la-ley-pide-al-empezar.md)). Por construir, con lo demás que propone la 0273 si dice que sí |
+| 3      | Los ajustes nuevos: inventario, maqueta y construirlos    | **Hechos** ([0272](decisiones/0272-los-ajustes-nuevos.md)). Falta que Richi los pruebe                                                                |
+| 4      | Añadir un local, cerrarlo, y cada uno con su plan         | Por hacer: primero la propuesta y la maqueta                                                                                                          |
+| 5      | El alta de verdad: una que no se omite y otra que explica | Por hacer: primero la propuesta y las maquetas                                                                                                        |
+| 6      | Probarlo todo con una cuenta nueva                        | Por hacer. **Al acabar se abre [lo que queda para el final](lo-que-queda-para-el-final.md)** y se le recuerda a Richi, antes de seguir con lo demás   |
 
 ### A · Lo que pidió Richi al cerrar la auditoría
 

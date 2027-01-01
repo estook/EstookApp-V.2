@@ -101,7 +101,7 @@ La de vuelta (`…/api/uber/vuelta`), en «Redirect URIs», ya está bien puesta
 - Al volver: paso 2, **«Las tiendas de tu cuenta de Uber Eats:»**. Elige la de prueba y **«Conectar esta
   tienda»**. Paso 3: **«Uber Eats conectado»** → **«Ir a Para llevar»**.
 - **En Para llevar:** arriba, el logo de Uber con **«Abierta · Uber Eats · 15 min»**.
-- **También desde el móvil:** en Estook, **Ajustes** → **Conexiones**, la tarjeta **Uber Eats**: dice
+- **También desde el móvil:** en Estook, **Ajustes** → **Ventas y canales** → **Uber Eats**: dice
   con qué tienda está conectado, desde cuándo y por quién.
 - **Si dice «Este enlace ya no vale»:** tardaste más de 15 minutos; vuelve a empezar desde «Conectar».
 

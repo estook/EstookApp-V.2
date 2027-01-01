@@ -82,6 +82,9 @@ const SE_CIERRAN = [
   // Uber Eats (M29 · 1 · 2, 0183): conectarlo es montar el TPV para recibir sus pedidos.
   'empezar_a_conectar_uber',
   'conectar_la_tienda_de_uber',
+  // Glovo desde Estook (0272): lo mismo.
+  'conectar_glovo',
+  'guardar_lo_de_glovo',
   // La pausa de la tienda online (0265): sus pedidos entran en Estook TPV.
   'pausar_la_tienda_online',
   'abrir_la_tienda_online',
@@ -130,6 +133,7 @@ const SE_QUEDAN: Readonly<Record<string, string>> = {
   // Uber Eats (0183): ver si está conectado y soltar la tienda, para que la use otro programa.
   uber_eats_del_local: 'ver si Uber Eats está conectado',
   desconectar_uber: 'soltar su tienda de Uber para que la use otro programa',
+  desconectar_glovo: 'dejar de recibir los pedidos de Glovo (0272)',
   // La comisión y el envase de cada plataforma (0190, la parte 2): salió de Carta › Canales, y lo que
   // deja cada plato en Estook la sigue usando aunque el local no tenga Pro.
   configurar_canal: 'la comisión de cada plataforma, que usa lo que deja cada plato (0190)',

@@ -1,0 +1,71 @@
+import type { AjusteParaOtroDia, ComoVaLaFacturacion } from '@estook/dominio';
+import type { EstadoDelCobroConTarjeta } from '../tarjeta/contrato.ts';
+
+/**
+ * Lo que devuelve `como_van_los_ajustes` (0272). Escrito aquí porque la app no importa del servidor; lo que
+ * dice cada campo, en `servidor/aplicacion/consultas/como-van-los-ajustes.ts`. Cada trozo llega nulo a quien
+ * no lo lleva.
+ */
+export interface ComoVanLosAjustes {
+  readonly ejemplo: boolean;
+  readonly paraOtroDia: readonly AjusteParaOtroDia[];
+  readonly conPin: boolean;
+  readonly local: {
+    readonly direccion: string | null;
+    readonly poblacion: string | null;
+    readonly telefono: string | null;
+    readonly google: {
+      readonly nota: number | null;
+      readonly resenas: number | null;
+      readonly conHorario: boolean;
+    } | null;
+    readonly conLogo: boolean;
+    readonly conColor: boolean;
+    readonly posicionDe: 'a_mano' | 'google' | null;
+    readonly radioMetros: number;
+    readonly margenDeRetraso: number;
+    readonly pausasEnUso: boolean;
+    readonly pausaCuentaComoTrabajo: boolean;
+    readonly subidaQueAvisa: number;
+    readonly preciosConIva: boolean | null;
+    readonly sirveMenus: boolean | null;
+  } | null;
+  readonly objetivos: {
+    readonly genero: number | null;
+    readonly personal: number | null;
+    readonly merma: number | null;
+  } | null;
+  readonly aparatos: { readonly cajas: number; readonly otros: number } | null;
+  readonly carta: {
+    readonly publicada: boolean;
+    readonly abre: 'estook' | 'subida';
+    readonly lenguas: number;
+  } | null;
+  readonly pedidosOnline: {
+    readonly empezada: boolean;
+    readonly recoger: boolean;
+    readonly aDomicilio: boolean;
+  } | null;
+  readonly canales: {
+    readonly uber: {
+      readonly abierto: boolean;
+      readonly tienda: string | null;
+      readonly soltadaEn: string | null;
+    };
+    readonly glovo: {
+      readonly abierto: boolean;
+      readonly conectada: boolean;
+      readonly activa: boolean;
+    };
+    readonly reservas: boolean;
+  } | null;
+  readonly facturacion: {
+    readonly como: ComoVaLaFacturacion;
+    readonly firmaPedida: boolean;
+  } | null;
+  readonly cobro: {
+    readonly estado: EstadoDelCobroConTarjeta;
+    readonly internet: 'no_pedido' | 'revisando' | 'activado' | 'rechazado';
+    readonly faltaAlgo: boolean;
+  } | null;
+}

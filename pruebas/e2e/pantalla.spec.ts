@@ -413,9 +413,7 @@ test.describe('las tarjetas del Panel', () => {
     await expect(tarjeta).toBeVisible();
   });
 
-  test('con Pro no se pregunta: Conexiones dice que las ventas entran con Estook TPV', async ({
-    page,
-  }) => {
+  test('con Pro no se pregunta: en Ventas y canales está Estook TPV', async ({ page }) => {
     // La pausa del 8-nov (0142), punto 4.1: Pro es Estook TPV, así que ni el Panel ni Ajustes
     // preguntan «¿cómo entran tus ventas?». Los locales de ejemplo llevan Pro.
     await entrar(page);
@@ -424,9 +422,12 @@ test.describe('las tarjetas del Panel', () => {
     );
     await expect(page.getByRole('heading', { name: '¿Cómo entran tus ventas?' })).toHaveCount(0);
 
-    await abrirSinQueSeCaiga(page, `${APP}#/ajustes/conexiones`);
-    await expect(page.getByRole('heading', { name: 'Estook TPV', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Vincular un aparato' })).toBeVisible();
+    await abrirSinQueSeCaiga(page, `${APP}#/ajustes/canales`);
+    await expect(
+      page
+        .getByRole('region', { name: 'Estook TPV' })
+        .getByRole('button', { name: 'Vincular un aparato' }),
+    ).toBeVisible();
   });
 });
 

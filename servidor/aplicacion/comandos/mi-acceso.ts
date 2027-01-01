@@ -232,7 +232,7 @@ export const ponerClaveA = comando<EntradaPonerClaveA, { readonly puesta: true }
     if (sesion === null) throw new FalloDeAplicacion('sin_sesion');
     if (entrada.persona_id === sesion.personaId) {
       throw new FalloDeAplicacion('faltan_datos', {
-        porque: 'Para cambiar la tuya, usa «Mi acceso»: ahí se te pide la de ahora.',
+        porque: 'Para cambiar la tuya, ve a Ajustes › Tu cuenta: ahí se te pide la de ahora.',
       });
     }
 

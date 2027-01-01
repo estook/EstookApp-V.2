@@ -560,7 +560,7 @@ function ParaEditar({
           </button>
         ) : conPrecio.length === 0 ? (
           <p className="text-secundario text-texto-suave">
-            Uber Eats y Glovo se conectan en Estook TPV, en Ajustes › Integraciones.
+            Uber Eats y Glovo se conectan en Ajustes › Ventas y canales.
           </p>
         ) : null}
       </section>

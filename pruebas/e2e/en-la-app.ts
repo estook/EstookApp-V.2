@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 
 /**
@@ -102,6 +102,27 @@ export async function irA(page: Page, direccion: string): Promise<void> {
   await abrirSinQueSeCaiga(page, `${APP}#/${direccion}`);
   // El de la pantalla, que es el primero: Carta online enseña dentro la carta, con el suyo.
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 15_000 });
+}
+
+/**
+ * Un ajuste, por su dirección (`ajustes/cuenta#pin`): se abre su sección con su hoja encima (0272).
+ * Devuelve la hoja.
+ */
+export async function abrirElAjuste(
+  page: Page,
+  direccion: string,
+  nombre: string | RegExp,
+): Promise<Locator> {
+  await irA(page, direccion);
+  const hoja = page.getByRole('dialog', { name: nombre });
+  await expect(hoja).toBeVisible({ timeout: 15_000 });
+  return hoja;
+}
+
+/** Ajustes › Tu cuenta › «Salir de este aparato»: la fila, y el botón de su hoja. Ya en esa pantalla. */
+export async function salirDeEsteAparato(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /^Salir de este aparato/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Salir', exact: true }).click();
 }
 
 export async function tokenDe(

@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 1 de enero de 2027 · **En producción, todo hasta la #388: 216 migraciones y la API** (mirado el 1-ene). La caja para Windows, en la 1.19.0.
+Última actualización: 1 de enero de 2027 · **En producción, todo hasta la #391: 216 migraciones y la API** (mirado el 1-ene). La caja para Windows, en la 1.19.0.
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en la historia: [hasta el 22-dic](docs/historia/ESTADO-hasta-el-22-dic-2026.md) y [hasta el 11-dic](docs/historia/ESTADO-hasta-el-11-dic-2026.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -10,18 +10,18 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **La pausa antes de «Los menús»** (1-ene, [0270](docs/decisiones/0270-la-pausa-del-1-ene.md), con el encargo entero de Richi): seis bloques, y **entre uno y otro se le espera**. El 1 está hecho; el 2 espera su sí; del 3, la maqueta espera su aprobación. **Al acabar el 6 se le recuerda [lo que queda para el final](docs/lo-que-queda-para-el-final.md)**: los puntos B, C y D con una cuenta nueva, no en Pizzeriacazzo.
-- **Los Ajustes nuevos** (1-ene, [0271](docs/decisiones/0271-los-ajustes-nuevos-la-propuesta.md), bloque 3 de la pausa): hechos [el inventario](docs/los-ajustes-de-hoy.md) y [la maqueta](docs/maquetas/los-ajustes-nuevos.html). **No se programa nada hasta que Richi la apruebe** y conteste las cuatro preguntas de su apartado 5.
-- **Tapaya, repasado contra su documentación** (1-ene, [0269](docs/decisiones/0269-tapaya-repasado.md), en la #389, sin fusionar): siete fallos arreglados, el peor con dinero del cliente retenido, y las pruebas que faltaban. Lleva también el arreglo de la prueba que dejó `main` en rojo el día 1 (lección 447). Sin migración; **al fusionarla hay que desplegar la API**.
+- **La pausa antes de «Los menús»** (1-ene, [0270](docs/decisiones/0270-la-pausa-del-1-ene.md), con el encargo entero de Richi): seis bloques, y **entre uno y otro se le espera**. El 1 está hecho; el 2 espera su sí; el 3 está construido y espera que lo pruebe; los demás, por hacer. **Al acabar el 6 se le recuerda [lo que queda para el final](docs/lo-que-queda-para-el-final.md)**: los puntos B, C y D con una cuenta nueva, no en Pizzeriacazzo.
+- **Los Ajustes nuevos, construidos** (1-ene, [0272](docs/decisiones/0272-los-ajustes-nuevos.md), bloque 3 de la pausa): la maqueta la aprobó Richi, con cambios. En la #392, sin fusionar. Llevan **la migración 0217 y la API**. Falta que los fusione y los pruebe, con [sus pasos](docs/pasos/pasos-de-los-ajustes-nuevos.md) (la 146).
+- **Tapaya, repasado contra su documentación** (1-ene, [0269](docs/decisiones/0269-tapaya-repasado.md), #389, en producción): siete fallos arreglados, el peor con dinero del cliente retenido, y las pruebas que faltaban. Lleva también el arreglo de la prueba que dejó `main` en rojo el día 1 (lección 447).
 - **Los pedidos online, parte 1, en producción** (31-dic, [0265](docs/decisiones/0265-pedidos-online-parte-1.md), #384, con la migración 0215 y la API): la tienda de cada local, para recoger y a domicilio, pagando en el local o en la puerta. **Falta que Richi los pruebe**, con [sus pasos](docs/pasos/pasos-de-los-pedidos-online-1.md) desde el apartado 2 (la 142).
 - **Volver al pedido** (31-dic, [0268](docs/decisiones/0268-volver-al-pedido.md)): en producción desde el 1-ene (#387), sin migración ni API. Falta que Richi lo pruebe, con [sus pasos](docs/pasos/pasos-de-volver-al-pedido.md) (la 145).
 - **Las cartas y la tienda, en catalán, gallego y euskera** (31-dic, [0266](docs/decisiones/0266-las-cartas-en-catalan-gallego-y-euskera.md), #385): en producción. Falta que Richi lo pruebe, con [sus pasos](docs/pasos/pasos-de-las-cartas-en-cinco-idiomas.md) desde el apartado 2 (la 143).
 - **Pagar los pedidos online con tarjeta** (31-dic, [0267](docs/decisiones/0267-pagar-online.md), #386): en producción, con la migración 0216 y la API. **En pruebas.** El panel de Tapaya, preparado y mirado el 1-ene: a Richi le falta quitar el «Receipt logo». **El pago de prueba (la 144) se hace al acabar la pausa, con una cuenta nueva**: IKATZ no admite internet.
 - **Tapaya no deja repetir un CIF** (su documentación, visto el 1-ene): con lo de hoy, una empresa con dos locales solo podría cobrar con tarjeta en uno. **Es lo primero que hay que preguntar en la reunión** de hacia el 8-ene ([pregunta 23](docs/estook-tpv-android-y-el-cobro.md)); no afecta a un restaurante con un solo local.
 - **No se puede abrir otro local una vez acabado el alta** (visto el 1-ene): `crear_local` solo se usa en el alta, que dice «se añade desde Ajustes», y en Ajustes no está. Es el bloque 4 de la pausa.
-- **Pagar online sin la facturación puesta** (visto el 1-ene en `cobrar-lo-online.ts`): el dinero se cobra antes de hacer el ticket, así que a un local sin facturación se le cobraría al cliente y no habría ni ticket ni apunte en la caja. Hoy no le pasa a nadie. Es el bloque 2 de la pausa: **falta que Richi elija**, con las opciones de la [0270](docs/decisiones/0270-la-pausa-del-1-ene.md), apartado 4.
+- **Pagar online sin la facturación puesta** (bloque 2 de la pausa): Richi dice que **se exige** (1-ene, [0273](docs/decisiones/0273-lo-que-la-ley-pide-al-empezar.md)). La ley multa a quien fabrica un programa que deje cobros sin anotar. **Por construir.** La 0273 propone además no abrir los pedidos online sin el NIF ni vender un plato sin sus alérgenos: **falta su sí a eso**.
 - **La madrugada del día 1 de mes** (1-ene, #388, solo la app): «Todo lo comprado» se abría en el mes anterior, sin lo de hoy, y el botón «Ver las de diciembre» abría noviembre. Arreglado, con sus pruebas (lección 445).
-- **Los idiomas en toda la app y el TPV** (31-dic, pedido por Richi): estudiado en la [0263](docs/decisiones/0263-los-idiomas-en-toda-la-aplicacion.md), con su puesto casi al final. **Hoy, Ajustes › Idioma guarda lo elegido y no cambia nada**: falta que Richi diga si se arregla ya.
+- **Los idiomas en toda la app y el TPV** (31-dic, pedido por Richi): estudiado en la [0263](docs/decisiones/0263-los-idiomas-en-toda-la-aplicacion.md), con su puesto casi al final. **Hoy, Ajustes › Idioma guarda lo elegido y no cambia nada**: Richi quiere que siga a la vista hasta que funcione (1-ene, 0272).
 - **Los logos de Uber Eats y Glovo, los de verdad** ([0264](docs/decisiones/0264-los-logos-de-uber-eats-y-glovo.md), #382): fusionados el 31-dic, sin migración ni API. Falta que Richi los mire.
 - **Un solo cobro y la venta rápida con su número** ([0260](docs/decisiones/0260-un-solo-cobro-y-la-rapida-con-su-numero.md), aprobada por Richi con [su maqueta](docs/maquetas/un-solo-cobro-y-las-rapidas.html)): en producción desde el 31-dic (#379), con la migración 0214 y la API. Falta que Richi lo pruebe. El servidor todavía acepta un efectivo sin PIN, por las cajas sin actualizar (0260, apartado 4).
 - **Las librerías, al día** ([0258](docs/decisiones/0258-las-librerias-al-dia.md)): en producción desde el 31-dic (#378), con la caja 1.19.0 publicada. Falta que Richi lo pruebe.
@@ -53,9 +53,9 @@
 
 |             |                                                                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **`main`**  | Todo fusionado hasta la **#388** (1-ene). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                               |
+| **`main`**  | Todo fusionado hasta la **#391** (1-ene). Lo de cada entrega, en [la historia de los módulos](docs/historia-de-los-modulos.md)                               |
 | **Base**    | Supabase, **216 de 216** migraciones (31-dic). Todas las tablas de `estook`, `plataforma` y `facturacion` con seguridad por filas                            |
-| **API**     | Con todo lo de `main` (31-dic)                                                                                                                               |
+| **API**     | Con todo lo de `main` (1-ene)                                                                                                                                |
 | **Sitio**   | `estook.com` (la web), `/app/`, `/carta/<local>`, `/factura/<código>`, `/admin/` y `/tpv/` (Estook TPV), en GitHub Pages. Se publica solo al fusionar        |
 | **La caja** | Para Windows, la 1.19.0 (31-dic), con las librerías al día                                                                                                   |
 | **GitHub**  | Tres comprobaciones obligatorias; las de pantalla, en cuatro máquinas a la vez. Las fotos de `capturas.spec.ts` se suben solas (lección 265)                 |
@@ -65,7 +65,7 @@
 
 ## 2 · Lo que es de Richi
 
-**Lo que hace falta para seguir con la pausa**: abrir [la maqueta de los Ajustes](docs/maquetas/los-ajustes-nuevos.html) y decir si vale, con sus cuatro preguntas; y si «pagar online» exige la facturación puesta ([0270](docs/decisiones/0270-la-pausa-del-1-ene.md), apartado 4). Lo demás puede esperar: está en [lo que queda para el final](docs/lo-que-queda-para-el-final.md).
+**Lo que hace falta para seguir con la pausa**: fusionar los Ajustes nuevos, poner la 0217, desplegar la API y probarlos, con [sus pasos](docs/pasos/pasos-de-los-ajustes-nuevos.md); y decir si «pagar online» exige la facturación puesta ([0270](docs/decisiones/0270-la-pausa-del-1-ene.md), apartado 4). Lo demás puede esperar: está en [lo que queda para el final](docs/lo-que-queda-para-el-final.md).
 
 **Cuando quiera:** probar «Volver al pedido» (la 145) y los pedidos online, con [los suyos](docs/pasos/pasos-de-los-pedidos-online-1.md) desde el apartado 2 (la 142), y las cartas en cinco idiomas (la 143).
 
@@ -108,10 +108,10 @@
 
 ## 3 · El siguiente paso
 
-**La pausa** ([0270](docs/decisiones/0270-la-pausa-del-1-ene.md)): construir los Ajustes nuevos, **en cuanto Richi apruebe la maqueta**, y el bloque 2, en cuanto elija. Mientras, la propuesta y la maqueta del bloque 4, añadir un local. Los menús van después de los seis bloques ([el camino](docs/MAPA-de-modulos.md)).
+**La pausa** ([0270](docs/decisiones/0270-la-pausa-del-1-ene.md)): el bloque 2, en cuanto Richi elija, y la propuesta y la maqueta del bloque 4, añadir un local. Los menús van después de los seis bloques ([el camino](docs/MAPA-de-modulos.md)).
 
-**La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin, el contrato, el cliente que vuelve, la rentabilidad, las cuatro del reparto y la del cobro son catorce; con los pedidos online, las cartas en cinco idiomas, pagar online y volver al pedido, dieciocho. No se hace hasta que él la pida.
+**La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin, el contrato, el cliente que vuelve, la rentabilidad, las cuatro del reparto y la del cobro son catorce; con los pedidos online, las cartas en cinco idiomas, pagar online y volver al pedido, dieciocho, y con Tapaya y los Ajustes nuevos, veinte. No se hace hasta que él la pida.
 
-Las reseñas se construyen cuando Google conteste. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 145), va antes.
+Las reseñas se construyen cuando Google conteste. Si Richi cuenta un fallo de sus pruebas (de la 111 a la 146), va antes.
 
-**Lo que decidió la IA por su cuenta**: en las cartas en cinco idiomas, en la 0266, apartado 3; en los pedidos online, en la 0265, apartados 4 y 5; en el cobro, en la 0260, apartados 4 y 5; en las librerías, en la 0258, apartado 3; en el reparto, en la 0257 y la 0256, apartado 4, y en la 0255, apartado 5; en Para llevar, en la 0254, apartado 4; en el admin, de la 0246 a la 0252; en Servicio y Negocio, en la 0243, la 0242 y la 0241, apartado 4; en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta**: en los Ajustes nuevos, en la 0272, apartados 5 y 6; en las cartas en cinco idiomas, en la 0266, apartado 3; en los pedidos online, en la 0265, apartados 4 y 5; en el cobro, en la 0260, apartados 4 y 5; en las librerías, en la 0258, apartado 3; en el reparto, en la 0257 y la 0256, apartado 4, y en la 0255, apartado 5; en Para llevar, en la 0254, apartado 4; en el admin, de la 0246 a la 0252; en Servicio y Negocio, en la 0243, la 0242 y la 0241, apartado 4; en el APPCC, en la 0239 y la 0238, apartados 3 y 4, y en la 0237, apartados 4 y 6. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

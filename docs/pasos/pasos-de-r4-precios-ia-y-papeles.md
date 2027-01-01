@@ -16,9 +16,9 @@
 ## Lo que cambia para ti
 
 - **Los precios, sin IVA**: Esencial 39 €, Pro 99 €, Cadena 89 € por local y Pausa 9 €, **más IVA**.
-  En Elegir plan y en Ajustes › Suscripción sale «+ IVA», y en la página de pago de Stripe, el IVA en
+  En Elegir plan y en Ajustes › Plan y locales sale «+ IVA», y en la página de pago de Stripe, el IVA en
   su línea.
-- **La Pausa**: en Ajustes › Suscripción › Cambiar de plan › **Pausar**. Empieza al momento, la
+- **La Pausa**: en Ajustes › Plan y locales › **Pausar por temporada**. Empieza al momento, la
   cuenta queda en solo lectura, y se vuelve con **«Volver a Pro»** (o al plan que tenía) cuando se
   quiera. A los seis meses vuelve sola, con un correo siete días antes. Una vez al año.
 - **Fogón a un tercio**: 100 créditos en Esencial y 500 en Pro, nunca más de 1,65 € por local y mes,
@@ -62,12 +62,12 @@ sigue en modo prueba: no se cobra nada de verdad).
 2. **Elige Pro** y paga con la tarjeta de prueba de Stripe `4242 4242 4242 4242` (cualquier fecha
    futura y cualquier CVC). **En la página de Stripe tiene que salir el IVA en su propia línea**: 99 €
    más 20,79 € de IVA.
-3. **Ajustes › Suscripción**: «99,00 € + IVA al mes». Si la cuenta está **en prueba**, la Pausa dice
+3. **Ajustes › Plan y locales**: «99,00 € + IVA al mes». Si la cuenta está **en prueba**, la Pausa dice
    que en la prueba no hace falta: es lo esperado.
-4. Con la cuenta ya cobrada, **Cambiar de plan › Pausa › Pausar › Sí, pausar**. **Tiene que salir**
+4. Con la cuenta ya cobrada, **Pausar por temporada › Sí, pausar**. **Tiene que salir**
    «En Pausa desde el…», cuándo vuelve sola y **«Volver a Pro»**.
-5. Toca **«Volver a Pro»**. Vuelve a «Pro · mensual». Y si intentas pausar otra vez, la fila de la
-   Pausa dice **«La Pausa se puede una vez al año»** con la fecha.
+5. Toca **«Volver a Pro»**. Vuelve a «Pro · mensual». Y si intentas pausar otra vez, dice
+   **«Ahora no se puede pausar»**, con la fecha desde la que se puede.
 6. **En IKATZ**, Carta › Análisis › Tu zona: debajo del botón tiene que decir **«8 créditos de Fogón ·
    una vez cada diez días»**.
 

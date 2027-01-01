@@ -182,7 +182,7 @@ export async function porQueNoSePuedeAnalizar(
   if (lo[0]?.con_direccion !== true) {
     return {
       porque: 'Fogón necesita saber dónde está tu local para buscar a los de alrededor.',
-      ir: '/ajustes/local',
+      ir: '/ajustes/local#datos-del-local',
     };
   }
   if (!lo[0].con_precios) {

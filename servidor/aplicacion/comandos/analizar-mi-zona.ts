@@ -156,7 +156,7 @@ async function loQueSeLeDice(contexto: Contexto, localId: string): Promise<LoQue
   if (direccion.trim() === '') {
     throw new FalloDeAplicacion('faltan_datos', {
       porque:
-        'Para buscar tu zona, Fogón necesita la dirección del local: ponla en Ajustes › Tu local.',
+        'Para buscar tu zona, Fogón necesita la dirección del local: ponla en Ajustes › Datos y marca.',
     });
   }
   if (platos.length === 0) {

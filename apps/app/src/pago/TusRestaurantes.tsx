@@ -4,6 +4,7 @@ import { centimos, conSimbolo, plural, type CodigoDePlan, type Intervalo } from 
 import { Boton, Cargando, ErrorEnCristiano, Hoja, MarcaDelRestaurante } from '@estook/ui';
 import { IconoCerrar } from '@estook/iconos';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
+import { Que } from '../ajustes/piezas.tsx';
 import { Marca, TarjetaDelCentro } from '../centro/Piezas.tsx';
 import { FalloDeLaApi } from '../datos/FalloDeLaApi.ts';
 import { usarCuantoSeCobra } from '../ganchos/usarCuantoSeCobra.ts';
@@ -27,8 +28,8 @@ const euros = (importe: number) => conSimbolo(centimos(importe));
 
 /**
  * **Tus restaurantes** (0234; maqueta `docs/maquetas/cerrar-un-local.html`): los de la cuenta, con «Cerrar»
- * en cada uno, y aparte los cerrados, con lo suyo guardado. Con uno solo no sale: cerrar el único es darse de
- * baja, y ese botón está arriba.
+ * en cada uno, y aparte los cerrados, con lo suyo guardado. Con uno solo no se cierra: cerrar el único es
+ * darse de baja, que tiene su fila.
  */
 export function TusRestaurantes({
   s,
@@ -64,7 +65,7 @@ export function TusRestaurantes({
   const todos = s.restaurantes ?? [];
   const abiertos = todos.filter((r) => r.como !== 'cerrado');
   const cerrados = todos.filter((r) => r.como === 'cerrado');
-  if (abiertos.length < 2 && cerrados.length === 0) return null;
+  if (abiertos.length < 2 && cerrados.length === 0) return <UnoSolo r={abiertos[0]} s={s} />;
 
   return (
     <>
@@ -166,6 +167,8 @@ export function TusRestaurantes({
         </TarjetaDelCentro>
       )}
 
+      <AnadirUno />
+
       {cerrando !== null && (
         <AntesDeCerrarlo
           r={cerrando}
@@ -209,6 +212,40 @@ export function TusRestaurantes({
         />
       )}
     </>
+  );
+}
+
+/** Con un solo restaurante: cuál es, y el sitio de los que vengan. */
+function UnoSolo({ r, s }: { readonly r: UnRestaurante | undefined; readonly s: MiSuscripcion }) {
+  return (
+    <>
+      {r !== undefined && (
+        <TarjetaDelCentro titulo="Abiertos" cuantos={1}>
+          <ul>
+            <li className="cc-fila">
+              <Marca id={r.id} nombre={r.nombre} tamano={38} />
+              <span className="cuerpo">
+                <span className="que">{r.nombre}</span>
+                <ComoVa r={r} plan={s.plan} />
+              </span>
+            </li>
+          </ul>
+        </TarjetaDelCentro>
+      )}
+      <AnadirUno />
+    </>
+  );
+}
+
+/** El sitio de «Añadir un local», para que se sepa que va aquí. Todavía no se puede. */
+function AnadirUno() {
+  return (
+    <ul className="aj-enlista">
+      <li>
+        <Que titulo="Añadir un local" debajo="Con su propio equipo, su carta y su caja" />
+        <span className="aj-chip pronto">Próximamente</span>
+      </li>
+    </ul>
   );
 }
 

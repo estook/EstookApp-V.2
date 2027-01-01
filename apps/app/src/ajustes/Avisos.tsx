@@ -41,7 +41,8 @@ export function Avisos({ ajustes, sabe }: DeLaSeccion) {
               ? undefined
               : cuandoSuena.modo === 'en_mi_turno'
                 ? 'Solo en tu turno'
-                : `Siempre, menos de ${cuandoSuena.desde} a ${cuandoSuena.hasta}`,
+                : // En una línea también en un iPhone SE: en dos, al llegar empujaba la fila de debajo.
+                  `De ${cuandoSuena.hasta} a ${cuandoSuena.desde}`,
           'mis-avisos':
             encendidos === undefined
               ? undefined

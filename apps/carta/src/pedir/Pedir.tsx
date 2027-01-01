@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { crearCliente } from '@estook/cliente-api';
 import {
   elTextoSobreElColor,
+  type FraseDeLaTienda,
   laLenguaDelCliente,
   laPuertaDe,
   type LenguaDeLaCarta,
 } from '@estook/dominio';
 import { ElegirElPlato } from './ElegirElPlato.tsx';
+import { ElPedidoEnMarcha } from './ElPedidoEnMarcha.tsx';
 import { LaCartaDePedir } from './LaCartaDePedir.tsx';
 import { MiPedido } from './MiPedido.tsx';
 import { SIN_DATOS, TuPedido, type LosDatos } from './TuPedido.tsx';
@@ -15,17 +17,21 @@ import {
   cuantasUnidades,
   elCarritoDeAhora,
   guardarElCarrito,
+  guardarElEnMarcha,
   guardarLoQuePaga,
   guardarLaLengua,
   guardarMiPedido,
   leerElCarrito,
+  leerElEnMarcha,
   leerLoQuePaga,
   leerLaLengua,
   leerMiPedido,
+  olvidarElEnMarcha,
   type ElCarrito,
 } from './elCarrito.ts';
 import { loQueSeManda, porQueNoEntro } from './elEnvioDelPedido.ts';
 import {
+  SE_ACABO,
   comoVuelveDePagar,
   elEnlaceDeMiPedido,
   laLlaveDelEnlace,
@@ -33,6 +39,7 @@ import {
   type LaLlave,
   type LaTienda,
   type LaTiendaAhora,
+  type MiPedido as ElPedido,
   type PlatoEnLaTienda,
 } from './laTienda.ts';
 import { Habla, elHabla } from './ganchos/usarElHabla.ts';
@@ -47,7 +54,7 @@ import './pedir.css';
  * página en un marco. De dónde viene cada pedido lo dice `?por=…` (0262, apartado 7).
  *
  * Sin cookies y sin cuentas. Mientras elige, lo que lleva se guarda en la pestaña; sus datos, solo mientras
- * está en la página de pago (0267), y se borran al volver.
+ * está en la página de pago (0267), y se borran al volver; y la llave de su pedido, hasta que acaba (0268).
  */
 const API = (import.meta.env['VITE_API_URL'] as string | undefined) ?? '';
 
@@ -96,8 +103,8 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
   const [aviso, setAviso] = useState<string | null>(null);
   /** Acaba de volver de la página de pago: se está comprobando (0267). */
   const [vieneDePagar, setVieneDePagar] = useState(false);
-  /** Volvió sin pagar: se dice en cuanto se sabe en qué idioma. */
-  const [volvioSinPagar, setVolvioSinPagar] = useState(false);
+  /** Lo que hay que decirle al volver de pagar: en cuanto se sabe en qué idioma. */
+  const [alVolver, setAlVolver] = useState<FraseDeLaTienda | null>(null);
   const [pidiendo, setPidiendo] = useState(false);
   /** Nace al pedir y se queda hasta que se sabe qué pasó: reintentar no hace dos pedidos. */
   const llaveEnCurso = useRef<LaLlave | null>(null);
@@ -162,9 +169,11 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
     };
     const reloj = window.setInterval(mirar, SEGUNDOS_ENTRE_MIRADAS * 1000);
     document.addEventListener('visibilitychange', mirar);
+    window.addEventListener('online', mirar);
     return () => {
       window.clearInterval(reloj);
       document.removeEventListener('visibilitychange', mirar);
+      window.removeEventListener('online', mirar);
     };
   }, [cliente, direccion, donde.en, hayTienda, leer]);
 
@@ -185,6 +194,22 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
     const mio = leerMiPedido(direccion);
     if (mio !== null) window.location.replace(elEnlaceDeMiPedido(mio));
   }, [direccion, incrustada]);
+  useEffect(() => {
+    // Lo mandó, se quedó sin internet y recargó: si entró, va a él, y no lo pide otra vez (0268).
+    const suyo = leerElEnMarcha(direccion);
+    if (suyo?.sinSaber !== true || dondeEsta().en === 'como_va') return;
+    void cliente.ejecutar<ElPedido>('mi_pedido_online', suyo.llave).then((r) => {
+      if (!r.ok) {
+        if (r.error.codigo === 'no_existe') olvidarElEnMarcha(direccion, suyo.llave.id);
+        return;
+      }
+      guardarElEnMarcha(direccion, { llave: suyo.llave, sinSaber: false });
+      // Sin pagar, lo que llevaba no se borra: puede querer cambiarlo.
+      if (r.datos.paso === 'sin_pagar' || SE_ACABO.includes(r.datos.paso)) return;
+      setCarrito([]);
+      window.location.replace(elEnlaceDeMiPedido(suyo.llave));
+    });
+  }, [cliente, direccion]);
   useEffect(() => {
     if (tienda !== null) document.title = tienda.nombre;
   }, [tienda]);
@@ -270,17 +295,20 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
     vuelta.current = null;
     const pagando = leerLoQuePaga(direccion);
     const mio = pagando !== null && pagando.llave.id === suya.id ? pagando : null;
+    const enMarcha = leerElEnMarcha(direccion);
+    const llave = mio?.llave ?? (enMarcha?.llave.id === suya.id ? enMarcha.llave : null);
     const limpia = window.location.pathname;
-    if (mio === null) {
-      // En otro navegador, o pasada una hora: no hay llave con que mirar cómo va.
-      window.history.replaceState(null, '', limpia);
-      setDonde({ en: 'elige' });
+    if (suya.pago === 'hecho' && llave !== null) {
+      setVieneDePagar(true);
+      window.history.replaceState(null, '', limpia + elEnlaceDeMiPedido(llave));
+      setDonde({ en: 'como_va', llave });
       return;
     }
-    if (suya.pago === 'hecho') {
-      setVieneDePagar(true);
-      window.history.replaceState(null, '', limpia + elEnlaceDeMiPedido(mio.llave));
-      setDonde({ en: 'como_va', llave: mio.llave });
+    if (mio === null) {
+      // En otro navegador no hay llave con que mirar cómo va: que al menos no lo pague dos veces.
+      window.history.replaceState(null, '', limpia);
+      setDonde({ en: 'elige' });
+      if (suya.pago === 'hecho') setAlVolver('si_ya_pagaste');
       return;
     }
     // Ha vuelto sin pagar: su pedido, como lo dejó.
@@ -289,15 +317,15 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
     window.history.replaceState(null, '', `${limpia}#/pedido`);
     setDonde({ en: 'pedido' });
     void soltarElQuePagaba().then((libre) => {
-      if (libre) setVolvioSinPagar(true);
+      if (libre) setAlVolver('no_pagado_aviso');
     });
   }, [direccion, soltarElQuePagaba]);
   useEffect(() => {
     // Con la tienda leída, para decirlo en su idioma.
-    if (!volvioSinPagar || !hayTienda) return;
-    setVolvioSinPagar(false);
-    setAviso(di('no_pagado_aviso'));
-  }, [di, hayTienda, volvioSinPagar]);
+    if (alVolver === null || !hayTienda) return;
+    setAlVolver(null);
+    setAviso(di(alVolver));
+  }, [alVolver, di, hayTienda]);
 
   const ir = (a: '' | '#/pedido') => {
     if (a === '') {
@@ -318,6 +346,8 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
     }
     llaveEnCurso.current ??= unaLlaveNueva();
     const llave = llaveEnCurso.current;
+    // Antes de mandarlo: si se pierde la respuesta y recarga, se sabe por cuál preguntar (0268).
+    guardarElEnMarcha(direccion, { llave, sinSaber: true });
     const r = await cliente.ejecutar<{ id: string; pagar?: string | null }>(
       'pedir_en_la_tienda',
       loQueSeManda({
@@ -331,6 +361,7 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
       }),
     );
     const pagar = r.ok ? (r.datos.pagar ?? null) : null;
+    if (r.ok) guardarElEnMarcha(direccion, { llave, sinSaber: false });
     if (r.ok && pagar !== null && !incrustada) {
       llaveEnCurso.current = null;
       // Lo que lleva no se borra hasta que esté pagado.
@@ -348,7 +379,10 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
     }
     const no = porQueNoEntro(r.error);
     // Sin red no se sabe si entró: se reintenta el mismo pedido. Con un «no», el siguiente es otro.
-    if (no.seSabe) llaveEnCurso.current = null;
+    if (no.seSabe) {
+      llaveEnCurso.current = null;
+      olvidarElEnMarcha(direccion, llave.id);
+    }
     setAviso(di(no.frase, no.campo === undefined ? no.datos : { campo: di(no.campo) }));
     window.scrollTo(0, 0);
     if (no.leerOtraVez) await leer();
@@ -443,6 +477,7 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
           carrito={carrito}
           como={como}
           aviso={aviso}
+          enMarcha={<ElPedidoEnMarcha cliente={cliente} direccion={direccion} />}
           alElegirComo={(c) => {
             setComoElegido(c);
             setDatos((antes) => ({ ...antes, paraLas: null }));

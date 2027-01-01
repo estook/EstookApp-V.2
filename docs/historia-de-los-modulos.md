@@ -4241,3 +4241,7 @@ _31 de diciembre de 2026._ **La carta del QR y la tienda online, en el idioma de
 ### Pedidos online, parte 2 · Pagar con tarjeta al pedir
 
 _31 de diciembre de 2026._ **El cliente paga al pedir, y solo se le cobra si el local acepta** ([0267](decisiones/0267-pagar-online.md), migración 0216). Iba a esperar a la reunión con Tapaya. Richi preguntó si la comisión se podía cambiar después, y se puede: es una tarifa de su cuenta, no algo de Estook. Mientras nadie acepta, el dinero está reservado en su tarjeta, y si no sale se suelta: sin cobro, sin ticket y sin devolución. En el cierre es tarjeta, pero va aparte de lo del datáfono. Está apagado para todos menos para IKATZ, y no se ha hecho todavía ningún pago de prueba de verdad: la clave solo la tiene Richi.
+
+### Volver al pedido, y el repaso de todo lo online
+
+_31 de diciembre de 2026._ **El cliente no pierde su pedido aunque se le cierre la página** ([0268](decisiones/0268-volver-al-pedido.md), sin migración ni API). Richi pidió repasar lo que no se había hablado, y puso un ejemplo: que se quede sin internet. Las pruebas pasaban todas, y ninguna cerraba la página a mitad. Salieron cinco casos: el que cierra, el que se queda sin red al pedir o mirándolo, el que paga y no vuelve, y el que vuelve de pagar en otro navegador. Los dos últimos podían acabar pagando dos veces.

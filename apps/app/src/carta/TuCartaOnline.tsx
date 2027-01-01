@@ -23,6 +23,7 @@ import { LaTraduccionDeLaCarta } from './LaTraduccionDeLaCarta.tsx';
 import type { LaCartaEnUber } from './laCartaEnUber.ts';
 import {
   conLaLengua,
+  comoVaLaTraduccion,
   laTraduccionA,
   lasLenguasEnCorto,
   loQueFalta,
@@ -75,6 +76,8 @@ export function TuCartaOnline({
   const [cambiando, setCambiando] = useState(false);
   const [verla, setVerla] = useState(false);
   const traduciendo = useRef(false);
+  /** Fogón no ha podido traducir ahora: sin créditos, u ocupado. */
+  const [parada, setParada] = useState(false);
   // Dos cambios seguidos no se pisan: la respuesta del primero no borra el segundo.
   const [guardado] = useState(() => guardarEnOrden<AjustesDeLaCartaOnline>());
 
@@ -109,6 +112,7 @@ export function TuCartaOnline({
     traduciendo.current = true;
     void cliente.ejecutar('traducir_la_carta', {}).then((hecho) => {
       traduciendo.current = false;
+      setParada(!hecho.ok);
       if (hecho.ok) void refrescar();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- se pide una vez por lo que falta
@@ -306,6 +310,7 @@ export function TuCartaOnline({
         <QueSeEnsena
           datos={datos}
           ajustes={ajustes}
+          parada={parada}
           puede={puede}
           cambiar={cambiar}
           revisar={(lengua) => {
@@ -325,6 +330,7 @@ export function TuCartaOnline({
           <LasLenguas
             datos={datos}
             ajustes={ajustes}
+            parada={parada}
             puede={puede}
             cambiar={cambiar}
             revisar={(lengua) => {
@@ -485,12 +491,15 @@ function ElQrAbre({
 function QueSeEnsena({
   datos,
   ajustes,
+  parada,
   puede,
   cambiar,
   revisar,
 }: {
   readonly datos: LaCartaOnlineDelLocal;
   readonly ajustes: AjustesDeLaCartaOnline;
+  /** Fogón no ha podido traducir ahora. */
+  readonly parada: boolean;
   readonly puede: boolean;
   readonly cambiar: (parte: Partial<AjustesDeLaCartaOnline>) => void;
   readonly revisar: (lengua: LenguaTraducida) => void;
@@ -553,6 +562,7 @@ function QueSeEnsena({
         <LasLenguas
           datos={datos}
           ajustes={ajustes}
+          parada={parada}
           puede={puede}
           cambiar={cambiar}
           revisar={revisar}
@@ -569,12 +579,15 @@ function QueSeEnsena({
 function LasLenguas({
   datos,
   ajustes,
+  parada,
   puede,
   cambiar,
   revisar,
 }: {
   readonly datos: LaCartaOnlineDelLocal;
   readonly ajustes: AjustesDeLaCartaOnline;
+  /** Fogón no ha podido traducir ahora. */
+  readonly parada: boolean;
   readonly puede: boolean;
   readonly cambiar: (parte: Partial<AjustesDeLaCartaOnline>) => void;
   readonly revisar: (lengua: LenguaTraducida) => void;
@@ -594,7 +607,13 @@ function LasLenguas({
           <div key={lengua}>
             <Interr
               etiqueta={nombre}
-              nota={!puesta && datos.propuesta === lengua ? 'Recomendado en tu zona' : undefined}
+              nota={
+                puesta
+                  ? (comoVaLaTraduccion(datos, lengua, parada) ?? undefined)
+                  : datos.propuesta === lengua
+                    ? 'Recomendado en tu zona'
+                    : undefined
+              }
               puesto={puesta}
               disabled={!puede}
               alCambiar={(poner) => {

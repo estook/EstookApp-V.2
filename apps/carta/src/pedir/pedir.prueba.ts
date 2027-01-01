@@ -1,12 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
 import {
   anadir,
   cuantasUnidades,
   elCarritoDeAhora,
   elPrecioDe,
+  guardarElEnMarcha,
   laCuenta,
+  leerElEnMarcha,
   losBilletes,
+  olvidarElEnMarcha,
   type ElCarrito,
 } from './elCarrito.ts';
 import { loQueSeManda, porQueNoEntro } from './elEnvioDelPedido.ts';
@@ -180,6 +183,61 @@ describe('el enlace de su pedido', () => {
     expect(new Set(Array.from({ length: 200 }, () => unaLlaveNueva().clave)).size).toBe(200);
     expect(laLlaveDelEnlace('#/mi-pedido?p=1&c=2')).toBeNull();
     expect(laLlaveDelEnlace('#/pedido')).toBeNull();
+  });
+});
+
+describe('su pedido en marcha (0268)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  const conMemoria = () => {
+    const cosas = new Map<string, string>();
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (k: string) => cosas.get(k) ?? null,
+        setItem: (k: string, v: string) => void cosas.set(k, v),
+        removeItem: (k: string) => void cosas.delete(k),
+      },
+    });
+    return cosas;
+  };
+
+  it('se recuerda solo su llave, cada local la suya, y a las doce horas ya no', () => {
+    const cosas = conMemoria();
+    vi.useFakeTimers({ now: new Date('2026-12-31T20:00:00Z') });
+    const llave = unaLlaveNueva();
+    guardarElEnMarcha('casa-lola', { llave, sinSaber: true });
+    expect(leerElEnMarcha('casa-lola')).toEqual({ llave, sinSaber: true });
+    expect(leerElEnMarcha('otro-bar')).toBeNull();
+    expect(Object.keys(JSON.parse([...cosas.values()][0] ?? '{}') as object).sort()).toEqual([
+      'desde',
+      'llave',
+      'sinSaber',
+    ]);
+    vi.setSystemTime(new Date('2027-01-01T08:01:00Z'));
+    expect(leerElEnMarcha('casa-lola')).toBeNull();
+    expect(cosas.size).toBe(0);
+  });
+
+  it('mirar uno viejo, ya acabado, no olvida el de ahora', () => {
+    conMemoria();
+    const llave = unaLlaveNueva();
+    guardarElEnMarcha('casa-lola', { llave, sinSaber: false });
+    olvidarElEnMarcha('casa-lola', unaLlaveNueva().id);
+    expect(leerElEnMarcha('casa-lola')?.llave).toEqual(llave);
+    olvidarElEnMarcha('casa-lola', llave.id);
+    expect(leerElEnMarcha('casa-lola')).toBeNull();
+  });
+
+  it('sin sitio donde guardar, o con algo raro dentro, no se rompe', () => {
+    conMemoria().set('estook.pedir.casa-lola.en-marcha', '{"llave":7}');
+    expect(leerElEnMarcha('casa-lola')).toBeNull();
+    vi.stubGlobal('window', {});
+    expect(() => {
+      guardarElEnMarcha('casa-lola', null);
+    }).not.toThrow();
+    expect(leerElEnMarcha('casa-lola')).toBeNull();
   });
 });
 

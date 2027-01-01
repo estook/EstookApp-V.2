@@ -115,6 +115,15 @@ export type PasoDelPedido =
   | 'cancelado'
   | 'anulado';
 
+/** De aquí ya no se mueve: no hay nada que esperar. */
+export const SE_ACABO: readonly PasoDelPedido[] = [
+  'entregado',
+  'no',
+  'cancelado',
+  'anulado',
+  'no_pagado',
+];
+
 export interface MiPedido {
   readonly id: string;
   readonly direccion: string | null;

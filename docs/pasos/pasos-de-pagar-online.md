@@ -27,12 +27,15 @@
 
 ## 2 · Prepararlo en Tapaya
 
-1. Entra en el panel de **pruebas** de Tapaya, en **Settings** → **Checkout** → **Organization defaults**.
+1. Entra en el panel de **pruebas** de Tapaya. A la izquierda, en «Online payments», toca **Defaults** y baja hasta **Redirect URLs**.
 2. En **Allowed websites**, añade `https://estook.com`.
-3. En **Default success URL** y **Default cancel URL**, pon `https://estook.com` y guarda.
+3. En **Default success URL** y **Default cancel URL**, elige `https://estook.com` en «Domain», deja «Path and parameters» vacío y guarda.
    - **Si no se hace:** al pagar, tu cliente leerá «La página de pago no se ha abierto».
-4. En **APIs** → **Webhooks**, en el aviso que ya tienes, marca también los de `payment.online` y los de `checkout.session`.
+4. En la misma página, deja encendidos **Apple Pay** y **Google Pay**, y mira que **Checkout color** sea el naranja, `#FF7A00`.
+5. A la izquierda, en **APIs** → **Webhooks**, en el aviso que ya tienes, marca también los de `payment.online` y los de `checkout.session`.
    - **Si no se hace:** funciona igual, pero más lento cuando el cliente cierra la página.
+6. A la izquierda, en **Pricing offers**, mira que haya **dos ofertas**: la que ya tienes, de «In-store payments», y otra de **Online payments**. Si falta la segunda, créala como la primera, con tu comisión («Your commission») **a cero**.
+   - **Si no se hace:** el alta del otro local dirá que no está listo de nuestro lado.
 
 ## 3 · Un local que pueda cobrar por internet
 

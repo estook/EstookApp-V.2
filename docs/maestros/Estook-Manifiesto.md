@@ -438,6 +438,8 @@ Y a todo el que ficha, **Fichar arriba del todo**: es lo primero que se hace al 
 
 # 8 · Onboarding · los primeros tres minutos y los primeros tres días
 
+> **Va a cambiar.** Richi pidió el 1-ene-2027 un alta que deje el local listo para vender, sin saltarse lo que hace falta. Cómo será, en [la línea del cliente](../la-linea-del-cliente.md) ([0274](../decisiones/0274-las-condiciones-y-el-camino-nuevo.md)). Lo de abajo es lo que hay hoy, hasta que apruebe la maqueta (Plan, M38).
+
 ## El alta
 
 Una conversación corta, una pregunta por pantalla, con botones grandes y la opción de saltar cualquier cosa.

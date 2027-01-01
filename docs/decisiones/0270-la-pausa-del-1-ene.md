@@ -1,5 +1,7 @@
 # 0270 · La pausa del 1-ene: seis bloques antes de «Los menús»
 
+> **El orden ya no es este.** Desde la [0274](0274-las-condiciones-y-el-camino-nuevo.md) manda [el camino](../MAPA-de-modulos.md), parte 1: el bloque 2 es la fila 1; el 4, la 4; el 5, la 5; y el 6, la 9. **Aquí queda el encargo entero de Richi**, que no está en ningún otro sitio.
+
 **1 de enero de 2027. El plan lo pidió Richi entero; lo que falta por decidir, en los apartados 3 y 4.** Hace falta una pausa «para dejar perfecto lo más importante»: lo de Tapaya, los ajustes, añadir un local y el alta de un cliente nuevo. Aquí está todo lo que pidió, para no perder nada entre un chat y otro.
 
 **Entre bloque y bloque se espera a Richi.** Lo que se puede atrasar está en [lo que queda para el final](../lo-que-queda-para-el-final.md), y se le recuerda al acabar el bloque 6.
@@ -28,7 +30,7 @@ En la última entrega la IA encontró varios fallos suyos a última hora. «No l
 ### Bloque 2 · No cobrar online sin la facturación puesta
 
 1. La ley, confirmada en el BOE y en la AEAT. **Hecho** ([lo investigado](../legal/lo-investigado.md), A37).
-2. Las opciones y una recomendación: el apartado 4. **Espera a Richi.**
+2. Las opciones y una recomendación: el apartado 4. **Richi dijo que se exige** ([0273](0273-lo-que-la-ley-pide-al-empezar.md)).
 3. Si dice que sí: sin facturación no se puede encender «pagar online», y la pantalla explica por qué y lleva al sitio. Lo niegan también el servidor y la base. Si la facturación se quita después, se apaga solo y los pagos ya retenidos se resuelven bien.
 4. Mirar también qué pasa al cobrar en la caja sin facturación. **Mirado**: el apartado 4.
 
@@ -95,7 +97,7 @@ Primero la propuesta y la maqueta, y se espera. Después, la base y el servidor,
 
 ## 3 · Cuatro cambios que propone la IA al orden
 
-**Sin contestar.** Mientras, se sigue el orden de Richi.
+**Contestado el 1-ene** ([0274](0274-las-condiciones-y-el-camino-nuevo.md)): Richi pidió que el orden lo pensara la IA.
 
 1. **El arreglo de código de Tapaya, delante de los documentos.** Ya se hizo así, con su permiso.
 2. **Lo de la caja sin facturación pasa al bloque 2 entero**, no solo a «mirarlo»: es la misma regla.

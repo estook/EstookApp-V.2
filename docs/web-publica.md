@@ -110,7 +110,7 @@ desde Precios y desde Estook Pay) y desde **el pie de página**, ordenado en col
 
 **Los textos legales** (en el pie, todos): aviso legal, privacidad, condiciones de uso,
 **condiciones del servicio de pagos** (quién procesa los cobros: Tapaya s.r.o.), cookies,
-**el contrato de encargado del tratamiento** (ya hay borrador en `docs/legal/`) y **la
+**la revisión del contrato de datos** (ya en la web y en la casilla del alta, 0274) y **la
 declaración responsable del sistema de facturación** (la pide la ley a quien produce un
 sistema como Estook TPV). **Piden la empresa constituida** (razón social, NIF y domicilio) y
 la revisión del asesor antes de vender.

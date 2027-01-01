@@ -35,6 +35,7 @@ En [NOMBRE DEL LOCAL] usamos Estook para organizar el trabajo: los horarios, los
 - Al fichar, el aparato nos dice **a qué distancia estás del local**. Nada más: no guardamos el sitio exacto, solo los metros.
 - **Se pide únicamente en el momento de fichar**, al entrar y al salir. Estook no sabe dónde estás el resto del tiempo, ni dentro ni fuera del horario.
 - **Si no das permiso o no hay señal, fichas igual**: queda apuntado que no se pudo saber la distancia.
+- **Si no quieres usar tu móvil, ficha al llegar**, en Estook TPV o en la tablet del local. Ahí no se pide la ubicación.
 - Sirve para comprobar que el fichaje se hace en el local. No se usa para nada más.
 
 ### Fichar solo desde los aparatos del local · _solo si el local lo exige_
@@ -51,6 +52,10 @@ En [NOMBRE DEL LOCAL] se ficha desde [LOS APARATOS DEL LOCAL]. Desde tu móvil p
 Como en cualquier programa de gestión, queda apuntado **quién hace cada cosa**: quién recibe un pedido, quién apunta una merma, quién toma nota y quién cobra. Es para que el negocio cuadre y para poder corregir errores.
 
 _Solo si el local usa la bolsa del camarero:_ si cobras en la mesa y llevas el efectivo encima, al acabar lo cuentas y lo entregas, y la diferencia que haya queda apuntada a tu nombre.
+
+### Tu contrato y tus nóminas · _solo si el local los sube_
+
+Para no copiarlos a mano, Estook los puede leer con su asistente, que es una inteligencia artificial de otra empresa (Anthropic). Esa empresa no los usa para entrenar sus modelos. Lo que lee lo revisa siempre una persona antes de guardarlo.
 
 ### Quién ve tus datos
 

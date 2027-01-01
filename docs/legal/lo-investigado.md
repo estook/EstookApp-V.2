@@ -529,6 +529,47 @@ Leído el 1-ene-2027, para la [0273](../decisiones/0273-lo-que-la-ley-pide-al-em
 
 - **CITADO.** «Con carácter previo», quien emplea informa «de forma expresa, clara e inequívoca» a su equipo ([Ley Orgánica 3/2018, art. 90.2](https://www.boe.es/buscar/act.php?id=BOE-A-2018-16673)).
 
+## L · Las condiciones y el contrato de datos
+
+Leído el 1-ene-2027, para la [0274](../decisiones/0274-las-condiciones-y-el-camino-nuevo.md).
+
+### L1 · Qué puede decir un contrato que se acepta con una casilla
+
+- **CITADO.** La ley de condiciones generales vale también cuando quien contrata es una empresa ([Ley 7/1998, arts. 1 y 2](https://www.boe.es/buscar/act.php?id=BOE-A-1998-8789)). Hay que informar de que existen y facilitar un ejemplar (5.1); ser transparentes, claras, concretas y sencillas (5.5); y **las que no se pudieron conocer o son oscuras no se incorporan** (7). Las que van contra una norma que obliga son nulas (8.1).
+- **CITADO.** Se puede pactar lo que se quiera mientras no vaya contra la ley ([Código Civil, art. 1255](https://www.boe.es/buscar/act.php?id=BOE-A-1889-4763)), pero no dejar el contrato en manos de una parte (1256). La responsabilidad por dolo no se puede quitar (1102); la de la negligencia la puede moderar un juez (1103); y lo que no se podía evitar no se paga (1105).
+- **CITADO.** Cambiar de deudor necesita el consentimiento del acreedor (Código Civil, art. 1205).
+- **CITADO.** En un contrato de adhesión **no vale elegir el juzgado** ([Ley 1/2000, art. 54.2](https://www.boe.es/buscar/act.php?id=BOE-A-2000-323)).
+- **CITADO.** Sobre los datos, no valen contra otra empresa las cláusulas que quitan la responsabilidad por lo intencionado o por negligencia grave, ni se presume justo impedirle llevarse una copia o irse en un plazo razonable ([Reglamento (UE) 2023/2854, art. 13](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:32023R2854)).
+- **INTERPRETACIÓN.** La ley de atención a la clientela (Ley 10/2025) no toca a Estook: es para servicios básicos o empresas grandes, y para consumidores (art. 2).
+
+### L2 · Autónomo o sociedad
+
+- **CITADO.** Quien debe responde «con todos sus bienes, presentes y futuros» (Código Civil, art. 1911). En una sociedad limitada, los socios «no responderán personalmente de las deudas sociales» ([Ley de Sociedades de Capital, art. 1.2](https://www.boe.es/buscar/act.php?id=BOE-A-2010-10544)).
+- **PENDIENTE.** Cuándo conviene y qué cuesta: gestoría.
+
+### L3 · Con quién trabaja Estook, y con qué garantía
+
+Leído en lo que publica cada uno. **No se ha mirado qué tiene aceptado la cuenta de Estook.**
+
+| Empresa    | Quién es                                                                                                       | Garantía fuera de Europa                                                                              | Dónde                                                                                                                      |
+| ---------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Supabase   | Supabase Pte. Ltd. (Singapur). La base y los ficheros, en la región elegida; el soporte, desde cualquier sitio | Cláusulas tipo. Avisa en 48 horas, si puede                                                           | [su contrato](https://supabase.com/legal/dpa)                                                                              |
+| Resend     | Plus Five Five, Inc. (Estados Unidos). Casi todos sus proveedores, también allí                                | Marco UE–EE. UU. y cláusulas tipo. Va con sus condiciones                                             | [su contrato](https://resend.com/legal/dpa), [el marco](https://resend.com/changelog/data-privacy-framework-certification) |
+| Anthropic  | Anthropic Ireland, Limited, para clientes de Europa                                                            | Cláusulas tipo. Va dentro de sus condiciones. No entrena con lo que se le manda. Avisa en 48 horas    | [sus condiciones](https://www.anthropic.com/legal/commercial-terms)                                                        |
+| Cloudflare | Cloudflare, Inc. (Estados Unidos)                                                                              | Marco UE–EE. UU. y cláusulas tipo                                                                     | [su contrato](https://www.cloudflare.com/cloudflare-customer-dpa/)                                                         |
+| Sentry     | Functional Software, Inc. (Estados Unidos)                                                                     | Marco UE–EE. UU. y cláusulas tipo. **Hay que aceptarlo en su panel**                                  | [su contrato](https://sentry.io/legal/dpa/)                                                                                |
+| GitHub     | GitHub, Inc. (Estados Unidos)                                                                                  | Marco UE–EE. UU. y cláusulas tipo                                                                     | [su privacidad](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)                  |
+| Verifacti  | Bilbabit, S.L. (Getxo)                                                                                         | Datos en Europa; sus proveedores de Estados Unidos, solo del marco. Su acuerdo se acepta al contratar | [su privacidad](https://www.verifacti.com/privacidad)                                                                      |
+| Tapaya     | Tapaya s.r.o. (Praga)                                                                                          | No sale de Europa por lo que publica. En el cobro trabaja para la entidad que paga, no para Estook    | [sus condiciones](https://tapaya.com/terms)                                                                                |
+| Stripe     | Irlanda y Estados Unidos. Solo la cuota de Estook                                                              | Marco UE–EE. UU. y cláusulas tipo                                                                     | [su contrato](https://stripe.com/legal/dpa)                                                                                |
+| Formspree  | Formspree, Inc. (Estados Unidos)                                                                               | **No encontrada.** Su página del contrato de datos da error                                           | —                                                                                                                          |
+
+### L4 · Las nóminas y los contratos que lee Fogón
+
+- **CITADO.** La afiliación sindical y la salud son datos especiales: están prohibidos salvo excepciones (RGPD, art. 9).
+- **INTERPRETACIÓN.** Una nómina puede llevarlos (una cuota sindical, una baja). Que los lea una IA se dice en el contrato y en la privacidad, y nunca es obligatorio.
+- **PENDIENTE.** Si hace falta algo más: pregunta C10.
+
 ## Lo que sí o sí necesita a un profesional, y cuándo
 
 | Qué                                                                             | Cuándo                                      |

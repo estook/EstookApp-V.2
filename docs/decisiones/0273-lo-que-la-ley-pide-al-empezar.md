@@ -1,5 +1,9 @@
 # 0273 · Lo que la ley pide al empezar: qué bloquea, qué avisa y qué no
 
+> **Richi dijo que sí a todo el mismo día** ([0274](0274-las-condiciones-y-el-camino-nuevo.md)). Dónde va cada cosa está ahora en [el camino](../MAPA-de-modulos.md), filas 1, 5 y 6: el apartado 5 de aquí queda como se propuso.
+>
+> **Una corrección**: aquí se dijo que cambiar el correo no existía. **Desde el admin ya se puede** (`admin_cambiar_el_correo`), con un enlace al nuevo y un aviso al de antes. Lo que falta es que lo haga el propio cliente.
+
 **1 de enero de 2027. Solo documentos.** Richi: «analiza posibles cosas legales, o cosas que se tengan que hacer sí o sí al inicio; si no, te bloquea algunas cosas, y que te avise de que tienes que hacerlo, para proteger la app y protegernos legalmente. Todo tiene que fluir». Contesta también a los ajustes que se le propusieron y a «pagar online». La ley, leída ese día en el BOE y en el Diario Oficial de la Unión, está en [lo investigado, K](../legal/lo-investigado.md). **No es asesoramiento**: antes de vender lo revisa un profesional.
 
 ## 1 · Lo que contestó Richi

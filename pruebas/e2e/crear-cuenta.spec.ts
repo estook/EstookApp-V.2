@@ -149,7 +149,9 @@ test.describe('la portada', () => {
     expect(seSale).toBeLessThanOrEqual(0);
   });
 
-  test('las tres paginas dicen quien es el titular, con su NIF y su domicilio', async ({ page }) => {
+  test('las tres paginas dicen quien es el titular, con su NIF y su domicilio', async ({
+    page,
+  }) => {
     /*
       No es una formalidad: **el artículo 10 de la LSSI-CE lo exige**, y sin esto
       no se le puede cobrar a nadie. Hasta el 21 de septiembre los tres datos

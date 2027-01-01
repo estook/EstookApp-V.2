@@ -10,14 +10,15 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **Tapaya, repasado contra su documentación** (1-ene, [0269](docs/decisiones/0269-tapaya-repasado.md), rama `tapaya-repasado`): siete fallos arreglados, el peor con dinero del cliente retenido, y las pruebas que faltaban. Lleva también el arreglo de la prueba que dejó `main` en rojo el día 1 (lección 447). Sin migración; **al fusionarla hay que desplegar la API**.
+- **La pausa antes de «Los menús»** (1-ene, [0270](docs/decisiones/0270-la-pausa-del-1-ene.md), con el encargo entero de Richi): seis bloques, y **entre uno y otro se le espera**. El 1 está hecho; el 2 espera su sí; del 3 toca el inventario y la maqueta, sin programar. **Al acabar el 6 se le recuerda [lo que queda para el final](docs/lo-que-queda-para-el-final.md)**: los puntos B, C y D con una cuenta nueva, no en Pizzeriacazzo.
+- **Tapaya, repasado contra su documentación** (1-ene, [0269](docs/decisiones/0269-tapaya-repasado.md), en la #389, sin fusionar): siete fallos arreglados, el peor con dinero del cliente retenido, y las pruebas que faltaban. Lleva también el arreglo de la prueba que dejó `main` en rojo el día 1 (lección 447). Sin migración; **al fusionarla hay que desplegar la API**.
 - **Los pedidos online, parte 1, en producción** (31-dic, [0265](docs/decisiones/0265-pedidos-online-parte-1.md), #384, con la migración 0215 y la API): la tienda de cada local, para recoger y a domicilio, pagando en el local o en la puerta. **Falta que Richi los pruebe**, con [sus pasos](docs/pasos/pasos-de-los-pedidos-online-1.md) desde el apartado 2 (la 142).
 - **Volver al pedido** (31-dic, [0268](docs/decisiones/0268-volver-al-pedido.md)): en producción desde el 1-ene (#387), sin migración ni API. Falta que Richi lo pruebe, con [sus pasos](docs/pasos/pasos-de-volver-al-pedido.md) (la 145).
 - **Las cartas y la tienda, en catalán, gallego y euskera** (31-dic, [0266](docs/decisiones/0266-las-cartas-en-catalan-gallego-y-euskera.md), #385): en producción. Falta que Richi lo pruebe, con [sus pasos](docs/pasos/pasos-de-las-cartas-en-cinco-idiomas.md) desde el apartado 2 (la 143).
-- **Pagar los pedidos online con tarjeta** (31-dic, [0267](docs/decisiones/0267-pagar-online.md), #386): en producción, con la migración 0216 y la API. **En pruebas.** El panel de Tapaya, preparado y mirado el 1-ene: a Richi le falta quitar el «Receipt logo». IKATZ no admite internet, así que **el pago de prueba (la 144) se hace en Pizzeriacazzo**, con [sus pasos](docs/pasos/pasos-de-pagar-online.md) desde el apartado 3.
+- **Pagar los pedidos online con tarjeta** (31-dic, [0267](docs/decisiones/0267-pagar-online.md), #386): en producción, con la migración 0216 y la API. **En pruebas.** El panel de Tapaya, preparado y mirado el 1-ene: a Richi le falta quitar el «Receipt logo». **El pago de prueba (la 144) se hace al acabar la pausa, con una cuenta nueva**: IKATZ no admite internet.
 - **Tapaya no deja repetir un CIF** (su documentación, visto el 1-ene): con lo de hoy, una empresa con dos locales solo podría cobrar con tarjeta en uno. **Es lo primero que hay que preguntar en la reunión** de hacia el 8-ene ([pregunta 23](docs/estook-tpv-android-y-el-cobro.md)); no afecta a un restaurante con un solo local.
-- **No se puede abrir otro local una vez acabado el alta** (visto el 1-ene): `crear_local` solo se usa en el paso «¿Cuántos locales llevas?», que dice «se añade desde Ajustes», y en Ajustes no está. Le pasaría a cualquier cliente con un segundo local. Falta su maqueta y construirlo, **antes de vender**.
-- **Pagar online sin la facturación puesta** (visto el 1-ene en `cobrar-lo-online.ts`): el dinero se cobra antes de hacer el ticket, así que a un local sin facturación se le cobraría al cliente y no habría ni ticket ni apunte en la caja. Hoy no le pasa a nadie. **Falta que no se pueda encender hasta tenerla puesta.**
+- **No se puede abrir otro local una vez acabado el alta** (visto el 1-ene): `crear_local` solo se usa en el alta, que dice «se añade desde Ajustes», y en Ajustes no está. Es el bloque 4 de la pausa.
+- **Pagar online sin la facturación puesta** (visto el 1-ene en `cobrar-lo-online.ts`): el dinero se cobra antes de hacer el ticket, así que a un local sin facturación se le cobraría al cliente y no habría ni ticket ni apunte en la caja. Hoy no le pasa a nadie. Es el bloque 2 de la pausa: **falta que Richi elija**, con las opciones de la [0270](docs/decisiones/0270-la-pausa-del-1-ene.md), apartado 4.
 - **La madrugada del día 1 de mes** (1-ene, #388, solo la app): «Todo lo comprado» se abría en el mes anterior, sin lo de hoy, y el botón «Ver las de diciembre» abría noviembre. Arreglado, con sus pruebas (lección 445).
 - **Los idiomas en toda la app y el TPV** (31-dic, pedido por Richi): estudiado en la [0263](docs/decisiones/0263-los-idiomas-en-toda-la-aplicacion.md), con su puesto casi al final. **Hoy, Ajustes › Idioma guarda lo elegido y no cambia nada**: falta que Richi diga si se arregla ya.
 - **Los logos de Uber Eats y Glovo, los de verdad** ([0264](docs/decisiones/0264-los-logos-de-uber-eats-y-glovo.md), #382): fusionados el 31-dic, sin migración ni API. Falta que Richi los mire.
@@ -63,7 +64,9 @@
 
 ## 2 · Lo que es de Richi
 
-**Ahora, lo primero:** probar «Volver al pedido» (la 145) y los pedidos online, con [los suyos](docs/pasos/pasos-de-los-pedidos-online-1.md) desde el apartado 2 (la 142), y las cartas en cinco idiomas (la 143).
+**Lo que hace falta para seguir con la pausa**: si «pagar online» exige la facturación puesta ([0270](docs/decisiones/0270-la-pausa-del-1-ene.md), apartado 4). Lo demás puede esperar: está en [lo que queda para el final](docs/lo-que-queda-para-el-final.md).
+
+**Cuando quiera:** probar «Volver al pedido» (la 145) y los pedidos online, con [los suyos](docs/pasos/pasos-de-los-pedidos-online-1.md) desde el apartado 2 (la 142), y las cartas en cinco idiomas (la 143).
 
 **Y lo ya desplegado:**
 
@@ -84,17 +87,17 @@
 
 **Con fecha o con condición:**
 
-| Qué                                                                                                                                                 | Cuándo                                                                                                             |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **La mudanza, todo junto** (Plan, M27)                                                                                                              | Antes del primer cliente que pague o de vender Estook TPV, lo que llegue antes                                     |
-| **El contrato de encargado**, revisado y en el alta                                                                                                 | Antes del primer cliente que pague                                                                                 |
-| **En Verifacti, que ya se paga** (la oferta de startup, [el precio](docs/el-precio-de-verifacti.md)): dar de alta el NIF y firmar la representación | Por cada restaurante real, al pasar a real                                                                         |
-| **VeriFactu en real**                                                                                                                               | Cuando estén la mudanza y las pruebas. IKATZ se queda con la empresa de pruebas                                    |
-| **La copia de cada día**, al pagar Supabase                                                                                                         | Antes del primer cliente. Hasta entonces, la de los lunes                                                          |
-| **El Stripe de verdad**                                                                                                                             | **Ya**, en cuanto la 111, B2, salga bien (Richi, 25-dic: decidido, no se pregunta más)                             |
-| **Que un asesor vea el contrato de los vendedores** (0245, apartado 7)                                                                              | Antes del primer pago a un vendedor                                                                                |
-| **El alta de autónomo**                                                                                                                             | Cuando entre el primer cliente que pague                                                                           |
-| **Las facturas de la cuota conformes a VeriFactu**                                                                                                  | El 6 de octubre de 2028, como los restaurantes (Anexo 1.2). Falta ver en el BOE el acuerdo que confirma el decreto |
+| Qué                                                                                                                                                 | Cuándo                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **La mudanza, todo junto** (Plan, M27)                                                                                                              | Antes del primer cliente que pague o de vender Estook TPV, lo que llegue antes                       |
+| **El contrato de encargado**, revisado y en el alta                                                                                                 | Antes del primer cliente que pague                                                                   |
+| **En Verifacti, que ya se paga** (la oferta de startup, [el precio](docs/el-precio-de-verifacti.md)): dar de alta el NIF y firmar la representación | Por cada restaurante real, al pasar a real                                                           |
+| **VeriFactu en real**                                                                                                                               | Cuando estén la mudanza y las pruebas. IKATZ se queda con la empresa de pruebas                      |
+| **La copia de cada día**, al pagar Supabase                                                                                                         | Antes del primer cliente. Hasta entonces, la de los lunes                                            |
+| **El Stripe de verdad**                                                                                                                             | **Ya**, en cuanto la 111, B2, salga bien (Richi, 25-dic: decidido, no se pregunta más)               |
+| **Que un asesor vea el contrato de los vendedores** (0245, apartado 7)                                                                              | Antes del primer pago a un vendedor                                                                  |
+| **El alta de autónomo**                                                                                                                             | Cuando entre el primer cliente que pague                                                             |
+| **Las facturas de la cuota conformes a VeriFactu**                                                                                                  | El 6 de octubre de 2028, como los restaurantes (Anexo 1.2): decreto confirmado, en el BOE del 24-dic |
 
 **Sin decidir, y es de Richi**: en una sola lista, con su ejemplo y su recomendación, en [el informe final](docs/auditorias/auditoria-2026-12-25-parte-6-el-informe-final.md), apartado 5, **del 13 al 19**.
 
@@ -104,7 +107,7 @@
 
 ## 3 · El siguiente paso
 
-**Los menús** (el 1 del [camino](docs/MAPA-de-modulos.md)): descargar el menú con varios diseños y el logo del local (0199, apartado 7). Primero, su maqueta.
+**El bloque 3 de la pausa** ([0270](docs/decisiones/0270-la-pausa-del-1-ene.md)): el inventario de los ajustes y la maqueta de los nuevos. **No se programa hasta que Richi la apruebe.** Los menús van después de los seis bloques ([el camino](docs/MAPA-de-modulos.md)).
 
 **La auditoría de cada cuatro entregas (Plan, E5), aplazada por Richi** (29-dic): iban cinco entregas de código desde la última, y con la 3 del admin, el contrato, el cliente que vuelve, la rentabilidad, las cuatro del reparto y la del cobro son catorce; con los pedidos online, las cartas en cinco idiomas, pagar online y volver al pedido, dieciocho. No se hace hasta que él la pida.
 

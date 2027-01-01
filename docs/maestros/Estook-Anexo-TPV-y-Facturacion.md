@@ -66,7 +66,7 @@ Documentos hermanos: **Manifiesto** (qué es el producto), **Arquitectura** (có
 
 **De dónde sale la segunda** (comprobado el 25 de diciembre de 2026): el [Real Decreto-ley 43/2026](https://www.boe.es/buscar/doc.php?id=BOE-A-2026-24701), disposición final primera, la lleva al plazo de la letra b) del apartado 1 de la disposición final cuarta del [RD 238/2026](https://www.boe.es/buscar/act.php?id=BOE-A-2026-7295), la factura electrónica: 24 meses desde su orden, la [HAC/1028/2026](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-20587). La AEAT pone ese plazo en el [6 de octubre de 2028](https://sede.agenciatributaria.gob.es/Sede/iva/factura-electronica/calendario-implantacion.html). Antes eran el 1 de enero y el 1 de julio de 2027 (RD-ley 15/2025), y por eso Estook TPV fue justo después de M10 ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)).
 
-**Lo que falta por ver:** el acuerdo del Congreso que confirma ese decreto. Se votó el 22 de diciembre y la prensa dice que salió adelante; el 25 no estaba aún en el BOE. Si no se confirmase, volverían las fechas de 2027.
+**El Congreso lo confirmó** el 22 de diciembre de 2026: el acuerdo salió en el BOE del 24 ([BOE-A-2026-27040](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-27040), leído el 1 de enero de 2027). La fecha es firme.
 
 **La primera fila es la nuestra y ya está vencida:** solo se puede comercializar software de facturación conforme. Vender uno que no lo sea expone a la infracción del artículo 201 bis de la Ley General Tributaria.
 

@@ -41,6 +41,8 @@
 
 **Dentro de la 64**, y no se hacen aparte: 56, 57, 59, 60, 61, 62 y 63. **Ya hechas**: 11 y 79.
 
+> **La 144, la última y con la cuenta nueva** (Richi, 1-ene): preparar el local, el alta del cobro con tarjeta y pagar un pedido online se prueban al acabar [la pausa](decisiones/0270-la-pausa-del-1-ene.md), no en Pizzeriacazzo. **La IA se lo recuerda ese día**: [lo que queda para el final](lo-que-queda-para-el-final.md).
+
 ## 1 · Críticas · tocan dinero, Hacienda o dejan parado un local
 
 **Estas, antes que nada.** Si una falla, se para lo demás. (La 1, la 2 y la 3 ya están probadas y bien: apartado 4.)

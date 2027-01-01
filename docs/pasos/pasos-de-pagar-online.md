@@ -2,6 +2,8 @@
 
 > **Para qué es esto:** que un cliente pague con tarjeta al pedir en tu tienda online ([0267](../decisiones/0267-pagar-online.md)). **Lleva la migración 0216 y la API.** Todo es **de prueba**: no se cobra dinero de verdad, y solo lo ven las cuentas que tú digas.
 
+> **Todavía no.** Richi, el 1-ene: los apartados 3 a 6 se hacen **al acabar [la pausa](../decisiones/0270-la-pausa-del-1-ene.md), con una cuenta nueva y no en Pizzeriacazzo**. Ese día la IA se lo recuerda y deja aquí los pasos de esa cuenta ([lo que queda para el final](../lo-que-queda-para-el-final.md)).
+
 ## 1 · Ponerlo
 
 1. En GitHub, fusiona **primero** «Las cartas, en catalán, gallego y euskera» y **después** «Pedidos online, parte 2: pagar con tarjeta al pedir».

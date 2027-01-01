@@ -8,11 +8,12 @@ import {
   TOPE_DEL_ENVASE,
   TOPE_DE_LO_DE_LLEVAR,
   elHorarioEsValido,
+  faltanSusAlergenos,
   laLenguaQueSePropone,
   precioEnLaPlataforma,
-  yaTraeSuEnvase,
   type HorarioDeLaSemana,
   type LenguaDeLaCarta,
+  type LoDeQuienVende,
   type PorQueNoSePide,
   type PuertaDeLaTienda,
 } from '@estook/dominio';
@@ -42,7 +43,8 @@ import { comoLista } from '../listas.ts';
 import { losMinutosDeLlevar } from '../los-minutos-de-llevar.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { comoVaElCobroPorInternet, type ComoVaElCobroPorInternet } from '../pagos-online.ts';
-import { quienVendeEnElLocal, type QuienVende } from '../pedidos-online.ts';
+import { hayPuertasEnLaBase, loQueFaltaParaVenderOnline } from '../las-puertas.ts';
+import { quienVendeEnElLocal, type QuienVende } from '../quien-vende.ts';
 import { ponerElEnvioYElMinimo } from './la-carta-online.ts';
 
 /**
@@ -88,7 +90,8 @@ async function elLocalConTienda(contexto: Contexto): Promise<string> {
 
 // ═══ La pantalla ══════════════════════════════════════════════════════════════
 
-export type ComoEstaOnline = 'fuera' | 'a_la_venta' | 'agotado' | 'sin_precio' | 'al_peso';
+export type ComoEstaOnline =
+  'fuera' | 'a_la_venta' | 'agotado' | 'sin_precio' | 'sin_alergenos' | 'al_peso';
 
 export interface PlatoOnline {
   readonly id: string;
@@ -102,7 +105,7 @@ export interface PlatoOnline {
   readonly precio: number | null;
   /** Puesto a mano: en naranja. */
   readonly aMano: boolean;
-  /** Una comida sin ningún alérgeno apuntado: por ley, el cliente los lee antes de pedir. */
+  /** Nadie ha puesto sus alérgenos ni ha dicho que no lleva: por ley, no se vende así (0275). */
   readonly faltanAlergenos: boolean;
   /** Creado después de empezar la tienda, y nadie ha dicho todavía si se vende online. */
   readonly nuevo: boolean;
@@ -136,6 +139,8 @@ export interface MiTiendaOnline {
   readonly colorDelLocal: string | null;
   readonly portada: string | null;
   readonly vende: QuienVende;
+  /** Lo que falta de quien vende para poder abrir la tienda (0275). */
+  readonly faltaDeQuienVende: readonly LoDeQuienVende[];
   readonly secciones: readonly {
     readonly id: string;
     readonly nombre: string;
@@ -240,7 +245,14 @@ export const miTiendaOnline = consulta<Record<string, never>, MiTiendaOnline>({
     const local = locales[0];
     const firmadas = await firmarLasFotos(contexto, [local?.logo ?? null, ajustes.portadaClave]);
     const enLaCarta = platos.filter((p) => p.activo && p.enLaCarta);
+    const seMiranLosAlergenos = await hayPuertasEnLaBase(contexto);
     const comoPlato = (p: (typeof enLaCarta)[number]): PlatoOnline => {
+      const faltanAlergenos = faltanSusAlergenos({
+        alergenos: p.alergenos,
+        deLaReceta: p.alergenosDeLaReceta,
+        sinAlergenos: p.sinAlergenos,
+        categoria: p.paraHacienda.categoria,
+      });
       const suyo = marcados.get(p.id);
       const { centimos: precio, aMano } = precioEnLaPlataforma(
         p.precioCentimos,
@@ -260,16 +272,15 @@ export const miTiendaOnline = consulta<Record<string, never>, MiTiendaOnline>({
             ? 'fuera'
             : precio === null
               ? 'sin_precio'
-              : p.agotado !== null
-                ? 'agotado'
-                : 'a_la_venta',
+              : faltanAlergenos && seMiranLosAlergenos
+                ? 'sin_alergenos'
+                : p.agotado !== null
+                  ? 'agotado'
+                  : 'a_la_venta',
         precioSala: p.precioCentimos,
         precio,
         aMano,
-        faltanAlergenos:
-          p.alergenos.length === 0 &&
-          p.alergenosDeLaReceta.length === 0 &&
-          !yaTraeSuEnvase(p.paraHacienda.categoria),
+        faltanAlergenos,
         nuevo: despues.has(p.id) && !marcados.has(p.id),
       };
     };
@@ -299,6 +310,7 @@ export const miTiendaOnline = consulta<Record<string, never>, MiTiendaOnline>({
       colorDelLocal: local?.color ?? null,
       portada: laFirmada(firmadas, ajustes.portadaClave),
       vende,
+      faltaDeQuienVende: await loQueFaltaParaVenderOnline(contexto, vende),
       secciones: secciones
         .map((s) => ({ id: s.id, nombre: s.nombre, platos: deLaSeccion(s.id) }))
         .filter((s) => s.platos.length > 0),
@@ -547,6 +559,13 @@ export const guardarLaTiendaOnline = comando<EntradaGuardarLaTiendaOnline, { gua
           porque: 'Deja al menos una forma de pagar.',
         });
       }
+    }
+    // Encenderlo sin poder hacer su ticket, no (0275). Apagarlo, siempre.
+    if (
+      entrada.paga_online === true &&
+      (await comoVaElCobroPorInternet(contexto, localId)) === 'sin_facturacion'
+    ) {
+      throw new FalloDeAplicacion('falta_la_facturacion');
     }
     if (typeof portada === 'string') {
       const [plato] = await contexto.sql<{ con_foto: boolean }[]>`

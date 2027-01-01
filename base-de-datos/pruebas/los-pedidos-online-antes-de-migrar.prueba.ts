@@ -14,8 +14,12 @@ let bar: UnBar;
 
 beforeAll(async () => {
   bar = await levantarUnBar();
-  // En su orden: la 0216 va encima de la 0215.
-  for (const migracion of ['0216_pagar_online', '0215_pedidos_online']) {
+  // En su orden: la 0218 va encima de la 0216, y esta, de la 0215.
+  for (const migracion of [
+    '0218_las_puertas_de_la_ley',
+    '0216_pagar_online',
+    '0215_pedidos_online',
+  ]) {
     await bar.base.bd.exec(
       await readFile(new URL(`../migraciones/${migracion}.revertir.sql`, import.meta.url), 'utf8'),
     );

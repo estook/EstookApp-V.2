@@ -4257,3 +4257,7 @@ _1 de enero de 2027._ **Once secciones en tres grupos, con lo que falta a la vis
 ### Las condiciones, el contrato de datos y el camino en dos partes
 
 _1 de enero de 2027._ **Lo que se acepta al crear la cuenta, escrito entero** ([0274](decisiones/0274-las-condiciones-y-el-camino-nuevo.md), sin migración, con API). Al escribir el contrato se vio que la privacidad decía algo que ya no era verdad: que la IA no recibe nombres de personas. Y el camino se rehízo: primero que un restaurante llegue, lo deje listo y venda; después, lo de siempre.
+
+### Las puertas de la ley
+
+_1 de enero de 2027._ **Lo que tiene que estar puesto antes de vender se dice al encenderlo, no con el cliente delante** ([0275](decisiones/0275-las-puertas-de-la-ley.md), migración 0218, con API). La caja ya no dejaba cobrar sin facturación, pero lo decía al cobrar. Ahora lo dice al abrirla, preguntando a la base lo mismo que pide el ticket, y una prueba compara las dos para que no se separen nunca.

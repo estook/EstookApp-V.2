@@ -83,6 +83,14 @@ const lasDevoluciones = (p: Pedido) =>
 const cuantosCobros = async () =>
   (await bar.comoDuena<{ n: number }>('select count(*)::int as n from estook.cobro'))[0]?.n;
 
+const cerrarLaCaja = async () =>
+  bar.api.ejecutar(await bar.enLaCaja(), 'cerrar_caja', {
+    turno_id: bar.turno,
+    contado: { '5000': 3 },
+    datafono: 1100,
+    para_manana: 15000,
+  });
+
 /** El que se paga antes de cerrar la caja y se acepta después. */
 let enEspera: Pedido | null = null;
 
@@ -365,6 +373,8 @@ describe('aceptar y cobrar', () => {
     expect((await enElTablero(cuentaId))?.['mandadoEn']).not.toBeNull();
     await expect(bar.cobrar(cuentaId, { importe: 1100 })).rejects.toThrow();
     await expect(bar.pedirMas(cuentaId, [{ plato: 'Caña' }])).rejects.toThrow();
+    // Su ticket está saliendo: la caja no se cierra sin él (0275).
+    expect(JSON.stringify(await cerrarLaCaja())).toContain('Está saliendo el ticket');
     bar.adelantar(6);
     await elReloj();
     expect(await elPagoDe(pedido)).toMatchObject({ estado: 'cobrado', importe: 1100 });
@@ -552,12 +562,19 @@ describe('devolver y el cierre', () => {
     expect(va.enLaWeb).toBe(web?.neto);
     // Con el datáfono se cobró un solo pedido, el que no dio su banco: once euros.
     expect(va.tarjeta - va.tarjetaDevuelta - va.enLaWeb).toBe(1100);
-    const cierre = await bar.hacerEnLaCaja('cerrar_caja', {
-      turno_id: bar.turno,
-      contado: { '5000': 3 },
-      datafono: 1100,
-      para_manana: 15000,
-    });
+    // **Con uno pagado esperando no se cierra** (0275): se acepta o se rechaza, y su ticket sale en el momento.
+    const sinCerrar = await cerrarLaCaja();
+    expect(elFallo(sinCerrar)).toBe('faltan_datos');
+    expect(JSON.stringify(sinCerrar)).toContain('Acéptalo o recházalo');
+    // Cerrada sin internet no lo puede saber: la prueba de debajo mira qué pasa entonces.
+    const caduca = (cuando: string) =>
+      bar.comoDuena(
+        `update estook.pedido_online set caduca_en = $3::timestamptz + $2::interval where id = $1`,
+        [enEspera?.id, cuando, bar.ahora().toISOString()],
+      );
+    await caduca('-1 minute');
+    const cierre = losDatos(await cerrarLaCaja());
+    await caduca('10 minutes');
     expect(cierre).toMatchObject({ enLaWeb: web?.neto, diferenciaDeTarjeta: 0 });
   });
 });

@@ -66,6 +66,8 @@ export interface ElAlta {
     readonly poblacion: string | null;
     readonly provincia: string | null;
     readonly telefono: string | null;
+    /** El que se enseña a quien compra por internet (0275). */
+    readonly correoParaClientes: string | null;
     readonly zonaHoraria: string;
     readonly horaDeCorte: string;
     readonly territorio: string;
@@ -122,6 +124,7 @@ export const elAlta = consulta<Record<string, never>, ElAlta>({
         poblacion: string | null;
         provincia: string | null;
         telefono: string | null;
+        correo_para_clientes: string | null;
         zona_horaria: string;
         hora_de_corte: string;
         territorio: string;
@@ -136,11 +139,12 @@ export const elAlta = consulta<Record<string, never>, ElAlta>({
              onboarding_paso, onboarding_saltados, onboarding_terminado,
              onboarding_retomado_para, panel_recordatorio_oculto,
              tipo::text as tipo, direccion, codigo_postal, poblacion, provincia, telefono,
+             to_jsonb(l) ->> 'correo_para_clientes' as correo_para_clientes,
              zona_horaria, to_char(hora_de_corte, 'HH24:MI') as hora_de_corte,
              territorio::text as territorio, regimen::text as regimen,
              actividad::text as actividad, epigrafe_iae,
              color_de_marca, logo_clave
-        from estook.local
+        from estook.local l
        where id = ${localId}
     `;
 
@@ -207,6 +211,7 @@ export const elAlta = consulta<Record<string, never>, ElAlta>({
         poblacion: local.poblacion,
         provincia: local.provincia,
         telefono: local.telefono,
+        correoParaClientes: local.correo_para_clientes,
         zonaHoraria: local.zona_horaria,
         horaDeCorte: local.hora_de_corte,
         territorio: local.territorio,

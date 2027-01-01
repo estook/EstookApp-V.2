@@ -5,6 +5,7 @@ import type {
   HorarioDeLaSemana,
   LaReglaDelPrecio,
   LenguaDeLaCarta,
+  LoDeQuienVende,
   PorQueNoSePide,
   PuertaDeLaTienda,
 } from '@estook/dominio';
@@ -15,7 +16,8 @@ import { usarSesion } from '../sesion/Sesion.tsx';
  * **Lo que devuelve el servidor de los pedidos online** (0265): `mi_tienda_online`. Las mismas formas que
  * `servidor/aplicacion/comandos/la-tienda-online.ts`.
  */
-export type ComoEstaOnline = 'fuera' | 'a_la_venta' | 'agotado' | 'sin_precio' | 'al_peso';
+export type ComoEstaOnline =
+  'fuera' | 'a_la_venta' | 'agotado' | 'sin_precio' | 'sin_alergenos' | 'al_peso';
 
 export interface PlatoOnline {
   readonly id: string;
@@ -87,7 +89,16 @@ export interface MiTiendaOnline {
   readonly listoEn: number;
   /** Si puede cobrar por internet, y si no, qué le falta (0267). Una API de antes no lo dice. */
   readonly cobroPorInternet?:
-    'sin_plan' | 'sin_alta' | 'no_pedido' | 'revisando' | 'falta_algo' | 'activado' | 'rechazado';
+    | 'sin_plan'
+    | 'sin_alta'
+    | 'no_pedido'
+    | 'revisando'
+    | 'falta_algo'
+    | 'sin_facturacion'
+    | 'activado'
+    | 'rechazado';
+  /** Lo que falta de quien vende para poder abrir la tienda (0275). Una API de antes no lo dice. */
+  readonly faltaDeQuienVende?: readonly LoDeQuienVende[];
   readonly direccion: string | null;
   readonly nombre: string;
   readonly web: string | null;
@@ -158,6 +169,8 @@ export function comoSeDiceLaTienda(ahora: MiTiendaOnline['ahora']): {
         mas: ahora.abreALas === null ? 'fuera de tu horario' : `abre a las ${ahora.abreALas}`,
         tono: 'normal',
       };
+    case 'sin_quien_vende':
+      return { estado: 'Cerrada', mas: 'falta decir quién vende', tono: 'atencion' };
     case 'sin_entrega':
       return {
         estado: 'Cerrada',
@@ -169,6 +182,32 @@ export function comoSeDiceLaTienda(ahora: MiTiendaOnline['ahora']): {
     default:
       return { estado: 'Cerrada', mas: 'se abre al abrir tu caja', tono: 'normal' };
   }
+}
+
+const DE_QUIEN_VENDE: Readonly<Record<LoDeQuienVende, string>> = {
+  empresa: 'los datos de tu empresa',
+  telefono: 'el teléfono',
+  correo: 'un correo para tus clientes',
+};
+
+/**
+ * Lo que falta de quien vende, en una frase, y a dónde se va a ponerlo: primero la empresa, que está en
+ * Facturación; lo demás, en los datos del local (0275).
+ */
+export function loQueFaltaPorDecir(falta: readonly LoDeQuienVende[]): {
+  readonly frase: string;
+  readonly boton: string;
+  readonly ruta: string;
+} {
+  const cosas = falta.map((f) => DE_QUIEN_VENDE[f]);
+  const ultima = cosas.at(-1) ?? '';
+  const todas = cosas.length < 2 ? ultima : `${cosas.slice(0, -1).join(', ')} y ${ultima}`;
+  return {
+    frase: `${cosas.length === 1 ? 'Falta' : 'Faltan'} ${todas}.`,
+    ...(falta.includes('empresa')
+      ? { boton: 'Ir a Facturación', ruta: '/ajustes/facturacion#facturacion' }
+      : { boton: 'Ponerlo', ruta: '/ajustes/local#datos-del-local' }),
+  };
 }
 
 /** La foto de arriba de la tienda: la subida, la de un plato o la primera que haya. */

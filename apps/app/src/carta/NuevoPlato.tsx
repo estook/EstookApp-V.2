@@ -54,6 +54,9 @@ export function NuevoPlato({
   const [seccion, setSeccion] = useState<string>(seccionInicial ?? '');
   const [precio, setPrecio] = useState<number | null>(null);
   const [alergenos, setAlergenos] = useState<readonly string[]>([]);
+  const [sinAlergenos, setSinAlergenos] = useState(false);
+  /** Una API de antes no sabe lo de «No lleva ninguno» (0275). */
+  const sePuedeDecir = carta.platos.some((p) => p.sinAlergenos !== undefined);
   /** Lo tocado en «¿Qué es?»; nulo, lo que propone Estook. */
   const [queEs, setQueEs] = useState<LoQuePuedeSer | null>(null);
   /** Lo elegido en las seis opciones; nulo, lo que propone Estook. */
@@ -120,11 +123,11 @@ export function NuevoPlato({
     }
     // Los alérgenos, en la ficha recién nacida (versión 1).
     const creado = respuesta.datos.creados[0];
-    if (creado !== undefined && alergenos.length > 0) {
+    if (creado !== undefined && (alergenos.length > 0 || sinAlergenos)) {
       const conAlergenos = await cliente.ejecutar('cambiar_plato', {
         plato_id: creado.platoId,
         version: 1,
-        alergenos,
+        ...(alergenos.length > 0 ? { alergenos } : { sin_alergenos: true }),
       });
       if (!conAlergenos.ok) {
         setGuardando(false);
@@ -246,7 +249,17 @@ export function NuevoPlato({
             {alergenos.length === 0 ? 'Alérgenos' : `Alérgenos (${String(alergenos.length)})`}
           </summary>
           <div className="px-e3 pb-e3">
-            <ElegirAlergenos puestos={alergenos} deLaReceta={[]} alCambiar={setAlergenos} />
+            <ElegirAlergenos
+              puestos={alergenos}
+              deLaReceta={[]}
+              alCambiar={(puestos) => {
+                setAlergenos(puestos);
+                if (puestos.length > 0) setSinAlergenos(false);
+              }}
+              {...(sePuedeDecir
+                ? { ninguno: { puesto: sinAlergenos, alCambiar: setSinAlergenos } }
+                : {})}
+            />
           </div>
         </details>
         <div className="flex flex-col gap-e2">

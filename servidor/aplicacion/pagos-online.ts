@@ -4,6 +4,7 @@ import type { EnQueVaInternet, LineaDelPago, LoQueSePaga } from '../infraestruct
 import type { Contexto } from './contrato.ts';
 import { FalloDeAplicacion } from './contrato.ts';
 import { hayPagoOnlineEnLaBase } from './hay-pago-online.ts';
+import { loQueFaltaParaVender } from './las-puertas.ts';
 import { enNombreDelSistema } from './pago.ts';
 import { programar } from './pedidos-online.ts';
 
@@ -38,9 +39,11 @@ export async function seCobraPorInternet(contexto: Contexto, localId: string): P
 
 /**
  * `sin_plan`: el local no tiene Estook Pay (o el de pruebas no es para él). `sin_alta`: no la ha empezado.
- * `falta_algo`: se está revisando, y le toca al dueño dar algo. Lo demás, su alta en Tapaya.
+ * `falta_algo`: se está revisando, y le toca al dueño dar algo. `sin_facturacion`: Tapaya le deja, pero no puede
+ * hacer el ticket de lo que cobre, y sin ticket no se cobra (0275). Lo demás, su alta en Tapaya.
  */
-export type ComoVaElCobroPorInternet = 'sin_plan' | 'sin_alta' | 'falta_algo' | EnQueVaInternet;
+export type ComoVaElCobroPorInternet =
+  'sin_plan' | 'sin_alta' | 'falta_algo' | 'sin_facturacion' | EnQueVaInternet;
 
 export async function comoVaElCobroPorInternet(
   contexto: Contexto,
@@ -71,7 +74,13 @@ export async function comoVaElCobroPorInternet(
       : fila?.plan === 'pay';
   if (!leToca) return 'sin_plan';
   if (fila?.internet == null || fila.entorno !== tapaya.entorno) return 'sin_alta';
-  return fila.internet === 'revisando' && fila.falta === true ? 'falta_algo' : fila.internet;
+  if (fila.internet === 'revisando' && fila.falta === true) return 'falta_algo';
+  // **Ni un cobro sin su ticket** (RD 1619/2012; LGT, art. 201 bis). Si la facturación se quita después, se
+  // apaga solo: lo pregunta cada vez.
+  if (fila.internet === 'activado' && (await loQueFaltaParaVender(contexto, localId)) !== null) {
+    return 'sin_facturacion';
+  }
+  return fila.internet;
 }
 
 // ── Lo que queda por hacer al acabar la petición ─────────────────────────────────

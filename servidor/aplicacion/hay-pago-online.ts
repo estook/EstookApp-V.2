@@ -55,6 +55,71 @@ export async function siSeEstaCobrandoEnLaWeb(contexto: Contexto, cuentaId: stri
   });
 }
 
+export const PAGOS_SIN_TICKET =
+  'Hay un pedido online pagado que todavía no tiene su ticket. Espera a que salga, o recházalo en la caja, y vuelve a probar.';
+
+/** Si el local tiene dinero de un pedido online retenido, o cobrado y sin su ticket (0275). */
+export async function hayPagosSinTicket(contexto: Contexto, localId: string): Promise<boolean> {
+  if (!(await hayPagoOnlineEnLaBase(contexto))) return false;
+  const filas = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql`
+      select 1 from estook.pago_online g
+       where g.local_id = ${localId}::uuid
+         and (g.estado = 'retenido'
+              or (g.estado = 'cobrado' and g.cobro_id is null
+                  and not exists (select 1 from estook.devolucion_online d where d.pedido_id = g.pedido_id)))
+       limit 1
+    `,
+  );
+  return filas.length > 0;
+}
+
+/** Lo que tarda como mucho en salir el ticket de lo que se acaba de aceptar. Pasado, algo ha fallado. */
+const MINUTOS_PARA_SU_TICKET = 5;
+
+/**
+ * **Antes de cerrar la última caja: que ningún pedido pagado en la web se quede sin su ticket** (0275; RD
+ * 1619/2012, art. 11.1). Si alguno espera, se acepta o se rechaza; si se acaba de aceptar, su ticket sale en
+ * unos segundos. Lo que lleve más de cinco minutos no retiene a nadie: el ticket sale al abrir otra vez (0269).
+ */
+export async function siQuedaAlgoPagadoEnLaWeb(
+  contexto: Contexto,
+  localId: string,
+  turnoId: string,
+): Promise<void> {
+  if (!(await hayPagoOnlineEnLaBase(contexto))) return;
+  const ahora = contexto.ahora.toISOString();
+  const [hay] = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ espera: boolean; saliendo: boolean }[]>`
+      select coalesce(bool_or(p.estado = 'nuevo' and g.estado = 'retenido'
+                              and p.caduca_en > ${ahora}::timestamptz), false) as espera,
+             coalesce(bool_or(p.estado = 'aceptado' and g.estado in ('retenido', 'cobrado')
+                              and g.cobro_id is null
+                              and p.aceptado_en > ${ahora}::timestamptz
+                                                  - make_interval(mins => ${MINUTOS_PARA_SU_TICKET}::int)
+                              and not exists (select 1 from estook.devolucion_online d
+                                               where d.pedido_id = g.pedido_id)), false) as saliendo
+        from estook.pago_online g join estook.pedido_online p on p.id = g.pedido_id
+       where g.local_id = ${localId}::uuid
+         and not exists (select 1 from estook.turno_de_caja t
+                          where t.local_id = g.local_id and t.cerrada_en is null
+                            and t.id <> ${turnoId}::uuid)
+    `,
+  );
+  if (hay?.espera === true) {
+    throw new FalloDeAplicacion('faltan_datos', {
+      porque: 'Hay un pedido online ya pagado esperando. Acéptalo o recházalo, y cierra la caja.',
+    });
+  }
+  if (hay?.saliendo === true) {
+    throw new FalloDeAplicacion('faltan_datos', {
+      porque: 'Está saliendo el ticket de un pedido online. Espera un momento y vuelve a cerrarla.',
+    });
+  }
+}
+
 /** Si ese cobro se pagó en la web. */
 export async function esDeLaWeb(contexto: Contexto, cobroId: string): Promise<boolean> {
   if (!(await hayPagoOnlineEnLaBase(contexto))) return false;

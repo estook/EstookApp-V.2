@@ -42,6 +42,7 @@ import { losAlergenosDeLosPlatos } from '../appcc-alergenos.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elLibroDelLocal, type ElLibro } from '../escandallos.ts';
 import { dejarEnLaCola } from '../impresion.ts';
+import { hayPuertasEnLaBase } from '../las-puertas.ts';
 import { comoLista } from '../listas.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { congelar, descongelar } from './lotes.ts';
@@ -654,6 +655,21 @@ export const revisarLosAlergenos = comando<
           ${contexto.personaId}::uuid, ${contexto.ahora.toISOString()}::timestamptz
         )
       `;
+    }
+    // **Revisado y sin ninguno es «No lleva ninguno»** (0275): ya lo ha dicho alguien, y la carta no lo vuelve a
+    // preguntar. Como el sistema, porque quien lleva el APPCC puede no editar la carta, y solo de este local.
+    const sinNinguno = entrada.platos
+      .map((p) => p.plato_id)
+      .filter((id) => platos.get(id)?.alergenos.length === 0);
+    if (sinNinguno.length > 0 && (await hayPuertasEnLaBase(contexto))) {
+      await enNombreDelSistema(
+        contexto,
+        () => contexto.sql`
+          update estook.plato set sin_alergenos = true
+           where local_id = ${localId}::uuid and id = any (${sinNinguno}::uuid[])
+             and cardinality(alergenos) = 0 and not sin_alergenos
+        `,
+      );
     }
     return { revisados: entrada.platos.length };
   },

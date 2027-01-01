@@ -8,6 +8,7 @@ import {
   elTelefonoParaLeer,
   esUnDisenoDeLaCarta,
   esUnaLenguaDeLaCarta,
+  faltanSusAlergenos,
   fechaEnElLocal,
   llevaEstookTpv,
   precioEnLaPlataforma,
@@ -40,7 +41,9 @@ import {
 import { comoLista } from './listas.ts';
 import { losGruposDeLosPlatos, type OpcionLeida } from './opciones.ts';
 import { hayPagoOnlineEnLaBase } from './hay-pago-online.ts';
+import { hayPuertasEnLaBase, loQueFaltaParaVenderOnline } from './las-puertas.ts';
 import { enNombreDelSistema } from './pago.ts';
+import { quienVendeEnElLocal } from './quien-vende.ts';
 import { loQueSonLosPlatos } from './que-es-cada-plato.ts';
 
 /**
@@ -218,8 +221,8 @@ function enMs(pausa: UnaPausa | null): number | null {
 }
 
 /**
- * **Si se puede pedir ahora mismo**: una caja abierta, que dé señales, en hora y sin pausa. En una sola
- * consulta: la página de cada cliente lo pregunta cada poco.
+ * **Si se puede pedir ahora mismo**: se sabe quién vende, hay una caja abierta que da señales, en hora y sin
+ * pausa. En dos consultas pequeñas: la página de cada cliente lo pregunta cada poco.
  */
 export async function comoEstaLaTiendaAhora(
   contexto: Contexto,
@@ -239,6 +242,10 @@ export async function comoEstaLaTiendaAhora(
         from estook.local l where l.id = ${localId}::uuid
     `,
   );
+  const falta = await loQueFaltaParaVenderOnline(
+    contexto,
+    await enNombreDelSistema(contexto, () => quienVendeEnElLocal(contexto, localId)),
+  );
   const zona = f?.zona ?? 'Europe/Madrid';
   const deGoogle =
     Array.isArray(f?.tramos) && f.tramos.length > 0
@@ -255,6 +262,7 @@ export async function comoEstaLaTiendaAhora(
   return {
     ...comoEstaLaTienda({
       empezada: tienda.empezadaEn !== null,
+      seSabeQuienVende: falta.length === 0,
       recoger: tienda.recoger,
       aDomicilio: tienda.aDomicilio,
       hayCajaAbierta: f?.hay_caja === true,
@@ -426,6 +434,18 @@ export async function losQueVanAlPeso(
   return new Set(filas.map((f) => f.id));
 }
 
+/** Los que alguien ha dicho que no llevan ninguno de los catorce (0275). Nulo sin la 0218: no se mira. */
+async function losQueNoLlevanNinguno(
+  contexto: Contexto,
+  localId: string,
+): Promise<ReadonlySet<string> | null> {
+  if (!(await hayPuertasEnLaBase(contexto))) return null;
+  const filas = await contexto.sql<{ id: string }[]>`
+    select id::text as id from estook.plato where local_id = ${localId}::uuid and sin_alergenos
+  `;
+  return new Set(filas.map((f) => f.id));
+}
+
 /** Lo que suma una opción, con la regla del precio; las que restan, tal cual (como en Uber, 0192). */
 function precioDeLaOpcion(centimos: number, regla: LaReglaDelPrecio): number {
   return centimos <= 0 ? centimos : (precioEnLaPlataforma(centimos, null, regla).centimos ?? 0);
@@ -435,6 +455,8 @@ function precioDeLaOpcion(centimos: number, regla: LaReglaDelPrecio): number {
  * **La carta de la tienda**, como la lee quien lleva la carta del local (`comoQuienLlevaLaCarta`): solo lo
  * marcado para vender online y con precio, cada plato con sus opciones y **sus alérgenos siempre**, aunque la
  * carta del QR los esconda (Reglamento (UE) 1169/2011, art. 14). Sin nada de lo que cuesta ni de la receta.
+ *
+ * **El que no los tiene puestos no sale** (0275): hasta que alguien los ponga o diga que no lleva ninguno.
  */
 export async function loQueVendeLaTienda(
   contexto: Contexto,
@@ -445,23 +467,35 @@ export async function loQueVendeLaTienda(
   readonly secciones: readonly SeccionEnLaTienda[];
   readonly opciones: LasOpcionesEnteras;
 }> {
-  const [marcados, alPeso, { entera }] = await Promise.all([
+  const [marcados, alPeso, sinNinguno, { entera }] = await Promise.all([
     losPlatosMarcados(contexto, localId),
     losQueVanAlPeso(contexto, localId),
+    losQueNoLlevanNinguno(contexto, localId),
     laCartaEntera(contexto, localId, LOCAL_SIN_DATOS, []),
   ]);
-  const seVende = (p: PlatoDeLaCartaOnline) => {
+  const aQuePrecio = (p: PlatoDeLaCartaOnline) => {
     const suyo = marcados.get(p.id);
     if (suyo?.va !== true || alPeso.has(p.id)) return null;
     return precioEnLaPlataforma(p.precioCentimos, suyo.precioAMano, tienda.regla).centimos;
   };
   const ids = entera.secciones.flatMap((s) =>
-    s.platos.filter((p) => seVende(p) !== null).map((p) => p.id),
+    s.platos.filter((p) => aQuePrecio(p) !== null).map((p) => p.id),
   );
   const [grupos, sonLos] = await Promise.all([
     losGruposDeLosPlatos(contexto, localId, ids),
     loQueSonLosPlatos(contexto, localId, ids),
   ]);
+  const seVende = (p: PlatoDeLaCartaOnline) =>
+    sinNinguno !== null &&
+    faltanSusAlergenos({
+      // Los suyos y los de su receta, ya juntos.
+      alergenos: p.alergenos,
+      deLaReceta: [],
+      sinAlergenos: sinNinguno.has(p.id),
+      categoria: sonLos.get(p.id)?.categoria ?? null,
+    })
+      ? null
+      : aQuePrecio(p);
   const deLasOpciones = await lasTraducciones(contexto, [
     ...new Set([...grupos.values()].flat().flatMap((g) => [g.id, ...g.opciones.map((o) => o.id)])),
   ]);

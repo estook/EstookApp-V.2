@@ -40,7 +40,14 @@ export const UNIDADES_DE_UN_PLATO_ONLINE = 50;
 export const PLATOS_DE_UN_PEDIDO_ONLINE = 60;
 
 export type PorQueNoSePide =
-  'sin_empezar' | 'sin_entrega' | 'pausada' | 'sin_caja' | 'sin_senal' | 'fuera_de_hora';
+  | 'sin_empezar'
+  /** No se sabe quién vende: su empresa, su dirección, su teléfono o su correo (0275). */
+  | 'sin_quien_vende'
+  | 'sin_entrega'
+  | 'pausada'
+  | 'sin_caja'
+  | 'sin_senal'
+  | 'fuera_de_hora';
 
 export interface ComoEstaLaTienda {
   readonly abierta: boolean;
@@ -51,6 +58,8 @@ export interface ComoEstaLaTienda {
 
 export interface LoQueAbreLaTienda {
   readonly empezada: boolean;
+  /** Si está puesto todo lo que la ley pide enseñar de quien vende (0275). */
+  readonly seSabeQuienVende: boolean;
   readonly recoger: boolean;
   readonly aDomicilio: boolean;
   readonly hayCajaAbierta: boolean;
@@ -77,6 +86,7 @@ export function comoEstaLaTienda(t: LoQueAbreLaTienda): ComoEstaLaTienda {
     abreALas,
   });
   if (!t.empezada) return no('sin_empezar');
+  if (!t.seSabeQuienVende) return no('sin_quien_vende');
   if (!t.recoger && !t.aDomicilio) return no('sin_entrega');
   if (t.enHora !== null && !t.enHora.abierto) return no('fuera_de_hora', t.enHora.hora);
   if (!t.hayCajaAbierta) return no('sin_caja');

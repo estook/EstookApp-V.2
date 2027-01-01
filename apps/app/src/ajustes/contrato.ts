@@ -1,4 +1,4 @@
-import type { AjusteParaOtroDia, ComoVaLaFacturacion } from '@estook/dominio';
+import type { AjusteParaOtroDia, ComoVaLaFacturacion, LoDeQuienVende } from '@estook/dominio';
 import type { EstadoDelCobroConTarjeta } from '../tarjeta/contrato.ts';
 
 /**
@@ -45,6 +45,8 @@ export interface ComoVanLosAjustes {
     readonly empezada: boolean;
     readonly recoger: boolean;
     readonly aDomicilio: boolean;
+    /** Lo que falta de quien vende para poder abrir (0275). Una API de antes no lo dice. */
+    readonly falta?: readonly LoDeQuienVende[];
   } | null;
   readonly canales: {
     readonly uber: {

@@ -16,7 +16,9 @@ import { losMinutosDeLlevar } from '../los-minutos-de-llevar.ts';
 import { hayPedidosOnlineEnLaBase, ponerLaLineaDelEnvase } from '../el-envase.ts';
 import { ponerLaLineaDelEnvio } from '../el-envio.ts';
 import { ponerElNumeroDeLlevar } from '../el-numero-de-llevar.ts';
+import { losQuePaganAlPedir } from '../hay-pago-online.ts';
 import { guardarLaEntrega, ponerLaHoraDeLlegar } from '../la-entrega.ts';
+import { loQueFaltaParaVender } from '../las-puertas.ts';
 import { comoLista } from '../listas.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import {
@@ -96,6 +98,17 @@ export const aceptarPedidoOnline = comando<{ id: string }, { cuentaId: string; y
       }
       if (pedido.estado !== 'nuevo') throw yaNoEspera(pedido.estado);
       if (Date.parse(pedido.caducaEn) <= contexto.ahora.getTime()) throw yaNoEspera('caducado');
+      // **Lo pagado en la web necesita su ticket al aceptarlo** (0275). Si la facturación se ha quitado mientras
+      // esperaba, se rechaza: lo retenido vuelve a su tarjeta.
+      if (
+        (await losQuePaganAlPedir(contexto, [pedido.id])).has(pedido.id) &&
+        (await loQueFaltaParaVender(contexto, localId)) !== null
+      ) {
+        throw new FalloDeAplicacion('falta_la_facturacion', {
+          porque:
+            'El cliente lo ha pagado en la web y sin la facturación no se puede hacer su ticket. Recházalo: su dinero vuelve a su tarjeta.',
+        });
+      }
 
       const cuentaId = crypto.randomUUID();
       const ahora = contexto.ahora.toISOString();

@@ -41,6 +41,8 @@ export async function unLocalParaVenderOnline(
   page: Page,
   info: TestInfo,
   nombre: string,
+  /** `false`: sin lo que pide la ley para vender por internet, para ver qué se dice (0275). */
+  conLoDeLaLey = true,
 ): Promise<UnaTienda> {
   const { request } = page;
   const correo = `online-${unico(info)}@correo-de-prueba.com`;
@@ -93,6 +95,31 @@ export async function unLocalParaVenderOnline(
     });
   }
 
+  // Lo que pide la ley para vender por internet (0275): quién vende, y los alérgenos de cada plato.
+  if (conLoDeLaLey) {
+    await ejecutarEnLaApi(request, token, 'guardar_donde_esta', {
+      nombre,
+      direccion: 'Calle Mayor, 1',
+      codigo_postal: '48001',
+      poblacion: 'Bilbao',
+      provincia: 'Bizkaia',
+      telefono: '944 000 001',
+      correo_para_clientes: 'hola@casa-lola.example',
+    });
+    const carta = await consultarEnLaApi<{ platos: { id: string; version: number }[] }>(
+      request,
+      token,
+      'mi_carta',
+    );
+    for (const plato of carta.platos) {
+      await ejecutarEnLaApi(request, token, 'cambiar_plato', {
+        plato_id: plato.id,
+        version: plato.version,
+        sin_alergenos: true,
+      });
+    }
+  }
+
   const { llave, tuPinNuevo: pin } = await ejecutarEnLaApi<{ llave: string; tuPinNuevo: string }>(
     request,
     // Vincular cierra la sesión con la que se hace: se usa otra, y la de la app sigue abierta.
@@ -125,7 +152,7 @@ export async function unLocalParaVenderOnline(
   return { token, enLaCaja, llave, pin, direccion, platos, laCajaDaSenales };
 }
 
-async function elAdmin(request: APIRequestContext, info: TestInfo): Promise<string> {
+export async function elAdmin(request: APIRequestContext, info: TestInfo): Promise<string> {
   const entrada = await request.post(`${API}/v1/comandos/entrar_en_admin`, {
     headers: { 'x-idempotencia': `admin-${unico(info)}` },
     data: { correo: ADMIN_DE_EJEMPLO, contrasena: CLAVE_DE_EJEMPLO },

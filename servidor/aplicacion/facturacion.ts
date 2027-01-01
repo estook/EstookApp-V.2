@@ -42,6 +42,7 @@ const LO_QUE_DICE_LA_BASE: Readonly<Record<string, CodigoDeError>> = {
   nif_no_se_cambia: 'nif_no_se_cambia',
   empresa_de_pruebas: 'empresa_de_pruebas',
   falta_la_empresa: 'falta_la_empresa',
+  falta_la_facturacion: 'falta_la_facturacion',
   series_repetidas: 'series_repetidas',
   serie_de_otro_local: 'serie_de_otro_local',
   solo_el_titular: 'solo_el_titular',

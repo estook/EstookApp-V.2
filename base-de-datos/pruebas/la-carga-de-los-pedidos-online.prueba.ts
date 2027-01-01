@@ -76,6 +76,10 @@ beforeAll(async () => {
       })),
     });
   }
+  // Sin sus alérgenos dichos no se vende ninguno (0275).
+  await bar.comoDuena('update estook.plato set sin_alergenos = true where seccion_id = $1', [
+    seccionId,
+  ]);
   await bar.hacer('empezar_la_tienda_online', { con: 'todo' });
   await bar.api.ejecutar(null, 'latir_el_aparato', { llave: bar.llaveDeLaCaja });
   // Dos años de pedidos, casi todos acabados: los que nadie aceptó.

@@ -76,6 +76,8 @@ export interface UnPlato {
   readonly unidadesPorRacion: number | null;
   readonly alergenos: readonly Alergeno[];
   readonly alergenosDeLaReceta: readonly Alergeno[];
+  /** Alguien ha dicho que no lleva ninguno (0275). Una API de antes no lo dice. */
+  readonly sinAlergenos?: boolean;
   readonly picante: number;
   readonly distintivos: readonly string[];
   /** Lo que se vende tal cual, y la ración si no es una unidad («300 g»). */

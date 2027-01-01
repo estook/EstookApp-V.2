@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { esUnMovimientoDelReparto, loQueDiceElDatafono } from '@estook/dominio';
+import {
+  esUnMovimientoDelReparto,
+  loQueDiceElDatafono,
+  type LoQueFaltaParaVender,
+} from '@estook/dominio';
 import {
   loDeLasPlataformas,
   loVendidoPorTodas,
@@ -55,6 +59,7 @@ import {
   type UnMovimientoDeLaCaja,
 } from '../caja.ts';
 import { laGenteDelReparto } from '../el-reparto.ts';
+import { loQueFaltaParaVender } from '../las-puertas.ts';
 import { comoLista } from '../listas.ts';
 import {
   losCanceladosPorDecir,
@@ -118,6 +123,11 @@ export interface LaCajaDelAparato {
    * esperaba en efectivo. Una API de antes no lo dice, y el TPV no se lo pide.
    */
   readonly unSoloCobro?: true;
+  /**
+   * **Lo que falta para poder cobrar** (0275): sin la facturación no hay ticket, y se dice antes de abrir la
+   * caja y no con el cliente delante. Nulo, nada. Una API de antes no lo dice.
+   */
+  readonly faltaParaVender?: LoQueFaltaParaVender | null;
 }
 
 export const laCaja = consulta<Record<string, never>, LaCajaDelAparato>({
@@ -198,6 +208,8 @@ export const laCaja = consulta<Record<string, never>, LaCajaDelAparato>({
       retirar,
       unSoloCobro: true,
       cancelados,
+      // Con la caja ya abierta no se pregunta: no se para a nadie que está trabajando.
+      faltaParaVender: abierta === null ? await loQueFaltaParaVender(contexto, localId) : null,
     };
   },
 });

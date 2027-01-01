@@ -566,6 +566,13 @@ export const ERRORES = {
     409,
   ),
 
+  falta_la_facturacion: error(
+    'falta_la_facturacion',
+    'Antes de cobrar, acaba tu facturación.',
+    'Cada cobro lleva su ticket, y sin ella Estook no lo puede hacer. La pone quien lleva el local, en Ajustes › Facturación.',
+    409,
+  ),
+
   falta_la_empresa: error(
     'falta_la_empresa',
     'Primero van los datos de tu empresa.',

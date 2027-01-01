@@ -2548,6 +2548,15 @@ export type {
   PuertaDeLaTienda,
 } from './pedir-online.ts';
 export {
+  COMO_SE_DICE_LO_QUE_FALTA,
+  LO_DE_QUIEN_VENDE,
+  LO_QUE_FALTA_PARA_VENDER,
+  esLoQueFaltaParaVender,
+  faltanSusAlergenos,
+  loQueFaltaDeQuienVende,
+} from './las-puertas.ts';
+export type { LoDeQuienVende, LoQueFaltaParaVender } from './las-puertas.ts';
+export {
   MINUTOS_PARA_PAGAR_ONLINE,
   comoSePuedePagar,
   cuandoSeVuelveAMirar,

@@ -51,7 +51,13 @@ import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { enNombreDelSistema } from '../pago.ts';
 import { loAnuladoTrasCerrar } from '../lo-anulado.ts';
 import { apuntarLoDevueltoConTarjeta } from '../lo-devuelto-con-tarjeta.ts';
-import { apuntarLoDeLaWeb, esDeLaWeb, siSeEstaCobrandoEnLaWeb } from '../hay-pago-online.ts';
+import {
+  apuntarLoDeLaWeb,
+  esDeLaWeb,
+  siQuedaAlgoPagadoEnLaWeb,
+  siSeEstaCobrandoEnLaWeb,
+} from '../hay-pago-online.ts';
+import { loQueFaltaParaVender } from '../las-puertas.ts';
 import {
   loDevueltoDeCadaDia,
   NADA_DEVUELTO,
@@ -492,6 +498,12 @@ export const abrirCaja = comando<EntradaAbrirCaja, CajaAbierta>({
             ? 'La caja de ayer sigue abierta: ciérrala primero, contando el cajón.'
             : `Esta caja ya está abierta: la abrió ${abierta.abiertaPorNombre}.`,
       });
+    }
+
+    // **Sin poder hacer tickets no se abre** (0275): la base no deja cobrar, y se sabría con el cliente delante.
+    // Lo abierto sin internet ya ha pasado: sube igual.
+    if (sinInternet === null && (await loQueFaltaParaVender(contexto, localId)) !== null) {
+      throw new FalloDeAplicacion('falta_la_facturacion');
     }
 
     const { aprobadoPor, aprobacionId } = await quienLoAprueba(
@@ -2614,6 +2626,8 @@ export const cerrarCaja = comando<EntradaCerrarCaja, LaCajaCerrada>({
         );
       }
     }
+    if (sinInternet === null) await siQuedaAlgoPagadoEnLaWeb(contexto, localId, caja.id);
+
     const { aprobadoPor, aprobacionId } = await quienLoAprueba(
       contexto,
       quien.otro || (await puedeLlevarLaCaja(contexto, localId)),

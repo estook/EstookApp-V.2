@@ -1,6 +1,7 @@
 import type {
   ElRecuento,
   FormaDePago,
+  LoQueFaltaParaVender,
   LosDescuentosDeLaCaja,
   MotivoDeLaDiferencia,
 } from '@estook/dominio';
@@ -68,6 +69,8 @@ export interface LaCajaDelAparato {
    * esperaba en efectivo. Una API de antes no lo dice, y no se le pide.
    */
   readonly unSoloCobro?: true;
+  /** Lo que falta para poder hacer tickets (0275). Nulo, nada; una API de antes no lo dice. */
+  readonly faltaParaVender?: LoQueFaltaParaVender | null;
 }
 
 /** Un plato del pedido cancelado, en la hoja de la caja (0193). */

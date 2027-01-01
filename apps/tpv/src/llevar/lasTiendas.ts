@@ -57,6 +57,8 @@ function porQueEstaCerrada(t: LaOnline): string | null {
       return t.abreALas === null ? 'Fuera de tu horario' : `Abre a las ${t.abreALas}`;
     case 'sin_senal':
       return 'Tu caja está sin conexión';
+    case 'sin_quien_vende':
+      return 'Falta decir quién vende: se pone en Estook';
     case 'sin_entrega':
       return 'Sin recoger ni domicilio: se pone en Estook';
     default:

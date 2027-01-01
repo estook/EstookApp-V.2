@@ -72,12 +72,11 @@ import {
   laFraseDelNo,
   lasHorasDelPedido,
   programar,
-  quienVendeEnElLocal,
   type EstadoDelPedidoOnline,
   type MotivoDeRechazoOnline,
   type PlatoPedidoOnline,
-  type QuienVende,
 } from '../pedidos-online.ts';
+import { quienVendeEnElLocal, type QuienVende } from '../quien-vende.ts';
 import { comoElSistema, gastarUnIntento } from '../reservas-web.ts';
 import { laDireccionDeAhora } from '../tu-enlace.ts';
 

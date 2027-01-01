@@ -370,8 +370,35 @@ describe('los alérgenos', () => {
     expect(bien.platos.every((p) => p.revisado !== null && p.cambios.length === 0)).toBe(true);
     expect(bien.platos.find((p) => p.id === platoDelCaldo)?.trazas).toEqual(['mostaza']);
     expect(bien.ultima?.quien).toBe('Rosa');
+    // Revisado y sin ninguno es «No lleva ninguno»: la tienda online no lo vuelve a preguntar (0275).
+    const sinNinguno = bien.platos
+      .filter((p) => p.alergenos.length === 0)
+      .map((p) => p.id)
+      .sort();
+    const losDichos = async () =>
+      (
+        await comoDuena<{ id: string }>(
+          'select id::text as id from estook.plato where sin_alergenos and activo and local_id = $1',
+          [local],
+        )
+      )
+        .map((p) => p.id)
+        .sort();
+    expect(sinNinguno.length).toBeGreaterThan(0);
+    expect(await losDichos()).toEqual(sinNinguno);
+    // Y lo revisado antes de la 0218 también cuenta: al ponerla, sale lo mismo.
+    for (const cual of ['.revertir', '']) {
+      await base.bd.exec(
+        readFileSync(
+          new URL(`../migraciones/0218_las_puertas_de_la_ley${cual}.sql`, import.meta.url),
+          'utf8',
+        ),
+      );
+    }
+    expect(await losDichos()).toEqual(sinNinguno);
     await comoDuena(
-      `update estook.plato set alergenos = array_append(alergenos, 'mostaza') where id = $1`,
+      `update estook.plato set alergenos = array_append(alergenos, 'mostaza'), sin_alergenos = false
+        where id = $1`,
       [platoDelCaldo],
     );
     const cambiado = (await ver(marcos)).platos.find((p) => p.id === platoDelCaldo);

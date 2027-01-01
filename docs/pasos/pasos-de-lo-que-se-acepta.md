@@ -6,7 +6,7 @@
 
 1. **Fusiona el pull request** en GitHub, cuando esté en verde y **después del de los Ajustes nuevos**.
 2. **Espera a que se publique la web**: GitHub → **Actions** → «Publicar en GitHub Pages», en verde.
-3. **Despliega la API**: GitHub → **Actions** → **Desplegar la API** → **Run workflow**. Tiene que acabar en verde.
+3. **Despliega la API**: GitHub → **Actions** → **Desplegar la API** → **Run workflow**, y escribe **desplegar**. Tiene que acabar en verde.
 
 ## 2 · Leer los textos
 

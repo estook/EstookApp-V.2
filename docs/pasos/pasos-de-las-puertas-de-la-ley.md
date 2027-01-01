@@ -19,9 +19,9 @@ git pull
 .\estook.cmd bd:migrar
 ```
 
-Tiene que decir que ha puesto la **0218**.
+Tiene que salir la **0218** aplicada, y **218** en total.
 
-3. **Despliega la API**: GitHub → **Actions** → **Desplegar la API** → **Run workflow**. Tiene que acabar en verde.
+3. **Despliega la API**: GitHub → **Actions** → **Desplegar la API** → **Run workflow**, y escribe **desplegar**. Tiene que acabar en verde.
 
 **Si falla la migración**: no sigas, y pégame lo que diga.
 
@@ -34,7 +34,7 @@ Si su tienda ya estaba abierta, **ahora sale cerrada. Es lo que tiene que pasar.
 3. Vuelve a **Pedidos online**. El aviso ya no está.
 4. En la lista, los platos sin alérgenos ponen «No se vende» y «Faltan sus alérgenos». Toca ese texto en uno: se abre el plato. Marca los suyos o **«No lleva ninguno de los catorce»**, y **«Guardar»**.
 5. Abre la caja, y la tienda con su enlace en el móvil: sale ese plato, y los demás no.
-6. En el móvil, pon ese plato en el pedido y mira abajo, en «Quién vende»: sale el correo que has puesto, **no el de tu cuenta**.
+6. En el móvil, pon ese plato en el pedido y mira abajo, en **«Quién te lo vende»**: sale el correo que has puesto, **no el de tu cuenta**.
 
 ## 3 · La caja, con una cuenta sin facturación
 

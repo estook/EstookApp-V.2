@@ -74,7 +74,7 @@ async function conLaFacturacion() {
   );
   losDatos(
     await api.ejecutar(admin.token, 'superar_doble_factor', {
-      codigo: await codigoEn(SECRETO_DEL_ADMIN_DE_EJEMPLO, new Date()),
+      codigo: await codigoEn(SECRETO_DEL_ADMIN_DE_EJEMPLO, new Date(Date.now())),
     }),
   );
   losDatos(

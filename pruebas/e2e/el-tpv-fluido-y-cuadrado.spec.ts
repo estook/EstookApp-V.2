@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { abrirSinQueSeCaiga } from './abrir.ts';
-import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
+import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
+import { cuentaNueva, sinElAlta, unico } from './cuenta-nueva.ts';
 import { API, consultarEnLaApi, ejecutarEnLaApi } from './en-la-app.ts';
 import { LA_PUERTA } from './la-puerta-del-tpv.ts';
+import { elAdmin } from './una-tienda-online.ts';
 
 /**
  * **El TPV, fluido y cuadrado** (0206; Richi, 23-dic: «esto está descuadrado… al liberar una mesa
@@ -40,9 +41,25 @@ test('contar el cajón cuadra, el total se ve entero y la mesa se libera al mome
   test.skip(info.project.name !== 'escritorio', 'Es la caja, en el ordenador.');
   test.slow();
   await cuentaNueva(page, request, `fluido-${unico(info)}@correo-de-prueba.com`, 'Bar Fluido');
-  await pagarPro(page);
-  await sinElAlta(page);
   const token = (await page.evaluate(() => window.localStorage.getItem('estook.sesion'))) ?? '';
+  // De la casa, para tener su facturación de pruebas: sin ella la caja no se abre (0275).
+  const { organizacion } = await consultarEnLaApi<{ organizacion: { id: string } }>(
+    request,
+    token,
+    'quien_soy',
+  );
+  const admin = await elAdmin(request, info);
+  await ejecutarEnLaApi(request, admin, 'admin_de_la_casa', {
+    organizacion_id: organizacion.id,
+    de_la_casa: true,
+    motivo: 'La prueba del TPV fluido',
+  });
+  await recargarSinQueSeCaiga(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    /¿Cómo te llamas\?|¿Qué tipo de local tienes\?|¿Dónde está tu local\?/,
+    { timeout: 20_000 },
+  );
+  await sinElAlta(page);
   const { seccionId } = await ejecutarEnLaApi<{ seccionId: string }>(
     request,
     token,
@@ -62,6 +79,15 @@ test('contar el cajón cuadra, el total se ve entero y la mesa se libera al mome
     },
   );
   const yo = await consultarEnLaApi<{ local: { id: string } }>(request, token, 'quien_soy');
+  await ejecutarEnLaApi(request, admin, 'admin_poner_la_empresa_de_pruebas', {
+    local_id: yo.local.id,
+  });
+  await ejecutarEnLaApi(request, token, 'poner_las_series', {
+    ticket: 'T-FL',
+    factura: 'F-FL',
+    rectificativa: 'R-FL',
+    otro_programa: false,
+  });
   const { llave, tuPinNuevo: pin } = await ejecutarEnLaApi<{ llave: string; tuPinNuevo: string }>(
     request,
     token,

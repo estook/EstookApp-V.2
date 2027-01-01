@@ -346,7 +346,7 @@ Cada una sirve sola, con su pull request y sus pasos para probar.
 
 ## 12 · Lo que se aparca
 
-Lo decidió Richi el 30-dic: ahora, solo el reparto. Queda apuntado en [el camino](../MAPA-de-modulos.md), apartado 3.
+Lo decidió Richi el 30-dic: ahora, solo el reparto. Queda apuntado en [el camino](../MAPA-de-modulos.md), apartado 4.
 
 - **Pedir desde la carta online**, y desde la mesa con el móvil. La idea de partida: cada local elige una de tres. **Pagar antes de mandar** (cafeterías, barras), **pagar al final** (restaurantes) o **mesa abierta por un camarero** (bufés: se piden rondas sin pagar cada una). Cuando el camarero cierra la mesa, el código deja de valer. **Lo de la carta online ya no está aparcado**: investigado en la [0261](0261-los-pedidos-online-la-investigacion.md) y decidido en la [0262](0262-pedir-online-lo-decidido-y-donde-encaja.md) (31-dic). Lo de la mesa, sí.
 - **Recibir pedidos de una tienda online ya hecha** (WooCommerce): cuando un cliente la tenga.

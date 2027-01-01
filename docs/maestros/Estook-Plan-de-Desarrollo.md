@@ -461,7 +461,85 @@ Cada entrega se da por buena funcionando, probada en móvil real y con datos de 
 
 > **La inteligencia no es un módulo del final**: cada cosa se construye ya con ella dentro. Y siempre igual: los números los calcula la base, Fogón propone y una persona confirma.
 
-## Pedir online
+## Parte 1 · Lo nuevo
+
+### M35 · Lo que pide la ley
+
+_Pedido por Richi el 1-ene-2027: [0273](../decisiones/0273-lo-que-la-ley-pide-al-empezar.md), **que manda** en qué bloquea y qué solo avisa, y [0274](../decisiones/0274-las-condiciones-y-el-camino-nuevo.md). La ley, leída, en [lo investigado](../legal/lo-investigado.md), K y L._
+
+**Hecho.** **La parte 1**: las condiciones de uso completas, el contrato de datos en su página, la privacidad al día y la casilla del alta con los tres enlaces.
+
+**Falta.**
+
+- **2 · Las puertas del servidor.** Las niegan la base y el servidor, y la pantalla dice qué falta, por qué, y lleva a ponerlo:
+  - **Encender «pagar online»** y **abrir la caja**: con la facturación acabada. Si se quita después, el pago online se apaga solo y lo retenido se cobra con su ticket o se suelta.
+  - **Abrir los pedidos online**: con el nombre, el NIF, la dirección, el teléfono y el correo de quien vende.
+  - **Vender un plato por internet**: con sus alérgenos puestos, o con «No lleva ninguno». Se para ese plato, no la tienda.
+- **3 · Lo que se informa**, con su maqueta:
+  - **Antes de mirar la ubicación al fichar**, el local marca que ha informado a su equipo, con [el papel](../legal/informacion-para-el-equipo.md) ya hecho para imprimir. Sin marcarlo se ficha igual, sin la ubicación.
+  - **Al empleado, la primera vez**: para qué es la ubicación, que puede decir que no, y que también puede fichar al llegar, en Estook TPV o en la tablet.
+  - **Un correo con lo aceptado** al crear la cuenta, y **volver a aceptar** cuando cambian las condiciones. Las cuentas de antes, también.
+  - **El cartel de los envases**, hecho, para quien vende para llevar: obliga desde el 12 de febrero de 2027.
+
+**Reglas.** **Se cierra una cosa, nunca la app entera**, y al encenderla, nunca a mitad del servicio. **Las mesas y la cocina no se paran jamás.** Lo que ya está encendido y deja de cumplir apaga lo nuevo y acaba lo pendiente. Las cuentas de ahora no notan nada en lo que ya usan.
+
+**Terminado cuando.** Llamando a la API a pelo no se consigue cobrar sin facturación, abrir una tienda sin NIF ni vender por internet un plato sin alérgenos; y quien abre la caja por primera vez se entera de lo que le falta antes de tener un cliente delante.
+
+### M36 · Cada dato, una sola vez
+
+_[0274](../decisiones/0274-las-condiciones-y-el-camino-nuevo.md); qué dato se pone dónde, en [la línea del cliente](../la-linea-del-cliente.md), apartado 6._
+
+**Objetivo.** Que nadie escriba dos veces lo mismo, y que dos sitios de Estook no puedan decir cosas distintas del mismo negocio.
+
+**Entra.** **Una ficha de la empresa**: el NIF, el nombre fiscal, el domicilio y el contacto que se escriben al pagar se guardan también en Estook, y salen ya puestos en la facturación · el cobro con tarjeta, que hoy los coge de la facturación, los coge también si la facturación no está hecha, y el teléfono, del local · «Quién vende», en la tienda online · el papel del equipo · y **qué pasa si cambian**: se dice qué se actualiza solo (la próxima factura), qué hay que volver a tramitar (la autorización, el cobro) y qué no se toca nunca (lo ya emitido).
+
+**Reglas.** **Lo emitido no cambia.** Lo que se corrige en un sitio no se cambia a escondidas en otro que esté en trámite con Hacienda o con quien cobra: se dice. La cuenta bancaria, el DNI y los papeles del cobro **siguen sin guardarse** en Estook.
+
+**Terminado cuando.** Con una cuenta nueva de Pro se llega a la caja escribiendo el NIF una vez, y con una de Pay, también.
+
+### M37 · Locales y planes
+
+_Es el bloque 4 de la pausa ([0270](../decisiones/0270-la-pausa-del-1-ene.md), con el encargo entero de Richi). «Un plan distinto en cada local» viene de la [0233](../decisiones/0233-cerrar-un-local-y-la-pantalla-de-los-planes.md), apartado 3._
+
+**Hecho.** Cerrar un local y volver a abrirlo ([0234](../decisiones/0234-cerrar-un-local.md)).
+
+**Falta.**
+
+- **Añadir un local** desde Ajustes › Plan y locales: hoy solo se puede durante el alta. Elegir su plan, ver cuánto se paga hoy y cuánto al mes **antes** de confirmar, y copiar la carta y la configuración de otro.
+- **Cada local con su plan**: cambiarlo, pausarlo, cerrarlo y volver a abrirlo, uno a uno. Hoy el plan es de la empresa entera.
+- **El efecto rebote, mirado entero**: qué abre cada plan (pantalla, servidor y base), la cuota en Stripe, el 5 % de grupo, los días gratis, las ofertas, la comisión de los vendedores, la rentabilidad del admin, el Centro de control, Fogón y los pedidos online.
+
+**Reglas.** Las cuentas de ahora no notan nada. Lo que un plan no lleva lo niegan el servidor y la base. Esencial y Pay se enseñan como «próximamente» mientras no se puedan contratar.
+
+**Terminado cuando.** Una empresa con dos locales tiene uno en Pro y otro en Gestión, cada uno ve solo lo suyo, y la factura de Stripe cuadra con lo que la pantalla dijo antes de confirmar.
+
+### M38 · El alta de verdad
+
+_Es el bloque 5 de la pausa ([0270](../decisiones/0270-la-pausa-del-1-ene.md)) con lo que Richi añadió el 1-ene. **La línea entera, pantalla a pantalla, en [la línea del cliente](../la-linea-del-cliente.md)**: qué se pide, para qué, qué existe ya y qué ve cada plan._
+
+**Objetivo.** Que quien compra Estook lo deje listo en un solo recorrido, acompañado, y que nadie descubra que le falta algo con un cliente delante.
+
+**Entra, en cinco entregas.** **1 · Las maquetas** de todo: móvil y ordenador, por plan, con error, a medias, esperando a otro y terminado · **2 · Antes de entrar**: el vendedor, tu restaurante en Google, tú y tu plan · **3 · Tu local, listo**: del PIN a por dónde vendes · **4 · Abrir el local**: la caja, los aparatos, las cinco pruebas de apertura, y practicar sin que cuente · **5 · El primer día**: Estook TPV en corto, los consejos en su sitio, «¿Algo no va?» también sin internet, y el paseo.
+
+**Reglas.** **Lo suyo es obligatorio; lo que depende de otros queda «en marcha»**, y nunca encierra a nadie fuera de Estook. **Las mismas hojas que en Ajustes**, no una copia: los estados salen de la Puesta en marcha ([0272](../decisiones/0272-los-ajustes-nuevos.md)). Se guarda a cada paso y se sigue desde otro aparato. «Ahora no» es una respuesta. Lo de antes (el alta, «Pon en marcha tu local» y el recorrido) **se funde en esto**: nada repetido y nada perdido. Cambia el [Manifiesto](Estook-Manifiesto.md), capítulo 8, con la maqueta aprobada.
+
+**Terminado cuando.** Alguien que no conoce Estook crea su cuenta, lo deja listo y cobra una mesa de prueba sin ayuda y sin salir a buscar nada; y se cierra a mitad y se sigue por donde iba.
+
+### M39 · Tu cuenta y tus datos
+
+_[0273](../decisiones/0273-lo-que-la-ley-pide-al-empezar.md), apartados 1 y 4. Richi, 1-ene: cambiar el correo y uno de recuperación, sí; descargar los datos, sí, porque lo exige la ley (Reglamento (UE) 2023/2854, arts. 23 a 31)._
+
+**Hecho.** El correo de acceso se puede cambiar desde el admin, con un enlace al nuevo y un aviso al de antes. El de recuperación se puede escribir, **pero hoy no sirve para entrar**.
+
+**Falta.**
+
+- **1 · Entrar siempre**: que cada persona cambie su propio correo, con el mismo camino del admin; y que el de recuperación devuelva el acceso de verdad.
+- **2 · Llevártelo todo**: un botón que prepara un fichero con todo lo que dicen [las condiciones](https://estook.com/condiciones/), punto 13, y avisa cuando está. Con lo que ya se descarga (0147).
+- **3 · Darse de baja**: los 60 días en solo lectura, y después borrar o quitar los nombres según [la tabla de plazos](../legal/conservacion-de-datos.md): los fichajes, cuatro años; los tickets, las facturas y los libros, seis, bloqueados, aunque el cliente se vaya. Con su aviso antes de borrar.
+
+**Reglas.** **Nunca se borra un ticket, una factura ni un registro antes de su plazo.** Borrar lo hace un proceso con su prueba, su registro y una forma de verlo antes: nunca a mano. Jamás se toca el borrado permanente de un NIF en Verifacti. Descargar no cuesta dinero a nadie.
+
+**Terminado cuando.** Una cuenta de prueba se descarga entera y se abre con una hoja de cálculo; se da de baja; y, al pasar los 60 días de mentira, no queda nada suyo que no tenga un plazo escrito.
 
 ### Pedir online, desde la web del restaurante
 
@@ -488,8 +566,6 @@ _Decidido con Richi el 31-dic: [0262](../decisiones/0262-pedir-online-lo-decidid
 
 **Terminado cuando.** Un pedido hecho desde una web de prueba suena en el TPV, sale en cocina, se cobra y baja del almacén una sola vez, aunque el aviso se repita (**hecho** en la parte 1, pagando en el local); cortar internet en cualquier punto no cobra dos veces ni pierde un pedido; y una página en catalán se entiende entera, con la letra legible sobre el color del local.
 
-## Los idiomas
-
 ### Los idiomas, en la app y en Estook TPV
 
 _Pedido por Richi el 31-dic: [0263](../decisiones/0263-los-idiomas-en-toda-la-aplicacion.md). Las cartas que lee el cliente no van aquí: ya están ([0266](../decisiones/0266-las-cartas-en-catalan-gallego-y-euskera.md))._
@@ -508,7 +584,147 @@ _Pedido por Richi el 31-dic: [0263](../decisiones/0263-los-idiomas-en-toda-la-ap
 
 **Terminado cuando.** Se atiende una mesa entera, de la comanda al cierre, en cada idioma, sin una frase en otro y sin que nada se salga de su sitio, en el móvil y en el ordenador; y una pantalla nueva sin traducir no pasa las pruebas.
 
-## Servicio y Negocio
+## Parte 2 · Cobrar con tarjeta y Android
+
+### Estook Pay · 2 · Cobrar con tarjeta, con Tapaya
+
+_Decidido con Richi el 2 y el 3-dic: [0160](../decisiones/0160-estook-pay-1-los-precios-y-tapaya.md) (el plan Pay y Tapaya) y [0161](../decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md), **que manda**, con su maqueta aprobada. La investigación, en [`estook-tpv-android-y-el-cobro.md`](../estook-tpv-android-y-el-cobro.md), apartado 11._
+
+**Hecho.** Pay · 1, los precios; y **Pay · 2 · 1, el alta** de la cuenta de cobro de cada local, con sus avisos.
+
+**Falta.**
+
+- **Pay · 2 · 2 · Vincular y cobrar**: la app de Android de Estook TPV (Capacitor con el SDK de Tapaya, lo justo de M20D), activar el cobro en el propio aparato, los aparatos con su estado, y cobrar desde la caja y desde Estook TPV, con el ticket al cobrar.
+- **Pay · 2 · 3 · Devolver y cuadrar**: devolver a la tarjeta, el cierre de caja con la tarjeta cobro a cobro, lo cobrado en Ajustes, imprimir en el Sunmi, y cobrar en el mismo teléfono si Tapaya confirma los céntimos.
+- **Con la 2 · 3 va cobrar en la puerta** con el móvil del repartidor ([0253](../decisiones/0253-el-reparto-del-local-la-propuesta.md), apartado 13).
+- **De Richi**: cerrar la tarifa con Tapaya. Y **un Android con NFC de verdad**: su entorno de pruebas no funciona en un emulador.
+
+**Reglas.** **Estook no toca el dinero** ni ve la tarjeta, y no gana nada con los cobros. **Nunca se para un cobro**: si falla o no hay internet, el datáfono del banco, que no se quita nunca. **No se ofrece a nadie** hasta que las tres entregas estén en producción y el piloto haya ido bien. Lo que toca dinero se construye sobre lo auditado.
+
+**Terminado cuando.** Un cobro con tarjeta sale en el ticket, en la caja y en el cierre sin teclear el importe; una devolución vuelve a la misma tarjeta; cortar internet a mitad no cobra dos veces ni pierde nada; y el cierre dice cobro a cobro qué ha pasado por la tarjeta.
+
+### M20D · Estook TPV para Android, entero
+
+_Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md)); la investigación, en [`estook-tpv-android-y-el-cobro.md`](../estook-tpv-android-y-el-cobro.md). **El cobro con tarjeta ya no va aquí**: es de Tapaya y está en Estook Pay · 2, que trae la primera versión de esta app._
+
+**Objetivo.** Que un local tenga todo con Estook: **un TPV Android con impresora dentro** (como un Sunmi V3 PLUS) que toma nota en la mesa, imprime la cuenta y el ticket y cobra en el propio aparato; y que el móvil Android de un camarero sirva igual.
+
+**Entra.** **`apps/tpv-movil`**, en este repositorio con su propio flujo de GitHub (solo corre cuando se toca esa carpeta o la impresión, y no es obligatorio para fusionar): una app con **Capacitor** que abre el mismo `apps/tpv`, como la caja para Windows con Electron. **Ninguna pantalla nueva** · un puente pequeño, como `window.estookCaja`, con imprimir (la impresora de dentro acepta ESC/POS, que ya genera `packages/impresion`, y las de red), abrir el cajón, el lector de códigos, el modo quiosco, arrancar al encender y no actualizarse en servicio · **«TPV portátil» al vincular** (Anexo 11.3) · firmada y en Google Play · y, al final, **la caja Android de centro**: que haga lo que hace la caja para Windows sin internet.
+
+**Depende de.** Estook Pay · 2, M20C (el cobro y la caja) y M19a (la impresión y el centro del local).
+
+**Reglas críticas.** **Ninguna marca en el núcleo**: Estook dice qué aparatos están probados, no los vende. Al vincularlo, comprueba si el aparato puede cobrar con tarjeta y lo dice. **Sin conexión se sigue trabajando** como en la caja para Windows. **Nada se para** si falla la impresora o la tarjeta. **Firmada y en Google Play antes de vender.**
+
+**Qué NO entra.** El iPhone y el iPad (M31) · que pague el cliente con su móvil desde un QR · los datáfonos Android de los bancos · otro proveedor de pago o los lectores en la nube, salvo que un local lo pida.
+
+**Terminado cuando.** Con un TPV portátil se toma nota de una mesa, sale en cocina, se imprime la cuenta en el propio aparato, se cobra, sale el ticket con su QR y la caja cuadra. Con internet cortado, nada se para. Un aparato que no puede cobrar con tarjeta lo dice al vincularlo. **Para la prueba final se alquila un Sunmi** (Richi, 6-nov).
+
+## Parte 2 · Los menús y la carta
+
+### M11 · La carta para imprimir y las plantillas
+
+**Se abre desde Carta › Carta online**, que ya existe (M12, [0194](../decisiones/0194-la-carta-online.md)). **Con su maqueta aprobada antes de construir.** Desde la [0274](../decisiones/0274-las-condiciones-y-el-camino-nuevo.md), **los menús van aquí también** (0199, apartado 7, punto 23: descargar el menú con varios diseños y el logo): son los mismos diseños, y no se dibuja nada dos veces.
+
+**Entra.** Renderizado en servidor con tipografías incrustadas y paginación real · las plantillas del catálogo · diseños de carta y cartelería en vectorial · personalización · previsualización · enviar, imprimir, descargar · guardado de la receta y regeneración idéntica · conservación de los legales · **los destacados («Sugerencia del chef») y la carta a una o a dos columnas**, de M10 (0103) · el cartel y el PDF del menú del día de M10 · 2 pasan a sus plantillas.
+
+**La carta para imprimir** (Richi, 11-nov). Desde «Carta online»:
+
+- **Cómo se reparte:** en una hoja, en varias, una sección por hoja, o eligiendo qué va en cada una.
+- **El diseño:** **desenfadado, clásico, juvenil, formal y sobrio** (fondo blanco y letra negra con algún adorno, como en los restaurantes caros).
+- **Lo que enseña:** alérgenos, unidades y precios. Una carta de restaurante impresa, profesional.
+- **Cómo sale:** **vectorial, en PDF de imprenta, con sus márgenes**. **El logo, solo en la primera página, de portada**; las demás, con los platos detallados y ordenados, «de editorial».
+- **Y lo dice:** «Te ahorras el diseñador: mándala a imprimir».
+- **El QR para imprimir:** solo, o con un diseño para los clientes («¡Escanea el QR para ver la carta!»).
+
+**Ya hecho antes, y no se repite.** Los PDF salen del servidor (el horario, la ficha técnica, el cartel del menú, el Z, la factura, el pedido al proveedor y el registro de jornada). Y Fogón ya lee el albarán, la factura, el Z, la merma, el contrato del trabajador y las nóminas.
+
+**Terminado cuando.** Desde el móvil se genera un menú con fotos y logo y se manda por WhatsApp; se ve idéntico en un ordenador; regenerarlo tres semanas después da el mismo fichero; **y la carta de un local sale en los cinco diseños, lista para la imprenta, con el logo solo en la portada**.
+
+## Parte 2 · Vender
+
+### M26 · Contratar solo
+
+**Hecho.** La web pública ([0174](../decisiones/0174-la-web-nueva.md) a [0178](../decisiones/0178-la-web-clara.md)) · crear la cuenta y pagar con Stripe, al mes o al año, con la Pausa, el portal y el prorrateo ([0048](../decisiones/0048-el-pago-con-stripe.md), [0135](../decisiones/0135-r4-precios-ia-y-papeles.md)) · el impago por pasos, sin cortar en mitad del servicio · los límites de cada plan en el servidor (S1, [0147](../decisiones/0147-s1-cada-plan-lo-suyo.md)) · elegir plan, a la altura de la web, y las condiciones que se aceptan al crear la cuenta ([0235](../decisiones/0235-elegir-plan-rehecha.md)) · el admin con sus clientes, sus vendedores y sus ventas. Y el admin y los vendedores, con la comisión, los pagos y la rentabilidad ([su ficha](../modulos-hechos.md)).
+
+**Falta.**
+
+- **Las facturas de la cuota de Estook a sus clientes, conformes a la ley** desde la fecha que toque a su titular (el Anexo, 1.2). Con el mismo adaptador de M20B y el NIF de Estook, o con un programa ya adaptado: lo decide Richi.
+- **Que nadie encadene pruebas gratis**: por la ficha de Google, el CIF y la dirección.
+- **En el admin**: entrar en los datos de uno **con su permiso** ([Roles](Estook-Roles-y-Administracion.md), 4.3 y 4.5 a 4.7).
+- **De la web**: una página por área y el blog, que son lo que más visitas trae ([el plan de la web](../web-publica.md)). Richi dice si van antes de vender.
+
+**Reglas.** Se paga al empezar; la prueba es una oferta que se enciende desde el admin y pide tarjeta (0048). Un plan inferior recibe `402` del servidor: cambiar algo en el navegador no desbloquea nada.
+
+**Terminado cuando.** Un local se da de alta y contrata de principio a fin sin que intervengamos, y recibe una factura correcta.
+
+### M27 · La mudanza y el endurecimiento
+
+**Hecho.** La copia semanal de la base y de los ficheros, cifrada y **que se restaura sola para comprobarse**, encendida desde el 27-nov ([`copias-de-seguridad.md`](../copias-de-seguridad.md)) · el correo verificado · Sentry · el reloj de los procesos de fondo ([0016](../decisiones/0016-el-reloj-es-pg-cron-llamando-a-la-api.md)).
+
+**Falta.**
+
+- **La mudanza, todo junto**: Cloudflare Pages, Supabase Pro (con su copia diaria y la vuelta a un punto exacto, **las dos probadas**), **el repositorio en privado** y cada app en su dirección ([la lista de lo que se cambia](../web-publica.md)). Antes del primer cliente que pague ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)).
+- **Lo que sirve la red de Cloudflare, y lo que no** (0225):
+  - **Los ficheros de las apps, con caché de un año.** Su nombre lleva su huella, así que una versión nueva es otro fichero. La página de entrada de cada app y su `version.json`, sin caché: por ellas se entera de que hay versión nueva.
+  - **La carta del QR, desde su red**: la carta, un minuto, y los agotados, diez segundos. Es lo que ya ve cualquiera que escanea el código. Si nuestra base se para, el cliente sigue viendo la última carta. Al cambiar un precio, se borra esa carta de la red en el momento.
+  - **Nada de lo privado pasa por ahí**: ni la API con sesión (se queda en «no guardar»), ni las fotos de las personas, ni nóminas, contratos, albaranes o facturas. **Se comprueba pidiendo cada una dos veces y mirando que la red dice que no la tiene.**
+  - Reservar y pedir la factura no se guardan nunca, aunque estén en la misma página.
+- **La seguridad, tabla por tabla**, y los límites de peticiones.
+- **La prueba de carga** en lo que más se usa, con sus índices revisados con planes reales, y que el reloj aguanta. Aquí se mide también que la carta del QR abre en menos de un segundo.
+- **Los datos de las personas**: el registro de actividades, y que todo está alojado en la Unión Europea, proveedor por proveedor. Llevárselos y borrarlos, que iban aquí, van antes, en M39 (0274).
+- **Los papeles legales** de `docs/legal/`, revisados por un profesional ([0062](../decisiones/0062-lo-legal.md)): hoy los ha escrito la IA. Las condiciones y el contrato de datos, en la web desde la 0274; y el del equipo (fichajes, ubicación y chat).
+- **La página de estado** y el alta de la cuenta propia.
+
+**Reglas.** Las de desplegar, aquí abajo; valen desde el primer restaurante que dé de comer con Estook.
+
+**Y cómo se despliega sobre restaurantes que están dando de comer.** Esto no estaba escrito y es de lo que más caro sale aprender:
+
+- **Ventana de despliegue:** de 04:00 a 07:00, que es el único rato en que ningún local con cocina está en servicio. **Nunca entre las 12:00 y las 16:30 ni entre las 19:30 y las 00:30.** Un despliegue urgente fuera de ventana lo autoriza una persona y queda escrito.
+- **Migraciones compatibles hacia atrás, siempre** (regla 2 de A1): primero se añade la columna, después se despliega el código que la usa, y solo en un despliegue posterior se quita lo viejo. Así una versión antigua abierta en una tablet **no se rompe**.
+- **Vuelta atrás probada.** Cada despliegue tiene que poder deshacerse, y se ensaya, no se supone.
+- **La versión vieja en la tablet.** La PWA se queda cacheada: una tablet que lleva encendida desde el martes puede tener código de hace días. El servidor **manda su versión mínima**; si la del aparato es menor, la app avisa y se actualiza sola. **Nunca en mitad de una comanda:** se espera a que la mesa se cierre.
+- **Nada de facturación se despliega el mismo día que otra cosa.** Va solo, y con la cola vigilada después.
+
+**Y la prueba final del coste por local** ([0065](../decisiones/0065-el-coste-por-local-y-la-copia-aplazada.md)). Un mes de un local de ejemplo cargado como uno de verdad —sus ventas, sus tickets, sus correos y su Fogón—, con la factura real de cada proveedor al lado. **El coste medido por local no se separa más de un 20 % de [`coste-por-local.md`](../coste-por-local.md)**; si se separa, se corrige la tabla o el precio antes de vender.
+
+**Con esa cuenta delante, Richi decide lo que queda de Fogón**: qué modelo es «el grande» y si se venden créditos de más, que hoy no caben en el tope (0135).
+
+**Terminado cuando.** La copia se restaura en un proyecto nuevo siguiendo el papel; el repositorio no se ve desde fuera; un mes entero cargado cumple el presupuesto de velocidad (B7); y el coste medido por local cuadra con el escrito.
+
+### M34 · Medir y mejorar con lo de pago
+
+**De dónde sale** (Richi, 25-dic; [0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md)). Todo lo medido hasta hoy es en un ordenador o en los planes gratuitos. **Va justo después de la mudanza**, con el Supabase de pago y Cloudflare puestos, y antes del primer cliente.
+
+**Falta.** La prueba de carga en el Supabase de pago, en Irlanda y con las tarifas de verdad delante, y arreglar lo que salga. La cuenta de casa y lo que se espera, en [el plan para crecer](../crecer-a-miles-de-restaurantes.md).
+
+**Y el reloj de cada día, por partes.** Hoy recorre todas las cuentas de una sola vez, y con unos cientos no le daría tiempo. Que apunte cada cuenta al acabarla y siga por la siguiente, sin repetir un correo ni un cobro. **Antes de 300 restaurantes**, y se mide aquí cuánto tarda con 100, 300 y 1.000 locales.
+
+**Qué se mide.** Doce restaurantes con un año de datos y, a la vez, 50, 100, 200 y 300 en hora punta: abrir mesa, pedir, mandar, cobrar, leer la sala, la carta del QR y el Panel. En cada escalón se apunta lo que tarda lo normal, lo que tarda uno de cada veinte, los fallos, el procesador y las conexiones de la base, los avisos al momento y **lo que ha costado**.
+
+**Qué se da por bueno**, dentro del servidor y con el tamaño de base que toque a ese escalón:
+
+| Qué                                  | Lo normal | Uno de cada veinte |
+| ------------------------------------ | --------- | ------------------ |
+| Pedir, mandar a cocina, leer la sala | 150 ms    | 400 ms             |
+| Cobrar                               | 300 ms    | 700 ms             |
+| Las cifras de Negocio y del Panel    | 400 ms    | 1 segundo          |
+| La carta del QR, desde la red        | 100 ms    | 300 ms             |
+
+Ni un cobro perdido ni repetido; el procesador de la base, por debajo del 60 %, para aguantar un pico; un día entero sin que la memoria suba; y el gasto, a menos de un 20 % de lo escrito en [el coste por local](../coste-por-local.md).
+
+**Reglas.** Contra una base aparte del Supabase de pago, nunca contra la de los clientes. Redis solo si se cumple la medida de la 0224, apartado 2.
+
+**Terminado cuando.** Las cifras de verdad están escritas, y lo que no llegaba está arreglado y vuelto a medir.
+
+### M28 · El visto bueno del amigo
+
+_Era «Piloto real», con tres locales durante un mes. Cambiado el 11-nov-2026 ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 3.8)._ Richi: «el piloto no cuenta: es un amigo que me ayuda a buscar fallos; una vez me dé el visto bueno y todo funcione bien, empezaremos a venderlo».
+
+**Entra.** El restaurante del amigo trabajando con Estook y con Estook TPV —la caja para Windows, su impresora, la cocina y un Android—, sin pagar y el tiempo que haga falta · acompañamiento en la instalación y la primera semana · **registro de cada fricción y cada llamada**, en [`pruebas-pendientes.md`](../pruebas-pendientes.md) · medición de activación, salud de datos y **coste real por local, día a día, en el panel interno** · corrección con prioridad sobre cualquier función nueva · **su visto bueno, dicho por él**.
+
+**Regla crítica.** **No se abre ninguna función nueva mientras haya fricción sin resolver. Y no se vende antes de su visto bueno.**
+
+## Lo que espera a otros
 
 ### M21 · Servicio y Negocio, por rehacer
 
@@ -548,163 +764,6 @@ _Idea de Richi del 16 y el 17-dic ([0191](../decisiones/0191-servicio-y-negocio-
 
 **Terminado cuando.** Cada dato del inventario está en un solo sitio; los números cuadran con el Z y con lo que mira la gestoría; el Panel sigue cargando en menos de un segundo con un año de datos; un local recién creado tiene su primer análisis de reseñas sin tocar nada; uno sin reseñas en internet lo dice en vez de inventar; y una reseña con órdenes dentro no cambia lo que hace Fogón.
 
-## Cobrar con tarjeta y Android
-
-### Estook Pay · 2 · Cobrar con tarjeta, con Tapaya
-
-_Decidido con Richi el 2 y el 3-dic: [0160](../decisiones/0160-estook-pay-1-los-precios-y-tapaya.md) (el plan Pay y Tapaya) y [0161](../decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md), **que manda**, con su maqueta aprobada. La investigación, en [`estook-tpv-android-y-el-cobro.md`](../estook-tpv-android-y-el-cobro.md), apartado 11._
-
-**Hecho.** Pay · 1, los precios; y **Pay · 2 · 1, el alta** de la cuenta de cobro de cada local, con sus avisos.
-
-**Falta.**
-
-- **Pay · 2 · 2 · Vincular y cobrar**: la app de Android de Estook TPV (Capacitor con el SDK de Tapaya, lo justo de M20D), activar el cobro en el propio aparato, los aparatos con su estado, y cobrar desde la caja y desde Estook TPV, con el ticket al cobrar.
-- **Pay · 2 · 3 · Devolver y cuadrar**: devolver a la tarjeta, el cierre de caja con la tarjeta cobro a cobro, lo cobrado en Ajustes, imprimir en el Sunmi, y cobrar en el mismo teléfono si Tapaya confirma los céntimos.
-- **De Richi**: cerrar la tarifa con Tapaya. Y **un Android con NFC de verdad**: su entorno de pruebas no funciona en un emulador.
-
-**Reglas.** **Estook no toca el dinero** ni ve la tarjeta, y no gana nada con los cobros. **Nunca se para un cobro**: si falla o no hay internet, el datáfono del banco, que no se quita nunca. **No se ofrece a nadie** hasta que las tres entregas estén en producción y el piloto haya ido bien. Lo que toca dinero se construye sobre lo auditado.
-
-**Terminado cuando.** Un cobro con tarjeta sale en el ticket, en la caja y en el cierre sin teclear el importe; una devolución vuelve a la misma tarjeta; cortar internet a mitad no cobra dos veces ni pierde nada; y el cierre dice cobro a cobro qué ha pasado por la tarjeta.
-
-### M20D · Estook TPV para Android, entero
-
-_Es T8. Decidido con Richi el 6-nov ([0134](../decisiones/0134-estook-tpv-para-android-y-cobrar-en-el-aparato.md)); la investigación, en [`estook-tpv-android-y-el-cobro.md`](../estook-tpv-android-y-el-cobro.md). **El cobro con tarjeta ya no va aquí**: es de Tapaya y está en Estook Pay · 2, que trae la primera versión de esta app._
-
-**Objetivo.** Que un local tenga todo con Estook: **un TPV Android con impresora dentro** (como un Sunmi V3 PLUS) que toma nota en la mesa, imprime la cuenta y el ticket y cobra en el propio aparato; y que el móvil Android de un camarero sirva igual.
-
-**Entra.** **`apps/tpv-movil`**, en este repositorio con su propio flujo de GitHub (solo corre cuando se toca esa carpeta o la impresión, y no es obligatorio para fusionar): una app con **Capacitor** que abre el mismo `apps/tpv`, como la caja para Windows con Electron. **Ninguna pantalla nueva** · un puente pequeño, como `window.estookCaja`, con imprimir (la impresora de dentro acepta ESC/POS, que ya genera `packages/impresion`, y las de red), abrir el cajón, el lector de códigos, el modo quiosco, arrancar al encender y no actualizarse en servicio · **«TPV portátil» al vincular** (Anexo 11.3) · firmada y en Google Play · y, al final, **la caja Android de centro**: que haga lo que hace la caja para Windows sin internet.
-
-**Depende de.** Estook Pay · 2, M20C (el cobro y la caja) y M19a (la impresión y el centro del local).
-
-**Reglas críticas.** **Ninguna marca en el núcleo**: Estook dice qué aparatos están probados, no los vende. Al vincularlo, comprueba si el aparato puede cobrar con tarjeta y lo dice. **Sin conexión se sigue trabajando** como en la caja para Windows. **Nada se para** si falla la impresora o la tarjeta. **Firmada y en Google Play antes de vender.**
-
-**Qué NO entra.** El iPhone y el iPad (M31) · que pague el cliente con su móvil desde un QR · los datáfonos Android de los bancos · otro proveedor de pago o los lectores en la nube, salvo que un local lo pida.
-
-**Terminado cuando.** Con un TPV portátil se toma nota de una mesa, sale en cocina, se imprime la cuenta en el propio aparato, se cobra, sale el ticket con su QR y la caja cuadra. Con internet cortado, nada se para. Un aparato que no puede cobrar con tarjeta lo dice al vincularlo. **Para la prueba final se alquila un Sunmi** (Richi, 6-nov).
-
-## Lo que le falta a un restaurante
-
-### M11 · La carta para imprimir y las plantillas
-
-**Se abre desde Carta › Carta online**, que ya existe (M12, [0194](../decisiones/0194-la-carta-online.md)). **Con su maqueta aprobada antes de construir.** Los diseños del menú de la lista del 19-dic (0199, punto 23) **se hacen antes y se aprovechan aquí**: no se dibuja nada dos veces.
-
-**Entra.** Renderizado en servidor con tipografías incrustadas y paginación real · las plantillas del catálogo · diseños de carta y cartelería en vectorial · personalización · previsualización · enviar, imprimir, descargar · guardado de la receta y regeneración idéntica · conservación de los legales · **los destacados («Sugerencia del chef») y la carta a una o a dos columnas**, de M10 (0103) · el cartel y el PDF del menú del día de M10 · 2 pasan a sus plantillas.
-
-**La carta para imprimir** (Richi, 11-nov). Desde «Carta online»:
-
-- **Cómo se reparte:** en una hoja, en varias, una sección por hoja, o eligiendo qué va en cada una.
-- **El diseño:** **desenfadado, clásico, juvenil, formal y sobrio** (fondo blanco y letra negra con algún adorno, como en los restaurantes caros).
-- **Lo que enseña:** alérgenos, unidades y precios. Una carta de restaurante impresa, profesional.
-- **Cómo sale:** **vectorial, en PDF de imprenta, con sus márgenes**. **El logo, solo en la primera página, de portada**; las demás, con los platos detallados y ordenados, «de editorial».
-- **Y lo dice:** «Te ahorras el diseñador: mándala a imprimir».
-- **El QR para imprimir:** solo, o con un diseño para los clientes («¡Escanea el QR para ver la carta!»).
-
-**Ya hecho antes, y no se repite.** Los PDF salen del servidor (el horario, la ficha técnica, el cartel del menú, el Z, la factura, el pedido al proveedor y el registro de jornada). Y Fogón ya lee el albarán, la factura, el Z, la merma, el contrato del trabajador y las nóminas.
-
-**Terminado cuando.** Desde el móvil se genera un menú con fotos y logo y se manda por WhatsApp; se ve idéntico en un ordenador; regenerarlo tres semanas después da el mismo fichero; **y la carta de un local sale en los cinco diseños, lista para la imprenta, con el logo solo en la portada**.
-
-### M24 · El Centro de control, para varios locales
-
-**Cómo se llama y qué sustituye** (Richi, 25-dic; [0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md)). El **Centro de control** ocupa el sitio de «¿Dónde estás hoy?». Resuelve también el Chat y Mi ficha cuando no hay local elegido. Con un solo local no se nota nada. **Las maquetas, aprobadas** (26-dic, [0227](../decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)): [la propuesta](../centro-de-control-y-plan-de-gestion.md), apartado 1.
-
-**Cómo entra el area manager** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.3; el detalle, en [Roles](Estook-Roles-y-Administracion.md), 2). Al contratar varios restaurantes, quien los lleva recibe el rol de **area manager**. Al entrar ve **la lista de todos sus restaurantes** que usan Estook; debajo, **un resumen de todos**: un top, los ingresos totales y separados; y puede **entrar en un local y verlo todo como lo vería su gerente**.
-
-**Hecho.** Contratar varios locales y pagar por cada uno, los permisos por cadena, y el Centro de control entero ([0230](../decisiones/0230-el-centro-de-control.md)): el resumen, a cuál hay que entrar y por qué, la comparación, el botón de volver, y los avisos, los chats y Mi ficha sin elegir restaurante. Y **cerrar un local** ([0234](../decisiones/0234-cerrar-un-local.md)): se deja de pagar al acabar lo pagado, no se pierde nada suyo y se puede volver a abrir.
-
-**Falta, después de vender.** **Un plan distinto en cada local** de la misma empresa ([0233](../decisiones/0233-cerrar-un-local-y-la-pantalla-de-los-planes.md), apartado 3).
-
-**Falta, cuando una cadena lo pida** (después de vender, [0201](../decisiones/0201-el-camino-hasta-vender.md), apartado 7): las visitas y las auditorías de local (Roles, 3) · el catálogo de la marca, que baja a cada local · la clasificación y los estándares · el precio pactado para toda la cadena · mover personal entre locales.
-
-**Reglas.** **Solo los locales que tiene asignados**: lo decide la base, y una prueba lo intenta con uno que no es suyo (E5). Ninguna cifra inventada: el hueco que hoy no tiene datos lo dice.
-
-**Terminado cuando.** El area manager ve sus tres locales en menos de un segundo, sabe cuál se sale y por qué, y no consigue ver ninguno que no sea suyo llamando a la API a pelo.
-
-## Vender
-
-### M26 · Contratar solo
-
-**Hecho.** La web pública ([0174](../decisiones/0174-la-web-nueva.md) a [0178](../decisiones/0178-la-web-clara.md)) · crear la cuenta y pagar con Stripe, al mes o al año, con la Pausa, el portal y el prorrateo ([0048](../decisiones/0048-el-pago-con-stripe.md), [0135](../decisiones/0135-r4-precios-ia-y-papeles.md)) · el impago por pasos, sin cortar en mitad del servicio · los límites de cada plan en el servidor (S1, [0147](../decisiones/0147-s1-cada-plan-lo-suyo.md)) · elegir plan, a la altura de la web, y las condiciones que se aceptan al crear la cuenta ([0235](../decisiones/0235-elegir-plan-rehecha.md)) · el admin con sus clientes, sus vendedores y sus ventas. Y el admin y los vendedores, con la comisión, los pagos y la rentabilidad ([su ficha](../modulos-hechos.md)).
-
-**Falta.**
-
-- **Las facturas de la cuota de Estook a sus clientes, conformes a la ley** desde la fecha que toque a su titular (el Anexo, 1.2). Con el mismo adaptador de M20B y el NIF de Estook, o con un programa ya adaptado: lo decide Richi.
-- **Que nadie encadene pruebas gratis**: por la ficha de Google, el CIF y la dirección.
-- **En el admin**: entrar en los datos de uno **con su permiso** ([Roles](Estook-Roles-y-Administracion.md), 4.3 y 4.5 a 4.7).
-- **De la web**: una página por área y el blog, que son lo que más visitas trae ([el plan de la web](../web-publica.md)). Richi dice si van antes de vender.
-
-**Reglas.** Se paga al empezar; la prueba es una oferta que se enciende desde el admin y pide tarjeta (0048). Un plan inferior recibe `402` del servidor: cambiar algo en el navegador no desbloquea nada.
-
-**Terminado cuando.** Un local se da de alta y contrata de principio a fin sin que intervengamos, y recibe una factura correcta.
-
-### M27 · La mudanza y el endurecimiento
-
-**Hecho.** La copia semanal de la base y de los ficheros, cifrada y **que se restaura sola para comprobarse**, encendida desde el 27-nov ([`copias-de-seguridad.md`](../copias-de-seguridad.md)) · el correo verificado · Sentry · el reloj de los procesos de fondo ([0016](../decisiones/0016-el-reloj-es-pg-cron-llamando-a-la-api.md)).
-
-**Falta.**
-
-- **La mudanza, todo junto**: Cloudflare Pages, Supabase Pro (con su copia diaria y la vuelta a un punto exacto, **las dos probadas**), **el repositorio en privado** y cada app en su dirección ([la lista de lo que se cambia](../web-publica.md)). Antes del primer cliente que pague ([0061](../decisiones/0061-el-orden-y-la-infraestructura.md)).
-- **Lo que sirve la red de Cloudflare, y lo que no** (0225):
-  - **Los ficheros de las apps, con caché de un año.** Su nombre lleva su huella, así que una versión nueva es otro fichero. La página de entrada de cada app y su `version.json`, sin caché: por ellas se entera de que hay versión nueva.
-  - **La carta del QR, desde su red**: la carta, un minuto, y los agotados, diez segundos. Es lo que ya ve cualquiera que escanea el código. Si nuestra base se para, el cliente sigue viendo la última carta. Al cambiar un precio, se borra esa carta de la red en el momento.
-  - **Nada de lo privado pasa por ahí**: ni la API con sesión (se queda en «no guardar»), ni las fotos de las personas, ni nóminas, contratos, albaranes o facturas. **Se comprueba pidiendo cada una dos veces y mirando que la red dice que no la tiene.**
-  - Reservar y pedir la factura no se guardan nunca, aunque estén en la misma página.
-- **La seguridad, tabla por tabla**, y los límites de peticiones.
-- **La prueba de carga** en lo que más se usa, con sus índices revisados con planes reales, y que el reloj aguanta. Aquí se mide también que la carta del QR abre en menos de un segundo.
-- **Los datos de las personas**: borrar solo lo que toca según [`conservacion-de-datos.md`](../legal/conservacion-de-datos.md) (los fichajes, cuatro años; tickets, facturas y libros, seis, aunque el cliente se vaya); **«Tus datos»**, para llevárselo todo al irse, solo con lo que se descarga (0147); el registro de actividades; y que todo está alojado en la Unión Europea, proveedor por proveedor.
-- **Los papeles legales** de `docs/legal/`, revisados por un profesional ([0062](../decisiones/0062-lo-legal.md)): hoy son borradores. También el del equipo (fichajes, ubicación y chat) y el contrato de encargado, con Verifacti como subencargado de quien cobra con Estook.
-- **La página de estado** y el alta de la cuenta propia.
-
-**Reglas.** Las de desplegar, aquí abajo; valen desde el primer restaurante que dé de comer con Estook.
-
-**Y cómo se despliega sobre restaurantes que están dando de comer.** Esto no estaba escrito y es de lo que más caro sale aprender:
-
-- **Ventana de despliegue:** de 04:00 a 07:00, que es el único rato en que ningún local con cocina está en servicio. **Nunca entre las 12:00 y las 16:30 ni entre las 19:30 y las 00:30.** Un despliegue urgente fuera de ventana lo autoriza una persona y queda escrito.
-- **Migraciones compatibles hacia atrás, siempre** (regla 2 de A1): primero se añade la columna, después se despliega el código que la usa, y solo en un despliegue posterior se quita lo viejo. Así una versión antigua abierta en una tablet **no se rompe**.
-- **Vuelta atrás probada.** Cada despliegue tiene que poder deshacerse, y se ensaya, no se supone.
-- **La versión vieja en la tablet.** La PWA se queda cacheada: una tablet que lleva encendida desde el martes puede tener código de hace días. El servidor **manda su versión mínima**; si la del aparato es menor, la app avisa y se actualiza sola. **Nunca en mitad de una comanda:** se espera a que la mesa se cierre.
-- **Nada de facturación se despliega el mismo día que otra cosa.** Va solo, y con la cola vigilada después.
-
-**Y la prueba final del coste por local** ([0065](../decisiones/0065-el-coste-por-local-y-la-copia-aplazada.md)). Un mes de un local de ejemplo cargado como uno de verdad —sus ventas, sus tickets, sus correos y su Fogón—, con la factura real de cada proveedor al lado. **El coste medido por local no se separa más de un 20 % de [`coste-por-local.md`](../coste-por-local.md)**; si se separa, se corrige la tabla o el precio antes de vender.
-
-**Con esa cuenta delante, Richi decide lo que queda de Fogón**: qué modelo es «el grande» y si se venden créditos de más, que hoy no caben en el tope (0135).
-
-**Terminado cuando.** La copia se restaura en un proyecto nuevo siguiendo el papel; un cliente se va y se lleva todo lo suyo; el repositorio no se ve desde fuera; un mes entero cargado cumple el presupuesto de velocidad (B7); y el coste medido por local cuadra con el escrito.
-
-### M34 · Medir y mejorar con lo de pago
-
-**De dónde sale** (Richi, 25-dic; [0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md)). Todo lo medido hasta hoy es en un ordenador o en los planes gratuitos. **Va justo después de la mudanza**, con el Supabase de pago y Cloudflare puestos, y antes del primer cliente.
-
-**Falta.** La prueba de carga en el Supabase de pago, en Irlanda y con las tarifas de verdad delante, y arreglar lo que salga. La cuenta de casa y lo que se espera, en [el plan para crecer](../crecer-a-miles-de-restaurantes.md).
-
-**Y el reloj de cada día, por partes.** Hoy recorre todas las cuentas de una sola vez, y con unos cientos no le daría tiempo. Que apunte cada cuenta al acabarla y siga por la siguiente, sin repetir un correo ni un cobro. **Antes de 300 restaurantes**, y se mide aquí cuánto tarda con 100, 300 y 1.000 locales.
-
-**Qué se mide.** Doce restaurantes con un año de datos y, a la vez, 50, 100, 200 y 300 en hora punta: abrir mesa, pedir, mandar, cobrar, leer la sala, la carta del QR y el Panel. En cada escalón se apunta lo que tarda lo normal, lo que tarda uno de cada veinte, los fallos, el procesador y las conexiones de la base, los avisos al momento y **lo que ha costado**.
-
-**Qué se da por bueno**, dentro del servidor y con el tamaño de base que toque a ese escalón:
-
-| Qué                                  | Lo normal | Uno de cada veinte |
-| ------------------------------------ | --------- | ------------------ |
-| Pedir, mandar a cocina, leer la sala | 150 ms    | 400 ms             |
-| Cobrar                               | 300 ms    | 700 ms             |
-| Las cifras de Negocio y del Panel    | 400 ms    | 1 segundo          |
-| La carta del QR, desde la red        | 100 ms    | 300 ms             |
-
-Ni un cobro perdido ni repetido; el procesador de la base, por debajo del 60 %, para aguantar un pico; un día entero sin que la memoria suba; y el gasto, a menos de un 20 % de lo escrito en [el coste por local](../coste-por-local.md).
-
-**Reglas.** Contra una base aparte del Supabase de pago, nunca contra la de los clientes. Redis solo si se cumple la medida de la 0224, apartado 2.
-
-**Terminado cuando.** Las cifras de verdad están escritas, y lo que no llegaba está arreglado y vuelto a medir.
-
-### M28 · El visto bueno del amigo
-
-_Era «Piloto real», con tres locales durante un mes. Cambiado el 11-nov-2026 ([0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 3.8)._ Richi: «el piloto no cuenta: es un amigo que me ayuda a buscar fallos; una vez me dé el visto bueno y todo funcione bien, empezaremos a venderlo».
-
-**Entra.** El restaurante del amigo trabajando con Estook y con Estook TPV —la caja para Windows, su impresora, la cocina y un Android—, sin pagar y el tiempo que haga falta · acompañamiento en la instalación y la primera semana · **registro de cada fricción y cada llamada**, en [`pruebas-pendientes.md`](../pruebas-pendientes.md) · medición de activación, salud de datos y **coste real por local, día a día, en el panel interno** · corrección con prioridad sobre cualquier función nueva · **su visto bueno, dicho por él**.
-
-**Regla crítica.** **No se abre ninguna función nueva mientras haya fricción sin resolver. Y no se vende antes de su visto bueno.**
-
-## Lo que espera a otros
-
 ### M29 · Canales de reparto e integraciones
 
 _Lo que pidió Richi y cómo se construyó, en la [0180](../decisiones/0180-m29-uber-eats-antes-de-la-auditoria-y-para-llevar.md) a la [0184](../decisiones/0184-m29-glovo-los-pedidos.md), la [0192](../decisiones/0192-m29-2-uber-eats-en-carta-online.md) y la [0193](../decisiones/0193-lo-vendido-por-las-plataformas.md). **Lo demás que queda, salvo el reparto del local, espera a que contesten Uber y Glovo**, y no para a nada._
@@ -732,6 +791,22 @@ _Lo que pidió Richi y cómo se construyó, en la [0180](../decisiones/0180-m29-
 **Terminado cuando.** Un pedido real entra por su aviso, se acepta desde Estook y actualiza ventas y consumo, y **repetir el mismo aviso no lo duplica**; y **el local piloto mantiene un 98 % de pedidos entrados bien durante tres días**, que es lo que pide Uber antes de abrirlo a más.
 
 ## Después de vender
+
+### M24 · El Centro de control, para varios locales
+
+**Cómo se llama y qué sustituye** (Richi, 25-dic; [0224](../decisiones/0224-lo-que-decidio-richi-del-informe-final.md)). El **Centro de control** ocupa el sitio de «¿Dónde estás hoy?». Resuelve también el Chat y Mi ficha cuando no hay local elegido. Con un solo local no se nota nada. **Las maquetas, aprobadas** (26-dic, [0227](../decisiones/0227-sin-saldo-la-contrasena-y-el-si-a-las-maquetas.md)): [la propuesta](../centro-de-control-y-plan-de-gestion.md), apartado 1.
+
+**Cómo entra el area manager** (Richi, 11-nov; [0146](../decisiones/0146-la-reorganizacion-del-11-nov.md), 2.3; el detalle, en [Roles](Estook-Roles-y-Administracion.md), 2). Al contratar varios restaurantes, quien los lleva recibe el rol de **area manager**. Al entrar ve **la lista de todos sus restaurantes** que usan Estook; debajo, **un resumen de todos**: un top, los ingresos totales y separados; y puede **entrar en un local y verlo todo como lo vería su gerente**.
+
+**Hecho.** Contratar varios locales y pagar por cada uno, los permisos por cadena, y el Centro de control entero ([0230](../decisiones/0230-el-centro-de-control.md)): el resumen, a cuál hay que entrar y por qué, la comparación, el botón de volver, y los avisos, los chats y Mi ficha sin elegir restaurante. Y **cerrar un local** ([0234](../decisiones/0234-cerrar-un-local.md)): se deja de pagar al acabar lo pagado, no se pierde nada suyo y se puede volver a abrir.
+
+**Un plan distinto en cada local** y añadir uno, en M37.
+
+**Falta, cuando una cadena lo pida** (después de vender, [0201](../decisiones/0201-el-camino-hasta-vender.md), apartado 7): las visitas y las auditorías de local (Roles, 3) · el catálogo de la marca, que baja a cada local · la clasificación y los estándares · el precio pactado para toda la cadena · mover personal entre locales.
+
+**Reglas.** **Solo los locales que tiene asignados**: lo decide la base, y una prueba lo intenta con uno que no es suyo (E5). Ninguna cifra inventada: el hueco que hoy no tiene datos lo dice.
+
+**Terminado cuando.** El area manager ve sus tres locales en menos de un segundo, sabe cuál se sale y por qué, y no consigue ver ninguno que no sea suyo llamando a la API a pelo.
 
 ### M18 · Traer los datos de otro TPV
 

@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Las condiciones, el contrato de datos y el camino en dos partes (1-ene), en la [0274](decisiones/0274-las-condiciones-y-el-camino-nuevo.md), apartado 5, y en [las condiciones](legal/las-condiciones.md), apartado 2: el límite de lo que paga Estook, los 60 días, las 48 horas, devolver lo no usado, los 90 días si cierra, que la casilla no pida «aceptar» la privacidad, y el ensayo con aparatos en la fila 9.
 - Los Ajustes nuevos, construidos (1-ene), en la [0272](decisiones/0272-los-ajustes-nuevos.md), apartados 5 y 6: que lo listo y lo que queda sumen el total, que lo que se guardaba al tocarlo siga igual, que la primera vez se recuerde por aparato, que un local de ejemplo no lleve número, y a quién le llega el aviso de Uber Eats desconectado.
 - Los Ajustes nuevos, la propuesta (1-ene), en la [0271](decisiones/0271-los-ajustes-nuevos-la-propuesta.md), apartado 7: el grupo del local con su nombre, las filas que se abren encima, y que lo que depende de otros no cuente como tarea.
 - La pausa antes de Los menús (1-ene), en la [0270](decisiones/0270-la-pausa-del-1-ene.md), apartado 5: que lo que queda para el final tenga su documento, y que el encargo entero de Richi viva en la decisión.

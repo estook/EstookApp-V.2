@@ -249,7 +249,7 @@ _La historia —lo que pidió Richi el 11-nov y el 24-nov, y cómo se construyó
 | El trabajador ve sus propios registros al momento      | **Ya:** cada uno ve lo suyo                                                                                      |
 | **Registrar también las pausas**                       | **Ya:** pausa y vuelta, como un tramo más del turno                                                              |
 | **Distinguir horas ordinarias de extraordinarias**     | **A medias:** la diferencia con el contrato se ve en Equipo › Resumen. En el papel del mes, el resumen de arriba |
-| **Conservar cuatro años** con integridad               | Escrito en [`conservacion-de-datos.md`](legal/conservacion-de-datos.md); lo aplica el trabajo nocturno de M27    |
+| **Conservar cuatro años** con integridad               | Escrito en [`conservacion-de-datos.md`](legal/conservacion-de-datos.md); lo aplica el trabajo nocturno de M39    |
 | **Acceso de la Inspección a los datos**                | **Ya:** la hoja y el PDF del periodo, con su fecha y su huella                                                   |
 
 > **[VERIFICAR] cuando el Real Decreto se publique en el BOE:** el formato exacto de la exportación para la Inspección y si exige una API. Hasta entonces se hace la exportación y no se inventa ningún protocolo. Es la misma regla que con VeriFactu.

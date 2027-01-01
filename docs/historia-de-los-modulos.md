@@ -4249,3 +4249,11 @@ _31 de diciembre de 2026._ **El cliente no pierde su pedido aunque se le cierre 
 ### Tapaya, repasado entero
 
 _1 de enero de 2027._ **Lo que se cobra, se suelta y se devuelve, comprobado campo a campo** ([0269](decisiones/0269-tapaya-repasado.md), sin migración, con API). Richi paró antes de «Los menús» para dejar perfecto lo importante. Salieron siete fallos, el peor con dinero del cliente: quien pagaba y cancelaba enseguida se quedaba con lo suyo retenido días. Las pruebas no lo veían porque el Tapaya de mentira nunca decía que no.
+
+### Los Ajustes nuevos
+
+_1 de enero de 2027._ **Once secciones en tres grupos, con lo que falta a la vista** ([0272](decisiones/0272-los-ajustes-nuevos.md), migración 0217, con API). Lo que se aprendió: lo que se mide en la pantalla se mide también en un iPhone SE y con el motor de Safari (lecciones 452 y 453).
+
+### Las condiciones, el contrato de datos y el camino en dos partes
+
+_1 de enero de 2027._ **Lo que se acepta al crear la cuenta, escrito entero** ([0274](decisiones/0274-las-condiciones-y-el-camino-nuevo.md), sin migración, con API). Al escribir el contrato se vio que la privacidad decía algo que ya no era verdad: que la IA no recibe nombres de personas. Y el camino se rehízo: primero que un restaurante llegue, lo deje listo y venda; después, lo de siempre.

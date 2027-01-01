@@ -455,6 +455,7 @@ export function Separador({ texto = 'o con tu correo' }: { readonly texto?: stri
   );
 }
 
-/** Las condiciones y la privacidad, en la web pública. */
+/** Las condiciones, la privacidad y el contrato de datos, en la web pública. */
 export const DIRECCION_DE_LAS_CONDICIONES = '../condiciones/';
 export const DIRECCION_DE_LA_PRIVACIDAD = '../privacidad/';
+export const DIRECCION_DEL_CONTRATO_DE_DATOS = '../contrato-de-datos/';

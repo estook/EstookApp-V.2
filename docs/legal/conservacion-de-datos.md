@@ -6,7 +6,7 @@
 > aquí en vez de repetir cifras ([decisión 0062](../decisiones/0062-lo-legal.md)).
 >
 > **Hoy nada de esto se borra solo.** El trabajo nocturno que aplica estos plazos se
-> construye en M27. Hasta entonces, lo de esta tabla es lo que se hará, no lo que ya pasa.
+> construye en M39. Hasta entonces, lo de esta tabla es lo que se hará, no lo que ya pasa.
 
 ## El principio
 
@@ -83,4 +83,4 @@ despues     lo que tiene plazo legal queda BLOQUEADO: guardado, sin usarse para
 
 ## Cómo se aplicará
 
-Un trabajo nocturno (M27) que recorre esta tabla, **escrita una sola vez en el código**, y que borra o anonimiza por tandas. Tres reglas: **nunca toca nada de facturación dentro de su plazo**; deja apuntado en la auditoría cuánto borró de cada cosa, sin decir de quién; y se prueba con la fecha movida, como las pruebas de la semana entera.
+Un trabajo nocturno (M39) que recorre esta tabla, **escrita una sola vez en el código**, y que borra o anonimiza por tandas. Tres reglas: **nunca toca nada de facturación dentro de su plazo**; deja apuntado en la auditoría cuánto borró de cada cosa, sin decir de quién; y se prueba con la fecha movida, como las pruebas de la semana entera.

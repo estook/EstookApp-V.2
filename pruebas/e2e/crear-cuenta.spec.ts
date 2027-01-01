@@ -122,6 +122,12 @@ test.describe('la portada', () => {
       .getByRole('link', { name: 'Condiciones', exact: true })
       .click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Condiciones de uso');
+    // **El contrato de datos** (0274): se acepta al crear la cuenta, así que se puede leer antes.
+    await page
+      .getByRole('contentinfo')
+      .getByRole('link', { name: 'Contrato de datos', exact: true })
+      .click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Contrato de datos');
 
     // **Licencias** (0220): los autores de lo que usamos, leídos del código al construir la web.
     await page
@@ -143,7 +149,9 @@ test.describe('la portada', () => {
     expect(seSale).toBeLessThanOrEqual(0);
   });
 
-  test('las dos paginas dicen quien es el titular, con su NIF y su domicilio', async ({ page }) => {
+  test('las tres paginas dicen quien es el titular, con su NIF y su domicilio', async ({
+    page,
+  }) => {
     /*
       No es una formalidad: **el artículo 10 de la LSSI-CE lo exige**, y sin esto
       no se le puede cobrar a nadie. Hasta el 21 de septiembre los tres datos
@@ -151,10 +159,10 @@ test.describe('la portada', () => {
       que ninguno»— y la página los escondía sin romperse.
 
       Ahora están puestos, y esta prueba es lo que impide que un día vuelvan a
-      desaparecer sin que nadie lo note: se verían las dos páginas enteras, bien
+      desaparecer sin que nadie lo note: se verían las páginas enteras, bien
       maquetadas, y sin lo único que la ley pide.
     */
-    for (const pagina of ['privacidad', 'condiciones']) {
+    for (const pagina of ['privacidad', 'condiciones', 'contrato-de-datos']) {
       // Son carpetas de verdad, no una ruta de JavaScript: `estook.com/privacidad/`
       // existe aunque no arranque el guion (ver `apps/web/vite.config.ts`).
       await abrirSinQueSeCaiga(page, `${WEB}${pagina}/`);
@@ -162,6 +170,11 @@ test.describe('la portada', () => {
       await expect(principal.getByText(/Titular:/)).toBeVisible();
       await expect(principal.getByText(/NIF:/)).toBeVisible();
       await expect(principal.getByText(/Domicilio:/)).toBeVisible();
+      // Textos largos: que nada se salga de su sitio, tampoco en un móvil.
+      const seSale = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(seSale, pagina).toBeLessThanOrEqual(0);
     }
   });
 });
@@ -205,6 +218,17 @@ test('se crea la cuenta con el código que llega por correo', async ({ page, req
   await page.getByLabel('El nombre de tu negocio').fill('La Taberna de Marta');
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
   await expect(page.getByText(/tienes que aceptar las condiciones/)).toBeVisible();
+  // Lo que se acepta se puede abrir antes de aceptarlo (Ley 7/1998, art. 5.1): los tres textos.
+  for (const [texto, direccion] of [
+    ['condiciones de uso', '../condiciones/'],
+    ['contrato de datos', '../contrato-de-datos/'],
+    ['política de privacidad', '../privacidad/'],
+  ] as const) {
+    await expect(page.getByRole('link', { name: texto, exact: true })).toHaveAttribute(
+      'href',
+      direccion,
+    );
+  }
 
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();

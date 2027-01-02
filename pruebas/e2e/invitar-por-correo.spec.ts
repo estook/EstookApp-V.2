@@ -77,7 +77,10 @@ test('un manager de dos restaurantes: se le invita, entra, saca su PIN y ve los 
   // Ninguno puesto de antemano: sin elegir restaurante tampoco sale.
   await expect(enviar).toBeDisabled();
   for (const nombre of ['Bar Puerto', 'Bar Playa']) {
-    await hoja.getByRole('switch', { name: nombre }).check({ force: true });
+    // Lo que se ve es el interruptor: la casilla de verdad va oculta, y en Safari un toque forzado se pierde.
+    const interruptor = page.getByRole('switch', { name: nombre });
+    await hoja.locator('label', { has: interruptor }).click();
+    await expect(interruptor).toBeChecked();
   }
   await cabeEnLaPantalla(page);
   await enviar.click();

@@ -40,6 +40,8 @@ export const NO_SE_LANZA: ReadonlySet<string> = new Set([
   'salir',
   'cerrar_sesion',
   'cambiar_mi_clave',
+  // Cambia el PIN de quien lo lanza (0284): el resto del barrido entra en la caja con el de antes.
+  'crear_mi_pin',
   'activar_doble_factor',
   'confirmar_doble_factor',
   'exigir_doble_factor',

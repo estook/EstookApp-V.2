@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { abrirSinQueSeCaiga } from './abrir.ts';
+import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
 import { unico } from './cuenta-nueva.ts';
 import {
   API,
@@ -100,7 +100,7 @@ test('un manager de dos restaurantes: se le invita, entra, saca su PIN y ve los 
 
   await expect(suya.getByRole('heading', { level: 1, name: 'Crea tu PIN' })).toBeVisible();
   // Recargar no se lo salta.
-  await suya.reload();
+  await recargarSinQueSeCaiga(suya);
   await suya.getByRole('button', { name: /^Crear mi PIN/ }).click();
   await expect(suya.getByRole('heading', { level: 1, name: 'Este es tu PIN' })).toBeVisible();
   await expect(suya.getByRole('status', { name: /^Tu PIN es( \d){6}$/ })).toBeVisible();
@@ -114,7 +114,7 @@ test('un manager de dos restaurantes: se le invita, entra, saca su PIN y ve los 
   await cabeEnLaPantalla(suya);
 
   // ── Y Elena se lo quita: fuera en ese momento ──
-  await page.reload();
+  await recargarSinQueSeCaiga(page);
   const ella = lista.getByRole('listitem').filter({ hasText: apellido });
   await ella.getByRole('button', { name: 'Cambiar el acceso de Marta' }).click();
   const acceso = page.getByRole('dialog', { name: `Marta ${apellido}` });
@@ -124,7 +124,7 @@ test('un manager de dos restaurantes: se le invita, entra, saca su PIN y ve los 
   await acceso.getByRole('button', { name: 'Quitar el acceso' }).click();
   await expect(lista).toBeVisible();
   await expect(lista.getByText(apellido)).toHaveCount(0);
-  await suya.reload();
+  await recargarSinQueSeCaiga(suya);
   await expect(suya.getByRole('button', { name: 'He olvidado mi contraseña' })).toBeVisible();
   await otro.close();
 });
@@ -164,7 +164,7 @@ test('quien ya tenía cuenta acepta y entra con la suya; el enlace no sirve dos 
   // «Ahora no»: el PIN se queda para Ajustes, y no se vuelve a ofrecer.
   await page.getByRole('button', { name: 'Ahora no' }).click();
   await expect(page.getByRole('heading', { level: 1, name: /^Hola, Teo/ })).toBeVisible();
-  await page.reload();
+  await recargarSinQueSeCaiga(page);
   await expect(page.getByRole('heading', { level: 1, name: /^Hola, Teo/ })).toBeVisible();
 
   await abrirSinQueSeCaiga(page, 'about:blank');

@@ -522,7 +522,7 @@ Leído el 1-ene-2027, para la [0273](../decisiones/0273-lo-que-la-ley-pide-al-em
 
 ### K4 · Contratar por internet
 
-- **CITADO.** Las condiciones se ponen a disposición antes de contratar, y se pueden guardar ([Ley 34/2002, art. 27.4](https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758)). La aceptación se confirma por correo en 24 horas, o en la misma página si se puede archivar (art. 28.1). Entre empresas se puede pactar que no (art. 28.3.a).
+- **CITADO.** Las condiciones se ponen a disposición antes de contratar, y se pueden guardar ([Ley 34/2002, art. 27.4](https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758)). La aceptación se confirma por correo en 24 horas, o en la misma página si se puede archivar (art. 28.1). Entre empresas se puede pactar que no (arts. 27.2.a y 28.3.a), y está pactado en el punto 21 de las condiciones desde el 2-ene (0276).
 - **CITADO.** Quien vende por internet enseña su nombre, su dirección, su correo y su NIF (art. 10.1). Le toca también al restaurante en su página de pedidos.
 
 ### K5 · La ubicación al fichar
@@ -569,6 +569,23 @@ Leído en lo que publica cada uno. **No se ha mirado qué tiene aceptado la cuen
 - **CITADO.** La afiliación sindical y la salud son datos especiales: están prohibidos salvo excepciones (RGPD, art. 9).
 - **INTERPRETACIÓN.** Una nómina puede llevarlos (una cuota sindical, una baja). Que los lea una IA se dice en el contrato y en la privacidad, y nunca es obligatorio.
 - **PENDIENTE.** Si hace falta algo más: pregunta C10.
+
+### L5 · Lo que cada local publica con Estook
+
+Leído el 2-ene-2027 en el [Reglamento (UE) 2022/2065](https://www.boe.es/buscar/doc.php?id=DOUE-L-2022-81573), el de Servicios Digitales, y en la [Ley 34/2002](https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758).
+
+- **CITADO.** Quien guarda lo que escribe otro **no responde de ello** si no sabe que es ilegal y, en cuanto lo sabe, lo quita (art. 6.1; lo mismo, Ley 34/2002, art. 16). No vale si el otro trabaja bajo su control, ni si el cliente puede creer que quien vende es la plataforma (arts. 6.2 y 6.3). **Por eso la tienda dice siempre quién vende.**
+- **CITADO.** A cambio pide: un correo de contacto público, con sus idiomas (arts. 11 y 12); decir en las condiciones qué se quita y cómo (art. 14); un sitio fácil donde avisar, con la dirección de la página, el porqué y quién avisa (art. 16); y explicar por qué se quita algo (art. 17).
+- **CITADO.** Una empresa pequeña se libra de lo que es solo de las plataformas (art. 19), **no de lo de arriba**.
+- **INTERPRETACIÓN.** A Estook le toca por la carta, la tienda y las reservas de cada local. Está en los puntos 9, 15 y 22 de las condiciones. Queda el enlace al pie de esas páginas (M35, parte 3).
+
+### L6 · Si Estook es un intermediario entre el local y sus clientes
+
+Leído el 2-ene-2027 en el [Reglamento (UE) 2019/1150](https://www.boe.es/doue/2019/186/L00057-00079.pdf).
+
+- **CITADO.** Es un servicio de intermediación el que deja a un negocio ofrecer lo suyo a consumidores para facilitar que traten entre ellos, con un contrato con cada negocio (art. 2.2).
+- **CITADO.** Le pide condiciones claras, avisar de los cambios con tiempo, decir por qué se suspende a alguien y, para echarlo del todo, 30 días (arts. 3 y 4).
+- **PENDIENTE.** Estook no tiene un buscador de restaurantes ni los compara, pero la definición es ancha: pregunta E7. **Lo que pide ya se cumple**: 30 días para los cambios (punto 19) y para cerrar una cuenta (punto 15), con su porqué.
 
 ## Lo que sí o sí necesita a un profesional, y cuándo
 

@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 2 de enero de 2027, con lo que contestó Richi** ([0276](../decisiones/0276-lo-que-contesto-richi-el-2-ene.md)), sin cambiar de versión: el **Plan** dice en M35, M36, M38 y Estook Pay que la tarjeta se avisa desde el principio y no se usa sin su alta, que el domicilio fiscal lleva su código postal aparte, y que las páginas de cada local llevan dónde avisar de algo ilegal.
+
 **El 1 de enero de 2027, con las puertas de la ley** ([0275](../decisiones/0275-las-puertas-de-la-ley.md), pedidas por Richi), sin cambiar de versión: el **Anexo** (11.6) dice que sin la facturación no se abre la caja, y que no se cierra con un pedido pagado en la web sin su ticket; y el **Plan**, que la parte 2 de M35 está hecha.
 
 **El 1 de enero de 2027, con las condiciones y el camino nuevo** ([0274](../decisiones/0274-las-condiciones-y-el-camino-nuevo.md), pedido por Richi), sin cambiar de versión: el **Plan** ordena su parte D en lo nuevo y lo que ya teníamos, con cinco fichas más (M35 a M39), y «Llevarte tus datos» sale de M27. El **Manifiesto** avisa en el capítulo 8 de que el alta cambia.

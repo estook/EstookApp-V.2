@@ -32,6 +32,10 @@ export function Privacidad() {
             a su código ese día: solo el número, sin saber quién eres ni desde dónde.
           </li>
           <li>
+            <strong>Si nos escribes o nos llamas:</strong> tu nombre, tu correo o tu teléfono y lo
+            que nos cuentas, para contestarte.
+          </li>
+          <li>
             <strong>Lo que aceptaste:</strong> qué versión de las condiciones y de esta política, y
             qué día.
           </li>
@@ -56,8 +60,16 @@ export function Privacidad() {
             Saber qué vendedor o qué campaña te trajo, para aplicarte su descuento y saber qué nos
             funciona: es nuestro interés legítimo en llevar nuestro negocio.
           </li>
+          <li>
+            Contestarte cuando nos escribes: es nuestro interés legítimo en atenderte, o lo que hace
+            falta antes de contratar.
+          </li>
           <li>Cumplir obligaciones legales, como las fiscales cuando haya facturas.</li>
         </Lista>
+        <p>
+          Los datos que pedimos para crear la cuenta hacen falta para darte el servicio: sin ellos
+          no podemos abrirla.
+        </p>
         <p>No vendemos tus datos ni los usamos para publicidad.</p>
       </Apartado>
 

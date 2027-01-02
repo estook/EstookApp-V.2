@@ -266,6 +266,20 @@ export function laParada(datos: {
   return null;
 }
 
+/**
+ * **La parada que se ve venir al pagar** (0276): en la dirección fiscal, escrita de corrido, se busca su
+ * código postal. Solo avisa, antes de cobrar un plan con Estook TPV: quien lleva el SII puede seguir, y quien
+ * decide de verdad es `laParada`, con los datos del alta.
+ */
+export function laParadaDeUnaDireccion(direccion: string): Parada | null {
+  const codigo = direccion.match(/(?<!\d)(?:0[1-9]|[1-4]\d|5[0-2])\d{3}(?!\d)/g)?.at(-1);
+  if (codigo === undefined) return null;
+  if (codigo.startsWith('51') || codigo.startsWith('52')) return PARADAS.ceuta_o_melilla;
+  const foral = foralDelCodigoPostal(codigo);
+  if (foral === null) return null;
+  return foral === 'navarra' ? PARADAS.navarra : PARADAS.pais_vasco;
+}
+
 // ── Cómo factura: con VERI*FACTU, sin envío o fuera, por el SII (0127) ──────────────
 
 /**

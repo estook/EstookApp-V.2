@@ -25,10 +25,10 @@ import {
   Enlace,
   Frente,
   LosMandos,
-  NoEsTuyo,
   Pagina,
   UnaCifra,
 } from './piezas.tsx';
+import { NoEsTuyo } from '../piezas/NoEsTuyo.tsx';
 
 /**
  * **Negocio › Personal** (0240, con su maqueta aprobada el 28-dic): lo que cuesta el personal y lo que deja. Lo

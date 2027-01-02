@@ -76,6 +76,53 @@ export async function ponerPinNuevo(sql: Sql, personaId: string, localId: string
 }
 
 /**
+ * **El mismo PIN en todos sus locales** (0284), para quien lleva varios: uno por local serían cinco números que
+ * apuntar. La huella lleva la sal de cada local, así que por dentro siguen siendo distintas; se busca uno que esté
+ * libre en todos a la vez.
+ */
+export async function ponerElMismoPin(
+  sql: Sql,
+  personaId: string,
+  localesIds: readonly string[],
+): Promise<string> {
+  const locales = await sql<{ id: string; sal: string }[]>`
+    select id::text as id, sal_del_pin as sal from estook.local
+     where id = any (${[...localesIds]}::uuid[])
+       and id in (select local_id from estook.locales_visibles())
+  `;
+  if (locales.length === 0) throw new FalloDeAplicacion('local_ajeno');
+
+  for (let intento = 0; intento < INTENTOS; intento++) {
+    const pin = pinNuevo();
+    const suyas = await Promise.all(
+      locales.map(async (l) => ({ id: l.id, huella: await derivarConSalDelLocal(pin, l.sal) })),
+    );
+    const cogido = await sql<{ si: boolean }[]>`
+      select true as si from estook.pin n
+        join unnest(${suyas.map((s) => s.id)}::uuid[], ${suyas.map((s) => s.huella)}::text[])
+          as u(local_id, huella) on u.local_id = n.local_id and u.huella = n.huella
+       where n.persona_id <> ${personaId}::uuid
+       limit 1
+    `;
+    if (cogido.length > 0) continue;
+    await sql`
+      insert into estook.pin (persona_id, local_id, huella)
+      select ${personaId}::uuid, u.local_id, u.huella
+        from unnest(${suyas.map((s) => s.id)}::uuid[], ${suyas.map((s) => s.huella)}::text[])
+          as u(local_id, huella)
+      on conflict (persona_id, local_id) do update
+        set huella = excluded.huella, intentos_fallidos = 0, bloqueado_hasta = null
+    `;
+    return pin;
+  }
+
+  throw new FalloDeAplicacion('pin_ocupado', {
+    porque:
+      'No se ha encontrado un PIN libre en todos tus restaurantes después de diez intentos. Avísanos: es algo que no debería pasar.',
+  });
+}
+
+/**
  * Si esa persona trabaja hoy en ese local: una membresía viva de la organización, del
  * área o del propio local. Un PIN de un local para quien no trabaja ahí no significa
  * nada. Lo usan regenerar el PIN, Mi acceso y el PIN que llega por correo (0109).

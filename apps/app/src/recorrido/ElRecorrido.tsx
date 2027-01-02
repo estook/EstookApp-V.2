@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconoCerrar } from '@estook/iconos';
-import { Boton, EstrellaDeLasApps, clases, usarEsEscritorio } from '@estook/ui';
+import { appsVisibles, puedeEditar, puedeVer } from '@estook/permisos';
+import { APPS, Boton, EstrellaDeLasApps, clases, elPuestoDe, usarEsEscritorio } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarElRecorrido } from '../ganchos/usarElRecorrido.ts';
+import { losPasosDelRecorrido, type Paso } from './losPasos.ts';
 
 /**
  * El recorrido de la primera vez (las bases firmes, 0084).
@@ -25,52 +27,6 @@ import { usarElRecorrido } from '../ganchos/usarElRecorrido.ts';
  * 0066), y no vuelve en ningún aparato. Y en el aparato también, por si la cuenta no
  * se puede escribir (la demostración, o una API de antes de desplegar).
  */
-interface Paso {
-  readonly donde: string;
-  readonly titulo: string;
-  readonly frase: { readonly movil: string; readonly escritorio: string };
-}
-
-const PASOS: readonly Paso[] = [
-  {
-    donde: 'menu',
-    titulo: 'Tus apps',
-    frase: {
-      movil:
-        'La estrella abre todas tus apps: Almacén, Equipo, Servicio… Dentro de cada una, sus pantallas van en la barra de abajo.',
-      escritorio:
-        'Todas tus apps, a la izquierda, con sus pantallas debajo. Para plegarlo o abrirlo, toca el logo de arriba.',
-    },
-  },
-  {
-    donde: 'hacer',
-    titulo: 'Tus acciones frecuentes',
-    frase: {
-      movil: 'Fichar, apuntar una merma, hacer un pedido o preguntar a Fogón. Siempre aquí.',
-      escritorio: 'Fichar, apuntar una merma, hacer un pedido o preguntar a Fogón. Siempre aquí.',
-    },
-  },
-  {
-    donde: 'buscar',
-    titulo: 'Busca lo que sea',
-    frase: {
-      movil: 'Un producto, una persona, un proveedor o una pantalla. No hacen falta tildes.',
-      escritorio:
-        'Un producto, una persona, un proveedor o una pantalla. También con Ctrl+K, desde cualquier sitio.',
-    },
-  },
-  {
-    donde: 'panel',
-    titulo: 'Tu Panel',
-    frase: {
-      movil:
-        'Lo que tienes que mirar hoy. Toca una cifra para verla en grande, y «Editar» para quitar o añadir.',
-      escritorio:
-        'Lo que tienes que mirar hoy. Toca una cifra para verla en grande, y «Editar» para quitar o añadir.',
-    },
-  },
-];
-
 /** La tarjeta de arriba del Panel, y el recorrido cuando se empieza. */
 export function InvitacionAlRecorrido() {
   const { yo } = usarSesion();
@@ -104,7 +60,7 @@ export function InvitacionAlRecorrido() {
               {nombre === '' ? 'Te lo enseño' : `${nombre}, te lo enseño`} en 30 segundos
             </p>
             <p className="text-secundario text-texto-suave">
-              Dónde están tus apps, el «+», el buscador y tu Panel.
+              Dónde están tus apps, Fogón, el buscador y tu Panel.
             </p>
           </div>
           <div className="flex flex-wrap gap-e2">
@@ -121,7 +77,7 @@ export function InvitacionAlRecorrido() {
           </div>
         </section>
       )}
-      {paso !== null && <Pasos paso={paso} alCambiar={setPaso} alAcabar={acabar} />}
+      {paso !== null && <LosSuyos paso={paso} alCambiar={setPaso} alAcabar={acabar} />}
     </>
   );
 }
@@ -146,11 +102,31 @@ const HOLGURA = 8;
 /** Lo grande (el Panel entero) se ilumina por arriba: con ver el principio basta. */
 const ALTO_MAXIMO = 300;
 
+/** Con lo que tiene de verdad quien lo hace: sus apps, y si ficha (0285). */
+function LosSuyos(lo: {
+  readonly paso: number;
+  readonly alCambiar: (paso: number) => void;
+  readonly alAcabar: () => void;
+}) {
+  const { permisos } = usarSesion();
+  const pasos = useMemo(() => {
+    const suyas = new Set(appsVisibles(permisos));
+    return losPasosDelRecorrido({
+      puesto: elPuestoDe((permiso) => puedeVer(permisos, permiso)),
+      apps: APPS.filter((app) => suyas.has(app.permiso)).map((app) => app.nombre),
+      ficha: puedeEditar(permisos, 'accion.fichar'),
+    });
+  }, [permisos]);
+  return <Pasos pasos={pasos} {...lo} />;
+}
+
 function Pasos({
+  pasos,
   paso,
   alCambiar,
   alAcabar,
 }: {
+  readonly pasos: readonly Paso[];
   readonly paso: number;
   readonly alCambiar: (paso: number) => void;
   readonly alAcabar: () => void;
@@ -158,7 +134,7 @@ function Pasos({
   const enEscritorio = usarEsEscritorio();
   const [caja, setCaja] = useState<Caja | null>(null);
   const tarjeta = useRef<HTMLDivElement>(null);
-  const elPaso = PASOS[paso];
+  const elPaso = pasos[paso];
 
   const medir = useCallback(() => {
     if (elPaso === undefined) return;
@@ -216,7 +192,7 @@ function Pasos({
   }, [medir, alAcabar, paso]);
 
   if (elPaso === undefined) return null;
-  const ultimo = paso === PASOS.length - 1;
+  const ultimo = paso === pasos.length - 1;
 
   // La tarjeta, debajo del sitio si cabe; si no, encima. Siempre dentro de la pantalla.
   const ANCHO_DE_LA_TARJETA = Math.min(340, window.innerWidth - 32);
@@ -261,7 +237,7 @@ function Pasos({
       >
         <div className="flex items-start gap-e2">
           <p className="min-w-0 flex-1 text-etiqueta font-semibold text-texto-suave">
-            {paso + 1} de {PASOS.length}
+            {paso + 1} de {pasos.length}
           </p>
           <button
             type="button"
@@ -278,7 +254,7 @@ function Pasos({
         </p>
         <div className="mt-e4 flex items-center justify-between gap-e2">
           <span aria-hidden className="flex gap-e1">
-            {PASOS.map((p, i) => (
+            {pasos.map((p, i) => (
               <span
                 key={p.donde}
                 className={clases(

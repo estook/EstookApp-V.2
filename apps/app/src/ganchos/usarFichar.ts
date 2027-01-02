@@ -305,6 +305,7 @@ export function usarFichar(): Fichar {
       await cache.invalidateQueries({ queryKey: ['resumen_del_equipo'] });
       await cache.invalidateQueries({ queryKey: ['un_indicador'] });
       await cache.invalidateQueries({ queryKey: ['una_persona'] });
+      await cache.invalidateQueries({ queryKey: ['mi_primer_dia'] });
     },
     [cliente, cache, yo?.personaId],
   );

@@ -62,7 +62,11 @@ export const reactivarPersona = comando<EntradaReactivar, SalidaReactivar>({
     const roles = await sql<{ alcance: string }[]>`
       select alcance::text as alcance from estook.rol where codigo = ${entrada.rol}
     `;
-    const alcance = roles[0]?.alcance;
+    // Un manager puede llevar locales sueltos, y entonces su puesto es de cada local (0222).
+    const alcance =
+      entrada.rol === 'area_manager' && entrada.local_id !== undefined
+        ? 'local'
+        : roles[0]?.alcance;
     if (alcance === undefined) throw new FalloDeAplicacion('no_existe');
 
     const personas = await sql<

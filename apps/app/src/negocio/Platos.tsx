@@ -19,7 +19,8 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 import { enCientoCorto, enNumero } from './delDinero.ts';
 import { conQueSeCompara, elPeriodoEnCorto } from './elPeriodo.ts';
 import { FotoDelPlato } from './FotoDelPlato.tsx';
-import { Carril, Enlace, LosMandos, NoEsTuyo, Pagina } from './piezas.tsx';
+import { Carril, Enlace, LosMandos, Pagina } from './piezas.tsx';
+import { NoEsTuyo } from '../piezas/NoEsTuyo.tsx';
 
 /**
  * **Negocio › Platos** (0240 y 0242, con su maqueta aprobada el 28-dic): cada plato en su sitio según lo que se

@@ -596,6 +596,14 @@ export const AJUSTES: readonly Ajuste[] = [
   },
   // ── Empresa y seguridad ───────────────────────────────────────────────────
   {
+    id: 'propietarios-y-managers',
+    seccion: 'organizacion',
+    nombre: 'Propietarios y managers',
+    icono: IconoEquipo,
+    palabras:
+      'invitar socio dueño dueños propietario director manager area coordinador grupo oficina administrador gestoría acceso correo',
+  },
+  {
     id: 'nombre-del-negocio',
     seccion: 'organizacion',
     nombre: 'Nombre del negocio',
@@ -622,11 +630,15 @@ export const AJUSTES: readonly Ajuste[] = [
 export interface QuienMira {
   readonly permisos: PermisosResueltos;
   readonly tieneLocal: boolean;
-  readonly tieneOrganizacion: boolean;
   /** Si lleva la suscripción (`quien_soy` → `cuenta.laLlevo`): es de la organización. */
   readonly llevaLaSuscripcion?: boolean;
-  /** Si tiene un puesto de toda la organización (`quien_soy` → `organizacion.alcance`, 0137). */
-  readonly deTodaLaOrganizacion?: boolean;
+  readonly tieneOrganizacion: boolean;
+  /**
+   * Si lleva la empresa entera, y si puede invitar a otro a llevarla (`quien_soy` → `organizacion`, 0137 y 0284).
+   * No sale de `permisos`, que son los del local: en el Centro de control no hay ninguno.
+   */
+  readonly llevaLaEmpresa?: boolean;
+  readonly invitaALaEmpresa?: boolean;
   /** Si `mi_cobro_con_tarjeta` dice que puede empezarlo o ya lo empezó (0161). */
   readonly veElCobroConTarjeta?: boolean;
   /** Pro, Pay o la casa. Sin el dato (la API sin desplegar), como si lo llevara. */
@@ -739,9 +751,8 @@ function loVe(ajuste: Ajuste, quien: QuienMira): boolean {
     // Lo de toda la empresa, quien la lleva entera (la Auditoría 3, 0137).
     case 'organizacion':
       return (
-        quien.tieneOrganizacion &&
-        quien.deTodaLaOrganizacion === true &&
-        puedeEditar(permisos, 'app.ajustes')
+        quien.llevaLaEmpresa === true &&
+        (ajuste.id !== 'propietarios-y-managers' || quien.invitaALaEmpresa === true)
       );
   }
 }

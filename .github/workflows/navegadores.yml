@@ -30,7 +30,7 @@ jobs:
 
       - name: Los paquetes de los navegadores, si ya están
         id: paquetes
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: ~/paquetes-de-los-navegadores
           key: navegadores-ubuntu-24.04-${{ hashFiles('pnpm-lock.yaml') }}
@@ -51,7 +51,7 @@ jobs:
 
       - name: Bajar los navegadores, con lo que se pueda de antes
         if: steps.paquetes.outputs.cache-hit != 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: ~/paquetes-de-los-navegadores
           key: navegadores-ubuntu-24.04-${{ hashFiles('pnpm-lock.yaml') }}
@@ -64,7 +64,7 @@ jobs:
 
       - name: Guardarlos, para todas las ramas
         if: steps.paquetes.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: ~/paquetes-de-los-navegadores
           key: navegadores-ubuntu-24.04-${{ hashFiles('pnpm-lock.yaml') }}

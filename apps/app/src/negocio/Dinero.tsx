@@ -25,17 +25,8 @@ import {
 import { conQueSeCompara, elDiaDeLaSemana, elMesCorto, elPeriodoEnCorto } from './elPeriodo.ts';
 import { GastosFijos } from './GastosFijos.tsx';
 import { LaLeyendaDeLosCanales, LasColumnas } from './graficas.tsx';
-import {
-  Caja,
-  Cambio,
-  Cuenta,
-  Enlace,
-  Frente,
-  LosMandos,
-  NoEsTuyo,
-  Pagina,
-  UnaCifra,
-} from './piezas.tsx';
+import { Caja, Cambio, Cuenta, Enlace, Frente, LosMandos, Pagina, UnaCifra } from './piezas.tsx';
+import { NoEsTuyo } from '../piezas/NoEsTuyo.tsx';
 import { LosQueFaltan } from './Resumen.tsx';
 
 /**

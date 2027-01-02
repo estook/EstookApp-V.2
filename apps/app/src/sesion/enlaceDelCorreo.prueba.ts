@@ -17,6 +17,12 @@ describe('el enlace del correo', () => {
     });
     expect(elEnlaceDelCorreo('#/correo?pin=x%2Fy')).toEqual({ que: 'pin', token: 'x/y' });
   });
+  it('y el de la invitación a llevar la empresa (0284)', () => {
+    expect(elEnlaceDelCorreo('#/correo?invitacion=abc')).toEqual({
+      que: 'invitacion',
+      token: 'abc',
+    });
+  });
   it('lo demás no es un enlace del correo', () => {
     expect(elEnlaceDelCorreo('#/almacen/resumen')).toBeNull();
     expect(elEnlaceDelCorreo('#/correo?confirmar=')).toBeNull();

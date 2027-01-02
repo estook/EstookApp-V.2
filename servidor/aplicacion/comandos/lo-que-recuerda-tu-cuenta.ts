@@ -77,3 +77,27 @@ export const yaHeVistoElRecorrido = comando<Record<string, never>, { hecho: true
     return { hecho: true };
   },
 });
+
+export const entradaYaLoHeMirado = z
+  .object({ que: z.enum(['horario', 'fichas', 'quitado']) })
+  .strict();
+
+/** Un paso de «Tu primer día» que solo se mira, o «No me lo recuerdes más» (0285). */
+export const yaLoHeMirado = comando<z.infer<typeof entradaYaLoHeMirado>, { hecho: true }>({
+  nombre: 'ya_lo_he_mirado',
+  sinPagar: true,
+  entrada: entradaYaLoHeMirado,
+
+  async ejecutar({ sql, personaId }, { que }) {
+    if (!personaId) throw new FalloDeAplicacion('sin_sesion');
+    await sql`
+      insert into estook.preferencias_de_persona (persona_id, primer_dia)
+      values (${personaId}, array[${que}]::text[])
+      on conflict (persona_id) do update
+        set primer_dia = array(
+          select distinct unnest(estook.preferencias_de_persona.primer_dia || excluded.primer_dia)
+        )
+    `;
+    return { hecho: true };
+  },
+});

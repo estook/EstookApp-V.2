@@ -55,6 +55,7 @@ import { guardarMiPanel } from './comandos/guardar-mi-panel.ts';
 import {
   ponerElPeriodoDelWidget,
   yaHeVistoElRecorrido,
+  yaLoHeMirado,
 } from './comandos/lo-que-recuerda-tu-cuenta.ts';
 import {
   elLogoDelTicket,
@@ -95,6 +96,17 @@ import {
 } from './comandos/doble-factor.ts';
 import { entrar } from './comandos/entrar.ts';
 import { invitarPersona, ponerCorreo } from './comandos/invitar-persona.ts';
+import {
+  aceptarInvitacion,
+  anularInvitacion,
+  cambiarLosLocalesDeUnManager,
+  crearMiPin,
+  dejarMiPinParaLuego,
+  invitarPorCorreo,
+  mirarInvitacion,
+  quitarDeLaEmpresa,
+  reenviarInvitacion,
+} from './comandos/invitaciones.ts';
 import { cambiarMiClave, ponerClaveA, regenerarPin } from './comandos/mi-acceso.ts';
 import {
   pedirEnlaceDeContrasena,
@@ -370,6 +382,7 @@ import { ventasDelAlmacen } from './consultas/ventas-del-almacen.ts';
 import { catalogoDeReferencia, recetasDeReferencia } from './consultas/catalogo-de-referencia.ts';
 import { elAlta } from './consultas/el-alta.ts';
 import { miAcceso } from './consultas/mi-acceso.ts';
+import { miPrimerDia } from './consultas/mi-primer-dia.ts';
 import { miPanel } from './consultas/mi-panel.ts';
 import { lasCaras } from './consultas/las-caras.ts';
 import { comoVanLosAjustes } from './consultas/como-van-los-ajustes.ts';
@@ -698,6 +711,7 @@ import {
   buscarMiLocalEnGoogle,
   elegirMiLocalDeGoogle,
   mirarMiNotaDeGoogle,
+  soltarMiLocalDeGoogle,
 } from './comandos/google.ts';
 import {
   appccDeHoy,
@@ -749,6 +763,7 @@ import { misLocales } from './consultas/mis-locales.ts';
 import { compararRestaurantes, misRestaurantes } from './consultas/centro-de-control.ts';
 import { misPermisos } from './consultas/mis-permisos.ts';
 import { quienSoy } from './consultas/quien-soy.ts';
+import { quienLlevaLaEmpresa } from './consultas/quien-lleva-la-empresa.ts';
 import { quienTieneAcceso } from './consultas/quien-tiene-acceso.ts';
 import { unLocal } from './consultas/un-local.ts';
 import type { Comando, Consulta } from './contrato.ts';
@@ -949,7 +964,9 @@ export const catalogo = {
     // M4 · identidad y acceso.
     [quienSoy.nombre]: quienSoy,
     [miAcceso.nombre]: miAcceso,
+    [miPrimerDia.nombre]: miPrimerDia,
     [quienTieneAcceso.nombre]: quienTieneAcceso,
+    [quienLlevaLaEmpresa.nombre]: quienLlevaLaEmpresa,
     // M5 · el alta y el catalogo de referencia.
     [elAlta.nombre]: elAlta,
     // T6 · 3 · Sin envío (0158).
@@ -1253,6 +1270,7 @@ export const catalogo = {
     // Lo que recuerda tu cuenta en todos tus aparatos (0084 · 0066).
     [ponerElPeriodoDelWidget.nombre]: ponerElPeriodoDelWidget,
     [yaHeVistoElRecorrido.nombre]: yaHeVistoElRecorrido,
+    [yaLoHeMirado.nombre]: yaLoHeMirado,
     // Las condiciones al unirse y al cambiar, y el aviso del cartel de los envases (0278).
     [aceptarLasCondiciones.nombre]: aceptarLasCondiciones,
     [guardarElLogoDelTicket.nombre]: guardarElLogoDelTicket,
@@ -1261,6 +1279,7 @@ export const catalogo = {
     // M7 · el local en Google (0040): buscarlo, elegirlo y traer su ficha otra vez.
     [buscarMiLocalEnGoogle.nombre]: buscarMiLocalEnGoogle,
     [elegirMiLocalDeGoogle.nombre]: elegirMiLocalDeGoogle,
+    [soltarMiLocalDeGoogle.nombre]: soltarMiLocalDeGoogle,
     [actualizarMiFichaDeGoogle.nombre]: actualizarMiFichaDeGoogle,
     // R2 (0053): la nota, al abrir Reseñas, si lleva más de un día sin mirarse.
     [mirarMiNotaDeGoogle.nombre]: mirarMiNotaDeGoogle,
@@ -1293,6 +1312,16 @@ export const catalogo = {
     [cerrarEnSusAparatos.nombre]: cerrarEnSusAparatos,
     [retirarAcceso.nombre]: retirarAcceso,
     [ponerClaveA.nombre]: ponerClaveA,
+    // 0284 · invitar por correo a quien lleva la empresa.
+    [invitarPorCorreo.nombre]: invitarPorCorreo,
+    [reenviarInvitacion.nombre]: reenviarInvitacion,
+    [anularInvitacion.nombre]: anularInvitacion,
+    [mirarInvitacion.nombre]: mirarInvitacion,
+    [aceptarInvitacion.nombre]: aceptarInvitacion,
+    [crearMiPin.nombre]: crearMiPin,
+    [dejarMiPinParaLuego.nombre]: dejarMiPinParaLuego,
+    [cambiarLosLocalesDeUnManager.nombre]: cambiarLosLocalesDeUnManager,
+    [quitarDeLaEmpresa.nombre]: quitarDeLaEmpresa,
     // M4 · lo que decide la organizacion.
     [exigirDobleFactor.nombre]: exigirDobleFactor,
     [ponerCorreoDeRecuperacion.nombre]: ponerCorreoDeRecuperacion,

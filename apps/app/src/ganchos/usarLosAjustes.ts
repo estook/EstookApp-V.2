@@ -19,9 +19,6 @@ import type { LaPuestaEnMarcha } from './usarLaPuestaEnMarcha.ts';
 export const CLAVE_DE_COMO_VAN = 'como_van_los_ajustes';
 const CINCO_MINUTOS = 5 * 60_000;
 
-/** Lo que no va a cambiar por volver a preguntar. */
-const NO_SE_REPITE: readonly string[] = ['sin_sesion', 'sin_permiso', 'no_existe', 'faltan_datos'];
-
 export interface LosAjustes {
   readonly quien: QuienMira;
   /** Los que esta persona ve, en su orden. */
@@ -65,7 +62,6 @@ export function usarLosAjustes({
     enabled: activa && loLleva,
     staleTime: CINCO_MINUTOS,
     refetchOnMount: alAbrir ? 'always' : true,
-    retry: (veces, fallo) => veces < 1 && !NO_SE_REPITE.includes(fallo.error.codigo),
     queryFn: async () => {
       const respuesta = await cliente.consultar<ComoVanLosAjustes>('como_van_los_ajustes');
       if (!respuesta.ok) throw new FalloDeLaApi(respuesta.error);
@@ -90,13 +86,18 @@ export function usarLosAjustes({
   // Si ya falló, sigue sin saberse mientras se vuelve a preguntar: si no, la Puesta en marcha saldría y se iría.
   const sinSaberlo = datos === undefined && (van.isError || van.errorUpdateCount > 0);
   const organizacion = yo?.organizacion ?? null;
+  const deToda = organizacion?.alcance === 'organizacion';
+  const llevaLaEmpresa = deToda && (organizacion.laLlevo ?? puedeEditar(permisos, 'app.ajustes'));
+  const invitaALaEmpresa =
+    deToda && (organizacion.puedoInvitar ?? puedeEditar(permisos, 'accion.invitar_personas'));
   const quien = useMemo<QuienMira>(
     () => ({
       permisos,
       tieneLocal,
       tieneOrganizacion: organizacion !== null,
       llevaLaSuscripcion,
-      deTodaLaOrganizacion: organizacion?.alcance === 'organizacion',
+      llevaLaEmpresa,
+      invitaALaEmpresa,
       veElCobroConTarjeta: cobro.seVe,
       conEstookTpv: cuenta?.conEstookTpv !== false,
       enGestion: cuenta?.enGestion === true,
@@ -105,12 +106,21 @@ export function usarLosAjustes({
       conUber: sinSaberlo || datos?.canales?.uber.abierto === true,
       conGlovo: sinSaberlo || datos?.canales?.glovo.abierto === true,
     }),
-    [permisos, tieneLocal, organizacion, llevaLaSuscripcion, cobro.seVe, cuenta, datos, sinSaberlo],
+    [
+      permisos,
+      tieneLocal,
+      organizacion,
+      llevaLaEmpresa,
+      invitaALaEmpresa,
+      llevaLaSuscripcion,
+      cobro.seVe,
+      cuenta,
+      datos,
+      sinSaberlo,
+    ],
   );
 
   const ajustes = useMemo(() => ajustesQueVe(quien), [quien]);
-  const llevaLaEmpresa =
-    organizacion?.alcance === 'organizacion' && puedeEditar(permisos, 'app.ajustes');
   const sabe = useMemo<LoQueSeSabe>(
     () => ({
       van: datos,

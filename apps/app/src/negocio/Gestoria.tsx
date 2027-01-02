@@ -16,7 +16,8 @@ import { Aviso, Boton, Botones, Campo, Cargando, ErrorEnCristiano, Hoja, clases 
 import { bajarElDocumento, type UnDocumento } from '../documentos/BotonDelDocumento.tsx';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
-import { Caja, LasFechas, NoEsTuyo, Pagina } from './piezas.tsx';
+import { Caja, LasFechas, Pagina } from './piezas.tsx';
+import { NoEsTuyo } from '../piezas/NoEsTuyo.tsx';
 
 /**
  * **Negocio › Dinero › Gestoría** (0240 y 0243, con su maqueta): lo del trimestre, preparado. Se elige qué va, en

@@ -1,8 +1,10 @@
 import { useId, useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { ClienteApi, ErrorDeLaApi } from '@estook/cliente-api';
 import { Boton, Campo } from '@estook/ui';
 import { AlPie } from '../ajustes/piezas.tsx';
 import { BuscarTuLocal, type CasillasDeGoogle } from './BuscarTuLocal.tsx';
+import { loQueQueda, type LoQueRellena } from './loQueQueda.ts';
 
 /**
  * El nombre, la dirección, el teléfono y cuándo acaba el día de un local: **el mismo
@@ -55,21 +57,48 @@ export function LaFichaDelLocal({
   const conCorreo = ficha.correoParaClientes !== undefined;
   const [correo, setCorreo] = useState(ficha.correoParaClientes ?? '');
   const [horario, setHorario] = useState<readonly string[] | null>(null);
-  const [deGoogle, setDeGoogle] = useState(false);
+  /** Lo que había antes de elegir en Google: es a lo que se vuelve si no era ese local (0283). */
+  const [antes, setAntes] = useState<LoQueRellena | null>(null);
+  /** El teléfono no venía: se queda el de antes, y se dice, que puede ser de otro sitio. */
+  const [sinTelefono, setSinTelefono] = useState(false);
+  const [soltando, setSoltando] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const cache = useQueryClient();
 
   const cpMal = codigoPostal !== '' && !/^[0-9]{5}$/.test(codigoPostal);
 
+  function poner(lo: LoQueRellena) {
+    setNombre(lo.nombre);
+    setDireccion(lo.direccion);
+    setCodigoPostal(lo.codigoPostal);
+    setPoblacion(lo.poblacion);
+    setProvincia(lo.provincia);
+    setTelefono(lo.telefono);
+  }
+
   /** Lo de Google pisa lo escrito: se acaba de elegir, y se ve antes de guardar. */
   function rellenar(c: CasillasDeGoogle) {
-    if (c.nombre !== null) setNombre(c.nombre);
-    if (c.direccion !== null) setDireccion(c.direccion);
-    if (c.codigoPostal !== null) setCodigoPostal(c.codigoPostal);
-    if (c.poblacion !== null) setPoblacion(c.poblacion);
-    if (c.provincia !== null) setProvincia(c.provincia);
-    if (c.telefono !== null) setTelefono(c.telefono.replace(/[^0-9+ ()-]/g, ''));
+    const loMio = antes ?? { nombre, direccion, codigoPostal, poblacion, provincia, telefono };
+    poner(loQueQueda(loMio, c));
+    setAntes(loMio);
+    setSinTelefono(c.telefono === null && loMio.telefono !== '');
     setHorario(c.horario);
-    setDeGoogle(true);
+  }
+
+  /** «No es este local»: se suelta su ficha y vuelve lo que había. */
+  async function noEsEste() {
+    setSoltando(true);
+    const respuesta = await cliente.ejecutar('soltar_mi_local_de_google', {});
+    setSoltando(false);
+    if (!respuesta.ok) {
+      alFallar(respuesta.error);
+      return;
+    }
+    if (antes !== null) poner(antes);
+    setAntes(null);
+    setSinTelefono(false);
+    setHorario(null);
+    await cache.invalidateQueries({ queryKey: ['mi_local_en_google'] });
   }
 
   async function alEnviar(evento: FormEvent) {
@@ -117,15 +146,34 @@ export function LaFichaDelLocal({
       }}
       className="flex flex-col gap-e4"
     >
-      {conBuscador && <BuscarTuLocal deEntrada={ficha.nombre} alEncontrar={rellenar} />}
+      {conBuscador && (
+        <BuscarTuLocal deEntrada={ficha.nombre} elegido={antes !== null} alEncontrar={rellenar} />
+      )}
 
-      {deGoogle && (
-        <p className="rounded-medio bg-fondo px-e3 py-e2 text-secundario text-texto-suave">
-          Rellenado desde Google: cámbialo si algo no está bien.
-          {horario !== null && horario.length > 0 && (
-            <span className="mt-e1 block text-texto">Abre: {horario.join(' · ')}</span>
-          )}
-        </p>
+      {antes !== null && (
+        <div className="rounded-medio bg-fondo px-e3 py-e2 text-secundario text-texto-suave">
+          <p>
+            Rellenado desde Google: cámbialo si algo no está bien.
+            {horario !== null && horario.length > 0 && (
+              <span className="mt-e1 block text-texto">Abre: {horario.join(' · ')}</span>
+            )}
+            {sinTelefono && (
+              <span className="mt-e1 block text-texto">
+                Google no trae su teléfono: mira que este sea el suyo.
+              </span>
+            )}
+          </p>
+          <button
+            type="button"
+            disabled={soltando}
+            onClick={() => {
+              void noEsEste();
+            }}
+            className="min-h-toque font-semibold text-texto underline"
+          >
+            {soltando ? 'Quitándolo…' : 'No es este local'}
+          </button>
+        </div>
       )}
 
       <Campo

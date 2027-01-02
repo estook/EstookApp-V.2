@@ -174,6 +174,88 @@ describe('con Google', () => {
     expect((await leer())?.direccion).not.toBeNull();
   });
 
+  // Quien se equivoca al enlazarlo (0283): con otro restaurante se quedaba con su nota y su punto para fichar.
+  describe('«No es este local»', () => {
+    const suPunto = async () =>
+      (
+        await comoDuena<{ latitud: string | null; posicion_de: string | null; telefono: string }>(
+          'select latitud::text as latitud, posicion_de, telefono from estook.local where id = $1',
+          [centro],
+        )
+      )[0];
+    const elegir = (id: string) =>
+      conGoogle.ejecutar(rosa, 'elegir_mi_local_de_google', {
+        id,
+        sesion: SESION,
+        usar_su_posicion: true,
+      });
+
+    it('se suelta: se van su ficha y su punto, y lo del local se queda', async () => {
+      losDatos(await elegir('el-equivocado'));
+      const antes = await suPunto();
+      expect(antes?.posicion_de).toBe('google');
+      const llamadas = google.llamadas.n;
+      expect(
+        losDatos<{ soltado: boolean }>(
+          await conGoogle.ejecutar(rosa, 'soltar_mi_local_de_google', {}),
+        ).soltado,
+      ).toBe(true);
+      const ahora = await loGuardado(rosa);
+      expect(ahora.ficha).toBeNull();
+      expect(ahora.tienePosicion).toBe(false);
+      expect(await suPunto()).toEqual({
+        latitud: null,
+        posicion_de: null,
+        telefono: antes?.telefono,
+      });
+      // Ni cuesta ni necesita a Google, y dos veces no es un error.
+      expect(google.llamadas.n).toBe(llamadas);
+      expect(
+        losDatos(await sinGoogle.ejecutar(rosaSinGoogle, 'soltar_mi_local_de_google', {})),
+      ).toEqual({ soltado: false });
+    });
+
+    it('el punto marcado a mano, desde el local, no se va con la ficha', async () => {
+      losDatos(await elegir('el-equivocado'));
+      await comoDuena(
+        "update estook.local set latitud = 43.2, longitud = -2.2, posicion_de = 'a_mano' where id = $1",
+        [centro],
+      );
+      losDatos(await conGoogle.ejecutar(rosa, 'soltar_mi_local_de_google', {}));
+      expect((await suPunto())?.posicion_de).toBe('a_mano');
+    });
+
+    it('y al elegir el bueno, si no trae su punto, no se queda el del equivocado', async () => {
+      losDatos(await elegir('el-equivocado'));
+      google.cambiar({ latitud: null, longitud: null });
+      losDatos(await elegir('lugar-de-prueba'));
+      expect((await suPunto())?.posicion_de).toBeNull();
+      google.cambiar({ latitud: 43.3183, longitud: -1.9812 });
+      losDatos(await elegir('lugar-de-prueba'));
+    });
+
+    it('y la nota de Reseñas no cuenta la de los días del equivocado', async () => {
+      const evolucion = async () =>
+        losDatos<{ evolucion: unknown[] }>(await conGoogle.consultar(rosa, 'mi_nota_en_google'))
+          .evolucion.length;
+      await comoDuena(
+        `insert into estook.nota_en_google (local_id, dia, valoracion)
+         values ($1, (now() at time zone 'Europe/Madrid')::date - 9, 2.1)`,
+        [centro],
+      );
+      // Enlazado hoy: solo la de hoy. Traer otra vez la misma ficha no mueve el principio.
+      losDatos(await elegir('otro-equivocado'));
+      losDatos(await elegir('lugar-de-prueba'));
+      expect(await evolucion()).toBe(1);
+    });
+
+    it('un cocinero no lo suelta', async () => {
+      expect(elFallo(await conGoogle.ejecutar(marcos, 'soltar_mi_local_de_google', {}))).toBe(
+        'sin_permiso',
+      );
+    });
+  });
+
   it('actualizar la ficha el mismo día no vuelve a llamar a Google', async () => {
     const llamadas = google.llamadas.n;
     const hecho = losDatos<{ actualizada: boolean }>(

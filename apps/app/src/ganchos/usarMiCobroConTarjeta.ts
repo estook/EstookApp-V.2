@@ -1,12 +1,10 @@
 import { useEffect } from 'react';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { FalloDeLaApi } from '../datos/FalloDeLaApi.ts';
+import { sePuedeRepetir } from '../datos/loQueNoSeRepite.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { seVeElCobroConTarjeta, type MiCobroConTarjeta } from '../tarjeta/contrato.ts';
 import { recordarSiSeVe, seVeEnAjustes } from '../tarjeta/seVeEnAjustes.ts';
-
-/** Lo que no va a cambiar por volver a preguntar: no le toca, o no existe en esa API. */
-const NO_SE_REPITE: readonly string[] = ['sin_sesion', 'sin_permiso', 'no_existe', 'faltan_datos'];
 
 /**
  * Cómo va el cobro con tarjeta del local (`mi_cobro_con_tarjeta`, Estook Pay · 2 · 1, 0161).
@@ -24,7 +22,7 @@ export function usarMiCobroConTarjeta(
   const consulta = useQuery<MiCobroConTarjeta, FalloDeLaApi>({
     queryKey: ['mi_cobro_con_tarjeta', localId],
     enabled: activa,
-    retry: (veces, fallo) => veces < 2 && !NO_SE_REPITE.includes(fallo.error.codigo),
+    retry: (veces, fallo) => veces < 2 && sePuedeRepetir(fallo),
     queryFn: async () => {
       const respuesta = await cliente.consultar<MiCobroConTarjeta>('mi_cobro_con_tarjeta');
       if (!respuesta.ok) throw new FalloDeLaApi(respuesta.error);

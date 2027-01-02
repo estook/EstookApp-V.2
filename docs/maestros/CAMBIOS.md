@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 2 de enero de 2027, con «No es este local»** ([0283](../decisiones/0283-no-es-este-local-y-quien-hace-el-alta.md)): ningún maestro cambia.
+
 **El 2 de enero de 2027, con cada dato, una sola vez** ([0281](../decisiones/0281-cada-dato-una-sola-vez.md)), sin cambiar de versión: la ficha M36 del **Plan** está entera y pasa a [las hechas](../modulos-hechos.md); y el **Anexo** (1.4) dice que donde no se pueden hacer tickets los niega también la base.
 
 **El 2 de enero de 2027, con el logo en el ticket** ([0280](../decisiones/0280-el-logo-en-el-ticket.md)), sin cambiar de versión: la ficha M35 del **Plan** está entera y pasa a [las hechas](../modulos-hechos.md); y el **Anexo** (4.7) dice dónde va el logo.

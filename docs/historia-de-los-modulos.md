@@ -4283,3 +4283,7 @@ _2 de enero de 2027._ **El NIF se escribe al pagar, y nadie lo vuelve a pedir** 
 ### Tapaya, lo que no espera a la reunión
 
 _2 de enero de 2027._ **Quien paga ve el nombre del bar, no el de la sociedad** ([0282](decisiones/0282-tapaya-lo-que-no-espera-a-la-reunion.md), con API). Al leer su documentación entera otra vez, la mitad de las preguntas de la reunión ya estaban contestadas. El alta y el pago de prueba los escribe Richi con una cuenta nueva.
+
+### «No es este local»
+
+_2 de enero de 2027._ **Quien se equivoca de restaurante en Google lo deshace**, en el alta y en Ajustes, **y quien trabaja allí entra a su Panel** aunque el dueño no haya acabado el alta ([0283](decisiones/0283-no-es-este-local-y-quien-hace-el-alta.md), con API). De paso, cuatro pruebas que fallaban según la hora o la prisa, y los avisos de GitHub sobre Node 20.

@@ -35,7 +35,7 @@ import {
 } from '../contrato.ts';
 import { sePuedeEntrarConPin } from '../aparatos-de-confianza.ts';
 import { elDescuentoGeneral, laOfertaDeLaFila } from '../la-oferta.ts';
-import { apuntarQueLasAcepta, dejarLaBienvenida } from '../las-condiciones.ts';
+import { apuntarQueLasAcepta, mandarDespues } from '../las-condiciones.ts';
 import { deUnoEnUno } from '../los-intentos.ts';
 import { cambiarLaSuscripcion, losPlanesAbiertos } from '../pago.ts';
 import { leCabeOtroCorreo } from '../sin-haber-entrado.ts';
@@ -589,7 +589,7 @@ async function crearLaCuentaYEntrar(
   await apuntarQueLasAcepta(contexto, fila.persona_id, fila.organizacion_id, 'al_crear');
 
   // Sale después, con la cuenta ya guardada: si el correo falla, la cuenta está hecha igual (0278).
-  dejarLaBienvenida(
+  mandarDespues(
     contexto.correlacionId,
     correoDeBienvenida(cuenta.correo, cuenta.nombre, cuenta.negocio),
   );

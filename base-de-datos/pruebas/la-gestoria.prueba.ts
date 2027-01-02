@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CUENTAS_DE_FABRICA, elTrimestreDe, fechaEnElLocal, otroTrimestre } from '@estook/dominio';
 import { elFallo, losDatos } from './despachador.ts';
-import { levantarUnBar, ROSA, SARA, type UnBar } from './un-bar-que-cobra.ts';
+import { dondeSonLas, levantarUnBar, ROSA, SARA, type UnBar } from './un-bar-que-cobra.ts';
 
 /**
  * **La gestoría** (0243), contra la base y por la API entera:
@@ -34,8 +34,13 @@ interface LaGestoria {
 }
 
 let bar: UnBar;
-/** El día del local, y no el de Greenwich: la última noche de un trimestre no son el mismo. */
-const hoy = () => fechaEnElLocal(bar.ahora(), 'Europe/Madrid');
+/**
+ * En este local siempre es mediodía, así que el día del calendario y el de su jornada son el mismo. De madrugada no lo
+ * son: a la una de la noche del 2 de enero la caja sigue en el 1, y la prueba cerraba a mano justo el día de sus tickets
+ * (lección 458).
+ */
+const ZONA = dondeSonLas(12);
+const hoy = () => fechaEnElLocal(bar.ahora(), ZONA);
 const laGestoria = (trimestre?: string) =>
   bar.leer<LaGestoria>('la_gestoria', trimestre === undefined ? {} : { trimestre });
 
@@ -94,7 +99,7 @@ const unTicket = async (importe = 1100, plato = 'Hamburguesa') =>
   bar.cobrar(await bar.pedir('mesa', [{ plato }]), { importe });
 
 beforeAll(async () => {
-  bar = await levantarUnBar();
+  bar = await levantarUnBar({ zonaHoraria: ZONA });
   await bar.comoDuena('delete from estook.linea_de_cierre');
   await bar.comoDuena('delete from estook.cierre_de_caja where local_id = $1', [bar.local]);
   // Rosa lleva la empresa, como quien se da de alta, y tiene su gestoría.
@@ -415,7 +420,7 @@ describe('quién lo ve', () => {
     // Seis horas fichadas de Sara, y el código de la empresa en A3.
     await bar.comoDuena(
       `insert into estook.fichaje (local_id, persona_id, fecha_operativa, entro_en, salio_en, entro_sin_donde, salio_sin_donde)
-       select $1, $2, ($3::timestamptz at time zone 'Europe/Madrid')::date,
+       select $1, $2, ($3::timestamptz at time zone '${ZONA}')::date,
               $3::timestamptz - interval '6 hours', $3::timestamptz, 'no_la_da', 'no_la_da'`,
       [bar.local, await bar.base.personaPorCorreo(SARA), bar.ahora().toISOString()],
     );

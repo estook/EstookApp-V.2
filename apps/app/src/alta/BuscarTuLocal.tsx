@@ -44,10 +44,13 @@ function sesionNueva(): string {
 
 export function BuscarTuLocal({
   deEntrada,
+  elegido,
   alEncontrar,
 }: {
   /** Lo que se escribe al abrirlo: el nombre que ya tiene el local. */
   readonly deEntrada: string;
+  /** Si lo de Google sigue puesto. Al decir «No es este local», la lista vuelve sin buscar otra vez (0283). */
+  readonly elegido: boolean;
   readonly alEncontrar: (casillas: CasillasDeGoogle) => void;
 }) {
   const { cliente } = usarSesion();
@@ -58,6 +61,7 @@ export function BuscarTuLocal({
   const [sugerencias, setSugerencias] = useState<readonly Sugerencia[]>([]);
   const [pidiendo, setPidiendo] = useState(false);
   const [eligiendo, setEligiendo] = useState<string | null>(null);
+  const [textoAlElegir, setTextoAlElegir] = useState<string | null>(null);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   const sesion = useRef(sesionNueva());
 
@@ -103,12 +107,13 @@ export function BuscarTuLocal({
     }
     // La sesión se cobra al pedir la ficha: la siguiente búsqueda es otra.
     sesion.current = sesionNueva();
-    setSugerencias([]);
+    setTextoAlElegir(texto);
     await cache.invalidateQueries({ queryKey: ['mi_local_en_google'] });
     alEncontrar(respuesta.datos.casillas);
   }
 
   if (conectado !== true) return null;
+  const conLista = sugerencias.length > 0 && !(elegido && textoAlElegir === texto);
 
   return (
     <div className="flex flex-col gap-e2">
@@ -127,7 +132,7 @@ export function BuscarTuLocal({
           {error.queSePuedeHacer}
         </Aviso>
       )}
-      {sugerencias.length > 0 && (
+      {conLista && (
         <ul aria-label="Lo que ha encontrado Google" className="flex flex-col gap-e1">
           {sugerencias.map((s) => (
             <li key={s.id}>

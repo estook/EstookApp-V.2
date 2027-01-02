@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { publicar } from '../../eventos/bandeja.ts';
-import { comando, FalloDeAplicacion } from '../contrato.ts';
+import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { exigirQueMandeMas } from '../jerarquia.ts';
 
 /**
@@ -42,12 +42,128 @@ export interface SalidaRetirarAcceso {
   readonly pinesBorrados: number;
 }
 
+/** Un puesto de alguien: lo que hace falta para cerrarlo. */
+export interface UnPuesto {
+  readonly id: string;
+  readonly organizacion_id: string;
+  readonly local_id: string | null;
+  readonly rol: string;
+}
+
+/**
+ * Cierra **un** puesto de alguien: la membresía, su PIN y, si era el último, sus sesiones. Quién puede hacerlo se
+ * mira antes: esto lo usan retirar el acceso, cambiar los locales de un manager y quitar a alguien de la empresa.
+ */
+export async function cerrarElPuesto(
+  { sql, sesion, correlacionId }: Contexto,
+  personaId: string,
+  membresia: UnPuesto,
+  motivo: string | null,
+): Promise<SalidaRetirarAcceso> {
+  if (sesion === null) throw new FalloDeAplicacion('sin_sesion');
+
+  // ── 2 · La membresia se cierra, no se borra ──────────────────────────────
+  //
+  // «Quien se fue en marzo tiene que seguir apareciendo en el historico de
+  // marzo» (migracion 0002). Asi que se cierra con dos cosas distintas, y las
+  // dos hacen falta:
+  //
+  //   `hasta`        la fecha en que acabo. Es el dato del historico
+  //   `revocada_en`  el instante exacto. Es lo que hace verdad «al instante»
+  //
+  // Con `hasta` sola no bastaba, y lo encontro una prueba: poniendo hoy, la
+  // persona seguia viendo el local hasta medianoche; poniendo ayer, a quien
+  // hubiera entrado ese mismo dia le quedaba una membresia que acaba antes de
+  // empezar y la base de datos lo rechazaba. Esta razonado en la 0018.
+  //
+  // `greatest` es para la contratacion futura: si empieza el lunes que viene y
+  // se le retira hoy, la fecha de fin es la de inicio, no una anterior.
+  await sql`
+    update estook.membresia
+       set hasta = greatest(desde, current_date),
+           revocada_en = now()
+     where id = ${membresia.id}
+  `;
+
+  // ── 3 · El PIN muere al instante ─────────────────────────────────────────
+  //
+  // Este si se borra, y es la unica cosa de M4 que se borra. Un PIN retirado no
+  // tiene ningun valor historico y dejarlo puesto seria dejar la puerta abierta.
+  //
+  // **Solo donde ya no trabaja** (0284): a quien deja de llevar la empresa y sigue de camarera en un local no se
+  // le quita el PIN con el que ficha allí.
+  const pines = await sql<{ id: string }[]>`
+    delete from estook.pin n
+     using estook.local l
+     where n.persona_id = ${personaId}::uuid
+       and l.id = n.local_id
+       and l.organizacion_id = ${membresia.organizacion_id}::uuid
+       and not exists (
+         select 1 from estook.membresia m
+          where m.persona_id = n.persona_id
+            and m.organizacion_id = l.organizacion_id
+            and m.desde <= current_date
+            and (m.hasta is null or m.hasta >= current_date)
+            and (m.revocada_en is null or m.revocada_en > now())
+            and (m.alcance = 'organizacion'
+                 or (m.alcance = 'area' and m.area_id = l.area_id)
+                 or (m.alcance = 'local' and m.local_id = l.id))
+       )
+    returning n.id
+  `;
+
+  // ── 4 · Y las sesiones ───────────────────────────────────────────────────
+  //
+  // Solo si esa era su ultima membresia viva. Quien deja el Bar Puerto pero
+  // sigue en el Bar Centro no tiene por que volver a entrar: al recalcularse
+  // los permisos en la peticion siguiente, deja de ver Puerto y ya esta.
+  const vivas = await sql<{ cuantas: number }[]>`
+    select count(*)::int as cuantas
+      from estook.membresia m
+     where m.persona_id = ${personaId}
+       and m.desde <= current_date
+       and (m.hasta is null or m.hasta >= current_date)
+       and (m.revocada_en is null or m.revocada_en > now())
+  `;
+
+  const cerradas =
+    (vivas[0]?.cuantas ?? 0) > 0
+      ? 0
+      : ((
+          await sql<{ cerrar_sesiones_de: number }[]>`
+            select estook.cerrar_sesiones_de(
+              ${personaId}::uuid, ${sesion.personaId}::uuid
+            ) as cerrar_sesiones_de
+          `
+        )[0]?.cerrar_sesiones_de ?? 0);
+
+  await sql`
+    select estook.anotar(
+      ${membresia.organizacion_id}::uuid, 'revocar', 'membresia', ${membresia.id},
+      ${membresia.local_id}::uuid, null,
+      ${JSON.stringify({ persona_id: personaId, rol: membresia.rol })}::text::jsonb,
+      ${motivo}
+    )
+  `;
+
+  await publicar(sql, {
+    tipo: 'membresia.revocada',
+    organizacionId: membresia.organizacion_id,
+    localId: membresia.local_id,
+    datos: { persona_id: personaId, rol: membresia.rol },
+    correlacionId,
+  });
+
+  return { sesionesCerradas: cerradas, pinesBorrados: pines.length };
+}
+
 export const retirarAcceso = comando<EntradaRetirarAcceso, SalidaRetirarAcceso>({
   nombre: 'retirar_acceso',
   entrada: entradaRetirarAcceso,
   exige: 'accion.invitar_personas',
 
-  async ejecutar({ sql, sesion, correlacionId }, entrada) {
+  async ejecutar(contexto, entrada) {
+    const { sql, sesion } = contexto;
     if (sesion === null) throw new FalloDeAplicacion('sin_sesion');
 
     const membresias = await sql<
@@ -116,91 +232,6 @@ export const retirarAcceso = comando<EntradaRetirarAcceso, SalidaRetirarAcceso>(
       'Retirar el acceso',
     );
 
-    // ── 2 · La membresia se cierra, no se borra ──────────────────────────────
-    //
-    // «Quien se fue en marzo tiene que seguir apareciendo en el historico de
-    // marzo» (migracion 0002). Asi que se cierra con dos cosas distintas, y las
-    // dos hacen falta:
-    //
-    //   `hasta`        la fecha en que acabo. Es el dato del historico
-    //   `revocada_en`  el instante exacto. Es lo que hace verdad «al instante»
-    //
-    // Con `hasta` sola no bastaba, y lo encontro una prueba: poniendo hoy, la
-    // persona seguia viendo el local hasta medianoche; poniendo ayer, a quien
-    // hubiera entrado ese mismo dia le quedaba una membresia que acaba antes de
-    // empezar y la base de datos lo rechazaba. Esta razonado en la 0018.
-    //
-    // `greatest` es para la contratacion futura: si empieza el lunes que viene y
-    // se le retira hoy, la fecha de fin es la de inicio, no una anterior.
-    await sql`
-      update estook.membresia
-         set hasta = greatest(desde, current_date),
-             revocada_en = now()
-       where id = ${membresia.id}
-    `;
-
-    // ── 3 · El PIN muere al instante ─────────────────────────────────────────
-    //
-    // Este si se borra, y es la unica cosa de M4 que se borra. Un PIN retirado no
-    // tiene ningun valor historico y dejarlo puesto seria dejar la puerta abierta.
-    const pines = membresia.local_id
-      ? await sql<{ id: string }[]>`
-          delete from estook.pin
-           where persona_id = ${entrada.persona_id} and local_id = ${membresia.local_id}
-          returning id
-        `
-      : await sql<{ id: string }[]>`
-          delete from estook.pin
-           where persona_id = ${entrada.persona_id}
-             and local_id in (
-               select l.id from estook.local l
-                where l.organizacion_id = ${membresia.organizacion_id}
-             )
-          returning id
-        `;
-
-    // ── 4 · Y las sesiones ───────────────────────────────────────────────────
-    //
-    // Solo si esa era su ultima membresia viva. Quien deja el Bar Puerto pero
-    // sigue en el Bar Centro no tiene por que volver a entrar: al recalcularse
-    // los permisos en la peticion siguiente, deja de ver Puerto y ya esta.
-    const vivas = await sql<{ cuantas: number }[]>`
-      select count(*)::int as cuantas
-        from estook.membresia m
-       where m.persona_id = ${entrada.persona_id}
-         and m.desde <= current_date
-         and (m.hasta is null or m.hasta >= current_date)
-         and (m.revocada_en is null or m.revocada_en > now())
-    `;
-
-    const cerradas =
-      (vivas[0]?.cuantas ?? 0) > 0
-        ? 0
-        : ((
-            await sql<{ cerrar_sesiones_de: number }[]>`
-              select estook.cerrar_sesiones_de(
-                ${entrada.persona_id}::uuid, ${sesion.personaId}::uuid
-              ) as cerrar_sesiones_de
-            `
-          )[0]?.cerrar_sesiones_de ?? 0);
-
-    await sql`
-      select estook.anotar(
-        ${membresia.organizacion_id}::uuid, 'revocar', 'membresia', ${membresia.id},
-        ${membresia.local_id}::uuid, null,
-        ${JSON.stringify({ persona_id: entrada.persona_id, rol: membresia.rol })}::text::jsonb,
-        ${entrada.motivo ?? null}
-      )
-    `;
-
-    await publicar(sql, {
-      tipo: 'membresia.revocada',
-      organizacionId: membresia.organizacion_id,
-      localId: membresia.local_id,
-      datos: { persona_id: entrada.persona_id, rol: membresia.rol },
-      correlacionId,
-    });
-
-    return { sesionesCerradas: cerradas, pinesBorrados: pines.length };
+    return cerrarElPuesto(contexto, entrada.persona_id, membresia, entrada.motivo ?? null);
   },
 });

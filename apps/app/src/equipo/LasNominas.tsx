@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { puedeVer } from '@estook/permisos';
 import {
   Aviso,
   Boton,
@@ -27,6 +28,7 @@ import { usarComando } from '../ganchos/usarComando.ts';
 import { usarEsMovil } from '../ganchos/usarEsMovil.ts';
 import { usarLectura } from '../ganchos/usarLectura.ts';
 import { usarPersonaAbierta } from '../ganchos/usarPersonaAbierta.ts';
+import { NoEsTuyo } from '../piezas/NoEsTuyo.tsx';
 import { JuntoAlTitulo, OpcionDeHoja } from '../piezas/deColor.tsx';
 import { LISO_EN_COCINA, deSuColor } from '../piezas/suColor.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
@@ -51,6 +53,15 @@ import { SubirUnaNomina } from './ficha/SubirUnaNomina.tsx';
  * base: a su gente y a uno mismo, nunca a quien manda igual o más.
  */
 export function LasNominas() {
+  const { permisos } = usarSesion();
+  return puedeVer(permisos, 'dato.datos_del_equipo') ? (
+    <LasDelMes />
+  ) : (
+    <NoEsTuyo frase="Las nóminas las lleva quien tiene los datos del equipo. Las tuyas están en Mi ficha." />
+  );
+}
+
+function LasDelMes() {
   const cache = useQueryClient();
   const persona = usarPersonaAbierta();
   const { yo } = usarSesion();

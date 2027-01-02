@@ -90,7 +90,7 @@ jobs:
           fi
           gh release view "$etiqueta" --json assets --jq '.assets[].name'
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: estook-tpv-caja-para-windows
           path: apps/caja-windows/empaquetado/*.exe

@@ -519,6 +519,9 @@ describe('las puertas se cierran solas', () => {
         'poner_contrasena_con_enlace',
         'pedir_pin_por_correo',
         'pin_con_enlace',
+        // 0284 · la invitación a llevar la empresa: su llave es el enlace del correo.
+        'mirar_invitacion',
+        'aceptar_invitacion',
         // 0200 · entrar en Estook con el PIN: el código del correo la primera vez en un
         // aparato, el PIN, y uno nuevo si se ha olvidado. Con sus topes, y sin decir si un
         // correo existe.
@@ -686,6 +689,8 @@ describe('las puertas se cierran solas', () => {
         // Ni el periodo de un widget ni el recorrido de la primera vez (0084).
         'poner_el_periodo_del_widget',
         'ya_he_visto_el_recorrido',
+        // Ni lo que ya ha mirado de su primer día (0285).
+        'ya_lo_he_mirado',
         // Ni aceptar las condiciones (0278).
         'aceptar_las_condiciones',
       ].sort(),
@@ -855,6 +860,9 @@ describe('los secretos no se guardan para repetirlos', () => {
         'abrir_el_chat',
         // 0109 · el PIN nuevo que da el enlace del correo, una sola vez.
         'pin_con_enlace',
+        // 0284 · el token de quien se une por correo, y su PIN, el mismo en todos sus locales.
+        'aceptar_invitacion',
+        'crear_mi_pin',
         // 0200 · la petición del código, la llave del aparato y el token de la sesión.
         'pedir_codigo_para_entrar',
         'confirmar_codigo_para_entrar',
@@ -952,6 +960,7 @@ describe('los secretos no se guardan para repetirlos', () => {
       'mandar_otra_vez_mi_factura',
       'mi_pedido_online',
       'mi_reserva_en_la_web',
+      'mirar_invitacion',
       'mis_reservas_en_la_web',
       'pedir_en_la_tienda',
       'pedir_mi_factura',

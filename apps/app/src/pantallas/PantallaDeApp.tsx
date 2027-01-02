@@ -118,7 +118,15 @@ export function PantallaDeApp() {
     SE_MUDO[`${app.id}/${idDelDestino ?? ''}`];
   if (mudado !== undefined) return <Navigate to={`${mudado}${location.search}`} replace />;
 
-  const destino = idDelDestino === undefined ? undefined : destinoPorId(app, idDelDestino);
+  const pedido = idDelDestino === undefined ? undefined : destinoPorId(app, idDelDestino);
+  // Una pestaña que no es de su puesto tampoco se abre por su dirección: se entra por la primera que sí lo es.
+  const suyas = pedido?.vistas.filter(
+    (v) => v.permiso === undefined || puedeVer(permisos, v.permiso),
+  );
+  const destino =
+    pedido === undefined || suyas === undefined || suyas.length === 0
+      ? pedido
+      : { ...pedido, vistas: suyas };
 
   /*
     Sin destino en la direccion, o con uno que no existe, se manda a donde entra

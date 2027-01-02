@@ -4,24 +4,32 @@ import { Aviso, Boton, Campo, ErrorEnCristiano } from '@estook/ui';
 import type { Ajuste } from '../pantallas/lasSeccionesDeAjustes.ts';
 import { usarSesion, type QuienSoy } from '../sesion/Sesion.tsx';
 import { usarLaHojaAbierta } from '../ganchos/usarLaHojaAbierta.ts';
+import { usarLectura } from '../ganchos/usarLectura.ts';
 import { Filas, type DeLaSeccion } from './Filas.tsx';
 import { HojaDelAjuste } from './HojaDelAjuste.tsx';
 import { AlPie, FilaConInterruptor } from './piezas.tsx';
+import { PropietariosYManagers } from './PropietariosYManagers.tsx';
+import { cuantosLaLlevan, type QuienLlevaLaEmpresa } from './quienLaLleva.ts';
 
 type LaOrganizacion = NonNullable<QuienSoy['organizacion']>;
 
 /**
- * **Ajustes › Empresa y seguridad** (M4 y la 0142): lo que vale para todos los locales. El nombre, exigir el
+ * **Ajustes › Empresa y seguridad** (M4 y la 0142): lo que vale para todos los locales. Quién la lleva (0284), el nombre, exigir el
  * doble factor a todos y el correo con el que se vuelve a entrar el día que se pierda el acceso.
  *
  * Solo sale a quien lleva la empresa entera (0137), y **no es lo que protege**: lo protege la política de la
  * base sobre `estook.organizacion`. La versión es el control optimista: si otra persona lo cambia a la vez,
  * el servidor para y lo dice en vez de pisarlo.
  */
-export function Organizacion({ ajustes, sabe }: DeLaSeccion) {
+export function Organizacion({ ajustes, sabe, soloMirar }: DeLaSeccion) {
   const { yo } = usarSesion();
   const { abierto, cerrar } = usarLaHojaAbierta('organizacion', ajustes);
   const organizacion = yo?.organizacion ?? null;
+  const quien = usarLectura<QuienLlevaLaEmpresa>(
+    'quien_lleva_la_empresa',
+    {},
+    ajustes.some((a) => a.id === 'propietarios-y-managers'),
+  );
   if (organizacion === null) return null;
   const elDobleFactor = ajustes.find((a) => a.id === 'acceso-de-la-organizacion');
   const deFila = ajustes.filter((a) => a !== elDobleFactor);
@@ -31,6 +39,8 @@ export function Organizacion({ ajustes, sabe }: DeLaSeccion) {
         ajustes={deFila}
         sabe={sabe}
         pone={{
+          'propietarios-y-managers':
+            quien.data === undefined ? undefined : cuantosLaLlevan(quien.data),
           'nombre-del-negocio': organizacion.nombre,
           'correo-de-recuperacion': organizacion.correoDeRecuperacion ?? undefined,
         }}
@@ -39,6 +49,15 @@ export function Organizacion({ ajustes, sabe }: DeLaSeccion) {
           <DobleFactorParaTodos ajuste={elDobleFactor} organizacion={organizacion} />
         )}
       </Filas>
+      {abierto?.id === 'propietarios-y-managers' && (
+        <PropietariosYManagers
+          ajuste={abierto}
+          la={quien.data}
+          falla={quien.isError}
+          soloMirar={soloMirar}
+          alCerrar={cerrar}
+        />
+      )}
       {abierto?.id === 'nombre-del-negocio' && (
         <UnCampo
           ajuste={abierto}

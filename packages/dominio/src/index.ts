@@ -1473,6 +1473,12 @@ export type { AjusteParaOtroDia } from './ajustes.ts';
 
 // ── El PIN y la contraseña (0109) ────────────────────────────────────────────
 export { ENLACE_POR_CORREO } from './enlaces-por-correo.ts';
+export {
+  INVITACION_POR_CORREO,
+  PUESTOS_POR_CORREO,
+  seEligenLosLocales,
+  type PuestoPorCorreo,
+} from './invitaciones.ts';
 export { ENTRAR_CON_PIN, pideElCodigoCadaVez } from './entrar-con-pin.ts';
 export type { ParaQueEsElEnlace } from './enlaces-por-correo.ts';
 

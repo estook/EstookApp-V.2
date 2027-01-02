@@ -262,6 +262,20 @@ function ElPin({
     await alCambiar();
   }
 
+  /** El mismo en todos sus locales de esta empresa (0284): quien lleva cinco no apunta cinco. */
+  async function ponermeElMismo() {
+    setError(null);
+    setPoniendo(true);
+    const respuesta = await cliente.ejecutar<{ pin: string }>('crear_mi_pin', {});
+    setPoniendo(false);
+    if (!respuesta.ok) {
+      setError(respuesta.error);
+      return;
+    }
+    setNuevo({ local: 'todos tus restaurantes', pin: respuesta.datos.pin });
+    await alCambiar();
+  }
+
   if (nuevo !== null) {
     return (
       <HojaDelAjuste ajuste={ajuste} pie="guardar" sinAhoraNo alCerrar={alCerrar}>
@@ -315,6 +329,18 @@ function ElPin({
             </p>
             {otros.length > 0 && (
               <ul className="aj-enlista" aria-label="Tu PIN en otros locales">
+                <li className="largo">
+                  <Que titulo="Todos mis restaurantes" debajo="Un solo PIN para todos" />
+                  <Boton
+                    tamano="s"
+                    disabled={poniendo}
+                    onClick={() => {
+                      void ponermeElMismo();
+                    }}
+                  >
+                    El mismo en todos
+                  </Boton>
+                </li>
                 {otros.map((pin) => (
                   <li key={pin.localId}>
                     <Que

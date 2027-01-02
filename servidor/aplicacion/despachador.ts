@@ -23,7 +23,7 @@ import {
   type LoQueHizoElReloj,
 } from './reloj.ts';
 import { dejoCorreos, dejoMoviles, mandarLosCorreosDeLosAvisos } from './avisos.ts';
-import { laBienvenidaDe } from './las-condiciones.ts';
+import { losDeDespues } from './las-condiciones.ts';
 import { mandarLoDelMovil, type LoQueHizoElMovil } from './al-movil.ts';
 import { darLosToques } from './al-segundo.ts';
 import { mirandoLoQueCambia, tocarLoQueCambia } from './la-carta-avisa.ts';
@@ -697,20 +697,20 @@ export function crearDespachador(puertos: Puertos): Despachador {
       await darLosToques(quien.correlacionId);
 
       // Lo que va después de guardar y no puede deshacerlo: los avisos al móvil y los correos.
-      const bienvenida = laBienvenidaDe(quien.correlacionId);
+      const correos = losDeDespues(quien.correlacionId);
       const avisarAFuera = async (): Promise<void> => {
-        // La bienvenida de una cuenta recién creada (0278).
-        if (bienvenida !== null && resultado.estado === 'ok') {
+        // La bienvenida de una cuenta recién creada (0278), o que hay otro propietario (0284).
+        for (const correo of resultado.estado === 'ok' ? correos : []) {
           try {
             await puertos.enTransaccion(
               { tokenDeSesion: null, correlacionId: quien.correlacionId },
               async (contexto) => {
-                await contexto.correo?.mandar(bienvenida);
+                await contexto.correo?.mandar(correo);
               },
             );
           } catch (fallo) {
             await apuntarUnFallo(fallo, {
-              mensaje: 'el correo de bienvenida no ha salido',
+              mensaje: 'un correo de después de guardar no ha salido',
               correlacionId: quien.correlacionId,
             });
           }

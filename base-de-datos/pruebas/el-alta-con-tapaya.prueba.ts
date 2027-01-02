@@ -54,6 +54,8 @@ function tapayaDeMentira() {
   const papeles: { comercio: string; papel: PapelParaSubir }[] = [];
   const respuestas: { comercio: string; item: string; respuesta: RespuestaATapaya }[] = [];
   const invitaciones: { comercio: string; persona: string; correo: boolean }[] = [];
+  const nombres: string[] = [];
+  let sinNombre = false;
   let invitacion: InvitacionDeTapaya = {
     como: 'hecho',
     enlace: 'https://platform.tapaya.com/stakeholder/el-enlace-de-pruebas',
@@ -89,6 +91,11 @@ function tapayaDeMentira() {
       invitaciones.push({ comercio, persona, correo });
       return Promise.resolve(invitacion);
     },
+    ponerElNombre(comercio, nombre) {
+      if (sinNombre) return Promise.reject(new TapayaNoContesta(503, ''));
+      nombres.push(`${comercio} · ${nombre}`);
+      return Promise.resolve();
+    },
   };
   return {
     tapaya,
@@ -96,6 +103,11 @@ function tapayaDeMentira() {
     papeles,
     respuestas,
     invitaciones,
+    /** El nombre que ve quien paga, cada vez que se pone. */
+    nombres,
+    sinPonerElNombre: (si: boolean) => {
+      sinNombre = si;
+    },
     invitara: (nueva: InvitacionDeTapaya) => {
       invitacion = nueva;
     },
@@ -815,5 +827,45 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
       'Ya puedes cobrar los pedidos online',
       'No se ha aprobado cobrar los pedidos online',
     ]);
+  });
+
+  it('quien paga ve el nombre del local, no el fiscal: también si cambia o Tapaya no contesta (0282)', async () => {
+    const { rows } = await base.bd.query<{ nombre: string }>(
+      'select nombre from estook.local where id = $1',
+      [localId],
+    );
+    const nombre = rows[0]?.nombre ?? '';
+    const ficha = (nuevo: string) =>
+      api.ejecutar(elena, 'guardar_donde_esta', {
+        nombre: nuevo,
+        direccion: null,
+        codigo_postal: null,
+        poblacion: null,
+        provincia: null,
+        telefono: null,
+      });
+    mentira.nombres.length = 0;
+    mentira.decir({ estado: 'activado', internet: 'activado', motivo: null, loQueFalta: [] });
+    losDatos(await api.ejecutar(elena, 'mirar_el_cobro_con_tarjeta', {}));
+    // Guardar la ficha sin tocar el nombre no le pregunta nada a Tapaya.
+    losDatos(await ficha(nombre));
+    losDatos(await ficha('Casa Lur'));
+    expect(mentira.nombres).toEqual([`comercio-1 · ${nombre}`, 'comercio-1 · Casa Lur']);
+
+    // Si no contesta, el local cambia de nombre igual, y «Mirar cómo va» lo arregla después.
+    mentira.sinPonerElNombre(true);
+    losDatos(await ficha('Casa Lur Centro'));
+    mentira.sinPonerElNombre(false);
+    losDatos(await api.ejecutar(elena, 'mirar_el_cobro_con_tarjeta', {}));
+    expect(mentira.nombres.at(-1)).toBe('comercio-1 · Casa Lur Centro');
+
+    // Con el cobro solo en el local no hay página de pago que nombrar.
+    await base.bd.query(
+      "update estook.cobro_con_tarjeta set internet = 'no_pedido' where local_id = $1",
+      [localId],
+    );
+    mentira.nombres.length = 0;
+    losDatos(await ficha(nombre));
+    expect(mentira.nombres).toEqual([]);
   });
 });

@@ -183,5 +183,6 @@ export function soloPorInternet(
     subirUnPapel: NO_TOCA,
     contestar: NO_TOCA,
     invitar: NO_TOCA,
+    ponerElNombre: NO_TOCA,
   };
 }

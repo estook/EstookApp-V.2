@@ -42,6 +42,6 @@
 
 ## 4 · Lo que no se ha podido comprobar
 
-- **Cuándo se manda la IP.** Su documentación dice que mientras falte un papel la rechaza entera, y los papeles se suben después del alta. Está entre [lo que hay que preguntarles](../estook-tpv-android-y-el-cobro.md) (12.6, la 27).
+- **Cuándo se manda la IP.** Su documentación dice que mientras falte un papel la rechaza entera, y los papeles se suben después del alta. Está entre [lo que hay que preguntarles](../estook-tpv-android-y-el-cobro.md) (12.6).
 - **Un alta con internet en su entorno de pruebas**: nadie ha hecho ninguna todavía. Es el punto C de lo que Richi probará al final.
-- **Cobrar en la puerta del cliente.** El alta dice que se cobra en un sitio fijo, y su documentación distingue el que cobra fuera. No se cambia hasta que contesten (12.6, la 28).
+- **Cobrar en la puerta del cliente.** El alta dice que se cobra en un sitio fijo, y su documentación distingue el que cobra fuera. No se cambia hasta que contesten (12.6).

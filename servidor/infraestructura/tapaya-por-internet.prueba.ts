@@ -89,6 +89,38 @@ describe('abrir su página de pago', () => {
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('sin red')));
     await expect(tapaya.abrir(QUE)).rejects.toBeInstanceOf(TapayaNoContesta);
   });
+
+  it('con demasiadas peticiones a la vez se vuelve a pedir, con el mismo número (0282)', async () => {
+    const claves: unknown[] = [];
+    const responde = (...estados: number[]) => {
+      claves.length = 0;
+      vi.stubGlobal('fetch', (_url: string, init: RequestInit) => {
+        claves.push((init.headers as Record<string, string>)['Idempotency-Key']);
+        const estado = estados[Math.min(claves.length, estados.length) - 1] ?? 500;
+        return Promise.resolve(
+          new Response(
+            JSON.stringify(
+              estado === 200 ? { id: 'cs_1', url: 'https://checkout.tapaya.com/cs_1' } : {},
+            ),
+            { status: estado },
+          ),
+        );
+      });
+    };
+    responde(429, 200);
+    expect((await tapaya.abrir(QUE)).sesion).toBe('cs_1');
+    expect(claves).toEqual([`pedido-${PEDIDO}`, `pedido-${PEDIDO}`]);
+
+    // Dos veces y no más, y no es algo nuestro que arreglar: vale al volver a darle.
+    responde(429);
+    await expect(tapaya.abrir(QUE)).rejects.toBeInstanceOf(TapayaNoContesta);
+    expect(claves).toHaveLength(2);
+
+    // Lo que no acepta no se repite.
+    responde(400);
+    await expect(tapaya.abrir(QUE)).rejects.toBeInstanceOf(TapayaSinPreparar);
+    expect(claves).toHaveLength(1);
+  });
 });
 
 describe('cobrar, soltar y devolver', () => {

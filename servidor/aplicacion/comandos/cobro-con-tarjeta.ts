@@ -32,7 +32,12 @@ import { enNombreDelSistema } from '../pago.ts';
 import { losDatosFiscales, type DatosFiscales } from '../datos-fiscales.ts';
 import { laEmpresaQueVende } from '../quien-vende.ts';
 import { apuntarUnFallo } from '../../infraestructura/fallos.ts';
-import { laTapaya, loQueNoHizoTapaya, ponerAlDia } from '../cobro-con-tarjeta.ts';
+import {
+  laTapaya,
+  loQueNoHizoTapaya,
+  ponerAlDia,
+  ponerElNombreAlPagar,
+} from '../cobro-con-tarjeta.ts';
 
 /**
  * **El alta del cobro con tarjeta** (Estook Pay · 2 · 1, decisión 0161; maqueta aprobada el
@@ -585,6 +590,9 @@ export const empezarElCobroConTarjeta = comando<
              cuenta_acaba_en = excluded.cuenta_acaba_en, papeles_en = null,
              activado_en = null, rechazado_en = null
     `;
+    if (local.su_carta !== null) {
+      await ponerElNombreAlPagar(contexto, tapaya, comercio, local.nombre);
+    }
     return { estado: 'revisando' };
   },
 });
@@ -861,7 +869,16 @@ export const mirarElCobroConTarjeta = comando<
     const comercio = fila.tapaya_comercio;
     try {
       const alta = await tapaya.elAlta(comercio);
-      return { estado: (await ponerAlDia(contexto, comercio, alta)).estado };
+      const { estado } = await ponerAlDia(contexto, comercio, alta);
+      if (alta.internet === 'activado') {
+        const [local] = await contexto.sql<{ nombre: string }[]>`
+          select nombre from estook.local where id = ${localId}::uuid
+        `;
+        if (local !== undefined) {
+          await ponerElNombreAlPagar(contexto, tapaya, comercio, local.nombre);
+        }
+      }
+      return { estado };
     } catch (fallo) {
       return loQueNoHizoTapaya(contexto, fallo, 'mirar cómo va el alta');
     }

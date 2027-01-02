@@ -8,6 +8,7 @@ import {
 } from '@estook/dominio';
 import { publicar } from '../../eventos/bandeja.ts';
 import { elLocalDeLaSesion, laOrganizacionDeLaSesion, respondido } from '../alta.ts';
+import { elNombreHaCambiado } from '../cobro-con-tarjeta.ts';
 import { comando, FalloDeAplicacion } from '../contrato.ts';
 import { hayPuertasEnLaBase } from '../las-puertas.ts';
 
@@ -136,6 +137,9 @@ export const guardarDondeEsta = comando<EntradaDondeEsta, { localId: string }>({
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaSesion(contexto);
     const organizacionId = laOrganizacionDeLaSesion(contexto);
+    const [antes] = await contexto.sql<{ nombre: string }[]>`
+      select nombre from estook.local where id = ${localId}
+    `;
 
     await contexto.sql`
       update estook.local
@@ -165,6 +169,10 @@ export const guardarDondeEsta = comando<EntradaDondeEsta, { localId: string }>({
     `;
 
     await respondido(contexto, localId, 'donde_esta');
+    // El que ve quien le paga un pedido online (0282).
+    if (antes?.nombre !== entrada.nombre) {
+      await elNombreHaCambiado(contexto, localId, entrada.nombre);
+    }
 
     await publicar(contexto.sql, {
       tipo: 'local.ficha_cambiada',

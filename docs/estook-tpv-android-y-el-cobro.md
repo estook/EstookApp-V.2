@@ -564,15 +564,7 @@ hay que preguntar:
 - **El número de teléfonos por local tiene un límite**: «If the merchant has no free terminal left,
   it says so». **No dicen cuántos ni cuánto cuesta otro.**
 
-**Lo que queda por preguntar, por orden de importancia:**
-
-8. **Cuántos teléfonos puede activar cada local**, si uno más cuesta dinero, y qué pasa al cambiar o
-   perder uno. Estook no cobra por aparato, y un bar con reparto puede tener cinco o seis.
-9. **Si hay cuota fija** por local, por aparato o por mes sin uso, además de la comisión.
-10. **El importe mínimo** que se puede cobrar en euros: un café son 1,30 €.
-11. **La tasa del contracargo en euros**, y si se puede devolver la comisión al devolver una venta.
-12. **Cuánto tarda en aprobarse un autónomo** español de verdad, y qué pasa si lo rechazan.
-13. **A quién llama el bar** si no puede cobrar un sábado por la noche, y si contestan en castellano.
+**Lo que queda por preguntar está todo junto en el 12.6**, para la reunión (2-ene).
 
 ## 12 · Cobrar por internet con Tapaya, para los pedidos online
 
@@ -628,7 +620,7 @@ prueba en su entorno de pruebas antes de programarlo.
 - **Una vez mandada al procesador, no se puede cambiar** (error `PROC-0003`). Hoy solo está dado de alta
   IKATZ, en pruebas y **solo para el local**: para probar el pago por internet hace falta el alta de otro local.
 - **La comisión no va en el alta**: es una oferta de precio («commission profile») de la cuenta de Estook, y se coge la que haya
-  puesta. Para cambiarla se crea otra. **Cómo se pasa a ella un comercio ya dado de alta no está escrito**: se pregunta (12.6).
+  puesta. Para cambiarla se crea otra. **Cómo se pasa a ella un comercio ya dado de alta no está escrito**: se pregunta (12.6, la 9).
 - **Las direcciones a las que vuelve el cliente** se dejan entrar en su panel, en Online payments › Defaults (visto por Richi el 31-dic): `https://estook.com`.
 - **Pide la web del negocio, y la dirección tiene que llevar `www`.** Quien no tenga web puede dar
   `https://www.estook.com/carta/<local>`, que lleva a su carta (comprobado).
@@ -649,35 +641,64 @@ prueba en su entorno de pruebas antes de programarlo.
 
 Los ejemplos con importes, y la comparación con otros, en la 0261, apartado 6.
 
-### 12.6 Lo que hay que preguntar, además de 11.4
+### 12.6 Las preguntas de la reunión
 
-En la reunión de hacia el 8 de enero, por orden de importancia:
+**Releída su documentación entera el 2 de enero de 2027** ([0282](decisiones/0282-tapaya-lo-que-no-espera-a-la-reunion.md)). Esta es la única lista, con lo del local y lo de internet, por orden de importancia:
 
-14. **La tarifa por internet, por escrito**: si es una sola o cambia con las tarjetas de empresa y las de fuera de Europa, y si
-    lleva IVA.
-15. **Retener con su página y cobrar al aceptar**: si funciona con tarjeta, Apple Pay y Google Pay, cuántos días aguanta, **si
-    soltarlo cuesta algo**, y cuánto tarda el cliente en dejar de verlo en su banco.
-16. **Si su página de pago está en castellano**, y si va a estar en catalán, gallego y euskera.
-17. **Cambiar la comisión a un restaurante ya dado de alta**: cómo se hace, y desde cuándo cuenta.
-18. **El alta con las dos cosas a la vez**: si retrasa la aprobación, qué pasa si aprueban una y la otra no, y si de verdad no se
-    puede añadir internet después.
-19. **Si al devolver un pedido devuelven su comisión.**
-20. **Bizum por internet**: si lo van a tener, y cuándo.
-21. **El importe mínimo por internet**, y si guardan una parte del dinero a los negocios nuevos.
-22. **Cuántas peticiones deja su API**, para una cena de sábado con muchos locales a la vez.
-23. **Una empresa con varios locales. Es la primera que hay que hacer.** Su documentación dice que un CIF repetido en otro comercio
-    de la misma plataforma se rechaza (`DUPLICATE_REGISTRATION_NUMBER`), y Estook da de alta un comercio por local. ¿Cómo se da de
-    alta el segundo local de la misma sociedad: otro comercio con permiso, o un solo comercio con varios locales? ¿Y cómo se separa
-    entonces el dinero de cada uno? (Visto el 1-ene de 2027.)
-24. **Las sucursales de un mismo comercio** (`GET /integrator/merchant/{id}/location`): su API las lee y cada pago dice de cuál es,
-    pero no dice cómo se crean. ¿Cómo se abre la segunda, y su tienda online?
-25. **Con sucursales, ¿puede cada una cobrar en su propia cuenta bancaria**, y salir con su nombre en el extracto del cliente?
-26. **Los ingresos de los pagos online**, ¿dicen también de qué sucursal son? ¿Y qué pasa si una se cierra?
-27. **La IP de quien firma** (`signerIp`): su API la rechaza mientras falte un papel (`API-0034`), y los papeles se suben después del
-    alta. ¿Cuándo y cómo se manda?
-28. **Cobrar con tarjeta en la puerta del cliente**: ¿hay que marcar `mobile` desde el alta, además de `fixed`? ¿Cambia el precio?
+1. **Una empresa con varios locales. Es la primera.** «Un CIF repetido se rechaza (`DUPLICATE_REGISTRATION_NUMBER`), y nosotros damos de alta un comercio por local. ¿Podéis dejar repetirlo? Si no, ¿cómo se crea la segunda sucursal de un comercio, y puede cobrar cada una en su cuenta del banco, con su nombre en el extracto y en la página de pago?»
+2. **El castellano.** «¿En qué idiomas está vuestra página de pago? Los campos sueltos solo están en inglés, checo, eslovaco y lituano. ¿Cuándo el castellano? ¿Y el catalán, el gallego y el euskera?»
+3. **La tarifa, por escrito**, en el local y por internet. «Vuestra web dice un precio por pago, sea la tarjeta que sea; el panel de pruebas enseña más para las de empresa y las de fuera de Europa. ¿Cuál es la nuestra? ¿Lleva IVA? ¿Puede un bar elegir el 1,39 % sin fijo?»
+4. **Soltar y devolver.** «Si el restaurante no acepta el pedido y soltamos lo retenido, ¿cuesta algo? ¿Se puede retener igual con Apple Pay y Google Pay? Y al devolver un pedido, ¿le devolvéis vuestra comisión?»
+5. **Cuántos teléfonos puede activar cada local**, qué pasa al cambiar o perder uno, y cuánto más se puede subir después del alta. Y cómo se encienden los Sunmi sin Google.
+6. **Cobrar en la puerta.** «Un restaurante que empieza a repartir después de darse de alta, ¿cómo añade `mobile`? ¿Cambia su precio?»
+7. **El tope de peticiones.** «Son 100 por minuto y por dirección de internet, y todos nuestros locales salen por las mismas. Cada pedido pagado son más de cinco. ¿Nos lo podéis subir?»
+8. **Añadir internet después.** «Una vez mandada el alta, el canal se cierra (`PROC-0003`). IKATZ está solo para el local. ¿Cómo se le añade internet?»
+9. **Cambiar la comisión de un restaurante ya dado de alta**: quién lo hace, y desde cuándo cuenta. Su API deja pedir un precio (`pricing-request`), pero no dice que con eso cambie.
+10. **La tasa de una reclamación, en euros.** En el panel sale en libras.
+11. **El importe mínimo**, en el local y por internet. Un café son 1,30 €.
+12. **La IP de quien firma.** «Vuestra API no la acepta hasta que no falta ningún papel (`API-0034`), y entonces ya lo mandáis vosotros. ¿Nos la podéis aceptar al crear el alta?»
+13. **Quién contesta un sábado por la noche.** Su soporte contesta de lunes a viernes, y en 24 horas lo urgente. ¿Hay un teléfono? ¿En castellano?
+14. **Bizum por internet**, si lo van a tener; cuánto se tarda de verdad en aprobar a un autónomo español; y la certificación MPoC, que no tienen publicada.
+
+**Lo que ya no hay que preguntar**, porque lo dice su documentación:
+
+| Qué                                                        | Qué dice                                                                                                         |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Cuota fija, alta, aparatos, pagos rechazados, ingresos     | Nada de eso se cobra. Tampoco por devolver (su página de precios)                                                |
+| Guardar una parte del dinero a los negocios nuevos         | No: «no extended hold on the first payout», y sin mínimo para ingresar                                           |
+| Retener y cobrar después con su página                     | Sí. Hasta cuándo aguanta viene en cada pago (`authorizationExpiresAt`)                                           |
+| Pedir el local e internet a la vez                         | Cada uno se aprueba aparte: si rechazan uno, el otro sigue                                                       |
+| Las cuentas del banco de un comercio con varias sucursales | Son del comercio, no de la sucursal. Cambiar una la revisan ellos a mano                                         |
+| De qué sucursal es cada ingreso                            | Lo dice cada línea del ingreso (`locationId`)                                                                    |
+| Cobrar en la puerta                                        | Sí, diciéndolo al dar el alta: `mobile`, «on the go or at the customer's location»                               |
+| Cuántas peticiones deja su API                             | 100 por minuto y por dirección de internet. Pasado de ahí, `429`                                                 |
+| Cuándo se manda la IP de quien firma                       | Cuando no falta nada, y antes de que lo manden al banco                                                          |
+| Cuánto tarda en aprobarse un alta                          | «Normalmente, minutos»; puede tardar más. Antes, la revisión suya y la firma del contrato                        |
+| Si Cloud Accept va en el mismo aparato                     | No: para eso está su programa dentro de nuestra app ([0161](decisiones/0161-estook-pay-2-cobrar-con-tarjeta.md)) |
+
+### 12.7 Lo que hace falta para encenderlo de verdad
+
+Por este orden. **Menos la prueba, nada de esto se hace hasta que Richi cierre la tarifa**, y hasta entonces no se ofrece a nadie.
+
+| N.º | Qué                                                                                                                                                                                                              | Quién                              |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| 1   | **La prueba entera en su entorno de pruebas**, con una cuenta nueva: [los pasos](pasos/pasos-de-pagar-online.md)                                                                                                 | Richi                              |
+| 2   | **La tarifa y el contrato con Tapaya**, por escrito                                                                                                                                                              | Richi                              |
+| 3   | **Quién firma por Estook**: el titular, autónomo o sociedad                                                                                                                                                      | Richi, con su gestoría             |
+| 4   | **Crear la cuenta de verdad** en su panel: «Create a live organization». Es otra cuenta, con su clave y sin nada de la de pruebas                                                                                | Richi                              |
+| 5   | **Prepararla igual que la de pruebas** ([pasos](pasos/pasos-de-pagar-online.md), apartado 2): las dos ofertas de precio con la tarifa acordada **y marcadas como las de por defecto**; sin ellas el alta no sale | Richi, con la IA al lado           |
+| 6   | **`https://estook.com` en «Allowed websites»**, y los avisos a la misma dirección que la de pruebas, con **su** secreto, que es otro                                                                             | Richi, con la IA al lado           |
+| 7   | **Google Pay pide un número de comercio de Google** para cobrar de verdad. Apple Pay, en su página, no pide nada                                                                                                 | Se les pregunta al crear la cuenta |
+| 8   | **Los tres secretos de Supabase a la vez**: `TAPAYA_CLAVE_SECRETA`, `TAPAYA_SECRETO_DE_LOS_AVISOS` y `TAPAYA_ENTORNO` con el valor `real`. Con uno de cada no funciona                                           | Richi                              |
+| 9   | **Lo hecho en pruebas no pasa al de verdad**: cada local hace su alta otra vez. Estook ya lo separa solo                                                                                                         | Nada que hacer                     |
+| 10  | **Cobrar 1 € de verdad y devolverlo**, en el local y por internet, antes que nadie                                                                                                                               | Richi                              |
+| 11  | **Solo con el plan Estook Pay**: al pasar al de verdad, ya no manda la lista de cuentas que prueban, sino el plan. Hoy Pay no se vende                                                                           | La IA, cuando Richi abra Pay       |
 
 ## Fuentes
+
+Leídas el 2 de enero de 2027, para el 12.6 y el 12.7.
+
+- Tapaya · [Documentación entera](https://docs.tapaya.com/llms-full.txt) · [OpenAPI](https://api.tapaya.com/openapi/v1.json) · [Precios](https://tapaya.com/en/pricing)
 
 Leídas el 6 de noviembre de 2026.
 

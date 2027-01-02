@@ -4279,3 +4279,7 @@ _2 de enero de 2027._ **El logo del local sale en su ticket, y ningún ticket lo
 ### Cada dato, una sola vez
 
 _2 de enero de 2027._ **El NIF se escribe al pagar, y nadie lo vuelve a pedir** ([0281](decisiones/0281-cada-dato-una-sola-vez.md), migración 0221, con API). Al tener el código postal aparte salió el resto: se sabe antes de cobrar si allí se pueden hacer tickets, y si la cuota lleva IVA. Por el camino apareció que la página de Stripe pisaba la dirección fiscal con la de la tarjeta, y que Verifacti se quedaba con los datos viejos.
+
+### Tapaya, lo que no espera a la reunión
+
+_2 de enero de 2027._ **Quien paga ve el nombre del bar, no el de la sociedad** ([0282](decisiones/0282-tapaya-lo-que-no-espera-a-la-reunion.md), con API). Al leer su documentación entera otra vez, la mitad de las preguntas de la reunión ya estaban contestadas. El alta y el pago de prueba los escribe Richi con una cuenta nueva.

@@ -364,6 +364,45 @@ async function avisarDelAlta(
   }
 }
 
+/**
+ * **El nombre del local en la página de pago** (0282), el que conoce quien paga: sin él sale el fiscal. **Nunca
+ * rompe** lo que se estaba haciendo: si Tapaya no contesta, «Mirar cómo va» lo vuelve a poner.
+ */
+export async function ponerElNombreAlPagar(
+  contexto: Contexto,
+  tapaya: Tapaya,
+  comercio: string,
+  nombre: string,
+): Promise<void> {
+  try {
+    await tapaya.ponerElNombre(comercio, nombre);
+  } catch (fallo) {
+    await apuntarUnFallo(fallo, {
+      mensaje: 'el nombre del local no se ha puesto en su página de pago',
+      correlacionId: contexto.correlacionId,
+    });
+  }
+}
+
+/** Lo mismo, cuando el local cambia de nombre: solo si cobra por internet con el Tapaya de ahora. */
+export async function elNombreHaCambiado(
+  contexto: Contexto,
+  localId: string,
+  nombre: string,
+): Promise<void> {
+  const tapaya = contexto.cobroConTarjeta ?? null;
+  if (tapaya === null || !(await hayPagoOnlineEnLaBase(contexto))) return;
+  const [fila] = await enNombreDelSistema(
+    contexto,
+    () => contexto.sql<{ comercio: string }[]>`
+      select tapaya_comercio as comercio from estook.cobro_con_tarjeta
+       where local_id = ${localId}::uuid and entorno = ${tapaya.entorno}
+         and tapaya_comercio is not null and internet <> 'no_pedido'
+    `,
+  );
+  if (fila !== undefined) await ponerElNombreAlPagar(contexto, tapaya, fila.comercio, nombre);
+}
+
 // ── Los avisos de Tapaya ─────────────────────────────────────────────────────────
 
 /** Lo que se espera a su API dentro de un aviso, que hay que contestar en menos de 10 s. */

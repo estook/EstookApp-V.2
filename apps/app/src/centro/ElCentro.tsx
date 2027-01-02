@@ -34,6 +34,7 @@ import { usarElAncho } from '../ganchos/usarElAncho.ts';
 import {
   usarComoSeLlama,
   usarEntrarEn,
+  usarLoDeSuCentro,
   usarLosMios,
   usarMisRestaurantes,
 } from '../ganchos/usarElCentro.ts';
@@ -73,8 +74,22 @@ export function ElCentro() {
     <Routes>
       <Route element={<Marco />}>
         <Route index element={<Resumen />} />
-        <Route path="appcc" element={<ElAppccDeTodos />} />
-        <Route path="comparar" element={<Comparar />} />
+        <Route
+          path="appcc"
+          element={
+            <SiEsSuyo que="appcc">
+              <ElAppccDeTodos />
+            </SiEsSuyo>
+          }
+        />
+        <Route
+          path="comparar"
+          element={
+            <SiEsSuyo que="comparar">
+              <Comparar />
+            </SiEsSuyo>
+          }
+        />
         <Route path="avisos" element={<AvisosDeTodos />} />
         <Route path="chat" element={<ElChat />} />
         <Route path="chat/:canal" element={<ElChat />} />
@@ -92,6 +107,23 @@ export function ElCentro() {
 function AlResumen() {
   const { search } = useLocation();
   return new URLSearchParams(search).has(EN_QUE_LOCAL) ? null : <Navigate replace to="/" />;
+}
+
+/** Lo que no está en su menú tampoco se abre por su dirección: un enlace de otro lleva al inicio. */
+function SiEsSuyo({
+  que,
+  children,
+}: {
+  readonly que: 'appcc' | 'comparar';
+  readonly children: ReactNode;
+}) {
+  const lleva = usarLoDeSuCentro();
+  const { isPending, fetchStatus } = usarMisRestaurantes();
+  // Sin saberlo (sin señal, o no contesta), la pantalla dice lo que le pasa.
+  if (lleva === null) {
+    return isPending && fetchStatus === 'fetching' ? <Cargando que="tus restaurantes" /> : children;
+  }
+  return lleva[que] ? children : <Navigate replace to="/" />;
 }
 
 const NOMBRES: Readonly<Record<string, string>> = {
@@ -130,7 +162,7 @@ function Marco() {
   const [, primero = '', segundo = ''] = pathname.split('/');
   const donde = primero === '' ? 'resumen' : primero;
   const llevaCifras = nombre === 'Centro de control';
-  const conCifras = restaurantes?.filter((r) => r.ventas !== null).length;
+  const lleva = usarLoDeSuCentro();
   const sitio = (id: string, comoSeLlama: string, icono: Icono, cuantos = 0): SitioDelCentro => ({
     id,
     nombre: comoSeLlama,
@@ -139,11 +171,8 @@ function Marco() {
   });
   const sitios = [
     sitio('resumen', llevaCifras ? 'Resumen' : 'Inicio', IconoPanel),
-    ...(restaurantes?.some((r) => r.llevaElAppcc === true) === true
-      ? [sitio('appcc', 'APPCC', IconoInspeccion)]
-      : []),
-    // Con uno solo del que se ven las cifras no hay con quién comparar.
-    ...(llevaCifras && mios.length > 1 && (conCifras ?? 2) > 1
+    ...(lleva?.appcc === true ? [sitio('appcc', 'APPCC', IconoInspeccion)] : []),
+    ...((lleva?.comparar ?? (llevaCifras && mios.length > 1))
       ? [sitio('comparar', 'Comparar', IconoNegocio)]
       : []),
     sitio('avisos', 'Avisos', IconoAvisos, campana.sinLeer),

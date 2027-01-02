@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DIRECCION_DE_ESTOOK, elTextoSobreElColor } from '@estook/dominio';
+import { puedeVer } from '@estook/permisos';
 import {
   Aviso,
   Boton,
@@ -73,7 +74,7 @@ function elDia(dia: string, hoy: string): string {
 }
 
 export function Reservas() {
-  const { yo } = usarSesion();
+  const { yo, permisos } = usarSesion();
   const conTpv = yo?.cuenta?.conEstookTpv !== false;
   const [dia, setDia] = useState<string | null>(null);
   const lectura = usarLectura<LasReservas>(
@@ -83,7 +84,11 @@ export function Reservas() {
     true,
   );
   // Los ajustes los lee quien lleva los Ajustes del TPV: a los demás, sin la tarjeta de la web.
-  const ajustes = usarLectura<LosAjustes>('los_ajustes_de_reservas', {}, conTpv);
+  const ajustes = usarLectura<LosAjustes>(
+    'los_ajustes_de_reservas',
+    {},
+    conTpv && puedeVer(permisos, 'accion.ajustes_del_tpv'),
+  );
 
   if (!conTpv) {
     return (

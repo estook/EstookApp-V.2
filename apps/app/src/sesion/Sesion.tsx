@@ -55,6 +55,8 @@ export interface QuienSoy {
     readonly nombre: string;
     readonly codigo: string;
     readonly area: string | null;
+    /** Su puesto aquí, el que más manda. Una API de antes no lo dice. */
+    readonly puesto?: { readonly rol: string; readonly nombre: string } | null;
     /** La marca del local (M5): el color y el enlace firmado a su logo. */
     readonly colorDeMarca: string | null;
     /** Si ese color pinta la aplicación entera, y no solo la cabecera (0026). */

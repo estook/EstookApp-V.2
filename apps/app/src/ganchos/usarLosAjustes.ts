@@ -19,9 +19,6 @@ import type { LaPuestaEnMarcha } from './usarLaPuestaEnMarcha.ts';
 export const CLAVE_DE_COMO_VAN = 'como_van_los_ajustes';
 const CINCO_MINUTOS = 5 * 60_000;
 
-/** Lo que no va a cambiar por volver a preguntar. */
-const NO_SE_REPITE: readonly string[] = ['sin_sesion', 'sin_permiso', 'no_existe', 'faltan_datos'];
-
 export interface LosAjustes {
   readonly quien: QuienMira;
   /** Los que esta persona ve, en su orden. */
@@ -65,7 +62,6 @@ export function usarLosAjustes({
     enabled: activa && loLleva,
     staleTime: CINCO_MINUTOS,
     refetchOnMount: alAbrir ? 'always' : true,
-    retry: (veces, fallo) => veces < 1 && !NO_SE_REPITE.includes(fallo.error.codigo),
     queryFn: async () => {
       const respuesta = await cliente.consultar<ComoVanLosAjustes>('como_van_los_ajustes');
       if (!respuesta.ok) throw new FalloDeLaApi(respuesta.error);

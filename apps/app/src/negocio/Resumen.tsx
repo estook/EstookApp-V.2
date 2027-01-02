@@ -42,7 +42,8 @@ import { conQueSeCompara, elDiaDeLaSemana, elPeriodoEnCorto } from './elPeriodo.
 import { ElRio } from './ElRio.tsx';
 import { FotoDelPlato } from './FotoDelPlato.tsx';
 import { LaLeyendaDeLosCanales, LaSuma, LasColumnas, Leyenda } from './graficas.tsx';
-import { Caja, Carril, Cuenta, Enlace, Frente, LosMandos, NoEsTuyo, Pagina } from './piezas.tsx';
+import { Caja, Carril, Cuenta, Enlace, Frente, LosMandos, Pagina } from './piezas.tsx';
+import { NoEsTuyo } from '../piezas/NoEsTuyo.tsx';
 
 /**
  * **Negocio › Resumen** (0240 y 0242, con su maqueta aprobada el 28-dic): lo que queda y a dónde va cada euro,

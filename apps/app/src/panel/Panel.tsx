@@ -39,6 +39,7 @@ import {
   IconoReparto,
   IconoTablon,
 } from '@estook/iconos';
+import { ALCANCE_DEL_ROL, type Rol } from '@estook/dominio';
 import { puedeEditar, puedeVer, type Permiso } from '@estook/permisos';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { TarjetasDelPanel } from '../pantallas/TarjetasDelPanel.tsx';
@@ -60,6 +61,19 @@ import { LineaDelPanel } from '../informar/LineaDelPanel.tsx';
 import { PanelDeGestion } from './PanelDeGestion.tsx';
 import { PuestaEnMarcha } from './PuestaEnMarcha.tsx';
 import { seEnsena, usarLaPuestaEnMarcha } from '../ganchos/usarLaPuestaEnMarcha.ts';
+
+/**
+ * Cómo se llama su puesto. El Panel se elige por lo que puede ver, y a quien lleva toda la empresa (dirección,
+ * recursos humanos, compras) le tocaba el de «Gerente», «Cocina» o «Sala», que no es lo que es.
+ */
+function elNombreDelPuesto(
+  panel: Puesto,
+  suyo: { readonly rol: string; readonly nombre: string } | null | undefined,
+): string {
+  return suyo === undefined || suyo === null || ALCANCE_DEL_ROL[suyo.rol as Rol] === 'local'
+    ? NOMBRE_DEL_PUESTO[panel]
+    : suyo.nombre;
+}
 
 /**
  * El Panel · el centro de control (Manifiesto 6; el rediseño, entrega 3 · decisión 0148).
@@ -128,7 +142,7 @@ export function Panel() {
   return (
     <div className="flex flex-col gap-e4">
       <CabeceraDelPanel
-        puesto={NOMBRE_DEL_PUESTO[puesto]}
+        puesto={elNombreDelPuesto(puesto, yo?.local?.puesto)}
         enGestion={conElDeGestion}
         saludo={conElDeGestion && conLaPuesta && hechos === 0 ? 'Hola' : undefined}
         acciones={

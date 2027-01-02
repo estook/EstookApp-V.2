@@ -15,16 +15,8 @@ import {
 } from '../negocio/elPeriodo.ts';
 import { ElRitmo, LasColumnas, Leyenda, type UnaColumna } from '../negocio/graficas.tsx';
 import { Platos } from '../negocio/Platos.tsx';
-import {
-  Caja,
-  Cambio,
-  Cuenta,
-  Enlace,
-  LosMandos,
-  NoEsTuyo,
-  Pagina,
-  UnaCifra,
-} from '../negocio/piezas.tsx';
+import { Caja, Cambio, Cuenta, Enlace, LosMandos, Pagina, UnaCifra } from '../negocio/piezas.tsx';
+import { NoEsTuyo } from '../piezas/NoEsTuyo.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import type { LasJornadas, UnDiaDeLaJornada } from './contratoDeJornadas.ts';
 import { ElDiaDeHoy } from './ElDiaDeHoy.tsx';

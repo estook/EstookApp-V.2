@@ -1,5 +1,6 @@
 import { onlineManager } from '@tanstack/react-query';
 import { CacheQueNoSeQuedaAtras } from './cacheQueNoSeQuedaAtras.ts';
+import { sePuedeRepetir } from './loQueNoSeRepite.ts';
 import { alCambiarLaRed, hayRed } from '../sinConexion/red.ts';
 
 /**
@@ -17,7 +18,7 @@ export const cacheDeLaApp = new CacheQueNoSeQuedaAtras({
       // cada segundo, y reintentar cada vez que se abre una pantalla en un movil
       // con mala cobertura es gastar bateria para nada.
       staleTime: 60_000,
-      retry: 1,
+      retry: (veces, fallo) => veces < 1 && sePuedeRepetir(fallo),
       // Al volver a la app se pone al día lo que tenga más de ese minuto (30-sep,
       // `datos/alDia.ts`). Antes no: quien dejaba el móvil y lo volvía a coger
       // veía lo de hace una hora hasta cambiar de pantalla.

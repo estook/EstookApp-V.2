@@ -112,6 +112,27 @@ export function usarComoSeLlama(): { readonly nombre: string; readonly corto: st
     : { nombre: 'Tus restaurantes', corto: 'Volver' };
 }
 
+/**
+ * Lo que tiene su menú además de lo de todos: el APPCC de quien lo lleva, y Comparar si ve las cifras de dos o
+ * más. Nulo mientras no se sabe.
+ */
+export function usarLoDeSuCentro(): { readonly appcc: boolean; readonly comparar: boolean } | null {
+  const restaurantes = usarMisRestaurantes().data?.restaurantes;
+  const { nombre } = usarComoSeLlama();
+  const cuantos = usarLosMios().length;
+  return useMemo(() => {
+    if (restaurantes === undefined) return null;
+    return {
+      appcc: restaurantes.some((r) => r.llevaElAppcc === true),
+      // Con uno solo del que se ven las cifras no hay con quién comparar.
+      comparar:
+        nombre === 'Centro de control' &&
+        cuantos > 1 &&
+        restaurantes.filter((r) => r.ventas !== null).length > 1,
+    };
+  }, [restaurantes, nombre, cuantos]);
+}
+
 /** Desde qué pantalla del Centro se entró: al volver, se sigue ahí. Al recargar, empieza por el Resumen. */
 let desdeDonde = '/';
 

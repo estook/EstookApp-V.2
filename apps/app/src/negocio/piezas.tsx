@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import type { ConQueSeCompara, PeriodoDeNegocio } from '@estook/dominio';
 import { IconoAdelante, IconoFlechaDerecha, IconoFlechaIzquierda } from '@estook/iconos';
-import { EstadoVacio, clases } from '@estook/ui';
+import { clases } from '@estook/ui';
 import { usarElHuecoDeLosBotones } from '../ganchos/laCabecera.ts';
 import './negocio.css';
 import './dinero.css';
@@ -332,17 +332,5 @@ export function Caja({
       </header>
       {children}
     </section>
-  );
-}
-
-/** Quien no ve las ventas y llega por un enlace: qué es y por qué no lo ve. */
-export function NoEsTuyo({ frase }: { readonly frase: string }) {
-  return (
-    <EstadoVacio
-      dibujo="candado"
-      titulo="Tu acceso no incluye esta pantalla"
-      frase={frase}
-      sinAccionPorque="Lo cambia quien lleva el local, en Equipo › Personas."
-    />
   );
 }

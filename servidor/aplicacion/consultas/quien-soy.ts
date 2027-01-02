@@ -89,6 +89,8 @@ export interface QuienSoy {
     readonly nombre: string;
     readonly codigo: string;
     readonly area: string | null;
+    /** Su puesto en este local: el que más manda de los que tiene. */
+    readonly puesto: { readonly rol: string; readonly nombre: string } | null;
     /**
      * La marca del local (M5). «Se aplican a la app y a todos los documentos»
      * (Manifiesto 8), y la cabecera cambia de color al cambiar de local, «para
@@ -289,7 +291,7 @@ export const quienSoy = consulta<Record<string, never>, QuienSoy>({
       organizacionId === null
         ? null
         : leerOrganizacion(sql, organizacionId, laSuya?.alcance ?? 'local'),
-      localId === null ? null : leerLocal(contexto, localId),
+      localId === null ? null : leerLocal(contexto, localId, sesion.personaId),
       localId === null ? {} : leerPermisos(sql, sesion.personaId, localId),
       sql<{ confirmado: boolean }[]>`
         select confirmado_en is not null as confirmado
@@ -436,7 +438,11 @@ async function leerOrganizacion(
  */
 const LO_QUE_DURA_EL_ENLACE = 3600;
 
-async function leerLocal(contexto: Contexto, id: string): Promise<QuienSoy['local']> {
+async function leerLocal(
+  contexto: Contexto,
+  id: string,
+  personaId: string,
+): Promise<QuienSoy['local']> {
   const filas = await contexto.sql<
     {
       id: string;
@@ -451,6 +457,8 @@ async function leerLocal(contexto: Contexto, id: string): Promise<QuienSoy['loca
       lo_vendido_baja: boolean;
       cerrado_en: string | null;
       cartel_sin_ver: boolean;
+      rol: string | null;
+      puesto: string | null;
     }[]
   >`
     select l.id, l.nombre, l.codigo, a.nombre as area,
@@ -466,9 +474,21 @@ async function leerLocal(contexto: Contexto, id: string): Promise<QuienSoy['loca
               where b.local_id = l.id and b.estado = 'bajada'
                 and b.jornada > current_date - ${DIAS_QUE_SE_MIRAN + 7}::int
                 and b.bajada_en > now() - make_interval(days => ${DIAS_QUE_SE_MIRAN})
-           ) as lo_vendido_baja
+           ) as lo_vendido_baja,
+           suyo.codigo as rol, suyo.nombre as puesto
       from estook.local l
       left join estook.area a on a.id = l.area_id
+      left join lateral (
+        select r.codigo, r.nombre
+          from estook.membresia m join estook.rol r on r.codigo = m.rol
+         where m.persona_id = ${personaId}::uuid and m.organizacion_id = l.organizacion_id
+           and (m.alcance = 'organizacion' or (m.alcance = 'area' and m.area_id = l.area_id)
+                or (m.alcance = 'local' and m.local_id = l.id))
+           and m.desde <= current_date
+           and (m.hasta is null or m.hasta >= current_date)
+           and (m.revocada_en is null or m.revocada_en > now())
+         order by r.amplitud desc limit 1
+      ) suyo on true
      where l.id = ${id}
   `;
 
@@ -488,6 +508,8 @@ async function leerLocal(contexto: Contexto, id: string): Promise<QuienSoy['loca
     nombre: fila.nombre,
     codigo: fila.codigo,
     area: fila.area,
+    puesto:
+      fila.rol === null || fila.puesto === null ? null : { rol: fila.rol, nombre: fila.puesto },
     colorDeMarca: fila.color_de_marca,
     colorEnLaApp: fila.color_en_la_app,
     logo,

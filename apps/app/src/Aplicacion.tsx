@@ -27,6 +27,8 @@ import { SinEntrar } from './sesion/SinEntrar.tsx';
 import { SinServidor } from './sesion/SinServidor.tsx';
 import { CambioDeCorreo } from './sesion/CambioDeCorreo.tsx';
 import { EnlaceDeAcceso } from './sesion/EnlaceDeAcceso.tsx';
+import { LaInvitacion } from './sesion/LaInvitacion.tsx';
+import { MiPrimerPin } from './sesion/MiPrimerPin.tsx';
 import { elEnlaceDelCorreo } from './sesion/enlaceDelCorreo.ts';
 import { esLaPantallaDelAparato } from './aparato/llaveDelAparato.ts';
 import { PantallaDelAparato } from './aparato/PantallaDelAparato.tsx';
@@ -151,6 +153,8 @@ export function Aplicacion() {
   const [esLaTablet] = useState(() => esLaTabletDeCocina(window.location.hash));
   if (enlaceDelCorreo !== null) {
     const { que, token } = enlaceDelCorreo;
+    // Unirse a quien lleva la empresa (0284).
+    if (que === 'invitacion') return <LaInvitacion token={token} />;
     // Los de recuperar el acceso (0109) y los del cambio de correo (A2).
     return que === 'contrasena' || que === 'pin' ? (
       <EnlaceDeAcceso enlace={{ que, token }} />
@@ -207,6 +211,8 @@ export function Aplicacion() {
  */
 function Puerta() {
   const { yo, cargando, hayApi, sinServidor } = usarSesion();
+  // Mientras se enseña su PIN, que solo sale una vez, nada lo quita de delante (0284).
+  const [viendoSuPin, setViendoSuPin] = useState(false);
 
   /*
     El color del local, si lo tiene encendido (migración 0026).
@@ -269,6 +275,12 @@ function Puerta() {
   // ya acabó, elige su plan y paga antes de entrar. Lo cumple el servidor.
   if (yo.destino === 'elegir_plan') return <ElegirPlan />;
   if (yo.destino === 'elegir_organizacion') return <ElegirOrganizacion />;
+
+  // Quien se ha unido por correo crea su PIN antes de empezar, o lo deja para luego (0284).
+  const conLocal = yo.locales.some((l) => l.organizacionId === yo.organizacion?.id);
+  if (viendoSuPin || (yo.organizacion?.faltaSuPin === true && conLocal)) {
+    return <MiPrimerPin alCrearlo={setViendoSuPin} />;
+  }
 
   // La quinta comprobacion, que M4 dejo apuntada y M5 llena: «si no ha terminado
   // el onboarding, sigue por donde ibas». Hasta hoy este destino existia en el

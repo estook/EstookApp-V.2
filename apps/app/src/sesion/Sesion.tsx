@@ -49,6 +49,14 @@ export interface QuienSoy {
     readonly correoDeRecuperacion: string | null;
     readonly alcance: 'organizacion' | 'area' | 'local';
     readonly version: number;
+    /**
+     * Lo que lleva de la empresa entera, también desde el Centro de control, donde no hay local del que sacar los
+     * permisos (0284). Una API de antes no lo dice: entonces, los del local.
+     */
+    readonly laLlevo?: boolean;
+    readonly puedoInvitar?: boolean;
+    /** Se unió por correo y aún no ha dicho si quiere su PIN (0284). Una API de antes no lo dice. */
+    readonly faltaSuPin?: boolean;
   } | null;
   readonly local: {
     readonly id: string;

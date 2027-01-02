@@ -907,6 +907,55 @@ header.aj-hoja button:hover {
   flex: 1;
   min-width: 0;
 }
+/* Lo que se elige de una lista, con su punto (0284): el puesto de quien se invita, y su restaurante. */
+.aj-elige > button {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 58px;
+  padding: 10px 14px;
+  text-align: left;
+}
+.aj-elige > button + button {
+  border-top: 1px solid var(--color-borde);
+}
+.aj-elige > button:hover {
+  background: var(--aj-hundido);
+}
+.aj-elige > button > i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--color-borde-fuerte);
+  border-radius: 99px;
+}
+.aj-elige > button > svg {
+  flex: none;
+}
+.aj-elige > button[aria-checked='true'] > i {
+  border: 7px solid var(--color-naranja);
+}
+.aj-rotulo {
+  margin-bottom: 6px;
+  font-size: calc(13.5px * var(--e));
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+/* Una invitación que espera: los datos, y debajo los dos botones a partes iguales. */
+.aj-enlista > li.aj-espera {
+  flex-wrap: wrap;
+  padding-block: 12px;
+}
+.aj-espera > .aj-que {
+  flex: 1 1 calc(100% - 60px);
+}
+.aj-espera > .aj-dos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  flex: 1 0 100%;
+}
 /* Con un botón largo, en el móvil va debajo y a lo ancho. */
 @media (max-width: 639px) {
   .aj-enlista > li.largo {

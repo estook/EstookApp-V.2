@@ -839,6 +839,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'a_quien_lleva',
       'abrir_demostracion',
       'abrir_sesion',
+      // Las de invitar por correo (0222): desde el enlace, sin haber entrado, solo el sistema y con su huella.
+      'aceptar_la_invitacion',
       'al_dejar_estook_tpv',
       'anotar_desde_el_admin',
       'anotar_intento_de_contrasena',
@@ -915,6 +917,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'la_cocina_del_local',
       'la_cola_de_la_caja',
       'la_cuenta_cambia_su_dia',
+      'la_invitacion',
       'la_organizacion_del_alta',
       'la_pantalla_apunta_en',
       // Solo la suya, tras el enlace de su correo (0190).
@@ -1036,6 +1039,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       // La Ampliación 4 · 2 (0129): los días aprobados de un local, sin notas, para Turnos.
       'vacaciones_aprobadas',
       'visto_por_ultima_vez',
+      'ya_ha_visto_lo_de_su_pin',
       'zonas_que_ve',
     ]);
   });

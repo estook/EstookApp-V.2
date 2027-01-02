@@ -23,7 +23,7 @@ const DIRECCION: QuienMira = {
   tieneLocal: true,
   tieneOrganizacion: true,
   llevaLaSuscripcion: true,
-  deTodaLaOrganizacion: true,
+  llevaLaEmpresa: true,
   veElCobroConTarjeta: true,
   conEstookTpv: true,
   conUber: true,
@@ -225,7 +225,7 @@ describe('la cuenta de la Puesta en marcha', () => {
       ...DIRECCION,
       permisos: { ...TODO, 'accion.alta_de_facturacion': 'sin_acceso' },
       llevaLaSuscripcion: false,
-      deTodaLaOrganizacion: false,
+      llevaLaEmpresa: false,
     };
     const ids = cuenta(
       sabe({ ...NUEVO, facturacion: null, cobro: null }, { correoDeRecuperacion: null }),

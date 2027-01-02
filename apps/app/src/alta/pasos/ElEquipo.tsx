@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Aviso, Boton, Selector, Tabla, clases } from '@estook/ui';
 import { EL_CODIGO_ANTES_DEL_PIN, Invitar } from '../../pantallas/Invitar.tsx';
+import { OtroPropietarioOManager } from '../../ajustes/InvitarPorCorreo.tsx';
 import type { PropsDeUnPaso } from '../contrato.ts';
 
 /**
@@ -67,6 +68,8 @@ export function ElEquipo({ cliente, alGuardar, alFallar }: PropsDeUnPaso) {
   const [trabajando, setTrabajando] = useState(false);
   const elFichero = useRef<HTMLInputElement>(null);
   const [invitando, setInvitando] = useState(false);
+  /** A quién se acaba de mandar una invitación por correo (0284). */
+  const [mandadaA, setMandadaA] = useState<string | null>(null);
   /** Quien se acaba de invitar a mano, con su PIN. Se ensena una vez. */
   const [reciente, setReciente] = useState<{
     nombre: string;
@@ -378,6 +381,13 @@ export function ElEquipo({ cliente, alGuardar, alFallar }: PropsDeUnPaso) {
           CSV, que es lo que sale de «Guardar como» en cualquier Excel.
         </p>
       </div>
+
+      <OtroPropietarioOManager alMandarla={setMandadaA} />
+      {mandadaA !== null && (
+        <Aviso tono="bien" titulo="Invitación enviada">
+          A {mandadaA}. Si no le llega, que mire en el correo no deseado.
+        </Aviso>
+      )}
 
       <Boton
         tono="principal"

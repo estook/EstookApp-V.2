@@ -224,7 +224,7 @@ export function correoDeAvisoAlDeAhora(
 // ── El PIN y la contraseña (0109) ──────────────────────────────────────────
 
 /** El enlace de la app para ponerse la contraseña o sacar el PIN: el token, tras la almohadilla. */
-export function enlaceDeAcceso(que: 'contrasena' | 'pin', token: string): string {
+export function enlaceDeAcceso(que: 'contrasena' | 'pin' | 'invitacion', token: string): string {
   return `https://estook.com/app/#/correo?${que}=${encodeURIComponent(token)}`;
 }
 
@@ -278,6 +278,71 @@ export function correoDeOtraEmpresa(para: string): CorreoParaMandar {
     html: envolver([
       ...lineas.map(escapar),
       botonDelEnlace('https://estook.com/app/', 'Ir a Estook'),
+    ]),
+  };
+}
+
+/** «Bar Puerto», «Bar Puerto y Bar Playa», «Bar Puerto, Bar Playa y 3 más». */
+function losLocalesEnUnaLinea(locales: readonly string[]): string {
+  if (locales.length > 4) {
+    return `${locales.slice(0, 3).join(', ')} y ${String(locales.length - 3)} más`;
+  }
+  const ultimo = locales.at(-1) ?? '';
+  return locales.length < 2 ? ultimo : `${locales.slice(0, -1).join(', ')} y ${ultimo}`;
+}
+
+/** Quién invita, a qué y con qué puesto (0284). El enlace es lo único que se pulsa, y abrirlo no acepta nada. */
+export function correoDeInvitacion(la: {
+  readonly para: string;
+  readonly nombre: string;
+  readonly deQuien: string;
+  readonly negocio: string;
+  readonly puesto: string;
+  readonly locales: readonly string[];
+  readonly enlace: string;
+  readonly dias: number;
+}): CorreoParaMandar {
+  const saludo = `Hola, ${la.nombre}:`;
+  const frase = `${la.deQuien} te invita a llevar ${la.negocio} en Estook.`;
+  const puesto =
+    la.locales.length === 0
+      ? `Tu puesto: ${la.puesto}.`
+      : `Tu puesto: ${la.puesto}, en ${losLocalesEnUnaLinea(la.locales)}.`;
+  const vale = `El enlace sirve una vez y vale ${String(la.dias)} días.`;
+  const siNo = `Si no conoces a ${la.deQuien}, no hagas nada: sin aceptar no se crea ninguna cuenta.`;
+  return {
+    para: la.para,
+    asunto: `${la.deQuien} te invita a llevar ${la.negocio} en Estook`,
+    texto: [saludo, frase, puesto, la.enlace, vale, siNo].join('\n\n'),
+    html: envolver([
+      escapar(saludo),
+      `<strong>${escapar(la.deQuien)}</strong> te invita a llevar <strong>${escapar(la.negocio)}</strong> en Estook.`,
+      escapar(puesto),
+      botonDelEnlace(la.enlace, 'Ver la invitación'),
+      escapar(vale),
+      escapar(siNo),
+    ]),
+  };
+}
+
+/** A los propietarios que ya estaban, cuando otro acepta (0284). */
+export function correoDeOtroPropietario(
+  para: string,
+  nombre: string,
+  nuevo: { readonly nombre: string; readonly correo: string; readonly negocio: string },
+): CorreoParaMandar {
+  const lineas = [
+    `Hola, ${nombre}:`,
+    `${nuevo.nombre} (${nuevo.correo}) ya lleva ${nuevo.negocio} en Estook como propietario: ve y cambia lo mismo que tú, también el plan y los pagos.`,
+    'Si no lo esperabas, quítale el acceso en Ajustes › Empresa y seguridad › Propietarios y managers.',
+  ];
+  return {
+    para,
+    asunto: `${nuevo.nombre} ya lleva ${nuevo.negocio} en Estook`,
+    texto: [...lineas, 'https://estook.com/app/#/ajustes/organizacion'].join('\n\n'),
+    html: envolver([
+      ...lineas.map(escapar),
+      botonDelEnlace('https://estook.com/app/#/ajustes/organizacion', 'Ver quién lo lleva'),
     ]),
   };
 }

@@ -136,6 +136,25 @@ export async function exigirQueNoDeMasDeLoQueTiene(
       porque: `No puedes dar el rol de ${suyo.nombre.toLowerCase()}: es el tuyo o está por encima. Lo da quien está por encima de los dos.`,
     });
   }
+  if (rol === 'gestoria' && !(await llevaElDinero(sql, organizacionId, yoId))) {
+    throw new FalloDeAplicacion('sin_permiso', {
+      porque:
+        'La gestoría ve los tickets, las facturas y el trimestre: la invita quien lleva el plan y la facturación.',
+    });
+  }
+}
+
+/**
+ * Si lleva el plan y la facturación de la empresa. **La gestoría la da quien la tiene** (0284): va la última en la
+ * lista de quién manda, pero ve las ventas y las facturas de todos los locales, y recursos humanos, que no las ve,
+ * podía darle ese puesto a otro correo suyo.
+ */
+async function llevaElDinero(sql: Sql, organizacionId: string, yoId: string): Promise<boolean> {
+  const filas = await sql<{ si: boolean }[]>`
+    select estook.nivel_de_permiso_en_organizacion(
+             ${yoId}::uuid, ${organizacionId}::uuid, 'dato.facturacion') = 'ver_y_editar' as si
+  `;
+  return filas[0]?.si === true;
 }
 
 /** Los roles que alguien puede dar en una organización: los que quedan por debajo del suyo. */
@@ -154,8 +173,10 @@ export async function rolesQuePuedeDar(
     select estook.es_de_toda_la_organizacion(${organizacionId}::uuid) as es
   `;
   const deTodaElla = suya?.es === true;
+  const conGestoria = deTodaElla && (await llevaElDinero(sql, organizacionId, yoId));
   return filas
     .filter((r) => estaPorEncima(mia, r.amplitud))
+    .filter((r) => r.codigo !== 'gestoria' || conGestoria)
     .filter((r) => deTodaElla || ALCANCE_DEL_ROL[r.codigo as Rol] === 'local')
     .map((r) => r.codigo);
 }

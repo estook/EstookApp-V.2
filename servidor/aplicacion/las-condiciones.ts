@@ -68,21 +68,22 @@ export async function loQueFaltaPorAceptar(
   return { alUnirse: !porLaCuenta && fila?.alguna_vez !== true, porLaCuenta };
 }
 
-// ── El correo de bienvenida ──────────────────────────────────────────────────
+// ── Los correos que salen después ────────────────────────────────────────────
 
 /**
- * Las cuentas recién creadas, con su correo de bienvenida por mandar. **Sale cuando la cuenta ya está guardada y
- * con la respuesta ya dada**: si Resend no contesta, la cuenta se ha creado igual y nadie ha esperado.
+ * Lo que una petición deja por mandar: la bienvenida de la cuenta nueva (0278) y el aviso de que hay otro
+ * propietario (0284). **Sale con todo guardado y la respuesta ya dada**: si Resend no contesta, lo hecho está hecho
+ * y nadie ha esperado.
  */
-const bienvenidas = new Map<string, CorreoParaMandar>();
+const paraDespues = new Map<string, CorreoParaMandar[]>();
 
-export function dejarLaBienvenida(correlacionId: string, correo: CorreoParaMandar): void {
-  bienvenidas.set(correlacionId, correo);
+export function mandarDespues(correlacionId: string, ...correos: CorreoParaMandar[]): void {
+  paraDespues.set(correlacionId, [...(paraDespues.get(correlacionId) ?? []), ...correos]);
 }
 
-/** La que ha dejado esta petición. Pregunta y olvida, se haya guardado o no. */
-export function laBienvenidaDe(correlacionId: string): CorreoParaMandar | null {
-  const correo = bienvenidas.get(correlacionId) ?? null;
-  bienvenidas.delete(correlacionId);
-  return correo;
+/** Los que ha dejado esta petición. Pregunta y olvida, se haya guardado o no. */
+export function losDeDespues(correlacionId: string): readonly CorreoParaMandar[] {
+  const correos = paraDespues.get(correlacionId) ?? [];
+  paraDespues.delete(correlacionId);
+  return correos;
 }

@@ -31,6 +31,7 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 import { FichaDePersona } from '../equipo/FichaDePersona.tsx';
 import { usarPersonaAbierta } from '../ganchos/usarPersonaAbierta.ts';
 import { ultimaVez } from '../equipo/contrato.ts';
+import { OtroPropietarioOManager } from '../ajustes/InvitarPorCorreo.tsx';
 
 /**
  * Equipo · Personas (M4, rehecha en M6½).
@@ -125,6 +126,8 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
   });
 
   const [invitando, setInvitando] = useState(false);
+  /** A quién se acaba de mandar una invitación por correo (0284). */
+  const [mandadaA, setMandadaA] = useState<string | null>(null);
   const [error, setError] = useState<ErrorDeLaApi | null>(null);
   /** De quién se está tocando el acceso: la hoja del desplegable. */
   const [gestionando, setGestionando] = useState<Acceso | null>(null);
@@ -368,6 +371,11 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
           hueco,
         )}
       {error && <ErrorEnCristiano error={error} />}
+      {mandadaA !== null && (
+        <Aviso tono="bien" titulo="Invitación enviada">
+          A {mandadaA}. La tienes en Ajustes › Empresa y seguridad hasta que la acepte.
+        </Aviso>
+      )}
 
       {sinEstrenar > 0 && vista !== 'sin-entrar-todavia' && (
         <Aviso
@@ -446,6 +454,7 @@ export function QuienTieneAcceso({ vista }: { readonly vista: string }) {
           }
         />
       </Tarjeta>
+      <OtroPropietarioOManager alMandarla={setMandadaA} />
 
       {/* ── El desplegable de «Acceso», como hoja ─────────────────────────── */}
       {gestionando !== null && (

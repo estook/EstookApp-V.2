@@ -81,6 +81,14 @@ export interface QuienSoy {
      * y dos sitios que la calculen acabarán discrepando (regla 6).
      */
     readonly alcance: 'organizacion' | 'area' | 'local';
+    /**
+     * Lo que lleva de la empresa entera, **esté o no dentro de un restaurante** (0284): los permisos de abajo son
+     * del local, y en el Centro de control no hay ninguno.
+     */
+    readonly laLlevo: boolean;
+    readonly puedoInvitar: boolean;
+    /** Se unió por correo y aún no ha dicho si quiere su PIN (0284): se le ofrece al entrar. */
+    readonly faltaSuPin: boolean;
     /** Para el control optimista al cambiar lo que la organizacion exige. */
     readonly version: number;
   } | null;
@@ -290,7 +298,7 @@ export const quienSoy = consulta<Record<string, never>, QuienSoy>({
     ] = await Promise.all([
       organizacionId === null
         ? null
-        : leerOrganizacion(sql, organizacionId, laSuya?.alcance ?? 'local'),
+        : leerOrganizacion(sql, organizacionId, laSuya?.alcance ?? 'local', sesion.personaId),
       localId === null ? null : leerLocal(contexto, localId, sesion.personaId),
       localId === null ? {} : leerPermisos(sql, sesion.personaId, localId),
       sql<{ confirmado: boolean }[]>`
@@ -395,6 +403,7 @@ async function leerOrganizacion(
   sql: Sql,
   id: string,
   alcance: 'organizacion' | 'area' | 'local',
+  personaId: string,
 ): Promise<QuienSoy['organizacion']> {
   const filas = await sql<
     {
@@ -405,10 +414,24 @@ async function leerOrganizacion(
       exige_doble_factor: boolean;
       correo_de_recuperacion: string | null;
       version: number;
+      la_llevo: boolean;
+      puedo_invitar: boolean;
+      falta_su_pin: boolean;
     }[]
   >`
     select o.id, o.nombre, o.usa_areas, s.estado::text as estado,
-           o.exige_doble_factor, o.correo_de_recuperacion, o.version
+           o.exige_doble_factor, o.correo_de_recuperacion, o.version,
+           estook.nivel_de_permiso_en_organizacion(
+             ${personaId}::uuid, o.id, 'app.ajustes') = 'ver_y_editar' as la_llevo,
+           estook.nivel_de_permiso_en_organizacion(
+             ${personaId}::uuid, o.id, 'accion.invitar_personas') = 'ver_y_editar' as puedo_invitar,
+           -- Sin la 0222 no está la columna, y no se pregunta (lección 225).
+           exists (
+             select 1 from estook.membresia m
+              where m.persona_id = ${personaId}::uuid and m.organizacion_id = o.id
+                and to_jsonb(m) ->> 'falta_su_pin' = 'true'
+                and (m.revocada_en is null or m.revocada_en > now())
+           ) as falta_su_pin
       from estook.organizacion o
       left join estook.suscripcion s on s.organizacion_id = o.id
      where o.id = ${id}
@@ -426,6 +449,9 @@ async function leerOrganizacion(
     correoDeRecuperacion: fila.correo_de_recuperacion,
     alcance,
     version: fila.version,
+    laLlevo: alcance === 'organizacion' && fila.la_llevo,
+    puedoInvitar: alcance === 'organizacion' && fila.puedo_invitar,
+    faltaSuPin: fila.falta_su_pin,
   };
 }
 

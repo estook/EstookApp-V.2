@@ -45,6 +45,7 @@ export function MarcoDeLaPuerta({
   otroLado,
   aspecto = 'entera',
   alVolver,
+  sinVolver = false,
   encima,
   centrado = encima !== undefined,
   children,
@@ -63,6 +64,8 @@ export function MarcoDeLaPuerta({
   readonly aspecto?: 'entera' | 'media' | 'corta';
   /** Al paso de antes. Sin él, «Volver» lleva a la web. */
   readonly alVolver?: () => void;
+  /** Ya está dentro y solo le queda este paso: no hay adónde volver (0284). */
+  readonly sinVolver?: boolean;
   /** Lo que va encima del título, y lo centra: un dibujo o la cara de quien vuelve. */
   readonly encima?: ReactNode;
   readonly centrado?: boolean;
@@ -103,7 +106,7 @@ export function MarcoDeLaPuerta({
 
       <section className="lado-formulario" aria-labelledby={idDelTitulo}>
         <div className="arriba-formulario">
-          {alVolver === undefined ? (
+          {sinVolver ? null : alVolver === undefined ? (
             <a className="volver" href="../">
               <span aria-hidden="true">←</span> Volver
             </a>

@@ -86,13 +86,18 @@ export function usarLosAjustes({
   // Si ya falló, sigue sin saberse mientras se vuelve a preguntar: si no, la Puesta en marcha saldría y se iría.
   const sinSaberlo = datos === undefined && (van.isError || van.errorUpdateCount > 0);
   const organizacion = yo?.organizacion ?? null;
+  const deToda = organizacion?.alcance === 'organizacion';
+  const llevaLaEmpresa = deToda && (organizacion.laLlevo ?? puedeEditar(permisos, 'app.ajustes'));
+  const invitaALaEmpresa =
+    deToda && (organizacion.puedoInvitar ?? puedeEditar(permisos, 'accion.invitar_personas'));
   const quien = useMemo<QuienMira>(
     () => ({
       permisos,
       tieneLocal,
       tieneOrganizacion: organizacion !== null,
       llevaLaSuscripcion,
-      deTodaLaOrganizacion: organizacion?.alcance === 'organizacion',
+      llevaLaEmpresa,
+      invitaALaEmpresa,
       veElCobroConTarjeta: cobro.seVe,
       conEstookTpv: cuenta?.conEstookTpv !== false,
       enGestion: cuenta?.enGestion === true,
@@ -101,12 +106,21 @@ export function usarLosAjustes({
       conUber: sinSaberlo || datos?.canales?.uber.abierto === true,
       conGlovo: sinSaberlo || datos?.canales?.glovo.abierto === true,
     }),
-    [permisos, tieneLocal, organizacion, llevaLaSuscripcion, cobro.seVe, cuenta, datos, sinSaberlo],
+    [
+      permisos,
+      tieneLocal,
+      organizacion,
+      llevaLaEmpresa,
+      invitaALaEmpresa,
+      llevaLaSuscripcion,
+      cobro.seVe,
+      cuenta,
+      datos,
+      sinSaberlo,
+    ],
   );
 
   const ajustes = useMemo(() => ajustesQueVe(quien), [quien]);
-  const llevaLaEmpresa =
-    organizacion?.alcance === 'organizacion' && puedeEditar(permisos, 'app.ajustes');
   const sabe = useMemo<LoQueSeSabe>(
     () => ({
       van: datos,

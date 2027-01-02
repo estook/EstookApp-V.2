@@ -28,7 +28,8 @@ const DIRECCION: QuienMira = {
   tieneLocal: true,
   tieneOrganizacion: true,
   llevaLaSuscripcion: true,
-  deTodaLaOrganizacion: true,
+  llevaLaEmpresa: true,
+  invitaALaEmpresa: true,
   veElCobroConTarjeta: true,
   conEstookTpv: true,
   conUber: true,
@@ -43,7 +44,8 @@ const GERENTE: QuienMira = {
     'accion.exportar_contabilidad': 'sin_acceso',
   },
   llevaLaSuscripcion: false,
-  deTodaLaOrganizacion: false,
+  llevaLaEmpresa: false,
+  invitaALaEmpresa: false,
 };
 const CAMARERA: QuienMira = {
   permisos: { 'app.escandallos': 'ver', 'app.carta': 'ver', 'app.calendario': 'ver' },
@@ -111,12 +113,19 @@ describe('quién ve cada ajuste (0272)', () => {
   });
 
   it('sin local, en el Centro de control: lo suyo y lo de la empresa', () => {
-    expect(secciones({ ...DIRECCION, tieneLocal: false })).toEqual([
+    // Los permisos son los del local: en el Centro de control no llega ninguno (0284).
+    expect(secciones({ ...DIRECCION, permisos: {}, tieneLocal: false })).toEqual([
       'cuenta',
       'aparato',
       'suscripcion',
       'organizacion',
     ]);
+  });
+
+  it('invitar a otro propietario, a quien lleva la empresa y puede invitar', () => {
+    expect(ve(DIRECCION, 'propietarios-y-managers')).toBe(true);
+    expect(ve({ ...DIRECCION, invitaALaEmpresa: false }, 'propietarios-y-managers')).toBe(false);
+    expect(ve(GERENTE, 'propietarios-y-managers')).toBe(false);
   });
 
   it('Uber Eats y Glovo, solo si están abiertos en Estook', () => {

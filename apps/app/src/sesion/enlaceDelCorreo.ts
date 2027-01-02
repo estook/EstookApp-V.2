@@ -5,13 +5,14 @@
  *   · `#/correo?confirmar=…` y `?parar=…`: el cambio del correo de acceso (A2 · 0041)
  *   · `#/correo?contrasena=…`: poner la contraseña, la olvidada o la primera (0109)
  *   · `#/correo?pin=…`: un PIN nuevo para los aparatos de un local (0109)
+ *   · `#/correo?invitacion=…`: unirse a quien lleva la empresa (0284)
  */
 export type EnlaceDelCorreo = {
-  readonly que: 'confirmar' | 'parar' | 'contrasena' | 'pin';
+  readonly que: 'confirmar' | 'parar' | 'contrasena' | 'pin' | 'invitacion';
   readonly token: string;
 };
 
-const LOS_QUE_HAY = ['confirmar', 'parar', 'contrasena', 'pin'] as const;
+const LOS_QUE_HAY = ['confirmar', 'parar', 'contrasena', 'pin', 'invitacion'] as const;
 
 /** El enlace, si la dirección es uno de los del correo. */
 export function elEnlaceDelCorreo(hash: string): EnlaceDelCorreo | null {

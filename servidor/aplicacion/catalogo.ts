@@ -95,6 +95,17 @@ import {
 } from './comandos/doble-factor.ts';
 import { entrar } from './comandos/entrar.ts';
 import { invitarPersona, ponerCorreo } from './comandos/invitar-persona.ts';
+import {
+  aceptarInvitacion,
+  anularInvitacion,
+  cambiarLosLocalesDeUnManager,
+  crearMiPin,
+  dejarMiPinParaLuego,
+  invitarPorCorreo,
+  mirarInvitacion,
+  quitarDeLaEmpresa,
+  reenviarInvitacion,
+} from './comandos/invitaciones.ts';
 import { cambiarMiClave, ponerClaveA, regenerarPin } from './comandos/mi-acceso.ts';
 import {
   pedirEnlaceDeContrasena,
@@ -750,6 +761,7 @@ import { misLocales } from './consultas/mis-locales.ts';
 import { compararRestaurantes, misRestaurantes } from './consultas/centro-de-control.ts';
 import { misPermisos } from './consultas/mis-permisos.ts';
 import { quienSoy } from './consultas/quien-soy.ts';
+import { quienLlevaLaEmpresa } from './consultas/quien-lleva-la-empresa.ts';
 import { quienTieneAcceso } from './consultas/quien-tiene-acceso.ts';
 import { unLocal } from './consultas/un-local.ts';
 import type { Comando, Consulta } from './contrato.ts';
@@ -951,6 +963,7 @@ export const catalogo = {
     [quienSoy.nombre]: quienSoy,
     [miAcceso.nombre]: miAcceso,
     [quienTieneAcceso.nombre]: quienTieneAcceso,
+    [quienLlevaLaEmpresa.nombre]: quienLlevaLaEmpresa,
     // M5 · el alta y el catalogo de referencia.
     [elAlta.nombre]: elAlta,
     // T6 · 3 · Sin envío (0158).
@@ -1295,6 +1308,16 @@ export const catalogo = {
     [cerrarEnSusAparatos.nombre]: cerrarEnSusAparatos,
     [retirarAcceso.nombre]: retirarAcceso,
     [ponerClaveA.nombre]: ponerClaveA,
+    // 0284 · invitar por correo a quien lleva la empresa.
+    [invitarPorCorreo.nombre]: invitarPorCorreo,
+    [reenviarInvitacion.nombre]: reenviarInvitacion,
+    [anularInvitacion.nombre]: anularInvitacion,
+    [mirarInvitacion.nombre]: mirarInvitacion,
+    [aceptarInvitacion.nombre]: aceptarInvitacion,
+    [crearMiPin.nombre]: crearMiPin,
+    [dejarMiPinParaLuego.nombre]: dejarMiPinParaLuego,
+    [cambiarLosLocalesDeUnManager.nombre]: cambiarLosLocalesDeUnManager,
+    [quitarDeLaEmpresa.nombre]: quitarDeLaEmpresa,
     // M4 · lo que decide la organizacion.
     [exigirDobleFactor.nombre]: exigirDobleFactor,
     [ponerCorreoDeRecuperacion.nombre]: ponerCorreoDeRecuperacion,

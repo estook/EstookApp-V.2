@@ -92,19 +92,33 @@ Lo que pidió Richi: **que se prepare todo antes**, no con alguien esperando.
 
 ## 4 · Cada plan, lo suyo
 
-| Paso                  | Gestión                                 | Esencial                       | Pro                    | Pay                               |
-| --------------------- | --------------------------------------- | ------------------------------ | ---------------------- | --------------------------------- |
-| Del 1 al 7            | Sí; el PIN, para fichar                 | Sí                             | Sí                     | Sí                                |
-| 8 · Tu empresa        | Solo si quiere factura con NIF          | Al pagar                       | Sí                     | Sí                                |
-| 9 · Tu facturación    | No                                      | No                             | Sí                     | Sí                                |
-| 10 · Cómo cobras      | No                                      | Conectar su TPV, cuando exista | Efectivo y su datáfono | Más el alta del cobro con tarjeta |
-| 11 · Tu carta         | Su primer producto y lo que vendió ayer | Sus platos y lo que cuestan    | Sí                     | Sí                                |
-| 12 · Tu equipo        | Sí                                      | Sí                             | Sí                     | Sí                                |
-| 13 · Caja y aparatos  | No                                      | No                             | Sí                     | Sí, y el móvil o el TPV que cobra |
-| 14 · Por dónde vendes | No                                      | La carta online                | Sí                     | Sí, con el pago online            |
-| 15 y 16 · Abrir       | «Todo listo», sin pruebas               | Igual                          | Las cinco pruebas      | Las cinco, y una con tarjeta      |
+| Paso                  | Gestión                                 | Esencial                                                   | Pro                    | Pay                               |
+| --------------------- | --------------------------------------- | ---------------------------------------------------------- | ---------------------- | --------------------------------- |
+| Del 1 al 7            | Sí; el PIN, para fichar                 | Sí                                                         | Sí                     | Sí                                |
+| 8 · Tu empresa        | Solo si quiere factura con NIF          | Al pagar                                                   | Sí                     | Sí                                |
+| 9 · Tu facturación    | No                                      | No                                                         | Sí                     | Sí                                |
+| 10 · Cómo cobras      | No                                      | **Tu TPV de siempre** (abajo)                              | Efectivo y su datáfono | Más el alta del cobro con tarjeta |
+| 11 · Tu carta         | Su primer producto y lo que vendió ayer | La que trae su TPV, o por foto; y lo que cuesta cada plato | Sí                     | Sí                                |
+| 12 · Tu equipo        | Sí                                      | Sí                                                         | Sí                     | Sí                                |
+| 13 · Caja y aparatos  | No                                      | No                                                         | Sí                     | Sí, y el móvil o el TPV que cobra |
+| 14 · Por dónde vendes | No                                      | La carta online                                            | Sí                     | Sí, con el pago online            |
+| 15 y 16 · Abrir       | «Todo listo», sin pruebas               | Una: que las ventas de un día entran bien                  | Las cinco pruebas      | Las cinco, y una con tarjeta      |
 
 Qué lleva cada plan se comprueba contra el código al hacer la maqueta: esta tabla es el reparto, no la lista.
+
+### Con Esencial: «Tu TPV de siempre»
+
+Lo pidió Richi el 2-ene ([0276](decisiones/0276-lo-que-contesto-richi-el-2-ene.md), 7): quien tiene Esencial cobra con otro TPV, así que **conectarlo es un paso de su alta, al principio**, aunque hoy no haya ninguno conectado.
+
+1. **¿Qué TPV usas?** La lista, con sus logos, y «No está en la lista». Junto a cada uno, si ya conecta o si es «próximamente». **Nunca se enseña como conectado uno que no lo está.**
+2. **Si conecta**, su guía: qué pulsar en su TPV, con fotos, y el correo ya escrito para pedir el permiso. Mientras contestan, queda «en marcha».
+3. **Si todavía no conecta**, se apunta cuál es para avisarle, y elige cómo entran sus ventas mientras tanto: **la foto del ticket de cierre, el fichero de ventas de su TPV, o a mano**. Las tres existen ya.
+4. **Trae lo que ya tienes.** Del TPV vienen los platos, sus precios, sus secciones y las ventas. Si no conecta, la carta se lee de una foto o de un PDF.
+5. **Lo que no viene del TPV, dicho ahí mismo**: los ingredientes, lo que cuesta cada plato y los alérgenos. Eso se pone en Estook, y se le lleva a ello.
+
+**Un ejemplo.** Un bar con otro TPV contrata Esencial. Lo elige en la lista, aparecen sus 84 platos con su precio, y Estook le pide empezar por lo que llevan los cinco que más vende.
+
+**Quien llega a Pro o a Pay desde otro TPV** también trae su carta, de la misma manera, y no conecta nada: cobra con Estook TPV. **Cómo se construye la conexión**, en el Plan, M18. Hasta que haya un TPV que conecte, Esencial está en «próximamente» y no se contrata.
 
 ## 5 · Los que no empiezan de cero
 

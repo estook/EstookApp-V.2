@@ -504,6 +504,10 @@ const ESPERA_MAXIMA_MS = 10_000;
 /** El alta crea el comercio y lo manda a revisar en una llamada: se le da más aire. */
 const ESPERA_DEL_ALTA_MS = 25_000;
 
+/** El nombre al pagar va detrás de otra cosa: si tarda, se deja para otro día. */
+const ESPERA_DEL_NOMBRE_MS = 4_000;
+const ESTOOK = 'https://estook.com';
+
 /** Un campo que Tapaya no acepta, tal como lo dice su 422 («field-level errors»). */
 export interface LoQueNoAcepta {
   readonly paso: string | null;
@@ -1013,6 +1017,11 @@ export interface Tapaya {
    * el enlace sigue valiendo, es el mismo; si caducó, uno nuevo.
    */
   invitar(comercio: string, persona: string, correo: boolean): Promise<InvitacionDeTapaya>;
+  /**
+   * **El nombre del local en la página de pago** (`displayName`, 0282), y en Apple Pay y Google Pay. Sin él sale
+   * el fiscal («Leave it blank to use the merchant's legal name»), que el cliente no conoce.
+   */
+  ponerElNombre(comercio: string, nombre: string): Promise<void>;
 }
 
 /**
@@ -1208,7 +1217,9 @@ export function tapayaDeVerdad(
         [mensajeDe(cuerpo), campos].filter((t) => t !== '').join(' · '),
       );
     }
-    if (estado < 500) throw new TapayaSinPreparar(estado, codigoDe(cuerpo), mensajeDe(cuerpo));
+    if (estado < 500 && estado !== DEMASIADAS_PETICIONES) {
+      throw new TapayaSinPreparar(estado, codigoDe(cuerpo), mensajeDe(cuerpo));
+    }
     throw new TapayaNoContesta(estado, mensajeDe(cuerpo));
   }
 
@@ -1328,6 +1339,34 @@ export function tapayaDeVerdad(
       return { como: 'hecho', enlace, caduca: textoONulo(leido.expiresAt) };
     },
 
+    async ponerElNombre(comercio, nombre) {
+      const camino = `/integrator/merchant/${encodeURIComponent(comercio)}/checkout-settings`;
+      const suyo = nombre.trim().slice(0, 100);
+      // «To change one field, GET the settings, edit them and PUT them back.»
+      const hay = await pedir('GET', camino, undefined, ESPERA_DEL_NOMBRE_MS);
+      if (!hay.ok) throw new TapayaNoContesta(hay.estado, mensajeDe(hay.cuerpo));
+      const a = (hay.cuerpo ?? {}) as Record<string, unknown>;
+      if (a.displayName === suyo) return;
+      const puestos = Array.isArray(a.allowedRedirectOrigins) ? a.allowedRedirectOrigins : [];
+      const puesto = await pedir(
+        'PUT',
+        camino,
+        {
+          displayName: suyo,
+          useOrganizationDefaults: a.useOrganizationDefaults !== false,
+          applePayEnabled: a.applePayEnabled !== false,
+          googlePayEnabled: a.googlePayEnabled !== false,
+          primaryColor: textoONulo(a.primaryColor),
+          // Solo valen para quien cobra con una clave del local, que no es el caso: se dejan como estén.
+          defaultSuccessUrl: textoONulo(a.defaultSuccessUrl) ?? ESTOOK,
+          defaultCancelUrl: textoONulo(a.defaultCancelUrl) ?? ESTOOK,
+          allowedRedirectOrigins: puestos.length > 0 ? puestos : [ESTOOK],
+        },
+        ESPERA_DEL_NOMBRE_MS,
+      );
+      if (!puesto.ok) throw new TapayaNoContesta(puesto.estado, mensajeDe(puesto.cuerpo));
+    },
+
     async darDeAlta(datos, ipDelDueno) {
       // Sus ofertas: si no se pueden leer, sin oferta, y Tapaya usa la de por defecto.
       const ofertaDe = async (tipo: 'instore' | 'online') => {
@@ -1414,6 +1453,13 @@ export function tapayaDeVerdad(
 /** Lo que se espera al abrir la página de pago: hay un cliente delante. */
 const ESPERA_DEL_CLIENTE_MS = 8_000;
 
+/** «100 requests per minute per IP address»: pasado de ahí contesta esto, y vale al volver a pedirlo. */
+const DEMASIADAS_PETICIONES = 429;
+/** Con estas se vuelve a pedir, como hace su propio programa: la misma orden, con su mismo número. */
+const SE_REPITE = new Set([DEMASIADAS_PETICIONES, 502, 503, 504]);
+/** El cliente no espera más que esto a un segundo intento. */
+const ANTES_DE_REPETIR_MS = 700;
+
 /**
  * Las órdenes de cobrar por internet, contra su API. Van a nombre de un local (`X-Tapaya-Merchant-Token`) y
  * con la clave de Estook: ni el local ni el cliente ven ninguna.
@@ -1452,7 +1498,9 @@ export function porInternet(raiz: string, clave: string): PorInternet {
       .filter((x) => x !== null)
       .join(' · ')
       .slice(0, 400);
-    if (r.estado >= 400 && r.estado < 500) throw new TapayaSinPreparar(r.estado, null, dice);
+    if (r.estado >= 400 && r.estado < 500 && r.estado !== DEMASIADAS_PETICIONES) {
+      throw new TapayaSinPreparar(r.estado, null, dice);
+    }
     throw new TapayaNoContesta(r.estado, dice);
   }
 
@@ -1460,35 +1508,36 @@ export function porInternet(raiz: string, clave: string): PorInternet {
 
   return {
     async abrir(que) {
-      const r = await pedir(
-        'POST',
-        '/merchant/checkout-sessions',
-        que.localId,
-        {
-          merchantOrderId: que.pedidoId,
-          amount: que.importeCentimos,
-          currency: 'EUR',
-          locale: que.lengua,
-          captureMethod: 'manual',
-          successUrl: que.vuelve,
-          cancelUrl: que.noPaga,
-          customer: {
-            name: que.nombre,
-            phone: que.telefono,
-            ...(que.correo === null ? {} : { email: que.correo }),
-          },
-          // Ya se le ha pedido lo que hace falta: que no vuelva a escribir nada.
-          customerCollection: {},
-          items: que.lineas.map((l) => ({
-            reference: l.referencia,
-            name: l.nombre,
-            description: l.detalle,
-            quantity: l.cantidad,
-            unitAmount: l.precioCentimos,
-          })),
+      const abre = () =>
+        pedir('POST', '/merchant/checkout-sessions', que.localId, cuerpo, `pedido-${que.pedidoId}`);
+      const cuerpo = {
+        merchantOrderId: que.pedidoId,
+        amount: que.importeCentimos,
+        currency: 'EUR',
+        locale: que.lengua,
+        captureMethod: 'manual',
+        successUrl: que.vuelve,
+        cancelUrl: que.noPaga,
+        customer: {
+          name: que.nombre,
+          phone: que.telefono,
+          ...(que.correo === null ? {} : { email: que.correo }),
         },
-        `pedido-${que.pedidoId}`,
-      );
+        // Ya se le ha pedido lo que hace falta: que no vuelva a escribir nada.
+        customerCollection: {},
+        items: que.lineas.map((l) => ({
+          reference: l.referencia,
+          name: l.nombre,
+          description: l.detalle,
+          quantity: l.cantidad,
+          unitAmount: l.precioCentimos,
+        })),
+      };
+      let r = await abre();
+      if (SE_REPITE.has(r.estado)) {
+        await new Promise((ya) => setTimeout(ya, ANTES_DE_REPETIR_MS));
+        r = await abre();
+      }
       if (!r.ok) noHaSalido(r);
       const sesion = textoONulo(r.cuerpo.id);
       const enlace = textoONulo(r.cuerpo.url);

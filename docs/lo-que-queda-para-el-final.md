@@ -6,17 +6,17 @@
 >
 > Cuando algo se hace, sale de aquí. Hasta finales de enero nadie cobra de verdad: casi nada corre prisa.
 
-## 1 · Al llegar a la fila 7 del camino, con una cuenta nueva
+## 1 · La tarjeta de prueba, con una cuenta nueva
 
-**La IA se lo recuerda a Richi ese día, punto por punto, sin que él lo pida.** Es la parte B, C y D de su encargo, y **no se hace en Pizzeriacazzo**.
+Es la parte B, C y D del encargo de Richi, y **no se hace en Pizzeriacazzo**. Los pasos ya están escritos para la cuenta nueva (2-ene), y **hacerlo antes de la reunión con Tapaya** contesta a una de sus preguntas: en qué idioma sale su página de pago. Lo escribe él; **al llegar a la fila 7 del camino, la IA se lo recuerda** si falta algo.
 
-| N.º | Qué                                                                                                                                                                                                   | Dónde están los pasos                                                                                                                        |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **Quitar el «Receipt logo»** en el panel de Tapaya: **Application** → **App theme** → **Receipt logo** → la papelera. Ese logo es el del recibo, y se dejó vacío para que salga el nombre de cada bar | [Pagar online](pasos/pasos-de-pagar-online.md), apartado 2                                                                                   |
-| 2   | **B · Preparar el local**: el permiso de la tarjeta, la facturación de prueba, la caja y la tienda online                                                                                             | [Pagar online](pasos/pasos-de-pagar-online.md), del 3.1 al 3.4. **Están escritos para Pizzeriacazzo**: la IA los rehace para la cuenta nueva |
-| 3   | **C · El alta del cobro con tarjeta**, con datos inventados y con un CIF que no se haya usado ya en Tapaya                                                                                            | Los mismos pasos, 3.5                                                                                                                        |
-| 4   | **D · Pagar un pedido online** con la tarjeta de prueba: uno aceptado, uno rechazado, uno sin terminar y una devolución                                                                               | Los mismos pasos, del 4 al 6                                                                                                                 |
-| 5   | **Las pruebas que hacen falta antes de vender**                                                                                                                                                       | [Las pruebas pendientes](pruebas-pendientes.md), apartado 0, hasta la línea                                                                  |
+| N.º | Qué                                                                                                                                                                                                   | Dónde están los pasos                                                       |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| 1   | **Quitar el «Receipt logo»** en el panel de Tapaya: **Application** → **App theme** → **Receipt logo** → la papelera. Ese logo es el del recibo, y se dejó vacío para que salga el nombre de cada bar | [Pagar online](pasos/pasos-de-pagar-online.md), apartado 2                  |
+| 2   | **B · Crear la cuenta y preparar el local**: la cuenta de la casa, el permiso de la tarjeta, la facturación de prueba, la caja y la tienda online                                                     | [Pagar online](pasos/pasos-de-pagar-online.md), del 3.0 al 3.4              |
+| 3   | **C · El alta del cobro con tarjeta**, con datos inventados y con un CIF que no se haya usado ya en Tapaya                                                                                            | Los mismos pasos, 3.5                                                       |
+| 4   | **D · Pagar un pedido online** con la tarjeta de prueba: uno aceptado, uno rechazado, uno sin terminar y una devolución                                                                               | Los mismos pasos, del 4 al 6                                                |
+| 5   | **Las pruebas que hacen falta antes de vender**                                                                                                                                                       | [Las pruebas pendientes](pruebas-pendientes.md), apartado 0, hasta la línea |
 
 ## 2 · Con fecha
 
@@ -30,13 +30,13 @@
 
 ## 3 · La reunión con Tapaya, hacia el 8 de enero
 
-Las preguntas están escritas, una a una, en [el cobro con tarjeta](estook-tpv-android-y-el-cobro.md): las del 11.4, de la 8 a la 13, y las del 12.6, de la 14 a la 28. **Las tres que no pueden faltar:**
+**Las catorce preguntas están escritas, por orden de importancia**, en [el cobro con tarjeta](estook-tpv-android-y-el-cobro.md), apartado 12.6, con lo que ya contesta su documentación para no preguntarlo. **Las tres que no pueden faltar:**
 
-1. **El CIF repetido** (la 23). Una empresa con dos locales hoy solo puede cobrar con tarjeta en uno. Se les pide que dejen repetirlo; si no, que digan cómo separar el dinero de cada local con un solo comercio.
-2. **La tarifa**, la del local y la de internet, **y por escrito**. Está por negociar: su publicada es 0,90 % + 0,10 € en el local y 0,90 % + 0,20 € por internet. Mientras no se cierre, se construye y se prueba, pero **no se ofrece a nadie**.
-3. **Cobrar en la puerta con el móvil del repartidor** (la 28).
+1. **El CIF repetido.** Una empresa con dos locales hoy solo puede cobrar con tarjeta en uno. Se les pide que dejen repetirlo. Las opciones, y qué cambiaría con cada una, en la [0282](decisiones/0282-tapaya-lo-que-no-espera-a-la-reunion.md), apartado 2.
+2. **El castellano** en la página donde paga el cliente.
+3. **La tarifa**, la del local y la de internet, **y por escrito**. Su publicada es 0,90 % + 0,10 € en el local y 0,90 % + 0,20 € por internet. Mientras no se cierre, se construye y se prueba, pero **no se ofrece a nadie**.
 
-Mientras no contesten, Estook ya lo dice claro en la pantalla, con el nombre del otro local ([0269](decisiones/0269-tapaya-repasado.md)). **Después de la reunión**: una prueba con un móvil Android con NFC (el de la madre de Richi), porque su entorno de pruebas no funciona en un emulador.
+**Lo que hace falta para encenderlo de verdad**, en orden y con quién lo hace, en el mismo documento, apartado 12.7. **Después de la reunión**: una prueba con un móvil Android con NFC (el de la madre de Richi), porque su entorno de pruebas no funciona en un emulador.
 
 ## 4 · Antes del primer cliente que pague
 

@@ -594,6 +594,49 @@ describe('el Tapaya de verdad', () => {
     expect((otras[0]?.init.body as FormData).get('documentType')).toBe('3');
   });
 
+  it('el nombre al pagar: se lee lo que hay, y se devuelve entero con el del local (0282)', async () => {
+    const puesto = {
+      displayName: null,
+      useOrganizationDefaults: true,
+      applePayEnabled: true,
+      googlePayEnabled: false,
+      primaryColor: null,
+      defaultSuccessUrl: '',
+      defaultCancelUrl: '',
+      allowedRedirectOrigins: [],
+    };
+    const llamadas = contestar({ estado: 200, cuerpo: puesto }, { estado: 200, cuerpo: {} });
+    const tapaya = tapayaDeVerdad('sk_prueba', undefined);
+    await tapaya?.ponerElNombre('comercio-9', ' Taberna Lur ');
+    expect(llamadas.map((l) => l.init.method)).toEqual(['GET', 'PUT']);
+    expect(llamadas[1]?.url).toBe(
+      'https://api.sandbox.tapaya.com/integrator/merchant/comercio-9/checkout-settings',
+    );
+    // Los siete que exige, y nada más que el nombre cambiado.
+    expect(JSON.parse(llamadas[1]?.init.body as string)).toEqual({
+      displayName: 'Taberna Lur',
+      useOrganizationDefaults: true,
+      applePayEnabled: true,
+      googlePayEnabled: false,
+      primaryColor: null,
+      defaultSuccessUrl: 'https://estook.com',
+      defaultCancelUrl: 'https://estook.com',
+      allowedRedirectOrigins: ['https://estook.com'],
+    });
+
+    // Ya puesto, no se vuelve a mandar.
+    const otra = contestar({ estado: 200, cuerpo: { ...puesto, displayName: 'Taberna Lur' } });
+    await tapaya?.ponerElNombre('comercio-9', 'Taberna Lur');
+    expect(otra).toHaveLength(1);
+  });
+
+  it('pasado de peticiones, es que no contesta: nada que arreglar del dueño ni de Estook (0282)', async () => {
+    contestar({ estado: 429, cuerpo: {} });
+    await expect(
+      tapayaDeVerdad('sk_prueba', undefined)?.darDeAlta(datos, null),
+    ).rejects.toBeInstanceOf(TapayaNoContesta);
+  });
+
   it('el alta: la clave tal cual, a su API de pruebas, y luego la IP del dueño', async () => {
     const llamadas = contestar(
       { estado: 201, cuerpo: { merchantId: 'comercio-9', processors: [] } },

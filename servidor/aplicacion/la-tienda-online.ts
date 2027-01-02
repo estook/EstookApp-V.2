@@ -108,6 +108,11 @@ export const TIENDA_DE_SERIE: LaTiendaGuardada = {
   boton: 'Pedir online',
 };
 
+/** Si el cliente paga el envase aparte. */
+export function cobraElEnvase(tienda: LaTiendaGuardada): boolean {
+  return tienda.envase.como !== 'no' && tienda.envase.centimos > 0;
+}
+
 /** Lo guardado de la tienda, o lo de serie (también sin la 0215, lección 225). */
 export async function laTiendaGuardada(
   contexto: Contexto,

@@ -79,6 +79,7 @@ export {
   type DatosDeLaHojaDeAlergenos,
   type PlatoDeLaHojaDeAlergenos,
 } from './alergenos.ts';
+export { cartelDeEnvases, type DatosDelCartelDeEnvases } from './envases.ts';
 export {
   documentoParaSanidad,
   hojaDeUnLote,

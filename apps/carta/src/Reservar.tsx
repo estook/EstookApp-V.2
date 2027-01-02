@@ -16,6 +16,7 @@ import {
   laAntelacionEnLetra,
 } from '@estook/dominio';
 import { Boton, Campo, Cargando, ErrorEnCristiano, fondoDegradado, Logo } from '@estook/ui';
+import { AlgoRaro } from '@estook/ui/algo-raro';
 import { AntesDeIrte } from './AntesDeIrte.tsx';
 
 /**
@@ -382,6 +383,9 @@ export function Reservar({ direccion }: { readonly direccion: string }) {
             </a>
           </footer>
         )}
+        <div className="-mt-[28px] text-texto-suave">
+          <AlgoRaro />
+        </div>
       </main>
     </Acento.Provider>
   );

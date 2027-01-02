@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { IconoAtras, IconoCerrar } from '@estook/iconos';
 import { clases } from '../clases.ts';
 import { entraEnLaCapaDeArriba } from '../ganchos/capaDeArriba.ts';
@@ -67,9 +67,13 @@ interface DeLaHoja extends Comunes {
    * dentro su botón de cerrar; el `titulo` sigue siendo el nombre de la hoja para quien no ve.
    */
   readonly cabecera?: ReactNode;
+  /** El ancho de su maqueta en el ordenador, en píxeles, si no es ninguno de los de arriba. */
+  readonly ancho?: number;
+  /** **Solo se sale con su botón** (0278): ni tocando fuera ni con `Esc`. */
+  readonly sinCerrar?: boolean;
 }
 
-function useDialogo(abierta: boolean, alCerrar: () => void) {
+function useDialogo(abierta: boolean, alCerrar: () => void, sinCerrar = false) {
   const referencia = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -106,13 +110,20 @@ function useDialogo(abierta: boolean, alCerrar: () => void) {
     // `Esc` cierra el dialogo por su cuenta; hay que enterarse para que el
     // estado de fuera no se quede creyendo que sigue abierto.
     const alCerrarse = () => {
-      alCerrar();
+      // El navegador puede cerrarla a la segunda aunque se le diga que no: se vuelve a abrir.
+      if (sinCerrar && abierta) dialogo.showModal();
+      else alCerrar();
+    };
+    const alCancelar = (evento: Event) => {
+      if (sinCerrar) evento.preventDefault();
     };
     dialogo.addEventListener('close', alCerrarse);
+    dialogo.addEventListener('cancel', alCancelar);
     return () => {
       dialogo.removeEventListener('close', alCerrarse);
+      dialogo.removeEventListener('cancel', alCancelar);
     };
-  }, [alCerrar]);
+  }, [alCerrar, sinCerrar, abierta]);
 
   return referencia;
 }
@@ -152,8 +163,11 @@ export function Hoja({
   enMedio = false,
   alVolver,
   cabecera,
+  ancho,
+  sinCerrar = false,
 }: DeLaHoja) {
-  const dialogo = useDialogo(abierta, alCerrar);
+  const dialogo = useDialogo(abierta, alCerrar, sinCerrar);
+  const Fuera = sinCerrar ? 'div' : 'button';
 
   return (
     <dialog
@@ -183,9 +197,8 @@ export function Hoja({
         {/* Tocar fuera cierra. Es un boton de verdad para que tambien se pueda
             con teclado, aunque `Esc` ya haga lo mismo. En el movil es la franja
             de arriba; en el ordenador, todo lo que rodea a la ventana. */}
-        <button
-          type="button"
-          aria-label="Cerrar"
+        <Fuera
+          {...(sinCerrar ? {} : { type: 'button', 'aria-label': 'Cerrar', onClick: alCerrar })}
           className={clases(
             'w-full cursor-default md:absolute md:inset-0 md:h-full',
             todaLaPantalla && 'hidden',
@@ -197,9 +210,11 @@ export function Hoja({
                   ? 'min-h-[8%] flex-1'
                   : 'h-[8%]',
           )}
-          onClick={alCerrar}
         />
         <div
+          {...(ancho === undefined
+            ? {}
+            : { style: { '--ancho-de-la-hoja': `${String(ancho)}px` } as CSSProperties })}
           className={clases(
             'relative flex flex-col shadow-s3',
             entera ? 'bg-fondo' : 'bg-superficie',
@@ -213,17 +228,19 @@ export function Hoja({
             todaLaPantalla ? 'md:w-full' : 'md:h-auto md:max-h-[85vh] md:w-full md:rounded-mayor',
             todaLaPantalla
               ? undefined
-              : enMedio
-                ? amplia
-                  ? 'md:max-w-[53.75rem]'
-                  : 'md:max-w-[30rem]'
-                : amplia
-                  ? 'md:max-w-[58rem]'
-                  : mediana
-                    ? 'md:max-w-[47.5rem]'
-                    : estrecha
-                      ? 'md:max-w-[32.5rem]'
-                      : 'md:max-w-[40rem]',
+              : ancho !== undefined
+                ? 'md:max-w-[var(--ancho-de-la-hoja)]'
+                : enMedio
+                  ? amplia
+                    ? 'md:max-w-[53.75rem]'
+                    : 'md:max-w-[30rem]'
+                  : amplia
+                    ? 'md:max-w-[58rem]'
+                    : mediana
+                      ? 'md:max-w-[47.5rem]'
+                      : estrecha
+                        ? 'md:max-w-[32.5rem]'
+                        : 'md:max-w-[40rem]',
             'anima-sube',
             // Con su cabecera: la foto se recorta en las esquinas, y el fondo puede llevar su luz.
             cabecera !== undefined && 'overflow-hidden bg-[image:var(--fondo-de-la-hoja,none)]',

@@ -460,6 +460,9 @@ En la [ley de consumidores](https://www.boe.es/buscar/act.php?id=BOE-A-2007-2055
 - **Hecho** ([0265](../decisiones/0265-pedidos-online-parte-1.md)): una línea «Envase» en el ticket, para todo lo de llevar, a lo que diga el local. En la venta rápida, todavía no.
 - **CITADO. Su IVA es el de lo que envuelve**: «el importe de los envases y embalajes» cargado al cliente entra en la base de esa misma operación ([Ley 37/1992, art. 78.Dos.6.º](https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)). Se reparte como el del envío.
 - **CITADO.** A más tardar el **12 de febrero de 2027**, quien venda comida o bebida para llevar deja que el cliente **traiga su recipiente**, al mismo precio o menos, y lo dice con un cartel ([Reglamento (UE) 2025/40, art. 32](https://www.boe.es/doue/2025/040/L00001-00124.pdf)). Y a más tardar el 12 de febrero de 2028, ofrece envases reutilizables (art. 33), **salvo las microempresas** (art. 33.4).
+- **CITADO (leído el 2-ene-2027).** Aceptar el recipiente del cliente **ya se pide hoy**: «todos los establecimientos de alimentación que vendan productos frescos y bebidas, así como alimentos cocinados» lo aceptan si está limpio y sirve, pueden rechazarlo si no, e **informan de cómo tiene que venir** ([Ley 7/2022, art. 18.4](https://www.boe.es/buscar/act.php?id=BOE-A-2022-5809)). **INTERPRETACIÓN**: un restaurante que vende para llevar entra ahí. Por eso el cartel dice también «limpio y adecuado».
+- **CITADO (leído el 2-ene-2027).** El cartel es obligatorio y **no libra a los locales pequeños**: «informarán a los consumidores en el punto de venta, a través de paneles informativos o letreros claramente visibles y legibles» (Reglamento (UE) 2025/40, art. 32.2). La excepción de las microempresas está solo en el 33.4. Buscado si se ha aplazado: no consta. Obliga al restaurante, no a Estook.
+- **Quien trae el suyo no paga el envase**: en la caja se quita esa línea y no vuelve (0265).
 
 ### J4 · El alcohol
 
@@ -527,7 +530,8 @@ Leído el 1-ene-2027, para la [0273](../decisiones/0273-lo-que-la-ley-pide-al-em
 
 ### K5 · La ubicación al fichar
 
-- **CITADO.** «Con carácter previo», quien emplea informa «de forma expresa, clara e inequívoca» a su equipo ([Ley Orgánica 3/2018, art. 90.2](https://www.boe.es/buscar/act.php?id=BOE-A-2018-16673)).
+- **CITADO.** «Con carácter previo», quien emplea informa «de forma expresa, clara e inequívoca» a su equipo **y, en su caso, a sus representantes**, también de sus derechos de acceso, rectificación, limitación y supresión ([Ley Orgánica 3/2018, art. 90.2](https://www.boe.es/buscar/act.php?id=BOE-A-2018-16673)).
+- **INTERPRETACIÓN.** Basta con decirlo claro antes de usarla, sin papel firmado: una frase al unirse, con la política de privacidad enlazada. Informar es del local, y las condiciones se lo dicen.
 
 ## L · Las condiciones y el contrato de datos
 

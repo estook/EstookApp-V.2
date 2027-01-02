@@ -107,28 +107,19 @@ describe('fichar', () => {
     ).rejects.toThrow(/fichaje_uno_abierto_por_persona|duplicate key/i);
   });
 
-  it('o hay ubicación o hay motivo por el que no la hay, nunca las dos ni ninguna', async () => {
+  it('o hay metros o hay motivo por el que no los hay, nunca las dos cosas (0278)', async () => {
     const sara = await base.personaPorCorreo(SARA);
     const centro = await base.localPorCodigo('bar-centro');
 
     await expect(
       comoDuena(
-        `insert into estook.fichaje (local_id, persona_id, fecha_operativa, entro_en)
-         values ($1, $2, current_date, now())`,
-        [centro, sara],
-      ),
-    ).rejects.toThrow(/fichaje_entrada_dice_donde/i);
-
-    await expect(
-      comoDuena(
         `insert into estook.fichaje (
-           local_id, persona_id, fecha_operativa, entro_en,
-           entro_latitud, entro_longitud, entro_sin_donde
+           local_id, persona_id, fecha_operativa, entro_en, entro_metros, entro_sin_donde
          )
-         values ($1, $2, current_date, now(), 43.3, -1.98, 'la_nego')`,
+         values ($1, $2, current_date, now(), 12, 'la_nego')`,
         [centro, sara],
       ),
-    ).rejects.toThrow(/fichaje_entrada_dice_donde/i);
+    ).rejects.toThrow(/fichaje_entrada_metros_o_motivo/i);
   });
 
   it('un fichaje NO se puede borrar, ni siendo la gerente', async () => {
@@ -590,7 +581,7 @@ describe('un turno olvidado se cierra corrigiéndolo', () => {
     ).rejects.toThrow(/solo se cambian corrigiéndolo/);
 
     // Y contándola como corrección pero sin porqué de la salida, tampoco: la
-    // restricción de la 0027 sigue pidiendo nombre y motivo.
+    // guarda de la 0052 pide nombre y motivo.
     await expect(
       comoDuena(
         `update estook.fichaje
@@ -598,7 +589,7 @@ describe('un turno olvidado se cierra corrigiéndolo', () => {
           where persona_id = $1 and salio_en is null`,
         [asesoria],
       ),
-    ).rejects.toThrow(/nombre y motivo|fichaje_salida_dice_donde/);
+    ).rejects.toThrow(/nombre y motivo/);
 
     // Con nombre y motivo, sí.
     const cerrados = await comoDuena<{ id: string }>(

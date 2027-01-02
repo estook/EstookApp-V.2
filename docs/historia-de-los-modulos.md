@@ -4267,3 +4267,7 @@ _1 de enero de 2027._ **Lo que tiene que estar puesto antes de vender se dice al
 _2 de enero de 2027._ **Los textos legales, con lo que faltaba para protegernos, y dos avisos a tiempo** ([0276](decisiones/0276-lo-que-contesto-richi-el-2-ene.md), sin migración, con API). Releyendo las condiciones salió que nadie decía, antes de pagar, que en el País Vasco, Navarra, Ceuta y Melilla todavía no se pueden hacer tickets. Estaba bien escrito en la app, pero en un paso al que se llega cuando ya se ha pagado.
 
 **Y el mismo día, el SII en el País Vasco** ([0277](decisiones/0277-sin-modo-sin-declarar-el-sii-y-el-logo-del-ticket.md), sin migración, con API): Estook dejaba facturar allí a quien lo lleva, y TicketBAI le obliga igual.
+
+### Lo que se informa
+
+_2 de enero de 2027._ **Lo legal se acepta una vez, al unirse, y no se vuelve a poner delante de nadie** ([0279](decisiones/0279-lo-que-se-informa-construido.md), migración 0219, con API). La primera maqueta llevaba un papel para el equipo y una ventana para la ubicación, y Richi dijo que asustaba. Quedó en una frase y un botón. De paso se arregló algo que no era verdad: los textos decían «los metros, no el sitio», y los fichajes guardaban también el sitio.

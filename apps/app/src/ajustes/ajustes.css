@@ -1231,3 +1231,155 @@ header.aj-hoja button:hover {
   border-color: var(--color-naranja);
   background: var(--color-naranja-suave);
 }
+
+/* ── El cartel de los envases (0278) ──────────────────────────────────────── */
+.aj-del-cartel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+@media (min-width: 768px) {
+  .aj-del-cartel {
+    grid-template-columns: 330px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+/* Las mismas proporciones que el PDF (`packages/documentos/src/envases.ts`): si se toca una, la otra también. */
+.aj-cartel {
+  container: cartel / inline-size;
+  position: relative;
+  aspect-ratio: 210 / 297;
+  width: 100%;
+  max-width: 330px;
+  margin: 0 auto;
+  border-radius: 6px;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(90% 55% at 88% 4%, var(--claro), transparent 70%),
+    linear-gradient(165deg, var(--medio), var(--oscuro));
+  box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.55);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.aj-cartel .dentro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8cqw;
+}
+.aj-cartel .local {
+  display: flex;
+  align-items: center;
+  gap: 2.5cqw;
+  font-size: 5.2cqw;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.aj-cartel .local > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.aj-cartel .local > img {
+  flex: none;
+  width: 13cqw;
+  height: 13cqw;
+  padding: 1cqw;
+  border-radius: 3cqw;
+  background: #fff;
+  object-fit: contain;
+}
+.aj-cartel svg {
+  flex: none;
+  width: 56cqw;
+  margin: 4cqw auto 3cqw;
+}
+.aj-cartel .titulo {
+  font-size: 13.6cqw;
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+.aj-cartel .frase {
+  margin-top: 3.5cqw;
+  font-size: 6cqw;
+  font-weight: 600;
+  line-height: 1.22;
+}
+.aj-cartel .abajo {
+  margin-top: auto;
+  padding-top: 3cqw;
+  border-top: 0.35cqw solid rgba(255, 255, 255, 0.4);
+  font-size: 3.9cqw;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.aj-cartel .abajo small {
+  font-size: 3cqw;
+  opacity: 0.85;
+}
+/* En el papel, de borde a borde. */
+.aj-cartel-en-papel > .aj-cartel {
+  max-width: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.aj-tamano > p {
+  margin: 0 0 7px;
+  font-size: calc(14.5px * var(--e));
+  font-weight: 600;
+}
+.aj-tamano > div {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-fondo);
+}
+.aj-tamano button {
+  min-height: 44px;
+  border-radius: 11px;
+  font-size: calc(14px * var(--e));
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+.aj-tamano button[aria-checked='true'] {
+  background: var(--color-texto);
+  color: var(--color-superficie);
+}
+
+/* ── Lo que se informa (0278) ─────────────────────────────────────────────── */
+.aj-linea {
+  --aj-tinte: 11%;
+}
+[data-tema='oscuro'] .aj-linea {
+  --aj-tinte: 22%;
+}
+.aj-al-unirse {
+  display: grid;
+  gap: 16px;
+  padding-top: 16px;
+}
+.aj-al-unirse > p {
+  font-size: calc(14.5px * var(--e));
+  line-height: 1.5;
+}
+.aj-al-unirse > p:first-child {
+  font-size: calc(21px * var(--e));
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.aj-al-unirse a {
+  font-weight: 600;
+  color: var(--color-info);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.aj-pie.aj-pie-entero > * {
+  flex: 1;
+}

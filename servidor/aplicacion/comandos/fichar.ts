@@ -44,6 +44,8 @@ import { enNombreDelSistema } from '../pago.ts';
  * persona. Se apunta que no había ubicación **y por qué**, sale en la lista con
  * su palabra, y decide quien lleva el local.
  *
+ * Con ella se saca **a cuántos metros del local** está y se tira (0278): el sitio exacto no se guarda.
+ *
  * En el aparato del local no se pide: está en el local. Se apunta `aparato_del_local`.
  */
 
@@ -162,6 +164,21 @@ async function aCuantosMetros(
   return filas[0]?.metros ?? null;
 }
 
+/**
+ * **Del sitio se guardan los metros, nunca el punto** (0278): con la 0219 esto es siempre nulo. Sin ella, la base
+ * de antes no deja apuntar un fichaje con ubicación sin el punto, y fichar no se para por eso (lección 225).
+ */
+async function elPuntoSinLa0219(
+  contexto: Contexto,
+  donde: { latitud: number; longitud: number } | undefined,
+): Promise<{ latitud: number; longitud: number } | null> {
+  if (donde === undefined) return null;
+  const [fila] = await contexto.sql<{ esta: boolean }[]>`
+    select to_regprocedure('estook.fichaje_sin_el_punto()') is not null as esta
+  `;
+  return fila?.esta === true ? null : donde;
+}
+
 // ── Lo hecho sin conexión (I · 0070) ────────────────────────────────────────
 
 /**
@@ -231,6 +248,7 @@ export async function abrirElTurno(
 
   const ubicacion = laUbicacion(desde);
   const metros = await aCuantosMetros(contexto, local, ubicacion.donde);
+  const punto = await elPuntoSinLa0219(contexto, ubicacion.donde);
   // La jornada la decide el servidor con la hora en que se fichó, también sin conexión.
   const { cuando, sinConexion, seRevisa } = cuandoSeFicho(contexto);
   const fecha = jornadaDe(cuando, local.zonaHoraria, horaDeCorte(local.horaDeCorte));
@@ -243,7 +261,7 @@ export async function abrirElTurno(
     )
     values (
       ${localId}, ${personaId}, ${fecha}::date, ${cuando.toISOString()},
-      ${ubicacion.donde?.latitud ?? null}, ${ubicacion.donde?.longitud ?? null},
+      ${punto?.latitud ?? null}, ${punto?.longitud ?? null},
       ${ubicacion.donde?.precision ?? null}, ${metros}, ${ubicacion.sinDonde},
       ${notas}, ${ubicacion.terminalId}, ${sinConexion}, ${seRevisa}
     )
@@ -310,6 +328,7 @@ export async function cerrarElTurno(
   const local = await elLocal(contexto, abierto.local_id);
   const ubicacion = laUbicacion(desde);
   const metros = await aCuantosMetros(contexto, local, ubicacion.donde);
+  const punto = await elPuntoSinLa0219(contexto, ubicacion.donde);
   const { cuando, sinConexion, seRevisa } = cuandoSeFicho(contexto);
 
   // **Irse cierra la pausa**: quien sale sin tocar «Volver» no ha vuelto a
@@ -327,8 +346,8 @@ export async function cerrarElTurno(
        set salio_en = greatest(${cuando.toISOString()}::timestamptz, f.entro_en),
            salio_sin_conexion = ${sinConexion},
            por_revisar = f.por_revisar or ${seRevisa},
-           salio_latitud = ${ubicacion.donde?.latitud ?? null},
-           salio_longitud = ${ubicacion.donde?.longitud ?? null},
+           salio_latitud = ${punto?.latitud ?? null},
+           salio_longitud = ${punto?.longitud ?? null},
            salio_precision = ${ubicacion.donde?.precision ?? null},
            salio_metros = ${metros},
            salio_sin_donde = ${ubicacion.sinDonde},

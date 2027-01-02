@@ -11,6 +11,7 @@ import type { Ajuste } from '../pantallas/lasSeccionesDeAjustes.ts';
 import { ComoEntranTusVentas } from '../servicio/ComoEntranTusVentas.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { comoVa } from './comoVanLosAjustes.ts';
+import { LaHojaDelCartelDeEnvases } from './CartelDeEnvases.tsx';
 import { BloqueDeEstookTpv, LaHojaDePro, LaHojaDeVincular } from './EstookTpv.tsx';
 import { usarLaHojaAbierta } from '../ganchos/usarLaHojaAbierta.ts';
 import { Filas, type DeLaSeccion } from './Filas.tsx';
@@ -64,6 +65,7 @@ export function Canales({ ajustes, sabe, soloMirar }: DeLaSeccion) {
           ajuste={abierto}
           conPro={conPro}
           seSolto={comoVa('uber-eats', sabe).estado === 'mal' ? (sabe.uberSeSolto ?? null) : null}
+          cobraElEnvase={sabe.van?.pedidosOnline?.cobraElEnvase === true}
           alCerrar={cerrar}
         />
       )}
@@ -109,11 +111,13 @@ function LaHoja({
   ajuste,
   conPro,
   seSolto,
+  cobraElEnvase,
   alCerrar,
 }: {
   readonly ajuste: Ajuste;
   readonly conPro: boolean;
   readonly seSolto: string | null;
+  readonly cobraElEnvase: boolean;
   readonly alCerrar: () => void;
 }) {
   const { permisos } = usarSesion();
@@ -127,6 +131,14 @@ function LaHoja({
       return <LaHojaDeUber ajuste={ajuste} seSolto={seSolto} alCerrar={alCerrar} />;
     case 'glovo':
       return <LaHojaDeGlovo ajuste={ajuste} alCerrar={alCerrar} />;
+    case 'cartel-de-envases':
+      return (
+        <LaHojaDelCartelDeEnvases
+          ajuste={ajuste}
+          cobraElEnvase={cobraElEnvase}
+          alCerrar={alCerrar}
+        />
+      );
     case 'tus-ventas':
       return (
         <HojaDelAjuste ajuste={ajuste} pie="listo" alCerrar={alCerrar}>

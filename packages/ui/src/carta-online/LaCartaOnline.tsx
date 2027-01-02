@@ -51,6 +51,7 @@ import {
   IconoVegetariano,
 } from '@estook/iconos';
 import { EL_ICONO } from '../secciones/iconos.ts';
+import { AlgoRaro } from './AlgoRaro.tsx';
 import { TEXTOS_DE_LA_CARTA, type TextosDeLaCarta } from './textos.ts';
 
 /**
@@ -320,6 +321,7 @@ function ElPie({ c }: { readonly c: ElContexto }) {
       <p className="hecho-con">
         <a href={DIRECCION_DE_ESTOOK}>{t.hechaCon}</a>
       </p>
+      <AlgoRaro idioma={c.idioma} />
     </footer>
   );
 }

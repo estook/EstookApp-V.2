@@ -39,6 +39,7 @@ import { MiCuenta } from './pantallas/MiCuenta.tsx';
 import { usarSesion } from './sesion/Sesion.tsx';
 import { usarSigoAqui } from './ganchos/usarSigoAqui.ts';
 import { AvisoDeLaCuenta } from './pago/AvisoDeLaCuenta.tsx';
+import { AlUnirse } from './informar/AlUnirse.tsx';
 import { LosAvisos } from './avisos/LosAvisos.tsx';
 import { usarLaCampana } from './ganchos/usarLosAvisos.ts';
 import { usarElChatVivo } from './ganchos/usarElChat.ts';
@@ -592,6 +593,8 @@ export function Esqueleto() {
         veces pegado en escritorio— y ademas resuelve lo que el desplegable de la
         barra no podia: cambiar de local con seis locales de nombre largo.
       */}
+        {/* La primera vez de alguien del equipo (0278): una frase y un botón. */}
+        <AlUnirse />
         <MiCuenta
           abierta={miCuentaAbierta}
           alCerrar={() => {

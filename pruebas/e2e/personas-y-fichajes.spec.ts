@@ -89,7 +89,8 @@ test('sin correo, y fichando con su PIN en el aparato del local', async ({ page 
   // Es el recorrido entero —alta, aparato y cuatro fichajes—: con la batería
   // completa en paralelo pasó de los 30 segundos en el móvil pequeño.
   test.slow();
-  const nombre = `Extra ${info.project.name}`;
+  // Otro cada vez: se le busca por su nombre, y la base puede traer el de la vez anterior.
+  const nombre = `Extra ${info.project.name} ${String(Date.now() % 100_000)}`;
   await entrar(page, ROSA);
 
   // ── 1 · Darle de alta sin correo ───────────────────────────────────────────

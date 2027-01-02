@@ -19,6 +19,7 @@ export function HojaDelAjuste({
   ajuste,
   pie,
   amplia = false,
+  ancho,
   sinAhoraNo = false,
   soloMirar = false,
   alCerrar,
@@ -27,6 +28,8 @@ export function HojaDelAjuste({
   readonly ajuste: Ajuste;
   readonly pie: PieDeLaHoja;
   readonly amplia?: boolean;
+  /** El de su maqueta, en píxeles, si no es el de las demás. */
+  readonly ancho?: number;
   /** Ya está hecho y solo queda cerrarla: sobra «Ahora no». */
   readonly sinAhoraNo?: boolean;
   /** En Pausa o en solo lectura: se ve todo y no se cambia nada. */
@@ -43,6 +46,7 @@ export function HojaDelAjuste({
       titulo={ajuste.nombre}
       estrecha={!amplia}
       ajustada
+      {...(ancho === undefined ? {} : { ancho })}
       alCerrar={alCerrar}
       cabecera={
         <header className="aj-hoja">

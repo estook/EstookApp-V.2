@@ -23,6 +23,7 @@ import {
   type LoQueHizoElReloj,
 } from './reloj.ts';
 import { dejoCorreos, dejoMoviles, mandarLosCorreosDeLosAvisos } from './avisos.ts';
+import { laBienvenidaDe } from './las-condiciones.ts';
 import { mandarLoDelMovil, type LoQueHizoElMovil } from './al-movil.ts';
 import { darLosToques } from './al-segundo.ts';
 import { mirandoLoQueCambia, tocarLoQueCambia } from './la-carta-avisa.ts';
@@ -696,7 +697,25 @@ export function crearDespachador(puertos: Puertos): Despachador {
       await darLosToques(quien.correlacionId);
 
       // Lo que va después de guardar y no puede deshacerlo: los avisos al móvil y los correos.
+      const bienvenida = laBienvenidaDe(quien.correlacionId);
       const avisarAFuera = async (): Promise<void> => {
+        // La bienvenida de una cuenta recién creada (0278).
+        if (bienvenida !== null && resultado.estado === 'ok') {
+          try {
+            await puertos.enTransaccion(
+              { tokenDeSesion: null, correlacionId: quien.correlacionId },
+              async (contexto) => {
+                await contexto.correo?.mandar(bienvenida);
+              },
+            );
+          } catch (fallo) {
+            await apuntarUnFallo(fallo, {
+              mensaje: 'el correo de bienvenida no ha salido',
+              correlacionId: quien.correlacionId,
+            });
+          }
+        }
+
         // Lo del móvil (0070), igual que el correo: **con el comando ya guardado**, y
         // antes que los correos, porque lo que el móvil no recibe sale por correo.
         let correoDeRepuesto = false;

@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
+import { yaHaAceptado } from './al-unirse.ts';
 import { escribirLaContrasena } from './en-la-app.ts';
 
 /**
@@ -96,6 +97,7 @@ async function unaCamareraConCuatroTurnos(peticion: APIRequestContext) {
   ).toBe(200);
 
   const suya = await unToken(peticion, correo, CLAVE_PROPIA);
+  await yaHaAceptado(peticion, suya);
   for (let turno = 0; turno < 4; turno++) {
     expect(
       (await ejecutar(peticion, suya, 'fichar_entrada', { sin_donde: 'la_nego' })).estado,

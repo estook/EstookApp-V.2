@@ -25,7 +25,7 @@ import {
 } from '../../dominio/secretos.ts';
 import { CorreoNoSale } from '../../infraestructura/correo.ts';
 import { GoogleNoIdentifica } from '../../infraestructura/identidad-de-google.ts';
-import { correoConElCodigo, correoDeYaTienesCuenta } from '../correos.ts';
+import { correoConElCodigo, correoDeBienvenida, correoDeYaTienesCuenta } from '../correos.ts';
 import {
   comando,
   consulta,
@@ -35,6 +35,7 @@ import {
 } from '../contrato.ts';
 import { sePuedeEntrarConPin } from '../aparatos-de-confianza.ts';
 import { elDescuentoGeneral, laOfertaDeLaFila } from '../la-oferta.ts';
+import { apuntarQueLasAcepta, dejarLaBienvenida } from '../las-condiciones.ts';
 import { deUnoEnUno } from '../los-intentos.ts';
 import { cambiarLaSuscripcion, losPlanesAbiertos } from '../pago.ts';
 import { leCabeOtroCorreo } from '../sin-haber-entrado.ts';
@@ -584,6 +585,14 @@ async function crearLaCuentaYEntrar(
       null
     )
   `;
+  // Y donde se mira si hay que volver a aceptarlas (0278).
+  await apuntarQueLasAcepta(contexto, fila.persona_id, fila.organizacion_id, 'al_crear');
+
+  // Sale después, con la cuenta ya guardada: si el correo falla, la cuenta está hecha igual (0278).
+  dejarLaBienvenida(
+    contexto.correlacionId,
+    correoDeBienvenida(cuenta.correo, cuenta.nombre, cuenta.negocio),
+  );
 
   return abrirLaSesion(
     contexto,

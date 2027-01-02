@@ -177,6 +177,7 @@ async function loQuePidenAlgunas(): Promise<Readonly<Record<string, Record<strin
     un_proveedor: { proveedor_id: proveedorId },
     un_inventario: { inventario_id: inventarioId },
     el_menu_en_pdf: { menu_id: menuId, fecha: HOY, forma: 'cartel' },
+    el_cartel_de_envases_en_pdf: { papel: 'A5' },
     una_ficha: { plato_id: plato },
     la_ficha_en_pdf: { plato_id: plato },
     appcc_el_lote: { lotes },

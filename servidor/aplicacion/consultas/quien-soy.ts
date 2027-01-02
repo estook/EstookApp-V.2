@@ -15,6 +15,11 @@ import { decidirDestino, guardarContexto } from '../acceso.ts';
 import { comoEstaAhora, laSuscripcionDe, paraElDominio } from '../pago.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { rolesQuePuedeDar } from '../jerarquia.ts';
+import {
+  loQueFaltaPorAceptar,
+  NADA_POR_ACEPTAR,
+  type LoQueFaltaPorAceptar,
+} from '../las-condiciones.ts';
 import { DIAS_QUE_SE_MIRAN } from '../lo-vendido.ts';
 
 /**
@@ -129,6 +134,8 @@ export interface QuienSoy {
     readonly loVendidoBaja?: boolean;
     /** Cuándo se cerró en Estook (0234): se está mirando lo suyo, en solo lectura. Nulo si está abierto. */
     readonly cerradoEn?: string | null;
+    /** Si falta contestar al aviso del cartel de los envases (0278). Una API de antes no lo dice. */
+    readonly cartelDeEnvasesSinVer?: boolean;
   } | null;
 
   /** Para el selector: todo lo que alcanza. */
@@ -199,6 +206,9 @@ export interface QuienSoy {
     readonly periodos: Readonly<Record<string, PeriodoDelIndicador>>;
     readonly recorridoVisto: boolean;
   };
+
+  /** Las condiciones que le faltan por aceptar (0278): al unirse al equipo, o por la empresa si han cambiado. */
+  readonly condiciones: LoQueFaltaPorAceptar;
 }
 
 export const quienSoy = consulta<Record<string, never>, QuienSoy>({
@@ -313,6 +323,12 @@ export const quienSoy = consulta<Record<string, never>, QuienSoy>({
 
     const foto = laFirmada(fotos, persona.foto_clave);
 
+    // A una visita de demostración no se le pide aceptar nada.
+    const condiciones =
+      organizacionId === null || sesion.esDemostracion
+        ? NADA_POR_ACEPTAR
+        : await loQueFaltaPorAceptar(contexto, sesion.personaId, organizacionId, laLlevo);
+
     return {
       personaId: persona.id,
       nombre: persona.nombre,
@@ -348,6 +364,7 @@ export const quienSoy = consulta<Record<string, never>, QuienSoy>({
       esDemostracion: sesion.esDemostracion,
       cuenta,
       preferencias,
+      condiciones,
     };
   },
 });
@@ -433,6 +450,7 @@ async function leerLocal(contexto: Contexto, id: string): Promise<QuienSoy['loca
       sirve_menus: boolean | null;
       lo_vendido_baja: boolean;
       cerrado_en: string | null;
+      cartel_sin_ver: boolean;
     }[]
   >`
     select l.id, l.nombre, l.codigo, a.nombre as area,
@@ -440,6 +458,8 @@ async function leerLocal(contexto: Contexto, id: string): Promise<QuienSoy['loca
            l.sirve_menus,
            case when l.activo then null
                 else coalesce(to_jsonb(l) ->> 'cerrado_en', to_jsonb(l) ->> 'actualizado_en') end as cerrado_en,
+           -- Sin la 0219 no está la columna, y no se pregunta (lección 225).
+           coalesce(to_jsonb(l) -> 'cartel_de_envases_visto_en' = 'null'::jsonb, false) as cartel_sin_ver,
            -- La misma pregunta que loVendidoBaja (lo-vendido.ts), en la misma lectura.
            exists (
              select 1 from estook.linea_bajada b
@@ -475,6 +495,7 @@ async function leerLocal(contexto: Contexto, id: string): Promise<QuienSoy['loca
     sirveMenus: fila.sirve_menus,
     loVendidoBaja: fila.lo_vendido_baja,
     cerradoEn: fila.cerrado_en,
+    cartelDeEnvasesSinVer: fila.cartel_sin_ver,
   };
 }
 

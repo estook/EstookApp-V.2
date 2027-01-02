@@ -79,6 +79,7 @@ export const elLogoDelTicket = consulta<Record<string, never>, ComoVaElLogoDelTi
   nombre: 'el_logo_del_ticket',
   entrada: z.object({}).strict(),
   exige: 'accion.ajustes_del_tpv',
+  deEstookTpv: true,
 
   async ejecutar(contexto) {
     const localId = elLocalDeLaSesion(contexto);
@@ -131,6 +132,7 @@ export const guardarElLogoDelTicket = comando<
   nombre: 'guardar_el_logo_del_ticket',
   entrada: entradaGuardarElLogoDelTicket,
   exige: 'accion.ajustes_del_tpv',
+  deEstookTpv: true,
 
   async ejecutar(contexto, { puesto, tamano, sitio, para80, para58 }) {
     const localId = elLocalDeLaSesion(contexto);
@@ -176,6 +178,7 @@ export const probarElLogoDelTicket = comando<
   nombre: 'probar_el_logo_del_ticket',
   entrada: entradaProbarElLogoDelTicket,
   exige: 'accion.ajustes_del_tpv',
+  deEstookTpv: true,
 
   async ejecutar(contexto, logo) {
     const localId = elLocalDeLaSesion(contexto);

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   COLOR_DE_ESTOOK,
   MONTSERRAT_WOFF2_BASE64,
+  cartelDeEnvases,
   colorSeguro,
   documentoDeLaFactura,
   documentoDeLaFicha,
@@ -474,5 +475,29 @@ describe('los papeles del APPCC para Sanidad (0239)', () => {
     });
     expect(html).toContain('Merluza al horno');
     expect(html).not.toMatch(/null|>0 servidos/);
+  });
+});
+
+describe('el cartel de los envases (0278)', () => {
+  const cartel = (mas: Partial<Parameters<typeof cartelDeEnvases>[0]> = {}) =>
+    cartelDeEnvases({ marca: MARCA, hechoEl: '', cobraElEnvase: true, papel: 'A4', ...mas });
+
+  it('lleva el nombre del local, la ley y su papel', () => {
+    expect(cartel()).toContain('Bar Centro');
+    expect(cartel()).toContain('Reglamento (UE) 2025/40, artículo 32');
+    expect(cartel()).toContain('size: A4');
+    expect(cartel({ papel: 'A5' })).toContain('size: A5');
+  });
+
+  it('solo dice que no se paga el envase si el local lo cobra', () => {
+    expect(cartel()).toContain('Al mismo precio, y no pagas el envase.');
+    expect(cartel({ cobraElEnvase: false })).toContain('Al mismo precio.');
+    expect(cartel({ cobraElEnvase: false })).not.toContain('no pagas el envase');
+  });
+
+  it('el nombre del local va escapado', () => {
+    expect(cartel({ marca: { ...MARCA, nombreDelLocal: '<b>Bar</b>' } })).toContain(
+      '&lt;b&gt;Bar&lt;/b&gt;',
+    );
   });
 });

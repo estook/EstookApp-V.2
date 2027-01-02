@@ -15,6 +15,7 @@ export const LO_QUE_LLEVA_GESTION: readonly string[] = [
   'abrir_un_documento_de_persona',
   'acabar_el_proceso_del_appcc',
   'acabar_pausa',
+  'aceptar_las_condiciones',
   'activar_doble_factor',
   'actualizar_mi_ficha_de_google',
   'ajustar_el_pedido_con_fogon',
@@ -161,6 +162,7 @@ export const LO_QUE_LLEVA_GESTION: readonly string[] = [
   'el_alta',
   'el_aparato_para_fichar',
   'el_calendario_del_equipo',
+  'el_cartel_de_envases_en_pdf',
   'el_codigo_de_vendedor',
   'el_documento_en_pdf',
   'el_enlace_esta_libre',
@@ -495,6 +497,7 @@ export const LO_QUE_LLEVA_GESTION: readonly string[] = [
   'volver_a_abrir_un_local',
   'volver_a_imprimir_la_etiqueta',
   'volver_del_pago',
+  'ya_he_visto_el_cartel_de_envases',
   'ya_he_visto_el_recorrido',
   'ya_me_ha_llegado',
 ];

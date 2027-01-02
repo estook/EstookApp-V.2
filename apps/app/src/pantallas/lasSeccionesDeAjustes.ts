@@ -191,6 +191,8 @@ export interface Ajuste {
   readonly seccion: IdDeSeccion;
   readonly nombre: string;
   readonly icono: Icono;
+  /** El de su ficha, si no es el de su sección. */
+  readonly color?: string;
   /** Su logo, en vez del icono. */
   readonly plataforma?: 'uber_eats' | 'glovo';
   /** Los cinco del alta de facturación van con su número, y por orden. */
@@ -418,6 +420,14 @@ export const AJUSTES: readonly Ajuste[] = [
     icono: IconoParaLlevar,
     plataforma: 'glovo',
     palabras: 'glovo plataforma delivery reparto conectar código',
+  },
+  {
+    id: 'cartel-de-envases',
+    seccion: 'canales',
+    nombre: 'Cartel de los envases',
+    icono: IconoParaLlevar,
+    color: '#ff7a00',
+    palabras: 'cartel envases táper tupper vaso recipiente para llevar ley reglamento imprimir',
   },
   {
     id: 'reservas',

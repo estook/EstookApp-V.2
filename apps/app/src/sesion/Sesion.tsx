@@ -71,6 +71,8 @@ export interface QuienSoy {
     readonly loVendidoBaja?: boolean;
     /** Cuándo se cerró en Estook (0234): se mira lo suyo, sin poder cambiarlo. */
     readonly cerradoEn?: string | null;
+    /** Si falta contestar al aviso del cartel de los envases (0278). Una API de antes no lo dice. */
+    readonly cartelDeEnvasesSinVer?: boolean;
   } | null;
   readonly organizaciones: readonly { readonly id: string; readonly nombre: string }[];
   readonly locales: readonly {
@@ -110,6 +112,8 @@ export interface QuienSoy {
     readonly periodos: Readonly<Record<string, PeriodoDelIndicador>>;
     readonly recorridoVisto: boolean;
   };
+  /** Las condiciones que le faltan por aceptar (0278). Una API de antes no lo dice. */
+  readonly condiciones?: { readonly alUnirse: boolean; readonly porLaCuenta: boolean };
 }
 
 export interface Sesion {

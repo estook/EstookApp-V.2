@@ -104,6 +104,19 @@ await writeFile(
   join(RAIZ, 'apps/caja-windows/recursos/icono.png'),
   await pintar({ lado: 512, fondo: FONDO_CLARO, margen: 0.16 }),
 );
+
+// El logo de los correos (0278): los programas de correo no pintan un SVG. Al doble de como se ve, 132 px.
+const logo = await readFile(join(MARCA, 'estook-logo.svg'), 'utf8');
+await pagina.setViewportSize({ width: 264, height: 200 });
+await pagina.setContent(
+  `<!doctype html><html><body style="margin:0"><img src="data:image/svg+xml;base64,${Buffer.from(logo).toString('base64')}" style="display:block;width:264px;height:auto"></body></html>`,
+);
+await pagina.waitForFunction(() => globalThis.document.images[0]?.complete === true);
+await writeFile(
+  join(RAIZ, 'apps/web/public/marca/estook-logo-correo.png'),
+  await pagina.locator('img').screenshot({ omitBackground: true, type: 'png' }),
+);
+
 await navegador.close();
 
 /*

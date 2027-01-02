@@ -30,10 +30,13 @@ let sinNada: ApiDePrueba;
 const correo = correoEnMemoria();
 const ahora = () => new Date(Date.now());
 
-/** El código del último correo mandado a esa dirección. */
+/** El último código mandado a esa dirección. */
 function codigoPara(para: string): string {
-  const ultimo = [...correo.mandados].reverse().find((c) => c.para === para);
-  const encontrado = ultimo?.asunto.match(/^(\d{6}) es tu código/);
+  const encontrado = [...correo.mandados]
+    .reverse()
+    .filter((c) => c.para === para)
+    .map((c) => c.asunto.match(/^(\d{6}) es tu código/))
+    .find((m) => m !== null);
   if (!encontrado?.[1]) throw new Error(`No ha llegado ningún código a ${para}`);
   return encontrado[1];
 }

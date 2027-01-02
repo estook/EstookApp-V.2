@@ -2564,5 +2564,16 @@ export {
   loQueTocaConElPago,
 } from './pago-online.ts';
 export type { ElPedidoParaElPago, EstadoDelPagoOnline, LoQueTocaConElPago } from './pago-online.ts';
+export {
+  ENLACE_DE_LA_LEY_DEL_CARTEL,
+  lasFrasesDelCartel,
+  LEY_DEL_CARTEL_DE_ENVASES,
+  LIENZO_DEL_CARTEL,
+  losColoresDelCartel,
+  TAMANOS_DEL_CARTEL,
+  TRAZOS_DEL_CARTEL,
+} from './el-cartel-de-envases.ts';
+export type { FrasesDelCartel, TamanoDelCartel } from './el-cartel-de-envases.ts';
+export { ALGO_RARO, DONDE_SE_AVISA_DE_ALGO_RARO } from './algo-raro.ts';
 export { FRASES_DE_LA_TIENDA, laFrase } from './frases-de-la-tienda.ts';
 export type { FraseDeLaTienda } from './frases-de-la-tienda.ts';

@@ -56,7 +56,7 @@ import { usarMiObjetivo } from '../ganchos/usarMiObjetivo.ts';
 import { usarQueHacer } from '../ganchos/usarQueHacer.ts';
 import { ApuntarMerma } from '../almacen/ApuntarMerma.tsx';
 import { Agotados } from '../carta/Agotados.tsx';
-import { InvitacionAlRecorrido } from '../recorrido/ElRecorrido.tsx';
+import { LineaDelPanel } from '../informar/LineaDelPanel.tsx';
 import { PanelDeGestion } from './PanelDeGestion.tsx';
 import { PuestaEnMarcha } from './PuestaEnMarcha.tsx';
 import { seEnsena, usarLaPuestaEnMarcha } from '../ganchos/usarLaPuestaEnMarcha.ts';
@@ -204,9 +204,9 @@ export function Panel() {
         </Aviso>
       )}
 
-      {/* El recorrido de la primera vez (0084): se ofrece una vez por cuenta, y se va. */}
+      {/* Lo que se dice una vez (0278): las condiciones, el recorrido (0084) o el cartel, de uno en uno. */}
       <div className="empty:hidden">
-        <InvitacionAlRecorrido />
+        <LineaDelPanel />
       </div>
 
       {conElDeGestion && (

@@ -686,6 +686,8 @@ describe('las puertas se cierran solas', () => {
         // Ni el periodo de un widget ni el recorrido de la primera vez (0084).
         'poner_el_periodo_del_widget',
         'ya_he_visto_el_recorrido',
+        // Ni aceptar las condiciones (0278).
+        'aceptar_las_condiciones',
       ].sort(),
     );
   });

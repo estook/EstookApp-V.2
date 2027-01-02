@@ -7,6 +7,7 @@ import {
   laPuertaDe,
   type LenguaDeLaCarta,
 } from '@estook/dominio';
+import { AlgoRaro } from '@estook/ui/algo-raro';
 import { ElegirElPlato } from './ElegirElPlato.tsx';
 import { ElPedidoEnMarcha } from './ElPedidoEnMarcha.tsx';
 import { LaCartaDePedir } from './LaCartaDePedir.tsx';
@@ -511,7 +512,7 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
             </button>
           </div>
         )}
-        <PieDeLaTienda tienda={tienda} incrustada={incrustada} di={di} />
+        <PieDeLaTienda tienda={tienda} incrustada={incrustada} lengua={lengua} di={di} />
       </>
     );
   }
@@ -545,10 +546,12 @@ export function Pedir({ direccion }: { readonly direccion: string }) {
 function PieDeLaTienda({
   tienda,
   incrustada,
+  lengua,
   di,
 }: {
   readonly tienda: LaTienda;
   readonly incrustada: boolean;
+  readonly lengua: LenguaDeLaCarta;
   readonly di: ReturnType<typeof elHabla>['di'];
 }) {
   return (
@@ -559,6 +562,7 @@ function PieDeLaTienda({
           {di('volver_a_su_web')}
         </a>
       )}
+      <AlgoRaro idioma={lengua} />
     </footer>
   );
 }

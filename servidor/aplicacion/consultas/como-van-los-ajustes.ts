@@ -15,7 +15,7 @@ import { tieneCartaSubida } from '../comandos/la-carta-online.ts';
 import { loDelLocal } from '../facturacion.ts';
 import { laTiendaDeGlovo } from '../glovo.ts';
 import { losAjustesDeLaCartaOnline } from '../la-carta-online.ts';
-import { laTiendaGuardada } from '../la-tienda-online.ts';
+import { cobraElEnvase, laTiendaGuardada } from '../la-tienda-online.ts';
 import { loQueFaltaParaVenderOnline } from '../las-puertas.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
 import { enNombreDelSistema, laSuscripcionDe, paraElDominio } from '../pago.ts';
@@ -91,6 +91,8 @@ export interface ComoVanLosAjustes {
     readonly empezada: boolean;
     readonly recoger: boolean;
     readonly aDomicilio: boolean;
+    /** Si cobra el envase aparte (0265): entonces el cartel de los envases dice que quien trae el suyo no lo paga (0278). */
+    readonly cobraElEnvase: boolean;
     /** Lo que falta de quien vende para poder abrir (0275). */
     readonly falta: readonly LoDeQuienVende[];
   } | null;
@@ -299,6 +301,7 @@ async function losPedidosOnline(
     empezada,
     recoger: tienda.recoger,
     aDomicilio: tienda.aDomicilio,
+    cobraElEnvase: cobraElEnvase(tienda),
     falta: empezada
       ? await loQueFaltaParaVenderOnline(
           contexto,

@@ -24,7 +24,17 @@ function escapar(texto: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function envolver(parrafos: readonly string[]): string {
+/**
+ * El logo de arriba, en todos los de Estook (0278). **Un PNG de la web y no un SVG**, que casi ningún programa de
+ * correo pinta, y al doble de como se ve, para las pantallas finas. Quien no cargue las imágenes lee «Estook». Lo
+ * saca `herramientas/iconos-de-marca.mjs`.
+ */
+const EL_LOGO =
+  '<p style="margin:0 0 26px;font-size:20px;font-weight:700"><img src="https://estook.com/marca/estook-logo-correo.png" ' +
+  'width="132" height="28" alt="Estook" style="display:block;width:132px;height:auto;border:0"></p>';
+
+/** `pie`: lo que va detrás de «estook.com», ya en HTML. */
+function envolver(parrafos: readonly string[], pie = ''): string {
   // Una tabla no puede ir dentro de un párrafo: el programa de correo lo rompería.
   const cuerpo = parrafos
     .map((p) =>
@@ -37,9 +47,9 @@ function envolver(parrafos: readonly string[]): string {
     '<!doctype html><html lang="es"><body style="margin:0;padding:24px;background:#f5f3ef;',
     'font-family:Montserrat,Helvetica,Arial,sans-serif;color:#1d2a2e;font-size:16px;line-height:1.5">',
     '<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">',
-    '<p style="margin:0 0 24px;font-weight:700;letter-spacing:.12em">ESTOOK</p>',
+    EL_LOGO,
     cuerpo,
-    '<p style="margin:24px 0 0;color:#6b7478;font-size:13px">Estook · estook.com</p>',
+    `<p style="margin:24px 0 0;color:#6b7478;font-size:13px">Estook · <a href="https://estook.com/" style="color:inherit">estook.com</a>${pie}</p>`,
     '</div></body></html>',
   ].join('');
 }
@@ -66,6 +76,46 @@ export function correoConElCodigo(para: string, nombre: string, codigo: string):
       `Vale durante ${MINUTOS_DEL_CODIGO_DE_REGISTRO} minutos.`,
       'Si no has sido tú, no hagas nada: sin este código no se crea ninguna cuenta.',
     ]),
+  };
+}
+
+/**
+ * **La bienvenida**, al crear la cuenta (0278): que ya la tiene, con qué correo entra y el botón. Lo legal, al final
+ * y en pequeño: los tres textos, sin contar lo aceptado.
+ */
+export function correoDeBienvenida(
+  para: string,
+  nombre: string,
+  negocio: string,
+): CorreoParaMandar {
+  const legales = [
+    ['Condiciones de uso', 'https://estook.com/condiciones/'],
+    ['Contrato de datos', 'https://estook.com/contrato-de-datos/'],
+    ['Privacidad', 'https://estook.com/privacidad/'],
+  ] as const;
+  const saludo = `Hola, ${nombre}:`;
+  const entra = 'Entra cuando quieras con este correo:';
+  const ayuda = 'Si necesitas algo, contesta a este correo.';
+  return {
+    para,
+    asunto: 'Ya tienes tu cuenta de Estook',
+    texto: [
+      saludo,
+      `Ya tienes tu cuenta, con el negocio ${negocio}.`,
+      `${entra} https://estook.com/app/`,
+      ayuda,
+      legales.map(([que, donde]) => `${que}: ${donde}`).join('\n'),
+    ].join('\n\n'),
+    html: envolver(
+      [
+        escapar(saludo),
+        `Ya tienes tu cuenta, con el negocio <strong>${escapar(negocio)}</strong>.`,
+        escapar(entra),
+        botonDelEnlace('https://estook.com/app/', 'Entrar en Estook'),
+        escapar(ayuda),
+      ],
+      `<br>${legales.map(([que, donde]) => `<a href="${donde}" style="color:inherit">${que}</a>`).join(' · ')}`,
+    ),
   };
 }
 

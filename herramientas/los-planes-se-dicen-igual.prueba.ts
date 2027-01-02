@@ -131,6 +131,6 @@ describe('las condiciones', () => {
       expect(condiciones).toContain(que);
     }
     expect(lee('apps/web/src/Legal.tsx')).toContain('Versión del ${VERSION_DE_LAS_CONDICIONES}');
-    expect(VERSION_DE_LAS_CONDICIONES).toMatch(/^\d{1,2} de [a-z]+ de \d{4}$/);
+    expect(VERSION_DE_LAS_CONDICIONES).toMatch(/^\d{1,2} de [a-z]+ de \d{4}( \(\d\.ª\))?$/);
   });
 });

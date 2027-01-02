@@ -56,6 +56,7 @@ import {
   ponerElPeriodoDelWidget,
   yaHeVistoElRecorrido,
 } from './comandos/lo-que-recuerda-tu-cuenta.ts';
+import { aceptarLasCondiciones, yaHeVistoElCartelDeEnvases } from './comandos/las-condiciones.ts';
 import { cerrarSesion } from './comandos/cerrar-sesion.ts';
 import { entrarEnDemostracion, salirDeLaDemostracion } from './comandos/demostracion.ts';
 import { quitarLosEjemplos } from './comandos/ejemplos.ts';
@@ -511,6 +512,7 @@ import {
   crearTuBebida,
 } from './comandos/bebidas.ts';
 import { leerLaCarta, leerPaginaConFogon } from './comandos/leer-la-carta.ts';
+import { elCartelDeEnvasesEnPdf } from './consultas/el-cartel-de-envases.ts';
 import { elMenuEnPdf, misMenus } from './consultas/menus.ts';
 import { miZona } from './consultas/mi-zona.ts';
 import { analizarMiZona } from './comandos/analizar-mi-zona.ts';
@@ -989,6 +991,8 @@ export const catalogo = {
     [misMenus.nombre]: misMenus,
     // El menú de un día en PDF: el cartel en A3 para la puerta, o la hoja en A4.
     [elMenuEnPdf.nombre]: elMenuEnPdf,
+    // El cartel de los envases, en A4 o en A5 (0278).
+    [elCartelDeEnvasesEnPdf.nombre]: elCartelDeEnvasesEnPdf,
     // Y tu zona: lo último que encontró Fogón, comparado con tus precios de hoy.
     [miZona.nombre]: miZona,
     // M9 · 2 · Fichas y escandallos (0087): la lista con «sin ficha», cada ficha con su
@@ -1243,6 +1247,9 @@ export const catalogo = {
     // Lo que recuerda tu cuenta en todos tus aparatos (0084 · 0066).
     [ponerElPeriodoDelWidget.nombre]: ponerElPeriodoDelWidget,
     [yaHeVistoElRecorrido.nombre]: yaHeVistoElRecorrido,
+    // Las condiciones al unirse y al cambiar, y el aviso del cartel de los envases (0278).
+    [aceptarLasCondiciones.nombre]: aceptarLasCondiciones,
+    [yaHeVistoElCartelDeEnvases.nombre]: yaHeVistoElCartelDeEnvases,
     // M7 · el local en Google (0040): buscarlo, elegirlo y traer su ficha otra vez.
     [buscarMiLocalEnGoogle.nombre]: buscarMiLocalEnGoogle,
     [elegirMiLocalDeGoogle.nombre]: elegirMiLocalDeGoogle,

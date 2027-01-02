@@ -10,6 +10,7 @@ import {
   type LaCartaOnlineQueSeEnsena,
 } from '@estook/dominio';
 import { Cargando, EstadoVacio, Logo } from '@estook/ui';
+import { AlgoRaro } from '@estook/ui/algo-raro';
 import { LaCartaOnline, LaCartaSubida } from '@estook/ui/carta-online';
 import { IconoAbrirFuera, IconoLocal, IconoReloj } from '@estook/iconos';
 
@@ -169,6 +170,9 @@ export function LaCarta() {
           <Logo alto={16} />
         </a>
       </footer>
+      <div className="-mt-[28px] text-texto-suave">
+        <AlgoRaro />
+      </div>
     </main>
   );
 }

@@ -328,6 +328,9 @@ function comoEsta(id: string, sabe: LoQueSeSabe): ComoVaUno {
           };
     }
 
+    case 'cartel-de-envases':
+      return { pone: 'Lo pide la ley si vendes para llevar' };
+
     case 'reservas':
       if (van.canales === null) return {};
       return { pone: van.canales.reservas ? 'Encendidas' : 'Apagadas' };

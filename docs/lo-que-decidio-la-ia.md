@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Lo que se informa, construido (2-ene), en la [0279](decisiones/0279-lo-que-se-informa-construido.md), apartado 2: que nadie vea las dos cosas, que arriba del Panel salga una cada vez, que aceptar no haga esperar, que el aviso del cartel sea del local y no de la persona, que su color se oscurezca hasta leerse, y cambiar «te damos el texto», que no era verdad.
 - El SII en el País Vasco (2-ene), en la [0277](decisiones/0277-sin-modo-sin-declarar-el-sii-y-el-logo-del-ticket.md), apartado 2: que Ceuta y Melilla se paren también con el SII, y que Navarra siga como estaba.
 - Lo que contestó Richi el 2-ene, en la [0276](decisiones/0276-lo-que-contesto-richi-el-2-ene.md), apartado 4: que el domicilio fiscal donde no hay tickets avise y no pare el pago, que en Gestión no se diga, y no poner un plazo corto para reclamar. Y lo añadido a las condiciones, en su apartado 2.
 - Las puertas de la ley (1-ene), en la [0275](decisiones/0275-las-puertas-de-la-ley.md), apartado 2: que el correo para los clientes sea otro dato y no el de la cuenta, que un refresco no se pregunte y una cerveza sí, que en el local un plato sin alérgenos se venda como siempre, y que la caja espere cinco minutos como mucho al ticket de un pedido pagado en la web.

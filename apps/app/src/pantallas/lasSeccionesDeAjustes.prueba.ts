@@ -89,7 +89,7 @@ describe('quién ve cada ajuste (0272)', () => {
 
   it('en Gestión, ni Estook TPV, ni pedidos, ni plataformas; y lo de Fogón del mes, sí', () => {
     const canales = ajustesQueVe(GESTION).filter((a) => a.seccion === 'canales');
-    expect(canales.map((a) => a.id)).toEqual(['carta-online', 'tu-carta']);
+    expect(canales.map((a) => a.id)).toEqual(['carta-online', 'cartel-de-envases', 'tu-carta']);
     expect(secciones(GESTION)).not.toContain('facturacion');
     expect(ve(GESTION, 'fogon-este-mes')).toBe(true);
     expect(ve(GESTION, 'pausar')).toBe(false);

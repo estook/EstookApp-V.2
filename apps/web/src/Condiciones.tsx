@@ -124,8 +124,9 @@ export function Condiciones() {
           </li>
           <li>
             Al crear la cuenta marcas que aceptas estas condiciones y el contrato de datos, y que
-            has leído la política de privacidad. Guardamos qué versión aceptaste y qué día. Las
-            tienes siempre aquí, y puedes guardarlas o imprimirlas.
+            has leído la política de privacidad. Cada persona de tu equipo las acepta la primera vez
+            que entra (punto 23). Guardamos qué versión se aceptó y qué día. Las tienes siempre
+            aquí, y puedes guardarlas o imprimirlas.
           </li>
           <li>
             Los avisos de estas condiciones te los mandamos al correo de tu cuenta o dentro de la
@@ -422,7 +423,8 @@ export function Condiciones() {
           </li>
           <li>
             <strong>Antes de que tu equipo empiece a usarlo, infórmale</strong> de qué se registra y
-            para qué. Te damos el texto.
+            para qué. Estook le dice lo de la ubicación la primera vez que entra; si quieres un
+            texto para contarle lo demás, pídenoslo y te lo mandamos.
           </li>
           <li>
             <strong>Al fichar desde el móvil se pide la ubicación</strong>, solo en ese momento,
@@ -632,10 +634,11 @@ export function Condiciones() {
       <Apartado titulo="19. Cambios en estas condiciones">
         <p>
           Podemos cambiarlas si cambia la ley, el servicio, sus costes o una de las empresas en las
-          que se apoya. Si es algo importante, te avisamos por correo o dentro de la aplicación con
-          al menos 30 días. Si no estás de acuerdo, puedes cancelar antes de que se apliquen; y si
-          el cambio te perjudica y habías pagado por adelantado, te devolvemos lo que no hayas
-          usado. Si sigues después de esa fecha, valen las nuevas.
+          que se apoya. Cada vez que cambian, te lo decimos en tu Panel y allí las aceptas. Si es
+          algo importante, te avisamos por correo o dentro de la aplicación con al menos 30 días. Si
+          no estás de acuerdo, puedes cancelar antes de que se apliquen; y si el cambio te perjudica
+          y habías pagado por adelantado, te devolvemos lo que no hayas usado. Si sigues después de
+          esa fecha, valen las nuevas.
         </p>
       </Apartado>
 
@@ -695,6 +698,35 @@ export function Condiciones() {
           Ese correo es también el punto de contacto de Estook para las autoridades y para cualquier
           persona, en castellano y en inglés (Reglamento (UE) 2022/2065, artículos 11 y 12).
         </p>
+      </Apartado>
+
+      <Apartado titulo="23. Si usas Estook en tu trabajo">
+        <p>
+          Si entras en Estook porque trabajas en un local que lo usa, esto es lo que te toca a ti:
+        </p>
+        <Lista>
+          <li>
+            <strong>No pagas nada.</strong> El contrato es de tu local: los puntos de planes,
+            cobros, impuestos y responsabilidad son para él.
+          </li>
+          <li>
+            Lo usas para tu trabajo. Tu contraseña y tu PIN son tuyos: no los compartas, porque lo
+            que se hace con ellos queda a tu nombre.
+          </li>
+          <li>
+            <strong>Tus horarios, tus fichajes y lo demás de tu trabajo los lleva tu local</strong>,
+            que es quien responde de esos datos. Para verlos, corregirlos o borrarlos, habla con él.
+          </li>
+          <li>
+            <strong>La ubicación se usa solo cuando fichas con el móvil</strong>, para saber que
+            estás en el local. Se guardan los metros, no el sitio. Si no la das, fichas igual, y
+            también puedes fichar al llegar, en Estook TPV o en la tablet del local, donde no se
+            pide.
+          </li>
+          <li>
+            Aceptar estas condiciones no cambia tu contrato de trabajo ni te quita ningún derecho.
+          </li>
+        </Lista>
       </Apartado>
     </PaginaLegal>
   );

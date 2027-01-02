@@ -13,6 +13,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import {
+  cartelDeEnvases,
   documentoDelInforme,
   documentoDelMenu,
   documentoDelRegistro,
@@ -184,6 +185,26 @@ muestras.push(
     pie: 'Menú del día · Bar de Ejemplo',
     html: documentoDelMenu(MENU, 'hoja'),
   },
+);
+
+// El cartel de los envases (0278), con un nombre de los largos y un color en el que el blanco no se leería.
+muestras.push(
+  ...['A4', 'A5'].map((papel) => ({
+    nombre: `cartel-de-los-envases-${papel.toLowerCase()}`,
+    apaisado: false,
+    sinPie: true,
+    pie: '',
+    html: cartelDeEnvases({
+      marca: {
+        nombreDelLocal: 'Restaurante Asador La Marina de Santa Eulalia',
+        color: '#F7C600',
+        logo: null,
+      },
+      hechoEl: HECHO,
+      cobraElEnvase: true,
+      papel,
+    }),
+  })),
 );
 
 // Los del APPCC (0239): el de Sanidad, con su portada, y el expediente de un producto retirado.

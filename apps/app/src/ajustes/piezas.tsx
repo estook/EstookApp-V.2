@@ -61,7 +61,14 @@ export function FichaDelAjuste({
 }) {
   if (ajuste.plataforma !== undefined)
     return <LogoDePlataforma id={ajuste.plataforma} tam={lado} />;
-  return <Ficha icono={ajuste.icono} color={laSeccion(ajuste.seccion).color} lado={lado} suave />;
+  return (
+    <Ficha
+      icono={ajuste.icono}
+      color={ajuste.color ?? laSeccion(ajuste.seccion).color}
+      lado={lado}
+      suave
+    />
+  );
 }
 
 /** Cómo está una cosa, en una palabra. */

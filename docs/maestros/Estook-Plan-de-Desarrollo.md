@@ -467,18 +467,11 @@ Cada entrega se da por buena funcionando, probada en móvil real y con datos de 
 
 _Pedido por Richi el 1-ene-2027: [0273](../decisiones/0273-lo-que-la-ley-pide-al-empezar.md), **que manda** en qué bloquea y qué solo avisa, y [0274](../decisiones/0274-las-condiciones-y-el-camino-nuevo.md). La ley, leída, en [lo investigado](../legal/lo-investigado.md), K y L._
 
-**Hecho.** **La parte 1**: las condiciones de uso completas, el contrato de datos en su página, la privacidad al día y la casilla del alta con los tres enlaces. **La parte 2** ([0275](../decisiones/0275-las-puertas-de-la-ley.md)): las puertas del servidor. Sin la facturación no se abre la caja ni se paga online; sin el NIF, la dirección, el teléfono y el correo de quien vende no abre la tienda; sin sus alérgenos no se vende ese plato por internet; y la caja no se cierra con un pedido pagado sin su ticket.
+**Hecho.** **La parte 1**: las condiciones de uso completas, el contrato de datos en su página, la privacidad al día y la casilla del alta con los tres enlaces. **La parte 2** ([0275](../decisiones/0275-las-puertas-de-la-ley.md)): las puertas del servidor. Sin la facturación no se abre la caja ni se paga online; sin el NIF, la dirección, el teléfono y el correo de quien vende no abre la tienda; sin sus alérgenos no se vende ese plato por internet; y la caja no se cierra con un pedido pagado sin su ticket. **La parte 3** ([0279](../decisiones/0279-lo-que-se-informa-construido.md)): se acepta al unirse, el correo de bienvenida, la línea cuando cambian las condiciones, el cartel de los envases, «¿Ves algo raro en esta página?» y los fichajes sin el punto exacto.
 
 **Falta.**
 
-- **3 · Lo que se informa**, con [su maqueta](../maquetas/lo-que-se-informa.html) **aprobada** y lo decidido en la [0278](../decisiones/0278-lo-que-se-informa-corto.md), **que manda**:
-  - **El equipo acepta las condiciones al unirse**, en una pantalla y con la ubicación en la misma frase. Sin papel ni más preguntas, y nunca en Estook TPV.
-  - **Un correo de bienvenida** al crear la cuenta, y **el logo de Estook en todos los correos**.
-  - **Si cambian las condiciones**, una línea en el Panel con «Ver» y «Vale». Las cuentas de antes, también.
-  - **El cartel de los envases**, con la ley puesta: obliga desde el 12 de febrero de 2027.
-  - **«¿Ves algo raro en esta página? Avísanos»**, en pequeño, al pie de las cartas, las tiendas y las reservas, que lleva al punto 22 de las condiciones.
-  - **Dejar de guardar el punto exacto de cada fichaje**, y borrar los que hay.
-- **El logo del local en el ticket y en la factura**, justo después y en su propio pull request: lleva versión nueva de la caja.
+- **El logo del local en el ticket y en la factura**, con [su maqueta](../maquetas/lo-que-se-informa.html) **aprobada** y lo decidido en la [0278](../decisiones/0278-lo-que-se-informa-corto.md) y la [0277](../decisiones/0277-sin-modo-sin-declarar-el-sii-y-el-logo-del-ticket.md), 3. En su propio pull request: lleva versión nueva de la caja.
 
 **Reglas.** **Se cierra una cosa, nunca la app entera**, y al encenderla, nunca a mitad del servicio. **Las mesas y la cocina no se paran jamás.** Lo que ya está encendido y deja de cumplir apaga lo nuevo y acaba lo pendiente.
 

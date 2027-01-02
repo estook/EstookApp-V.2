@@ -15,6 +15,7 @@
     "./foto": "./src/foto/reducirFoto.ts",
     "./dictar": "./src/componentes/Dictar.tsx",
     "./carta-online": "./src/carta-online/LaCartaOnline.tsx",
+    "./algo-raro": "./src/carta-online/AlgoRaro.tsx",
     "./estilos/carta-online": "./estilos/carta-online.css"
   },
   "scripts": {

@@ -41,8 +41,8 @@ export interface Documento {
   readonly cuerpo: string;
   /** Apaisado para tablas anchas (el horario de la semana). */
   readonly apaisado?: boolean;
-  /** El papel, si no es A4: el cartel del menú va en A3 (0104). */
-  readonly papel?: 'A3';
+  /** El papel, si no es A4: el cartel del menú va en A3 (0104), y el de los envases, también en A5 (0278). */
+  readonly papel?: 'A3' | 'A5';
   /**
    * Lo propio de un documento, encima de lo de todos (el horario de la pared). Es
    * nuestro, nunca algo que venga de fuera: aquí no se escapa nada.

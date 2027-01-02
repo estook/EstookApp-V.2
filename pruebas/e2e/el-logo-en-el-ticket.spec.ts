@@ -94,7 +94,13 @@ test('el logo del local se pone en el ticket, viéndolo', async ({ page, request
   await hoja.getByRole('radio', { name: 'Al final' }).click();
   await expect.poll(() => vaArriba(hoja)).toBe(false);
   await expect(elLogo(hoja)).toBeInViewport();
-  const papel = () => hoja.locator('.aj-ticket').evaluate((t) => t.getBoundingClientRect().width);
+  // Lo que cabe en cada línea, y no los píxeles: en un móvil de 320 px, el de 80 mm encoge para verse entero.
+  const papel = () =>
+    hoja
+      .locator('.aj-ticket')
+      .evaluate(
+        (t) => t.getBoundingClientRect().width / Number.parseFloat(getComputedStyle(t).fontSize),
+      );
   const el80 = await papel();
   await hoja.getByRole('radio', { name: '58 mm' }).click();
   await expect.poll(papel).toBeLessThan(el80 * 0.85);

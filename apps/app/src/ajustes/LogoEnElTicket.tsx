@@ -95,10 +95,12 @@ function LasQueNo({ va }: { readonly va: ComoVaElLogoDelTicket }) {
       {sinProbar.length > 0 && (
         <Aviso
           tono="atencion"
-          titulo={`No sabemos si ${entreComillas(sinProbar)} imprime imágenes`}
+          titulo={`No sabemos si ${entreComillas(sinProbar)} ${sinProbar.length === 1 ? 'imprime' : 'imprimen'} imágenes`}
         >
-          Hasta saberlo, su ticket sale sin logo. En la caja, en Impresoras y cajón, quítala y
-          vuelve a añadirla: al añadirla se comprueba.
+          Hasta saberlo, su ticket sale sin logo. En la caja, en Impresoras y cajón,{' '}
+          {sinProbar.length === 1
+            ? 'quítala y vuelve a añadirla: al añadirla se comprueba.'
+            : 'quítalas y vuelve a añadirlas: al añadirlas se comprueban.'}
         </Aviso>
       )}
     </>

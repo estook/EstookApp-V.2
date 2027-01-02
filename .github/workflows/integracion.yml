@@ -303,7 +303,7 @@ jobs:
       #   · Con su propio tope (lección 139): si aun así no acaba, falla aquí y lo dice.
       - name: Los paquetes de los navegadores, de una vuelta anterior
         id: paquetes
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: ~/paquetes-de-los-navegadores
           key: navegadores-ubuntu-24.04-${{ hashFiles('pnpm-lock.yaml') }}
@@ -318,7 +318,7 @@ jobs:
       # tardó en bajar no se vuelve a bajar. Si ya estaban todos, no hace falta.
       - name: Guardar los paquetes de los navegadores, para la vuelta siguiente
         if: steps.navegadores.outcome == 'success' && steps.paquetes.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: ~/paquetes-de-los-navegadores
           key: navegadores-ubuntu-24.04-${{ hashFiles('pnpm-lock.yaml') }}

@@ -141,13 +141,20 @@ afterAll(async () => {
   await base.cerrar();
 });
 
-/** Si la jornada de ahora es la del día 1, con su corte a las cinco (lección 447). */
-const esDiaUno = async () =>
+/**
+ * Si este mes tiene ya alguna caja cerrada. El día 1 no (lección 447), y tampoco si dan las cinco del día 2 con la
+ * prueba en marcha: los datos se pusieron cuando la jornada era la del 1 (lección 458). Se mira en los datos.
+ */
+const hayAlgoEsteMes = async () =>
   (
-    await q<{ uno: boolean }>(
-      `select extract(day from (now() at time zone 'Europe/Madrid') - interval '5 hours') = 1 as uno`,
+    await q<{ hay: boolean }>(
+      `select exists (
+         select 1 from dias
+          where g > 0
+            and dia >= date_trunc('month', (now() at time zone 'Europe/Madrid') - interval '5 hours')
+       ) as hay`,
     )
-  )[0]?.uno === true;
+  )[0]?.hay === true;
 
 describe('veinte restaurantes a la vez', () => {
   it.each(['hoy', 'semana', 'mes'] as const)('el resumen, %s', async (periodo) => {
@@ -158,8 +165,8 @@ describe('veinte restaurantes a la vez', () => {
       ),
     );
     expect(r.restaurantes).toHaveLength(LOCALES);
-    if (periodo === 'mes' && (await esDiaUno())) {
-      // El día 1, «este mes» aún no tiene ninguna caja cerrada: sin cifras, y la app dice «Todavía sin datos».
+    if (periodo === 'mes' && !(await hayAlgoEsteMes())) {
+      // «Este mes» aún no tiene ninguna caja cerrada: sin cifras, y la app dice «Todavía sin datos».
       expect(r.grupo).toMatchObject({ genero: null, personal: null, de: 'este_mes' });
     } else {
       expect(r.grupo.genero?.valor).toBeGreaterThan(0);

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
-import { consultasSueltas, escribirLaContrasena } from './en-la-app.ts';
+import { consultasSueltas, enSuSitio, escribirLaContrasena } from './en-la-app.ts';
 
 /** Fogón apagado (0097): el general o el del cliente. Bar Centro lo tiene apagado. */
 const FOGON_APAGADO = /Fogón (está apagado ahora mismo|todavía no está encendido en tu negocio)/;
@@ -457,14 +457,7 @@ async function abrirFogon(page: Page): Promise<void> {
   await expect(menu).toBeVisible();
   // Se espera solo a la hoja: lo que late mientras llega el fichaje no acaba nunca, y Fogón se toca sin
   // esperarlo (0228).
-  await menu.evaluate((hoja) =>
-    Promise.all(
-      hoja
-        .getAnimations({ subtree: true })
-        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-        .map((a) => a.finished),
-    ),
-  );
+  await enSuSitio(menu);
   await menu.getByRole('button', { name: /Pregúntale a Fogón/ }).click();
   await expect(page.getByRole('dialog', { name: 'Fogón' })).toBeVisible();
 }

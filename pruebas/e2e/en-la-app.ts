@@ -33,6 +33,21 @@ export async function abrirConTema(page: Page, tema: TemaDePrueba): Promise<void
 }
 
 /**
+ * Espera a que una hoja acabe de entrar. Sube en un cuarto de segundo, y quien la toca a mitad de camino puede bajar
+ * el dedo en un botón y levantarlo fuera: el toque se pierde sin decir nada. Lo que late sin fin no se espera.
+ */
+export async function enSuSitio(hoja: Locator): Promise<void> {
+  await hoja.evaluate((su) =>
+    Promise.all(
+      su
+        .getAnimations({ subtree: true })
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
+}
+
+/**
  * La puerta, con contraseña (0200): el correo, «Contraseña», la contraseña y «Entrar». Si el
  * aparato recuerda a otra persona, antes «No soy…».
  *

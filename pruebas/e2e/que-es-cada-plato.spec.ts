@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { cuentaNueva, pagarEsencial, sinElAlta, unico } from './cuenta-nueva.ts';
-import { APP } from './en-la-app.ts';
+import { APP, enSuSitio } from './en-la-app.ts';
 
 /**
  * El IVA de cada plato, 1 · 1 (0185), en la pantalla: **«Nuevo plato»** dice qué es para Hacienda y
@@ -56,6 +56,8 @@ test('nuevo plato con lo que es para Hacienda, y lo dudoso por revisar', async (
   await page.getByRole('button', { name: 'Revisar' }).click();
   const revisar = page.getByRole('dialog', { name: 'Por revisar' });
   await expect(revisar.getByText('¿Lleva azúcar o edulcorante añadido?')).toBeVisible();
+  // La hoja entra subiendo: un toque a mitad de camino puede caer fuera del botón (lección 458).
+  await enSuSitio(revisar);
   await revisar.getByRole('button', { name: 'Sin azúcar, 10 % para llevar' }).click();
   await expect(revisar.getByText('Todo revisado.')).toBeVisible();
   await revisar.getByRole('button', { name: 'Hecho' }).click();

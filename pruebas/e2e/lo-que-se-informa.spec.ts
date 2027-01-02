@@ -164,17 +164,20 @@ test('«¿Ves algo raro en esta página?», lo último de la carta y de la tiend
     await expect(enlace).toHaveCount(1, { timeout: 20_000 });
     await expect(enlace).toHaveAttribute('href', DONDE_SE_AVISA_DE_ALGO_RARO);
     await sinDesborde(movil);
-    // Es lo último: debajo no hay nada más escrito.
-    const debajo = await enlace.evaluate((a) => {
-      const fin = a.getBoundingClientRect().bottom;
-      const todos = Array.from(document.querySelectorAll('main p, main a, footer p, footer a'));
-      return todos
-        .filter((x) => x !== a && !x.contains(a) && x.closest('dialog') === null)
-        .filter((x) => getComputedStyle(x).position !== 'fixed')
-        .filter((x) => x.getBoundingClientRect().top > fin)
-        .map((x) => x.textContent);
-    });
-    expect(debajo).toEqual([]);
+    // Es lo último: debajo no hay nada más escrito. Mientras llega la carta hay otro pie con el mismo enlace, que
+    // se quita al pintarla: medirlo a mitad mide uno que ya no está (lección 458). Se mide hasta que vale.
+    await expect(async () => {
+      const debajo = await enlace.evaluate((a) => {
+        const fin = a.getBoundingClientRect().bottom;
+        const todos = Array.from(document.querySelectorAll('main p, main a, footer p, footer a'));
+        return todos
+          .filter((x) => x !== a && !x.contains(a) && x.closest('dialog') === null)
+          .filter((x) => getComputedStyle(x).position !== 'fixed')
+          .filter((x) => x.getBoundingClientRect().top > fin)
+          .map((x) => x.textContent);
+      });
+      expect(debajo).toEqual([]);
+    }).toPass({ timeout: 10_000 });
   }
   await otro.close();
 });

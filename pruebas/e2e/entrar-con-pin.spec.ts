@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
+import { aceptarAlEntrar } from './al-unirse.ts';
 import { cuentaNueva, unico } from './cuenta-nueva.ts';
 import {
   API,
@@ -169,6 +170,7 @@ test('un camarero entra en su móvil con su PIN, y si lo olvida saca otro', asyn
   await cabeALoAncho(page);
   await teclear(page, pin);
   await estaDentro(page);
+  await aceptarAlEntrar(page);
 
   // ── La siguiente vez, su nombre y el teclado: ni correo ni código ──
   await abrirSinQueSeCaiga(page, `${APP}#/ajustes/cuenta`);
@@ -239,6 +241,7 @@ test('un gerente entra con el código de su correo y su PIN, y la siguiente vez 
   await cabeALoAncho(page);
   await teclear(page, pin);
   await estaDentro(page, 'Greta');
+  await aceptarAlEntrar(page);
 
   // La siguiente vez, en el mismo aparato: su correo ya puesto, y otro código.
   await salir(page);
@@ -271,6 +274,7 @@ test('gerente en un local y jefe de sala en otro: entra con su PIN (el fallo del
   await elCodigoDelCorreo(page, request, correo);
   await teclear(page, pines[1] ?? '');
   await expect(page.locator('main.puerta')).toHaveCount(0, { timeout: 15_000 });
+  await aceptarAlEntrar(page);
   // Y no se queda guardado: al salir se le vuelve a pedir el código.
   await salir(page);
   await page.getByRole('button', { name: 'PIN', exact: true }).click();
@@ -290,6 +294,7 @@ test('a quien ascienden hoy, hoy se le pide el código, aunque su móvil ya estu
   await elCodigoDelCorreo(page, request, correo);
   await teclear(page, pin);
   await estaDentro(page, 'Vera');
+  await aceptarAlEntrar(page);
   await salir(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Hola, Vera' })).toBeVisible();
 

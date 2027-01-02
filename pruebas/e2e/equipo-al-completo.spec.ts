@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga, recargarSinQueSeCaiga } from './abrir.ts';
+import { yaHaAceptado } from './al-unirse.ts';
 import { cuentaNueva, pagarPro, sinElAlta, unico } from './cuenta-nueva.ts';
 import { elDia, laJornada } from './el-dia.ts';
 import { APP, consultarEnLaApi, consultasSueltas, ejecutarEnLaApi } from './en-la-app.ts';
@@ -115,7 +116,9 @@ async function unEquipo(page: Page, request: APIRequestContext, quien: string) {
       actual: 'una clave provisional larga',
       nueva: CLAVE,
     });
-    return conClave(CLAVE);
+    const suyo = await conClave(CLAVE);
+    await yaHaAceptado(request, suyo);
+    return suyo;
   }
 
   return { hacer, persona, entrarComo, yo };

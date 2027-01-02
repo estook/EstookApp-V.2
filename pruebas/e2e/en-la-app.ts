@@ -267,5 +267,8 @@ export async function tokenDeAlguienNuevo(
     data: { enlace, contrasena: CLAVE_PROPIA },
   });
   expect(puesta.status(), await puesta.text()).toBe(200);
-  return tokenDe(peticion, correo, CLAVE_PROPIA);
+  const token = await tokenDe(peticion, correo, CLAVE_PROPIA);
+  // Como si ya hubiera entrado una vez (0278): la primera tiene su prueba, en `lo-que-se-informa`.
+  await ejecutarEnLaApi(peticion, token, 'aceptar_las_condiciones', { por: 'mi' });
+  return token;
 }

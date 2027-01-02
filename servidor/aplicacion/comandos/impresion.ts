@@ -38,6 +38,8 @@ import {
 import { tocarElServicio } from '../al-segundo.ts';
 import { elAparatoDeLaLlave, soloEnLaCaja } from './aparatos.ts';
 import { enNombreDelSistema } from '../pago.ts';
+import { elLogoParaLaCaja, type ElLogoParaLaCaja } from '../el-logo-del-ticket.ts';
+import { enUnPuntoDeGuardado } from '../punto-de-guardado.ts';
 
 /**
  * **Imprimir y el cajón** (T5 · 1, decisión 0119; Anexo 6, 10.6 y 11.13).
@@ -727,6 +729,8 @@ export interface LaColaDeLaCaja {
    * lo guarda en su disco con internet para tenerlo cuando falte.
    */
   readonly elCentro?: LoQueSabeElCentro;
+  /** El logo del ticket, solo si no es el que ya tiene esa caja (0280). Desde la 1.20.0. */
+  readonly logo?: ElLogoParaLaCaja;
 }
 
 export interface LoQueSabeElCentro {
@@ -845,6 +849,21 @@ async function loQueSabeElCentro(
   });
 }
 
+/** El logo del ticket en su propio punto de guardado: lo que falle aquí no toca la cola. */
+async function elLogoSinParar(
+  contexto: Contexto,
+  localId: string,
+  laQueTiene: string | null,
+): Promise<ElLogoParaLaCaja | undefined> {
+  try {
+    return await enUnPuntoDeGuardado(contexto, (aparte) =>
+      enNombreDelSistema(aparte, () => elLogoParaLaCaja(aparte, localId, laQueTiene)),
+    );
+  } catch {
+    return undefined;
+  }
+}
+
 async function laCajaDeLaLlave(contexto: Contexto, laLlave: string) {
   const aparato = await elAparatoDeLaLlave(contexto, laLlave);
   if (aparato.funcion !== 'caja') {
@@ -854,13 +873,21 @@ async function laCajaDeLaLlave(contexto: Contexto, laLlave: string) {
 }
 
 export const laColaDeLaCaja = comando<
-  { llave: string; papeles?: number | undefined },
+  { llave: string; papeles?: number | undefined; logo?: string | null | undefined },
   LaColaDeLaCaja
 >({
   nombre: 'la_cola_de_la_caja',
   // `papeles`: la versión de papel más alta que sabe imprimir esa caja. La 1.3.0 dice 2 (el QR
   // tributario, 0136); una de antes no dice nada, y es la 1.
-  entrada: z.object({ llave, papeles: z.number().int().min(1).max(9).optional() }).strict(),
+  // `logo`: la versión del logo del ticket que tiene, o nula si ninguna (0280). Una de antes de la 1.20.0 no dice
+  // nada, y no se le manda.
+  entrada: z
+    .object({
+      llave,
+      papeles: z.number().int().min(1).max(9).optional(),
+      logo: z.string().trim().max(40).nullable().optional(),
+    })
+    .strict(),
   sinSesion: true,
   sinRecordar: true,
 
@@ -909,7 +936,13 @@ export const laColaDeLaCaja = comando<
       `,
       loQueSabeElCentro(contexto, caja.terminalId, caja.localId),
     ]);
+    // **Si falla, la cola sale igual**: un logo no para un ticket.
+    const logo =
+      entrada.logo === undefined
+        ? undefined
+        : await elLogoSinParar(contexto, caja.localId, entrada.logo);
     return {
+      ...(logo === undefined ? {} : { logo }),
       temaAlSegundo: caja.temaAlSegundo,
       impresoras: impresoras.map((i) => ({
         id: i.id,

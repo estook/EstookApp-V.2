@@ -478,7 +478,7 @@ _Todo lo de este apartado se comprobó el 20 de septiembre de 2026 contra el [ar
 
 - **Contenido:** una URL del servicio de cotejo de la AEAT con cinco datos: NIF del emisor, serie, número, fecha e importe. La devuelve Verifacti en Base64 y **se pega tal cual**.
 - **Formato:** ISO/IEC 18004, corrección de errores nivel M, **entre 30 × 30 y 40 × 40 mm** impreso, con margen blanco de al menos 2 mm (recomendado 6). Los que genera Verifacti traen 6 módulos de margen.
-- **Posición:** al principio del documento. Si hubiera más de un QR, este va primero.
+- **Posición:** al principio del documento. Si hubiera más de un QR, este va primero. **El logo del local va después**, encima de sus datos o al final ([0280](../decisiones/0280-el-logo-en-el-ticket.md)).
 - **Encima:** `QR tributario:`. **Debajo:** `Factura verificable en la sede electrónica de la AEAT` o `VERI*FACTU`.
 - **Se guarda** el QR en la base de datos con el documento, para poder reimprimir sin volver a llamar a nadie.
 - Con VeriFactu **no hace falta imprimir la huella**: basta el QR.

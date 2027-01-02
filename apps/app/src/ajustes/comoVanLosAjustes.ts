@@ -7,7 +7,7 @@ import {
   IconoReparto,
   type Icono,
 } from '@estook/iconos';
-import { plural, sePuedeDejar } from '@estook/dominio';
+import { plural, sePuedeDejar, type TamanoDelLogo } from '@estook/dominio';
 import { loQueFaltaPorDecir } from '../carta/laTiendaOnline.ts';
 import type { LaPuestaEnMarcha, PasoDeLaPuestaEnMarcha } from '../ganchos/usarLaPuestaEnMarcha.ts';
 import { rutaDelAjuste, type Ajuste } from '../pantallas/lasSeccionesDeAjustes.ts';
@@ -53,6 +53,13 @@ export interface LoQueSeSabe {
   /** El día en que Uber se soltó, ya escrito: «ayer a las 21:40». Nulo si no ha pasado. */
   readonly uberSeSolto?: string | null;
 }
+
+/** «Pequeño», «Mediano» y «Grande»: el logo del ticket (0280). */
+export const NOMBRE_DEL_TAMANO: Readonly<Record<TamanoDelLogo, string>> = {
+  pequeno: 'Pequeño',
+  mediano: 'Mediano',
+  grande: 'Grande',
+};
 
 const enLista = (trozos: readonly string[]) =>
   trozos.length < 2
@@ -152,14 +159,26 @@ function comoEsta(id: string, sabe: LoQueSeSabe): ComoVaUno {
       }
       return { estado: 'bien', pone: laFichaDeGoogle(local.google) };
 
+    case 'logo-en-el-ticket': {
+      const logo = van.logoDelTicket ?? null;
+      if (logo === null) return {};
+      if (!logo.hayLogo) return { pone: 'Primero sube tu logo' };
+      if (!logo.puesto) return { pone: 'El ticket sale sin él' };
+      if (logo.esElDeAntes) return { pone: 'Sale el de antes: guárdalo otra vez' };
+      return {
+        pone: `${NOMBRE_DEL_TAMANO[logo.tamano]}, ${logo.sitio === 'arriba' ? 'arriba' : 'al final'}`,
+      };
+    }
+
     case 'tu-marca':
       if (local === null) return {};
       return local.conLogo
         ? {
             estado: 'bien',
-            pone: conTickets
-              ? 'En la carta, el ticket y tus documentos'
-              : 'En la carta y en tus documentos',
+            pone:
+              conTickets && van.logoDelTicket?.puesto === true
+                ? 'En la carta, el ticket y tus documentos'
+                : 'En la carta y en tus documentos',
           }
         : {
             estado: 'falta',

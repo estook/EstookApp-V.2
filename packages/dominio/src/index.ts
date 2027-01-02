@@ -1609,6 +1609,7 @@ export {
   abrirElCajonEnPapel,
   elJustificanteEnPapel,
   laFacturaEnPapel,
+  elTicketDelLogoEnPapel,
   elTicketEnPapel,
   esPapelCompuesto,
   importeEnElPapel,
@@ -2577,3 +2578,21 @@ export type { FrasesDelCartel, TamanoDelCartel } from './el-cartel-de-envases.ts
 export { ALGO_RARO, DONDE_SE_AVISA_DE_ALGO_RARO } from './algo-raro.ts';
 export { FRASES_DE_LA_TIENDA, laFrase } from './frases-de-la-tienda.ts';
 export type { FraseDeLaTienda } from './frases-de-la-tienda.ts';
+export {
+  MM_DEL_LOGO,
+  SITIOS_DEL_LOGO,
+  TAMANOS_DEL_LOGO,
+  elLogoEnPuntos,
+  porQueNoSaleElLogo,
+  leerElLogoDelTicket,
+  loQueMideElLogo,
+  sonPuntosDelLogo,
+} from './el-logo-del-ticket.ts';
+export type {
+  ElLogoDelTicket,
+  PapelConLogo,
+  PorQueNoSaleElLogo,
+  PuntosDelLogo,
+  SitioDelLogo,
+  TamanoDelLogo,
+} from './el-logo-del-ticket.ts';

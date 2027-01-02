@@ -520,6 +520,20 @@ _Fogón 1 · la base, en producción desde el 19-oct ([0097](decisiones/0097-fog
 
 **Terminado cuando.** Richi confirma los gastos de un mes, paga a un vendedor y ve lo que queda (**hecho**; falta que lo pruebe, de la 128 a la 133).
 
+## La ley
+
+### M35 · Lo que pide la ley
+
+_Pedido por Richi el 1-ene-2027: [0273](decisiones/0273-lo-que-la-ley-pide-al-empezar.md), **que manda** en qué bloquea y qué solo avisa, y [0274](decisiones/0274-las-condiciones-y-el-camino-nuevo.md). La ley, leída, en [lo investigado](legal/lo-investigado.md), K y L._
+
+**Hecho.** **La parte 1**: las condiciones de uso completas, el contrato de datos en su página, la privacidad al día y la casilla del alta con los tres enlaces. **La parte 2** ([0275](decisiones/0275-las-puertas-de-la-ley.md)): las puertas del servidor. Sin la facturación no se abre la caja ni se paga online; sin el NIF, la dirección, el teléfono y el correo de quien vende no abre la tienda; sin sus alérgenos no se vende ese plato por internet; y la caja no se cierra con un pedido pagado sin su ticket. **La parte 3** ([0279](decisiones/0279-lo-que-se-informa-construido.md)): se acepta al unirse, el correo de bienvenida, la línea cuando cambian las condiciones, el cartel de los envases, «¿Ves algo raro en esta página?» y los fichajes sin el punto exacto. **La parte 4** ([0280](decisiones/0280-el-logo-en-el-ticket.md)): el logo del local en el ticket y en la factura, con la caja 1.20.0.
+
+**Falta.** Nada.
+
+**Reglas.** **Se cierra una cosa, nunca la app entera**, y al encenderla, nunca a mitad del servicio. **Las mesas y la cocina no se paran jamás.** **El logo no para un ticket**: si falla, sale sin él, y el QR de Hacienda va siempre el primero. Lo que ya está encendido y deja de cumplir apaga lo nuevo y acaba lo pendiente.
+
+**Terminado cuando.** Llamando a la API a pelo no se consigue cobrar sin facturación, abrir una tienda sin NIF ni vender por internet un plato sin alérgenos; y quien abre la caja por primera vez se entera de lo que le falta antes de tener un cliente delante.
+
 ## Lo que se quitó
 
 ### M17 · Cuaderno · quitado

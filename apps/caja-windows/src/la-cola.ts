@@ -1,4 +1,4 @@
-import type { PapelCompuesto } from '@estook/dominio';
+import type { ElLogoDelTicket, PapelCompuesto } from '@estook/dominio';
 import type { ComoEstaElPapel, ComoSalio } from '@estook/impresion';
 import type { LoQueSabeElCentro } from './el-centro.ts';
 import type { ImpresoraParaMandar } from './los-caminos.ts';
@@ -48,6 +48,8 @@ export interface LaColaQueDaLaApi {
   readonly impresoras: readonly ImpresoraDeLaCaja[];
   /** Lo que necesita el centro para cuando falte internet (T5 · 2 · 2, 0123). */
   readonly elCentro?: LoQueSabeElCentro;
+  /** El logo del ticket, solo cuando no es el que ya tiene la caja (0280). Nulo por dentro: ya no hay. */
+  readonly logo?: { readonly version: string | null; readonly logo: ElLogoDelTicket | null };
 }
 
 export type EstadoDeLaImpresora = 'lista' | 'poco_papel' | 'sin_papel' | 'no_responde';

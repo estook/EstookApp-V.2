@@ -155,6 +155,10 @@ Fuentes: [Brother, raster de la serie QL-800](https://download.brother.com/welco
 - OPOS: [el cajón en POS for .NET](https://learn.microsoft.com/en-us/dotnet/api/microsoft.pointofservice.cashdrawer), [probar el cajón de un Elo](https://elosupport.elotouch.com/hc/en-us/articles/31648744614935-How-can-I-test-the-cash-drawer-port-on-the-Windows-Expansion-Module-for-X-Series-and-E-Series), [cajones USB de APG](https://apgsolutions.com/model-554a-usb-cash-drawer/).
 - Android: [Sunmi, la impresora incorporada](https://cdn.sunmi.com/public/generalfile/mgt-document/841c6680d673447ba9c5d9b1e1131d01.pdf), [iMin, SDK 2.0](https://imin-sg-resources.oss-ap-southeast-1.aliyuncs.com/docs/demo/iMinPrinterSDK2.0%20Developer%20Documentation.pdf), [iMin en Flutter, con el cajón](https://github.com/iminsoftware/imin_printer).
 
+## El logo del local (0280)
+
+Desde la caja 1.20.0. En ESC/POS va como imagen (`GS v 0`) en tandas de 128 filas; en una Star de las de letra, por su modo de imagen (`ESC * r`); y en las que van dibujadas, dentro del dibujo. **Sin logo**: las de impacto, las del puerto serie y las que no pasaron la prueba de las letras, porque no se sabe si imprimen imágenes. Estas se quitan y se vuelven a añadir en la caja.
+
 ## Lo tachado de un cambio (0218)
 
 Las impresoras no tachan en modo letra. Desde la caja 1.14.0, el papel de un cambio **se dibuja y va como imagen** si la impresora pasó su prueba (en «Añadir» se contestó a «¿Qué ves?»), no es de impacto (76 mm) y no va por el puerto serie. En las demás, y con una caja sin actualizar, sale en letra: «ANTES: poco hecho», «AHORA: muy hecho». Si el dibujo falla, sale en letra en el momento. Las comandas de siempre siguen yendo en letra.

@@ -6,8 +6,15 @@ import type {
   TablaDeLetras,
   TamanoDeLetra,
 } from '@estook/dominio';
-import { enDosColumnas, enLineas, laVersionDelQr, PUNTOS_POR_MM } from './escpos.ts';
-import type { ComoEsLaImpresora } from './escpos.ts';
+import type { Dibujo } from './dibujo.ts';
+import {
+  enDosColumnas,
+  enLineas,
+  laVersionDelQr,
+  llevaEncimaElLogo,
+  PUNTOS_POR_MM,
+} from './escpos.ts';
+import type { ComoEsLaImpresora, ElLogoEnLetra } from './escpos.ts';
 import { enLaTabla } from './letras.ts';
 
 /**
@@ -118,9 +125,19 @@ function unaPiezaEnStar(pieza: PiezaDelPapel, impresora: ComoEsLaImpresora): num
 }
 
 /** **El papel entero, en Star Line**: de cero (`ESC @`), con su tabla, y pieza a pieza. */
-export function aStarLinea(papel: PapelCompuesto, impresora: ComoEsLaImpresora): Uint8Array {
-  const bytes: number[] = [ESC, 0x40, ESC, GS, 0x74, TABLA_EN_STAR[impresora.tabla ?? '858']];
-  for (const pieza of papel.piezas) bytes.push(...unaPiezaEnStar(pieza, impresora));
+export function aStarLinea(
+  papel: PapelCompuesto,
+  impresora: ComoEsLaImpresora,
+  logo: ElLogoEnLetra | null = null,
+): Uint8Array {
+  const laTabla = [ESC, GS, 0x74, TABLA_EN_STAR[impresora.tabla ?? '858']];
+  const bytes: number[] = [ESC, 0x40, ...laTabla];
+  for (const pieza of papel.piezas) {
+    if (logo !== null && llevaEncimaElLogo(pieza, logo.sitio)) {
+      bytes.push(...elLogoEnStarLinea(logo.dibujo), ...laTabla);
+    }
+    bytes.push(...unaPiezaEnStar(pieza, impresora));
+  }
   return Uint8Array.from(bytes);
 }
 
@@ -132,6 +149,30 @@ const enLetras = (n: number): number[] => [...Array.from(String(n), (c) => c.cha
 /** ESC * r D n NUL: el cajón 1, el 2 o los dos. */
 export function elCajonEnStarGrafico(patilla: PatillaDelCajon = 'las_dos'): number[] {
   return [ESC, 0x2a, 0x72, 0x44, ...enLetras(patilla === '2' ? 1 : patilla === '5' ? 2 : 3)];
+}
+
+/** Las filas de puntos de una imagen, una a una (`b n1 n2`). */
+function lasFilas({ filas, anchoEnBytes: ancho }: Dibujo): number[] {
+  const bytes: number[] = [];
+  const alto = ancho === 0 ? 0 : Math.floor(filas.length / ancho);
+  for (let fila = 0; fila < alto; fila++) {
+    bytes.push(0x62, ancho % 256, Math.floor(ancho / 256));
+    for (let i = 0; i < ancho; i++) bytes.push(filas[fila * ancho + i] ?? 0);
+  }
+  return bytes;
+}
+
+/**
+ * **El logo en mitad de un papel en letra** (0280): entra en el modo de imagen, pinta sus filas y vuelve a la
+ * letra. Sin `ESC FF EOT`: el papel sigue.
+ */
+function elLogoEnStarLinea(dibujo: Dibujo): number[] {
+  return [
+    ...[ESC, 0x2a, 0x72, 0x41],
+    ...[ESC, 0x2a, 0x72, 0x50, ...enLetras(0)],
+    ...lasFilas(dibujo),
+    ...[ESC, 0x2a, 0x72, 0x42],
+  ];
 }
 
 /**
@@ -154,14 +195,11 @@ export function laImagenEnStar(
   for (const trozo of trozos) {
     // 13: avanza hasta la cuchilla y corta con lengüeta; 1: solo avanza, sin cortar.
     bytes.push(ESC, 0x2a, 0x72, 0x45, ...enLetras(trozo.cortar ? 13 : 1));
-    const ancho = trozo.anchoEnBytes;
-    const alto = ancho === 0 ? 0 : Math.floor(trozo.filas.length / ancho);
-    for (let fila = 0; fila < alto; fila++) {
-      bytes.push(0x62, ancho % 256, Math.floor(ancho / 256));
-      for (let i = 0; i < ancho; i++) bytes.push(trozo.filas[fila * ancho + i] ?? 0);
-    }
+    const filas = lasFilas(trozo);
+    // De uno en uno: un papel largo no cabe en los argumentos de una llamada.
+    for (const byte of filas) bytes.push(byte);
     // ESC FF EOT: acaba el papel con lo que diga el modo EOT.
-    if (alto > 0) bytes.push(ESC, 0x0c, 0x04);
+    if (filas.length > 0) bytes.push(ESC, 0x0c, 0x04);
     if (trozo.cajon) bytes.push(...elCajonEnStarGrafico(patilla));
   }
   bytes.push(ESC, 0x2a, 0x72, 0x42);

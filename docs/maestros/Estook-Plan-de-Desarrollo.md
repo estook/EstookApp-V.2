@@ -463,20 +463,6 @@ Cada entrega se da por buena funcionando, probada en móvil real y con datos de 
 
 ## Parte 1 · Lo nuevo
 
-### M35 · Lo que pide la ley
-
-_Pedido por Richi el 1-ene-2027: [0273](../decisiones/0273-lo-que-la-ley-pide-al-empezar.md), **que manda** en qué bloquea y qué solo avisa, y [0274](../decisiones/0274-las-condiciones-y-el-camino-nuevo.md). La ley, leída, en [lo investigado](../legal/lo-investigado.md), K y L._
-
-**Hecho.** **La parte 1**: las condiciones de uso completas, el contrato de datos en su página, la privacidad al día y la casilla del alta con los tres enlaces. **La parte 2** ([0275](../decisiones/0275-las-puertas-de-la-ley.md)): las puertas del servidor. Sin la facturación no se abre la caja ni se paga online; sin el NIF, la dirección, el teléfono y el correo de quien vende no abre la tienda; sin sus alérgenos no se vende ese plato por internet; y la caja no se cierra con un pedido pagado sin su ticket. **La parte 3** ([0279](../decisiones/0279-lo-que-se-informa-construido.md)): se acepta al unirse, el correo de bienvenida, la línea cuando cambian las condiciones, el cartel de los envases, «¿Ves algo raro en esta página?» y los fichajes sin el punto exacto.
-
-**Falta.**
-
-- **El logo del local en el ticket y en la factura**, con [su maqueta](../maquetas/lo-que-se-informa.html) **aprobada** y lo decidido en la [0278](../decisiones/0278-lo-que-se-informa-corto.md) y la [0277](../decisiones/0277-sin-modo-sin-declarar-el-sii-y-el-logo-del-ticket.md), 3. En su propio pull request: lleva versión nueva de la caja.
-
-**Reglas.** **Se cierra una cosa, nunca la app entera**, y al encenderla, nunca a mitad del servicio. **Las mesas y la cocina no se paran jamás.** Lo que ya está encendido y deja de cumplir apaga lo nuevo y acaba lo pendiente.
-
-**Terminado cuando.** Llamando a la API a pelo no se consigue cobrar sin facturación, abrir una tienda sin NIF ni vender por internet un plato sin alérgenos; y quien abre la caja por primera vez se entera de lo que le falta antes de tener un cliente delante.
-
 ### M36 · Cada dato, una sola vez
 
 _[0274](../decisiones/0274-las-condiciones-y-el-camino-nuevo.md); qué dato se pone dónde, en [la línea del cliente](../la-linea-del-cliente.md), apartado 6._

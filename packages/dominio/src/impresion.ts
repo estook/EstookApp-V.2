@@ -1,6 +1,7 @@
 import { loQueDiceElDatafono } from './caja.ts';
 import type { EtiquetaEscrita } from './appcc-cocina.ts';
 import { centimos, enEuros } from './dinero.ts';
+import type { ElLogoDelTicket } from './el-logo-del-ticket.ts';
 import type { DeUnMenu } from './fiscal/iva-de-cada-linea.ts';
 import { comoSeDiceLoConsumido, loQueSumaLoConsumido, type LoConsumido } from './lo-consumido.ts';
 import { NOMBRE_CORTO_DEL_ALERGENO, type Alergeno } from './referencia.ts';
@@ -81,6 +82,8 @@ export type PiezaDelPapel =
       readonly negativo?: boolean;
       /** Dibujado, sale esto en su lugar; nulo, no sale nada (ya lo dice la pieza de al lado). */
       readonly siSeDibuja?: LoQueSeDibuja | null;
+      /** El logo del local va justo encima, si se eligió «arriba» (0280). Una caja de antes no lo mira. */
+      readonly logoEncima?: 'arriba';
     }
   /** Un nombre a la izquierda y su importe a la derecha, en la misma línea. */
   | {
@@ -91,7 +94,8 @@ export type PiezaDelPapel =
     }
   | { readonly tipo: 'raya' }
   | { readonly tipo: 'hueco'; readonly lineas: number }
-  | { readonly tipo: 'cortar' }
+  /** «Al final», el logo va justo antes de cortar (0280). */
+  | { readonly tipo: 'cortar'; readonly logoEncima?: 'al_final' }
   /** Abrir el cajón enchufado a esa impresora (Anexo 10.6). */
   | { readonly tipo: 'cajon' }
   /**
@@ -106,6 +110,8 @@ export interface PapelCompuesto {
   readonly piezas: readonly PiezaDelPapel[];
   /** Una pegatina: lo que lleva escrito, su tamaño y cuántas. Entonces no lleva piezas. */
   readonly pegatina?: LaPegatinaQueSeImprime;
+  /** El de «Probarlo»: sale este y no el que tiene guardado la caja (0280). */
+  readonly logo?: ElLogoDelTicket;
 }
 
 export interface LaPegatinaQueSeImprime {
@@ -128,6 +134,8 @@ const texto = (
 
 const RAYA: PiezaDelPapel = { tipo: 'raya' };
 const CORTAR: PiezaDelPapel = { tipo: 'cortar' };
+/** Donde va el logo, si es «al final». */
+const CORTAR_CON_EL_LOGO: PiezaDelPapel = { tipo: 'cortar', logoEncima: 'al_final' };
 
 // ═══ La comanda ═════════════════════════════════════════════════════════════════
 
@@ -627,6 +635,28 @@ export function laPruebaEnPapel(p: LaPruebaQueSeImprime): PapelCompuesto {
   ]);
 }
 
+/**
+ * **«Probarlo»**, en Ajustes › Logo en el ticket (0280): el logo en su sitio, con el nombre del local debajo. No
+ * lleva importes, ni número, ni QR: no se puede tomar por un ticket.
+ */
+export function elTicketDelLogoEnPapel(p: {
+  readonly local: string;
+  readonly cuando: string;
+  readonly logo: ElLogoDelTicket;
+}): PapelCompuesto {
+  return {
+    ...papel([
+      texto(' PRUEBA DEL LOGO ', { alinear: 'centro', negativo: true }),
+      texto(p.local, { alinear: 'centro', tamano: 'doble', negrita: true, logoEncima: 'arriba' }),
+      texto(p.cuando, { alinear: 'centro' }),
+      RAYA,
+      texto('Así sale en el ticket y en la factura. Esto no es un ticket.', { alinear: 'centro' }),
+      CORTAR_CON_EL_LOGO,
+    ]),
+    logo: p.logo,
+  };
+}
+
 /** Las pegatinas de una etiqueta, para la impresora de pegatinas (0238). */
 export function lasPegatinasEnPapel(p: LaPegatinaQueSeImprime): PapelCompuesto {
   return { version: VERSION_DEL_PAPEL_CON_PEGATINA, piezas: [], pegatina: p };
@@ -757,9 +787,18 @@ export interface ElTicketQueSeImprime {
 
 const MARCA_DE_PRUEBAS = texto(` ${PRUEBA_SIN_VALIDEZ} `, { alinear: 'centro', negativo: true });
 
-function empresaEnPapel(e: LaEmpresaEnElPapel): PiezaDelPapel[] {
+/**
+ * Quién lo emite. **Encima va el logo del local**, en el ticket, en la factura y en el justificante que se da en
+ * lugar del ticket: el papel solo dice dónde, y lo pone la caja, que es quien lo tiene (0280).
+ */
+function empresaEnPapel(e: LaEmpresaEnElPapel, conLogo: boolean): PiezaDelPapel[] {
   return [
-    texto(e.local, { alinear: 'centro', tamano: 'doble', negrita: true }),
+    texto(e.local, {
+      alinear: 'centro',
+      tamano: 'doble',
+      negrita: true,
+      ...(conLogo ? { logoEncima: 'arriba' as const } : {}),
+    }),
     texto(e.nombre, { alinear: 'centro' }),
     texto(`NIF ${e.nif}`, { alinear: 'centro' }),
     texto(e.domicilio, { alinear: 'centro' }),
@@ -955,6 +994,8 @@ function elPedidoEnPapel(donde: string | null): PiezaDelPapel[] {
  */
 export function elTicketEnPapel(t: ElTicketQueSeImprime): PapelCompuesto {
   const piezas: PiezaDelPapel[] = elRepartoEnPapel(t.reparto);
+  // En una devolución, no (0278).
+  const conLogo = t.rectifica === undefined;
   if (t.pruebas) piezas.push(MARCA_DE_PRUEBAS);
   if (t.qr !== null) {
     piezas.push(texto('QR tributario:', { alinear: 'centro' }));
@@ -962,7 +1003,7 @@ export function elTicketEnPapel(t: ElTicketQueSeImprime): PapelCompuesto {
     if (t.sinEnvio !== true) piezas.push(texto('VERI*FACTU', { alinear: 'centro', negrita: true }));
     piezas.push(RAYA);
   }
-  piezas.push(...empresaEnPapel(t.empresa));
+  piezas.push(...empresaEnPapel(t.empresa, conLogo));
   piezas.push(RAYA);
   piezas.push(
     texto(
@@ -1008,7 +1049,7 @@ export function elTicketEnPapel(t: ElTicketQueSeImprime): PapelCompuesto {
     }
   }
   if (t.pruebas) piezas.push(MARCA_DE_PRUEBAS);
-  piezas.push(CORTAR);
+  piezas.push(conLogo ? CORTAR_CON_EL_LOGO : CORTAR);
   return papel(piezas);
 }
 
@@ -1054,6 +1095,7 @@ export interface LaFacturaQueSeImprime {
  */
 export function laFacturaEnPapel(f: LaFacturaQueSeImprime): PapelCompuesto {
   const piezas: PiezaDelPapel[] = [];
+  const conLogo = f.rectifica === undefined;
   if (f.pruebas) piezas.push(MARCA_DE_PRUEBAS);
   if (f.qr !== null) {
     piezas.push(texto('QR tributario:', { alinear: 'centro' }));
@@ -1061,7 +1103,7 @@ export function laFacturaEnPapel(f: LaFacturaQueSeImprime): PapelCompuesto {
     if (f.sinEnvio !== true) piezas.push(texto('VERI*FACTU', { alinear: 'centro', negrita: true }));
     piezas.push(RAYA);
   }
-  piezas.push(...empresaEnPapel(f.empresa));
+  piezas.push(...empresaEnPapel(f.empresa, conLogo));
   piezas.push(RAYA);
   piezas.push(texto(f.titulo, { negrita: true }));
   piezas.push(texto(f.cuando));
@@ -1105,7 +1147,7 @@ export function laFacturaEnPapel(f: LaFacturaQueSeImprime): PapelCompuesto {
     negrita: true,
   });
   if (f.pruebas) piezas.push(MARCA_DE_PRUEBAS);
-  piezas.push(CORTAR);
+  piezas.push(conLogo ? CORTAR_CON_EL_LOGO : CORTAR);
   return papel(piezas);
 }
 
@@ -1147,7 +1189,7 @@ export function elJustificanteEnPapel(j: ElJustificanteQueSeImprime): PapelCompu
   if (j.abreElCajon === true) piezas.push({ tipo: 'cajon' });
   piezas.push(...elRepartoEnPapel(j.reparto));
   if (j.pruebas) piezas.push(MARCA_DE_PRUEBAS);
-  piezas.push(...empresaEnPapel(j.empresa));
+  piezas.push(...empresaEnPapel(j.empresa, true));
   piezas.push(RAYA);
   piezas.push(texto('JUSTIFICANTE PROVISIONAL DE VENTA', { alinear: 'centro', negrita: true }));
   piezas.push(texto(' NO ES UNA FACTURA ', { alinear: 'centro', negativo: true }));
@@ -1183,7 +1225,7 @@ export function elJustificanteEnPapel(j: ElJustificanteQueSeImprime): PapelCompu
     piezas.push(texto('O escanea y lo tienes en el móvil', { alinear: 'centro' }));
   }
   if (j.pruebas) piezas.push(MARCA_DE_PRUEBAS);
-  piezas.push(CORTAR);
+  piezas.push(CORTAR_CON_EL_LOGO);
   return papel(piezas);
 }
 

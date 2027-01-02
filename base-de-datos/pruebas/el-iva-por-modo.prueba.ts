@@ -542,6 +542,10 @@ describe('Canarias, Ceuta y Melilla: sin regla de entrega, el tipo del servicio'
     ]);
   }
 
+  it('con la caja abierta no se pasa a Ceuta, donde Estook todavía no hace tickets (0281)', async () => {
+    await expect(enElTerritorio('ceuta', 'ipsi')).rejects.toThrow(/hay_una_caja_abierta/);
+  });
+
   it.each([
     ['canarias', 'igic', 0.07],
     ['ceuta', 'ipsi', 0.04],
@@ -549,7 +553,10 @@ describe('Canarias, Ceuta y Melilla: sin regla de entrega, el tipo del servicio'
   ] as const)(
     'en %s, lo de llevar sale todo al %s del servicio, sin inventar',
     async (territorio, regimen, tipo) => {
+      // En Ceuta y Melilla no se llega aquí con la caja abierta: se quita esa puerta para mirar el tipo.
+      await comoDuena(`alter table estook.local disable trigger local_sin_cajas_abiertas`);
       await enElTerritorio(territorio, regimen);
+      await comoDuena(`alter table estook.local enable trigger local_sin_cajas_abiertas`);
       const carta = losDatos<{
         iva: {
           regimen: string;
@@ -569,6 +576,12 @@ describe('Canarias, Ceuta y Melilla: sin regla de entrega, el tipo del servicio'
         { plato: 'Tercio' },
         { plato: 'Taza del bar' },
       ]);
+      if (territorio !== 'canarias') {
+        await expect(cobrar(cuenta, { importe: 1250 + 300 + 900 })).rejects.toThrow(
+          /sin_tickets_ahi/,
+        );
+        return;
+      }
       const d = await cobrar(cuenta, { importe: 1250 + 300 + 900 });
       expect(
         porNombre(d.lineas).map((l) => [l.nombre, l.regimen, l.tipo, l.letra ?? null]),

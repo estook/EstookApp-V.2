@@ -123,7 +123,7 @@ export async function escribirLaFactura(
   await page.getByLabel('NIF o CIF').fill(nif);
   await page.getByLabel('Nombre o razón social').fill('Lucía Pérez');
   await page.getByLabel('Calle del domicilio fiscal').fill('Calle Mayor');
-  await page.getByLabel('Número', { exact: true }).fill('1');
+  await page.getByLabel(/^Número/).fill('1');
   await page.getByLabel('Código postal').fill(codigoPostal);
   await page.getByLabel('Municipio').fill(municipio);
 }

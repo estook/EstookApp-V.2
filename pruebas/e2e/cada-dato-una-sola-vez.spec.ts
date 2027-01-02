@@ -50,7 +50,7 @@ test('una cuenta nueva de Pro llega a sus tickets escribiendo el NIF una vez', a
   await hoja.getByLabel('Código postal').fill('48001');
   await expect(hoja.getByText('Ahí Estook todavía no puede hacer tickets')).toBeVisible();
   expect(await loQueSeSale(page)).toEqual([]);
-  await hoja.getByText('Al guardarlo').scrollIntoViewIfNeeded();
+  await hoja.getByText('Al guardarlo', { exact: true }).scrollIntoViewIfNeeded();
   await foto('la-empresa-se-muda');
   await hoja.getByLabel('Código postal').fill('28013');
   await hoja.getByRole('button', { name: 'Guardar la empresa' }).click();

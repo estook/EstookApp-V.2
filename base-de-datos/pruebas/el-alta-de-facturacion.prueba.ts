@@ -260,6 +260,23 @@ describe('paso 2 · dónde tributa: el territorio no se pregunta, y lo foral par
     ).toBe('alta_parada');
   });
 
+  it('en el País Vasco se para también con el SII: TicketBAI obliga igual (0277)', async () => {
+    const { como } = losDatos<{ como: Como }>(
+      await api.ejecutar(rosa, 'contestar_donde_tributa', { en_sii: true, foral: 'gipuzkoa' }),
+    );
+    expect(como).toMatchObject({ estado: 'parada', parada: { motivo: 'pais_vasco' } });
+    expect(
+      elFallo(
+        await api.ejecutar(rosa, 'poner_las_series', {
+          ticket: 'T-BC',
+          factura: 'F-BC',
+          rectificativa: 'R-BC',
+          otro_programa: false,
+        }),
+      ),
+    ).toBe('alta_parada');
+  });
+
   it('con el SII no para: va fuera de VERI*FACTU (0127); sin él, vuelve a VERI*FACTU', async () => {
     const sii = losDatos<{ como: Como }>(
       await api.ejecutar(rosa, 'contestar_donde_tributa', { en_sii: true, foral: 'no' }),

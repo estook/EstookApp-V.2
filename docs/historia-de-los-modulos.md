@@ -4265,3 +4265,5 @@ _1 de enero de 2027._ **Lo que tiene que estar puesto antes de vender se dice al
 ### Lo que contestó Richi el 2-ene
 
 _2 de enero de 2027._ **Los textos legales, con lo que faltaba para protegernos, y dos avisos a tiempo** ([0276](decisiones/0276-lo-que-contesto-richi-el-2-ene.md), sin migración, con API). Releyendo las condiciones salió que nadie decía, antes de pagar, que en el País Vasco, Navarra, Ceuta y Melilla todavía no se pueden hacer tickets. Estaba bien escrito en la app, pero en un paso al que se llega cuando ya se ha pagado.
+
+**Y el mismo día, el SII en el País Vasco** ([0277](decisiones/0277-sin-modo-sin-declarar-el-sii-y-el-logo-del-ticket.md), sin migración, con API): Estook dejaba facturar allí a quien lo lleva, y TicketBAI le obliga igual.

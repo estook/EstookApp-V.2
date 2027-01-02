@@ -476,7 +476,7 @@ _Pedido por Richi el 1-ene-2027: [0273](../decisiones/0273-lo-que-la-ley-pide-al
   - **Al empleado, la primera vez**: para qué es la ubicación, que puede decir que no, y que también puede fichar al llegar, en Estook TPV o en la tablet.
   - **Un correo con lo aceptado** al crear la cuenta, y **volver a aceptar** cuando cambian las condiciones. Las cuentas de antes, también.
   - **El cartel de los envases**, hecho, para quien vende para llevar: obliga desde el 12 de febrero de 2027.
-  - **«Avisar de algo ilegal»**, al pie de las cartas, las tiendas y las reservas, que lleva al punto 22 de las condiciones ([0276](../decisiones/0276-lo-que-contesto-richi-el-2-ene.md)).
+  - **«¿Ves algo raro en esta página? Avísanos»**, en pequeño, al pie de las cartas, las tiendas y las reservas, que lleva al punto 22 de las condiciones ([0277](../decisiones/0277-sin-modo-sin-declarar-el-sii-y-el-logo-del-ticket.md), 4).
 
 **Reglas.** **Se cierra una cosa, nunca la app entera**, y al encenderla, nunca a mitad del servicio. **Las mesas y la cocina no se paran jamás.** Lo que ya está encendido y deja de cumplir apaga lo nuevo y acaba lo pendiente.
 
@@ -488,7 +488,7 @@ _[0274](../decisiones/0274-las-condiciones-y-el-camino-nuevo.md); qué dato se p
 
 **Objetivo.** Que nadie escriba dos veces lo mismo, y que dos sitios de Estook no puedan decir cosas distintas del mismo negocio.
 
-**Entra.** **Una ficha de la empresa**: el NIF, el nombre fiscal, el domicilio y el contacto que se escriben al pagar se guardan también en Estook, y salen ya puestos en la facturación · **el domicilio fiscal con sus casillas**, y el código postal aparte: con él se sabe antes de pagar si allí se pueden hacer tickets (0276, que hoy solo avisa), y **si la cuota de Estook lleva IVA**: en Canarias, Ceuta y Melilla no, y hoy se cobra siempre el 21 % (0276, 7) · el cobro con tarjeta, que hoy los coge de la facturación, los coge también si la facturación no está hecha, y el teléfono, del local · «Quién vende», en la tienda online · el papel del equipo · y **qué pasa si cambian**: se dice qué se actualiza solo (la próxima factura), qué hay que volver a tramitar (la autorización, el cobro) y qué no se toca nunca (lo ya emitido).
+**Entra.** **Una ficha de la empresa**: el NIF, el nombre fiscal, el domicilio y el contacto que se escriben al pagar se guardan también en Estook, y salen ya puestos en la facturación · **el domicilio fiscal con sus casillas**, y el código postal aparte: con él se sabe antes de pagar si allí se pueden hacer tickets (0276, que hoy solo avisa), y **si cambia a un sitio donde no se pueden hacer tickets, que lo niegue también la base** (0277, 6), y **si la cuota de Estook lleva IVA**: en Canarias, Ceuta y Melilla no, y hoy se cobra siempre el 21 % (0276, 7) · el cobro con tarjeta, que hoy los coge de la facturación, los coge también si la facturación no está hecha, y el teléfono, del local · «Quién vende», en la tienda online · el papel del equipo · y **qué pasa si cambian**: se dice qué se actualiza solo (la próxima factura), qué hay que volver a tramitar (la autorización, el cobro) y qué no se toca nunca (lo ya emitido).
 
 **Reglas.** **Lo emitido no cambia.** Lo que se corrige en un sitio no se cambia a escondidas en otro que esté en trámite con Hacienda o con quien cobra: se dice. La cuenta bancaria, el DNI y los papeles del cobro **siguen sin guardarse** en Estook.
 

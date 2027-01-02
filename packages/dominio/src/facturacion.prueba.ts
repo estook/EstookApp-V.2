@@ -103,6 +103,19 @@ describe('dónde está y cuándo se para (Anexo 1.4)', () => {
     expect(laParada({ ...base, foral: null })).toBeNull();
   });
 
+  it('el SII no libra de TicketBAI en el País Vasco, ni del IPSI en Ceuta y Melilla (0277)', () => {
+    const conSii = { territorio: 'peninsula_y_baleares' as const, enSii: true };
+    for (const foral of ['alava', 'gipuzkoa', 'bizkaia'] as const) {
+      expect(laParada({ ...conSii, foral })).toMatchObject({ motivo: 'pais_vasco' });
+    }
+    expect(laParada({ ...conSii, territorio: 'ceuta', foral: null })).toMatchObject({
+      motivo: 'ceuta_o_melilla',
+    });
+    expect(laParada({ ...conSii, territorio: 'melilla', foral: null })).not.toBeNull();
+    // En Navarra no hay todavía un sistema propio en vigor: con el SII sigue como hasta ahora.
+    expect(laParada({ ...conSii, foral: 'navarra' })).toBeNull();
+  });
+
   it('Canarias sigue, con IGIC; Ceuta y Melilla, todavía no', () => {
     expect(laParada({ territorio: 'canarias', enSii: false, foral: null })).toBeNull();
     expect(laParada({ territorio: 'ceuta', enSii: false, foral: null })).toMatchObject({

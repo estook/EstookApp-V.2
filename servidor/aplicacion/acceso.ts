@@ -105,8 +105,11 @@ export async function reunirParaDecidir(
       onboarding_terminado: boolean;
     }[]
   >`
-    -- Uno cerrado no sigue su alta: se entra a mirar (0234).
-    select l.id, l.nombre, l.organizacion_id, l.onboarding_terminado or not l.activo as onboarding_terminado
+    -- Uno cerrado no sigue su alta: se entra a mirar (0234). **Y el alta la hace quien lleva el local**: a una
+    -- camarera invitada con el alta a medias le salían las preguntas de su jefe, sin poder contestarlas (0283).
+    select l.id, l.nombre, l.organizacion_id,
+           case when l.onboarding_terminado or not l.activo then true
+                else not estook.puede_editar('app.ajustes', l.id) end as onboarding_terminado
       from estook.local l
      where l.id in (select local_id from estook.locales_visibles())
      order by l.nombre

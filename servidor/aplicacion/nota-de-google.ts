@@ -126,18 +126,39 @@ export async function ponerLaFicha(
   if (cambiadas.length === 0) return false;
   // El horario por tramos (M29 · 2, la 0168), aparte: con la API antes que la migración, la columna
   // aún no existe y la ficha se guarda igual (lección 225).
+  if (await hayTramosEnLaBase(contexto)) {
+    await contexto.sql`
+      update estook.local
+         set google_tramos = ${ficha.tramos === null ? null : JSON.stringify(ficha.tramos)}::text::jsonb
+       where id = ${localId}
+    `;
+  }
+  return true;
+}
+
+async function hayTramosEnLaBase(contexto: Contexto): Promise<boolean> {
   const [columna] = await contexto.sql<{ si: boolean }[]>`
     select exists (
       select 1 from information_schema.columns
        where table_schema = 'estook' and table_name = 'local' and column_name = 'google_tramos'
     ) as si
   `;
-  if (columna?.si === true) {
-    await contexto.sql`
-      update estook.local
-         set google_tramos = ${ficha.tramos === null ? null : JSON.stringify(ficha.tramos)}::text::jsonb
-       where id = ${localId}
-    `;
+  return columna?.si === true;
+}
+
+/** Las mismas columnas, vacías: el local deja de estar enlazado. Devuelve si ha cambiado alguna fila. */
+export async function quitarLaFicha(contexto: Contexto, localId: string): Promise<boolean> {
+  const cambiadas = await contexto.sql<{ id: string }[]>`
+    update estook.local
+       set google_id = null, google_nombre = null, google_direccion = null, google_telefono = null,
+           google_web = null, google_mapa = null, google_valoracion = null, google_resenas = null,
+           google_horario = null, google_leido_en = null
+     where id = ${localId}
+    returning id::text as id
+  `;
+  if (cambiadas.length === 0) return false;
+  if (await hayTramosEnLaBase(contexto)) {
+    await contexto.sql`update estook.local set google_tramos = null where id = ${localId}`;
   }
   return true;
 }

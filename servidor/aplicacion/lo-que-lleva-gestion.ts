@@ -463,6 +463,7 @@ export const LO_QUE_LLEVA_GESTION: readonly string[] = [
   'sigo_aqui',
   'silenciar_canal',
   'sirve_menus',
+  'soltar_mi_local_de_google',
   'subir_pagina_de_la_carta',
   'subir_un_papel_del_cobro_con_tarjeta',
   'sugerencia_de_pedido',

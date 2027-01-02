@@ -128,15 +128,16 @@ export function TuLocalEnGoogle() {
   async function elegir(sugerencia: Sugerencia, usarLoDeGoogle: boolean) {
     setGuardando(true);
     setError(null);
-    const respuesta = await cliente.ejecutar<{ nombre: string | null; posicionPuesta: boolean }>(
-      'elegir_mi_local_de_google',
-      {
-        id: sugerencia.id,
-        sesion: sesion.current,
-        usar_su_posicion: usarLoDeGoogle,
-        usar_lo_de_google: usarLoDeGoogle,
-      },
-    );
+    const respuesta = await cliente.ejecutar<{
+      nombre: string | null;
+      posicionPuesta: boolean;
+      casillas: { telefono: string | null };
+    }>('elegir_mi_local_de_google', {
+      id: sugerencia.id,
+      sesion: sesion.current,
+      usar_su_posicion: usarLoDeGoogle,
+      usar_lo_de_google: usarLoDeGoogle,
+    });
     setGuardando(false);
     if (!respuesta.ok) {
       setError(respuesta.error);
@@ -146,13 +147,32 @@ export function TuLocalEnGoogle() {
     setElegida(null);
     setDicho(
       usarLoDeGoogle
-        ? respuesta.datos.posicionPuesta
-          ? 'Enlazado con Google: su teléfono, su dirección y su ubicación son ya los del local.'
-          : 'Enlazado con Google: su teléfono y su dirección son ya los del local. No trae ubicación.'
+        ? respuesta.datos.casillas.telefono === null
+          ? 'Enlazado con Google. No trae teléfono: mira en Datos del local que el tuyo sea el de este local.'
+          : respuesta.datos.posicionPuesta
+            ? 'Enlazado con Google: su teléfono, su dirección y su ubicación son ya los del local.'
+            : 'Enlazado con Google: su teléfono y su dirección son ya los del local. No trae ubicación.'
         : 'Enlazado con Google. Tu teléfono, tu dirección y tu ubicación siguen como estaban.',
     );
     await cache.invalidateQueries({ queryKey: ['mi_local_en_google'] });
     await cache.invalidateQueries({ queryKey: ['mi_fichaje'] });
+  }
+
+  /** «No es este local» y no está en Google: se quita, y no se queda con las reseñas de otro (0283). */
+  async function soltar() {
+    setGuardando(true);
+    setError(null);
+    const respuesta = await cliente.ejecutar('soltar_mi_local_de_google', {});
+    setGuardando(false);
+    if (!respuesta.ok) {
+      setError(respuesta.error);
+      return;
+    }
+    setDicho('Ya no está enlazado con Google. Tu dirección y tu teléfono siguen como estaban.');
+    await Promise.all([
+      cache.invalidateQueries({ queryKey: ['mi_local_en_google'] }),
+      cache.invalidateQueries({ queryKey: ['mi_fichaje'] }),
+    ]);
   }
 
   async function actualizar() {
@@ -279,6 +299,21 @@ export function TuLocalEnGoogle() {
                   <Que titulo="No es este local" />
                   <Boton tamano="s" onClick={empezarABuscar}>
                     Buscar otro
+                  </Boton>
+                </li>
+                <li>
+                  <Que
+                    titulo="Quitar el enlace"
+                    debajo="Se van su nota, sus reseñas y su horario. Lo tuyo no cambia"
+                  />
+                  <Boton
+                    tamano="s"
+                    disabled={guardando}
+                    onClick={() => {
+                      void soltar();
+                    }}
+                  >
+                    Quitar
                   </Boton>
                 </li>
               </ul>

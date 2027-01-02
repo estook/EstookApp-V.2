@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ALERGENOS, NOMBRE_DEL_ALERGENO, TIPOS_DE_LOCAL, UNIDADES_DE_USO } from '@estook/dominio';
 import { huellaDeToken, tokenNuevo } from '../../servidor/dominio/secretos.ts';
+import { losDatos, montarLaApi } from './despachador.ts';
 import { levantarBase, type BaseDePrueba } from './entorno.ts';
 
 /**
@@ -37,6 +38,34 @@ async function comoDuena<T>(consulta: string, parametros: unknown[] = []): Promi
   const { rows } = await base.bd.query<T>(consulta, parametros);
   return rows;
 }
+
+// ── Quién la hace ────────────────────────────────────────────────────────────
+
+describe('con el alta del local a medias', () => {
+  /*
+    La fila 7 del alta es «Invita a tu equipo», y la 8 la cierra: entre una y otra, una camarera recién invitada
+    entraba y se encontraba las preguntas de su jefe, «¿Qué tipo de local tienes?», sin poder contestarlas (0283).
+  */
+  it('quien lleva el local la sigue, y su equipo entra a su Panel', async () => {
+    const aMedias = (si: boolean) =>
+      comoDuena(
+        `update estook.local set onboarding_terminado = not $1::boolean,
+                onboarding_terminado_en = case when $1::boolean then null else now() end
+          where codigo = 'bar-centro'`,
+        [si],
+      );
+    const api = montarLaApi(base.bd);
+    const rosa = await api.entrar(ROSA);
+    const sara = await api.entrar(SARA);
+    const aDonde = async (token: string) =>
+      losDatos<{ destino: string }>(await api.consultar(token, 'quien_soy')).destino;
+    expect([await aDonde(rosa), await aDonde(sara)]).toEqual(['panel', 'panel']);
+
+    await aMedias(true);
+    expect([await aDonde(rosa), await aDonde(sara)]).toEqual(['onboarding', 'panel']);
+    await aMedias(false);
+  });
+});
 
 // ── El alta, paso a paso ─────────────────────────────────────────────────────
 

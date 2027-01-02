@@ -698,6 +698,7 @@ import {
   buscarMiLocalEnGoogle,
   elegirMiLocalDeGoogle,
   mirarMiNotaDeGoogle,
+  soltarMiLocalDeGoogle,
 } from './comandos/google.ts';
 import {
   appccDeHoy,
@@ -1261,6 +1262,7 @@ export const catalogo = {
     // M7 · el local en Google (0040): buscarlo, elegirlo y traer su ficha otra vez.
     [buscarMiLocalEnGoogle.nombre]: buscarMiLocalEnGoogle,
     [elegirMiLocalDeGoogle.nombre]: elegirMiLocalDeGoogle,
+    [soltarMiLocalDeGoogle.nombre]: soltarMiLocalDeGoogle,
     [actualizarMiFichaDeGoogle.nombre]: actualizarMiFichaDeGoogle,
     // R2 (0053): la nota, al abrir Reseñas, si lleva más de un día sin mirarse.
     [mirarMiNotaDeGoogle.nombre]: mirarMiNotaDeGoogle,

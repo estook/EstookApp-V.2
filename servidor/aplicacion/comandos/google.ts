@@ -16,6 +16,7 @@ import {
   ponerAlDiaLaNota,
   ponerLaFicha,
   preguntarA,
+  quitarLaFicha,
 } from '../nota-de-google.ts';
 
 /**
@@ -28,6 +29,7 @@ import {
  *   elegir_mi_local_de_google     una sugerencia → su ficha, guardada con su fecha
  *   actualizar_mi_ficha_de_google la ficha otra vez, como mucho una vez al día
  *   mirar_mi_nota_de_google       la nota, al abrir Reseñas, si tiene más de un día (R2)
+ *   soltar_mi_local_de_google     «No es este local»: se quita el enlace (0283)
  *
  * ── El tope, antes de llamar ─────────────────────────────────────────────────
  *
@@ -84,6 +86,14 @@ export const buscarMiLocalEnGoogle = comando<
 
 // ── Guardar una ficha ────────────────────────────────────────────────────────
 
+/** El punto que puso Google se va con su ficha. El marcado a mano, desde el local, no se toca. */
+async function quitarElPuntoDeGoogle(contexto: Contexto, localId: string): Promise<void> {
+  await contexto.sql`
+    update estook.local set latitud = null, longitud = null, posicion_de = null
+     where id = ${localId} and posicion_de = 'google'
+  `;
+}
+
 async function guardarLaFicha(
   contexto: Contexto,
   localId: string,
@@ -125,6 +135,10 @@ async function guardarLaFicha(
            posicion_de = case when ${conPosicion} then 'google' else posicion_de end
      where id = ${localId}
   `;
+  // Otra ficha que no trae su punto: el que había puesto la de antes es de otro sitio (0283).
+  if (usarSuPosicion && !conPosicion && antes[0]?.google_id !== ficha.id) {
+    await quitarElPuntoDeGoogle(contexto, localId);
+  }
 
   // La nota del día, y el aviso si ha bajado (R2 · 0053).
   const deAntes = antes[0];
@@ -223,6 +237,51 @@ export const elegirMiLocalDeGoogle = comando<
       entrada.usar_lo_de_google === true,
     );
     return { nombre: ficha.nombre, posicionPuesta, casillas: paraLasCasillas(ficha) };
+  },
+});
+
+// ── Soltar ───────────────────────────────────────────────────────────────────
+
+/**
+ * **«No es este local»** (0283): quien se equivoca al enlazarlo lo deshace. Hasta aquí solo se podía cambiar por
+ * otro, así que un local que no está en Google se quedaba con la nota, las reseñas y el punto para fichar de otro
+ * restaurante. Se quita la ficha y el punto que puso ella; lo escrito a mano no se toca. No llama a Google, así que
+ * vale también sin su clave y con el tope del mes lleno.
+ */
+export const soltarMiLocalDeGoogle = comando<Record<string, never>, { soltado: boolean }>({
+  nombre: 'soltar_mi_local_de_google',
+  entrada: z.object({}).strict(),
+  exige: 'app.ajustes',
+
+  async ejecutar(contexto) {
+    const localId = elLocalDeLaSesion(contexto);
+    const organizacionId = laOrganizacionDeLaSesion(contexto);
+    const [antes] = await contexto.sql<{ google_id: string | null; posicion_de: string | null }[]>`
+      select google_id, posicion_de from estook.local where id = ${localId}
+    `;
+    if (antes === undefined) throw new FalloDeAplicacion('local_ajeno');
+    if (antes.google_id === null) return { soltado: false };
+
+    if (!(await quitarLaFicha(contexto, localId))) throw new FalloDeAplicacion('sin_permiso');
+    await quitarElPuntoDeGoogle(contexto, localId);
+
+    await contexto.sql`
+      select estook.anotar(
+        ${organizacionId}::uuid, 'cambiar', 'local', ${localId},
+        ${localId}::uuid,
+        ${JSON.stringify(antes)}::text::jsonb,
+        ${JSON.stringify({ google_id: null, posicion_de: antes.posicion_de === 'google' ? null : antes.posicion_de })}::text::jsonb,
+        null
+      )
+    `;
+    await publicar(contexto.sql, {
+      tipo: 'local.ficha_cambiada',
+      organizacionId,
+      localId,
+      datos: { que: 'google', conPosicion: false },
+      correlacionId: contexto.correlacionId,
+    });
+    return { soltado: true };
   },
 });
 

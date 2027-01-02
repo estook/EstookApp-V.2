@@ -180,6 +180,14 @@ export const miNotaEnGoogle = consulta<Record<string, never>, SalidaMiNotaEnGoog
     const fila = filas[0];
     if (!fila) throw new FalloDeAplicacion('local_ajeno');
 
+    // Desde el día en que se enlazó **este** sitio: la nota de otro restaurante, elegido por error, no es la suya (0283).
+    const [cambio] = await contexto.sql<{ dia: string | null }[]>`
+      select to_char(max(ocurrido_en at time zone 'Europe/Madrid'), 'YYYY-MM-DD') as dia
+        from estook.auditoria
+       where entidad = 'local' and entidad_id = ${localId}
+         and jsonb_exists(despues, 'google_id')
+         and antes ->> 'google_id' is distinct from despues ->> 'google_id'
+    `;
     const evolucion = await contexto.sql<
       { dia: string; valoracion: string; resenas: number | null }[]
     >`
@@ -187,6 +195,7 @@ export const miNotaEnGoogle = consulta<Record<string, never>, SalidaMiNotaEnGoog
         from estook.nota_en_google
        where local_id = ${localId}
          and dia >= (${contexto.ahora.toISOString()}::timestamptz - make_interval(days => ${DIAS_DE_EVOLUCION}))::date
+         and dia >= coalesce(${cambio?.dia ?? null}::date, '-infinity'::date)
        order by dia
     `;
 

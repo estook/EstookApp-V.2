@@ -64,6 +64,10 @@ const SE_CIERRAN = [
   'hacer_factura_a_mano',
   'hacer_factura_de_senal',
   'imprimir_un_ticket_de_prueba',
+  // El logo en el ticket (0280): es cómo salen los tickets de Estook TPV.
+  'el_logo_del_ticket',
+  'guardar_el_logo_del_ticket',
+  'probar_el_logo_del_ticket',
   // La cocina en el servicio.
   'la_cocina',
   'tachar',

@@ -1073,14 +1073,14 @@
           ],
         },
         {
-          n: 'Lo que decides',
-          t: 'Queda una cosa que decides tú',
-          p: 'En naranja, lo que te recomiendo. Lo dibujado va con la recomendación.',
+          n: 'Aprobada',
+          t: 'Aprobada por Richi el 2 de enero de 2027',
+          p: 'Se construye igual que aquí. Lo decidido, en la decisión 0278.',
           decide: [
             [
               'El logo, ¿también en la cuenta?',
               'La cuenta es el papel que se lleva a la mesa antes de cobrar.',
-              [['No: solo en el ticket y la factura. Gasta menos papel', 1], ['Sí, en los tres']],
+              [['No: solo en el ticket y la factura', 1]],
             ],
           ],
         },
@@ -1093,7 +1093,7 @@
           paso = P.pasos?.[E.paso];
         $('.partes').innerHTML = PARTES.map(
           (p, i) =>
-            `<button aria-pressed="${i === E.parte}" data-i="${i}"><i>${p.decide ? '?' : i + 1}</i>${p.n}</button>`,
+            `<button aria-pressed="${i === E.parte}" data-i="${i}"><i>${p.decide ? '✓' : i + 1}</i>${p.n}</button>`,
         ).join('');
         $('.partes')
           .querySelectorAll('button')
@@ -1122,7 +1122,7 @@
         const cabeza = `<div class="cabeza"><div><h2>${P.t}</h2><p>${P.p}</p></div>${P.pasos?.length > 1 ? `<div class="pasos" role="group">${P.pasos.map((x, i) => `<button aria-pressed="${i === E.paso}" data-p="${i}">${x.n}</button>`).join('')}</div>` : ''}</div>`;
         if (P.decide) {
           $('main').innerHTML =
-            `${cabeza}<div class="decide">${P.decide.map(([t, x, o], i) => `<section class="pregunta"><h3>${i + 1}. ${t}</h3><p>${x}</p>${o.map(([y, si], k) => `<div class="op ${si ? 'si' : ''}"><strong>${'AB'[k]}</strong><span>${y}${si ? ' <em>· Recomendada</em>' : ''}</span></div>`).join('')}</section>`).join('')}</div>`;
+            `${cabeza}<div class="decide">${P.decide.map(([t, x, o], i) => `<section class="pregunta"><h3>${t}</h3><p>${x}</p>${o.map(([y, si], k) => `<div class="op ${si ? 'si' : ''}"><strong>${'AB'[k]}</strong><span>${y}${si ? ' <em>· Decidido</em>' : ''}</span></div>`).join('')}</section>`).join('')}</div>`;
           return;
         }
         const [w, h] = TAM[E.ancho];

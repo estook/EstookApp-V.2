@@ -5,7 +5,8 @@
 > del local**, que es quien lo emplea y el responsable de sus datos. Estook le da el texto
 > hecho para que no tenga que inventarlo: se enseña en Ajustes al encender los fichajes,
 > y se puede imprimir para que cada persona lo firme
-> ([decisión 0062](../decisiones/0062-lo-legal.md)).
+> ([decisión 0062](../decisiones/0062-lo-legal.md)). **En la app no se enseña** ([0278](../decisiones/0278-lo-que-se-informa-corto.md)):
+> el equipo acepta las condiciones al unirse. Queda aquí por si un local lo pide.
 >
 > Lo que va entre corchetes lo rellena la aplicación con los datos del local. Los
 > párrafos marcados «solo si» salen solo cuando el local tiene eso encendido.

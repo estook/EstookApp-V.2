@@ -53,3 +53,22 @@ Lo que protege a Estook y todavía no decían. De dónde sale cada cosa, en [lo 
 - **El contrato de datos no cambia**, pero comparte la fecha con las condiciones y la privacidad: los tres dicen «2 de enero de 2027».
 - **`laParada`**, que es la que decide de verdad en el alta de la facturación, no se toca.
 - **El número de cada punto** sigue igual: lo nuevo va dentro de los que había, y el 22 al final.
+
+## 7 · Lo que añadió después, el mismo día
+
+**El local del piloto está en Madrid**: allí Estook TPV hace tickets sin problema.
+
+**Con Esencial, conectar el TPV que ya usa es un paso del alta**, aunque todavía no haya ninguno conectado; y se le guía para traer lo que ya tiene. Está en [la línea del cliente](../la-linea-del-cliente.md), apartado 4, y se hace con la maqueta de la fila 5. **Esencial sigue sin poder contratarse** hasta que haya un TPV que conecte (Plan, M18).
+
+**«¿Puedo tener clientes en el País Vasco, Navarra, Ceuta y Melilla?»** Comprobado ese día en la AEAT y en Verifacti:
+
+| Dónde               | Gestión | Estook TPV (Pro y Pay) | Por qué, y qué haría falta                                                                                                                                                             |
+| ------------------- | ------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **País Vasco**      | Sí      | Todavía no             | Allí rige TicketBAI. Verifacti ya lo hace en los tres territorios: falta construirlo en Estook                                                                                         |
+| **Navarra**         | Sí      | Todavía no             | Está fuera de VERI\*FACTU, y su sistema, NaTicket, no tiene norma ni fecha. **Puede que baste con facturar como quien lleva el SII**, sin enviar nada: hay que confirmarlo antes (A13) |
+| **Ceuta y Melilla** | Sí      | Todavía no             | Entran en VERI\*FACTU, con el IPSI en vez del IVA. Verifacti lo admite: faltan sus tipos en Estook                                                                                     |
+| **Canarias** (IGIC) | Sí      | Sí                     | —                                                                                                                                                                                      |
+
+**Se recomienda no adelantarlo**: primero el piloto en Madrid, y abrir cada sitio cuando haya un restaurante que lo pida.
+
+**Y de mirarlo salió un fallo**: la cuota de Estook lleva siempre el 21 % de IVA. A una empresa de **Canarias, Ceuta o Melilla** no se le cobra IVA, porque el servicio no se entiende hecho en su territorio (Ley 37/1992, arts. 3 y 69.Uno.1.º; INTERPRETACIÓN, y pregunta A36). Queda apuntado en la fila 2 y **hay que arreglarlo antes de cobrar allí a nadie**. En el País Vasco y Navarra sí lleva IVA.

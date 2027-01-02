@@ -84,15 +84,16 @@ máquinas de GitHub en Ubuntu 26, todas a la vez y con las capturas rehechas.
 
 ## 5 · Después de vender
 
-| Qué                                                                      | Por qué después                                                                          | Dónde está escrito       |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------ |
-| **Conectar otros TPV** (el plan Esencial)                                | Hasta entonces Esencial está en «próximamente» y no se contrata. Se cobra con Estook TPV | Plan, M18                |
-| **Just Eat**                                                             | Hoy obliga a seguir usando su tablet                                                     | Plan, M29                |
-| **Estook TPV para iPhone y iPad**                                        | Solo si el mercado lo pide. Mientras, entran por la web                                  | Plan, M31                |
-| **Lo demás de varios locales**                                           | Las visitas, el catálogo de la marca y la clasificación, cuando una cadena lo pida       | Plan, M24                |
-| **Comparar tus precios con los de otros locales de Estook**, sin nombres | Hacen falta clientes suficientes para que no se sepa de quién es cada precio             | —                        |
-| **El presupuesto por mes** y **la propuesta del menú del día** de Fogón  | Lo segundo necesita un local con cuatro semanas de menús                                 | Plan, M21; 0103          |
-| **De las reservas**, la garantía con tarjeta y el botón de Google        | La primera necesita Estook Pay; el segundo, hacerse socio de Google                      | [M32](modulos-hechos.md) |
+| Qué                                                                      | Por qué después                                                                          | Dónde está escrito                                           |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Conectar otros TPV** (el plan Esencial)                                | Hasta entonces Esencial está en «próximamente» y no se contrata. Se cobra con Estook TPV | Plan, M18                                                    |
+| **Estook TPV en el País Vasco, Navarra, Ceuta y Melilla**                | Gestión ya vale allí. Los tickets, cuando un restaurante lo pida                         | [0276](decisiones/0276-lo-que-contesto-richi-el-2-ene.md), 7 |
+| **Just Eat**                                                             | Hoy obliga a seguir usando su tablet                                                     | Plan, M29                                                    |
+| **Estook TPV para iPhone y iPad**                                        | Solo si el mercado lo pide. Mientras, entran por la web                                  | Plan, M31                                                    |
+| **Lo demás de varios locales**                                           | Las visitas, el catálogo de la marca y la clasificación, cuando una cadena lo pida       | Plan, M24                                                    |
+| **Comparar tus precios con los de otros locales de Estook**, sin nombres | Hacen falta clientes suficientes para que no se sepa de quién es cada precio             | —                                                            |
+| **El presupuesto por mes** y **la propuesta del menú del día** de Fogón  | Lo segundo necesita un local con cuatro semanas de menús                                 | Plan, M21; 0103                                              |
+| **De las reservas**, la garantía con tarjeta y el botón de Google        | La primera necesita Estook Pay; el segundo, hacerse socio de Google                      | [M32](modulos-hechos.md)                                     |
 
 ## 6 · Lo que no se hace
 

@@ -16,7 +16,7 @@
 2. **El IVA depende de cómo se sirve, no solo de qué se sirve** (A11). En sala todo va al 10 %, también el vino. Para llevar o a domicilio, la comida, el agua y el café van al 10 %, y el alcohol y los refrescos y zumos con azúcar **o edulcorante** (también los «zero»), al 21 % (consulta vinculante V2254-22). El Anexo tenía un ejemplo que lo contaba mal.
 3. **El ticket por correo o en un QR vale si el cliente lo elige**, y el papel tiene que estar siempre disponible (A8).
 4. **Estook no es entidad de pago** mientras no tenga nunca el dinero en la mano (B1). La ley lo dice expresamente.
-5. **El País Vasco se puede abrir más adelante** con el mismo proveedor (A13). Navarra, no.
+5. **El País Vasco se puede abrir más adelante** con el mismo proveedor (A13). Navarra no tiene todavía un sistema propio en vigor (A13, mirado el 2-ene-2027).
 6. **Dar de alta a un autónomo cuesta 2,90 € + IVA** por la firma en línea de su autorización (A14). A una sociedad no: firma con su certificado.
 7. **El registro horario digital sigue sin publicarse** (D2). Lo preparado en H sigue valiendo. **Sí obliga ya el resumen de horas del mes** a quien trabaja a tiempo parcial (D7).
 8. **Corregir los datos del cliente de una factura es R4, no R1** (A20), y **la señal de un evento se factura al cobrarla** (A22). Mirado el 2-nov-2026 para las tres respuestas de T6 ([0125](../decisiones/0125-t6-la-facturacion-las-tres-respuestas.md)).

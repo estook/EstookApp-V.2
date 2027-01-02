@@ -7,6 +7,7 @@ import {
   laAutorizacionDe,
   laModalidadQueToca,
   laParada,
+  laParadaDeUnaDireccion,
   leerElResultado,
   normalizarNif,
   porQueNoSePuedeCambiar,
@@ -109,6 +110,21 @@ describe('dónde está y cuándo se para (Anexo 1.4)', () => {
       todaviaNo: true,
     });
     expect(laParada({ territorio: 'melilla', enSii: false, foral: null })).not.toBeNull();
+  });
+
+  it('se ve venir en la dirección fiscal que se escribe al pagar (0276)', () => {
+    const motivo = (d: string) => laParadaDeUnaDireccion(d)?.motivo ?? null;
+    expect(motivo('Gran Vía 12, 48001 Bilbao')).toBe('pais_vasco');
+    expect(motivo('Calle Dato 3, Vitoria, 01005')).toBe('pais_vasco');
+    expect(motivo('Plaza del Castillo 1, 31001 Pamplona')).toBe('navarra');
+    expect(motivo('Paseo del Revellín 5, 51001 Ceuta')).toBe('ceuta_o_melilla');
+    expect(motivo('Avenida 2, 52001 Melilla')).toBe('ceuta_o_melilla');
+    expect(motivo('Calle Mayor, 1, 28013 Madrid')).toBeNull();
+    expect(motivo('Calle Triana 20, 35002 Las Palmas')).toBeNull();
+    // Lo que no es un código postal no cuenta, y a medio escribir no se avisa de nada.
+    expect(motivo('Gran Vía 12, 4800')).toBeNull();
+    expect(motivo('Polígono 480012, nave 3, 46001 Valencia')).toBeNull();
+    expect(motivo('')).toBeNull();
   });
 });
 

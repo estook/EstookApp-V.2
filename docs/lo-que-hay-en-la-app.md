@@ -51,7 +51,8 @@ Para que nadie dé por hecho lo que solo está escrito. **Cuándo llega cada cos
 - **Sin conexión, en Estook**, los pedidos y recibir mercancía necesitan señal. En Estook TPV sin la caja para Windows, cada comandero ve sus mesas y no las de los demás (0172).
 - **Nadie ha pagado de verdad**: un pago en modo prueba (Pizzeriacazzo, 26-sep).
 - **Vender sin estar en regla no se puede** ([0275](decisiones/0275-las-puertas-de-la-ley.md)): sin facturación no se abre la caja ni se paga online; sin quien vende no abre la tienda online; y sin sus alérgenos un plato no sale en ella.
-- **Los textos legales de la web** están completos (0274), y **los ha escrito la IA**: los tiene que leer un profesional antes del primer cliente que pague.
+- **Estook TPV no puede hacer tickets en toda España**: con el domicilio fiscal en el País Vasco o en Navarra, o el local en Ceuta o en Melilla, todavía no. Se dice al pagar ([0276](decisiones/0276-lo-que-contesto-richi-el-2-ene.md)), y lo para el alta de la facturación.
+- **Los textos legales de la web** están completos (0274 y 0276), y **los ha escrito la IA**: los tiene que leer un profesional antes del primer cliente que pague.
 
 **En IKATZ hay un solo inventario cerrado** (11-oct): la desviación y lo gastado salen vacíos hasta el segundo. «Qué ha cambiado» no sale hasta que el coste de algún plato se mueva. No es un fallo.
 

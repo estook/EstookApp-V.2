@@ -1732,6 +1732,7 @@ export {
   laAutorizacionDe,
   laModalidadQueToca,
   laParada,
+  laParadaDeUnaDireccion,
   leerElResultado,
   normalizarNif,
   porQueNoSePuedeCambiar,

@@ -4261,3 +4261,7 @@ _1 de enero de 2027._ **Lo que se acepta al crear la cuenta, escrito entero** ([
 ### Las puertas de la ley
 
 _1 de enero de 2027._ **Lo que tiene que estar puesto antes de vender se dice al encenderlo, no con el cliente delante** ([0275](decisiones/0275-las-puertas-de-la-ley.md), migración 0218, con API). La caja ya no dejaba cobrar sin facturación, pero lo decía al cobrar. Ahora lo dice al abrirla, preguntando a la base lo mismo que pide el ticket, y una prueba compara las dos para que no se separen nunca.
+
+### Lo que contestó Richi el 2-ene
+
+_2 de enero de 2027._ **Los textos legales, con lo que faltaba para protegernos, y dos avisos a tiempo** ([0276](decisiones/0276-lo-que-contesto-richi-el-2-ene.md), sin migración, con API). Releyendo las condiciones salió que nadie decía, antes de pagar, que en el País Vasco, Navarra, Ceuta y Melilla todavía no se pueden hacer tickets. Estaba bien escrito en la app, pero en un paso al que se llega cuando ya se ha pagado.

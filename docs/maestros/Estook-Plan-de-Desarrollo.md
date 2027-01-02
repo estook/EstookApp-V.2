@@ -476,6 +476,7 @@ _Pedido por Richi el 1-ene-2027: [0273](../decisiones/0273-lo-que-la-ley-pide-al
   - **Al empleado, la primera vez**: para qué es la ubicación, que puede decir que no, y que también puede fichar al llegar, en Estook TPV o en la tablet.
   - **Un correo con lo aceptado** al crear la cuenta, y **volver a aceptar** cuando cambian las condiciones. Las cuentas de antes, también.
   - **El cartel de los envases**, hecho, para quien vende para llevar: obliga desde el 12 de febrero de 2027.
+  - **«Avisar de algo ilegal»**, al pie de las cartas, las tiendas y las reservas, que lleva al punto 22 de las condiciones ([0276](../decisiones/0276-lo-que-contesto-richi-el-2-ene.md)).
 
 **Reglas.** **Se cierra una cosa, nunca la app entera**, y al encenderla, nunca a mitad del servicio. **Las mesas y la cocina no se paran jamás.** Lo que ya está encendido y deja de cumplir apaga lo nuevo y acaba lo pendiente.
 
@@ -487,7 +488,7 @@ _[0274](../decisiones/0274-las-condiciones-y-el-camino-nuevo.md); qué dato se p
 
 **Objetivo.** Que nadie escriba dos veces lo mismo, y que dos sitios de Estook no puedan decir cosas distintas del mismo negocio.
 
-**Entra.** **Una ficha de la empresa**: el NIF, el nombre fiscal, el domicilio y el contacto que se escriben al pagar se guardan también en Estook, y salen ya puestos en la facturación · el cobro con tarjeta, que hoy los coge de la facturación, los coge también si la facturación no está hecha, y el teléfono, del local · «Quién vende», en la tienda online · el papel del equipo · y **qué pasa si cambian**: se dice qué se actualiza solo (la próxima factura), qué hay que volver a tramitar (la autorización, el cobro) y qué no se toca nunca (lo ya emitido).
+**Entra.** **Una ficha de la empresa**: el NIF, el nombre fiscal, el domicilio y el contacto que se escriben al pagar se guardan también en Estook, y salen ya puestos en la facturación · **el domicilio fiscal con sus casillas**, y el código postal aparte: con él se sabe antes de pagar si allí se pueden hacer tickets (0276, que hoy solo avisa) · el cobro con tarjeta, que hoy los coge de la facturación, los coge también si la facturación no está hecha, y el teléfono, del local · «Quién vende», en la tienda online · el papel del equipo · y **qué pasa si cambian**: se dice qué se actualiza solo (la próxima factura), qué hay que volver a tramitar (la autorización, el cobro) y qué no se toca nunca (lo ya emitido).
 
 **Reglas.** **Lo emitido no cambia.** Lo que se corrige en un sitio no se cambia a escondidas en otro que esté en trámite con Hacienda o con quien cobra: se dice. La cuenta bancaria, el DNI y los papeles del cobro **siguen sin guardarse** en Estook.
 
@@ -517,7 +518,7 @@ _Es el bloque 5 de la pausa ([0270](../decisiones/0270-la-pausa-del-1-ene.md)) c
 
 **Entra, en cinco entregas.** **1 · Las maquetas** de todo: móvil y ordenador, por plan, con error, a medias, esperando a otro y terminado · **2 · Antes de entrar**: el vendedor, tu restaurante en Google, tú y tu plan · **3 · Tu local, listo**: del PIN a por dónde vendes · **4 · Abrir el local**: la caja, los aparatos, las cinco pruebas de apertura, y practicar sin que cuente · **5 · El primer día**: Estook TPV en corto, los consejos en su sitio, «¿Algo no va?» también sin internet, y el paseo.
 
-**Reglas.** **Lo suyo es obligatorio; lo que depende de otros queda «en marcha»**, y nunca encierra a nadie fuera de Estook. **Las mismas hojas que en Ajustes**, no una copia: los estados salen de la Puesta en marcha ([0272](../decisiones/0272-los-ajustes-nuevos.md)). Se guarda a cada paso y se sigue desde otro aparato. «Ahora no» es una respuesta. Lo de antes (el alta, «Pon en marcha tu local» y el recorrido) **se funde en esto**: nada repetido y nada perdido. Cambia el [Manifiesto](Estook-Manifiesto.md), capítulo 8, con la maqueta aprobada.
+**Reglas.** **Lo suyo es obligatorio; lo que depende de otros queda «en marcha»**, y nunca encierra a nadie fuera de Estook. **Lo de cobrar con tarjeta se avisa desde el principio** (Richi, 2-ene, 0276): al elegir Pay, en «Cómo cobras» y en la Puesta en marcha. **Las mismas hojas que en Ajustes**, no una copia: los estados salen de la Puesta en marcha ([0272](../decisiones/0272-los-ajustes-nuevos.md)). Se guarda a cada paso y se sigue desde otro aparato. «Ahora no» es una respuesta. Lo de antes (el alta, «Pon en marcha tu local» y el recorrido) **se funde en esto**: nada repetido y nada perdido. Cambia el [Manifiesto](Estook-Manifiesto.md), capítulo 8, con la maqueta aprobada.
 
 **Terminado cuando.** Alguien que no conoce Estook crea su cuenta, lo deja listo y cobra una mesa de prueba sin ayuda y sin salir a buscar nada; y se cierra a mitad y se sigue por donde iba.
 
@@ -595,7 +596,7 @@ _Decidido con Richi el 2 y el 3-dic: [0160](../decisiones/0160-estook-pay-1-los-
 - **Con la 2 · 3 va cobrar en la puerta** con el móvil del repartidor ([0253](../decisiones/0253-el-reparto-del-local-la-propuesta.md), apartado 13).
 - **De Richi**: cerrar la tarifa con Tapaya. Y **un Android con NFC de verdad**: su entorno de pruebas no funciona en un emulador.
 
-**Reglas.** **Estook no toca el dinero** ni ve la tarjeta, y no gana nada con los cobros. **Nunca se para un cobro**: si falla o no hay internet, el datáfono del banco, que no se quita nunca. **No se ofrece a nadie** hasta que las tres entregas estén en producción y el piloto haya ido bien. Lo que toca dinero se construye sobre lo auditado.
+**Reglas.** **Estook no toca el dinero** ni ve la tarjeta, y no gana nada con los cobros. **Nunca se para un cobro**: si falla o no hay internet, el datáfono del banco, que no se quita nunca. **Sin el alta aprobada no se cobra con tarjeta desde Estook** (Richi, 2-ene, 0276): lo niega el servidor, y la caja dice qué falta y lleva a ponerlo. **No se ofrece a nadie** hasta que las tres entregas estén en producción y el piloto haya ido bien. Lo que toca dinero se construye sobre lo auditado.
 
 **Terminado cuando.** Un cobro con tarjeta sale en el ticket, en la caja y en el cierre sin teclear el importe; una devolución vuelve a la misma tarjeta; cortar internet a mitad no cobra dos veces ni pierde nada; y el cierre dice cobro a cobro qué ha pasado por la tarjeta.
 

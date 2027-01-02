@@ -835,6 +835,13 @@ export function TuCobroConTarjeta() {
         />
         <Tarjeta>
           <div className="flex flex-col gap-e3">
+            {/* Lo que pasa si no se activa, dicho antes de empezar (Richi, 2-ene; 0276). */}
+            <p className="text-secundario text-texto-suave">
+              <strong className="text-texto">
+                Hasta que lo actives y te lo aprueben, no puedes cobrar con tarjeta desde Estook
+              </strong>
+              , ni en el local ni por internet. Con el datáfono de tu banco, sí.
+            </p>
             <p className="text-secundario text-texto-suave">Ten a mano:</p>
             <ul className="flex flex-col">
               <Paso como="falta" icono={IconoOrganizacion} titulo="El NIF del negocio" />

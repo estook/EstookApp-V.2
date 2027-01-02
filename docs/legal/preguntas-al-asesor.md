@@ -73,11 +73,13 @@
 
 ## E · Mercantil y de producto
 
-| N.º | La pregunta                                                                                                                                                               | Qué depende                 | Respuesta |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | --------- |
-| E1  | **El límite de responsabilidad** de Estook si el TPV se cae en pleno servicio, o si un cálculo de alérgenos o de coste está mal                                           | Las condiciones             |           |
-| E2  | **La cláusula de los alérgenos:** Estook ayuda a informar; la información es del local                                                                                    | Las condiciones, M9 y M12   |           |
-| E3  | **La disponibilidad prometida** y el soporte: qué se puede prometer y qué no                                                                                              | Las condiciones y el precio |           |
-| E4  | **La marca «Estook», «Estook TPV», «Estook Link» y «Fogón»:** registro                                                                                                    | Antes de hacer publicidad   |           |
-| E5  | **Los precios de otros locales** que lee Fogón en sus webs públicas («Analiza mi zona», 0103), guardados solo para ese local                                              | M10 · 2 y M23               |           |
-| E6  | **La accesibilidad (Ley 11/2023)**: la carta y las reservas en internet, ¿son «servicios de comercio electrónico»? Si lo son, ¿qué le toca a Estook y qué al restaurante? | La carta y las reservas     |           |
+| N.º | La pregunta                                                                                                                                                               | Qué depende                        | Respuesta |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | --------- |
+| E1  | **El límite de responsabilidad** de Estook si el TPV se cae en pleno servicio, o si un cálculo de alérgenos o de coste está mal                                           | Las condiciones                    |           |
+| E2  | **La cláusula de los alérgenos:** Estook ayuda a informar; la información es del local                                                                                    | Las condiciones, M9 y M12          |           |
+| E3  | **La disponibilidad prometida** y el soporte: qué se puede prometer y qué no                                                                                              | Las condiciones y el precio        |           |
+| E4  | **La marca «Estook», «Estook TPV», «Estook Link» y «Fogón»:** registro                                                                                                    | Antes de hacer publicidad          |           |
+| E5  | **Los precios de otros locales** que lee Fogón en sus webs públicas («Analiza mi zona», 0103), guardados solo para ese local                                              | M10 · 2 y M23                      |           |
+| E6  | **La accesibilidad (Ley 11/2023)**: la carta y las reservas en internet, ¿son «servicios de comercio electrónico»? Si lo son, ¿qué le toca a Estook y qué al restaurante? | La carta y las reservas            |           |
+| E7  | **Si la tienda online hace de Estook un intermediario** del Reglamento (UE) 2019/1150, aunque no haya un buscador de restaurantes                                         | Las condiciones, puntos 15 y 19    |           |
+| E8  | **El Reglamento de Servicios Digitales**: ¿basta con los puntos 9, 15 y 22 de las condiciones para lo que publica cada local?                                             | Las condiciones y la tienda online |           |

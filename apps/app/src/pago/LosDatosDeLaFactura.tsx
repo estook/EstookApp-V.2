@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { comoEsElNif } from '@estook/dominio';
+import { CORREO_DE_AYUDA, comoEsElNif, laParadaDeUnaDireccion } from '@estook/dominio';
+import { Aviso } from '@estook/ui';
 import './planes.css';
 
 /** Con qué datos sale la factura: lo que piden `empezar_a_pagar` y `cambiar_de_plan` (0231). */
@@ -58,6 +59,8 @@ export function LosDatosDeLaFactura({
   readonly de: ReturnType<typeof useLosDatosDeLaFactura>;
   readonly frase?: string;
 }) {
+  // **Antes de pagar Estook TPV, no después** (0276): con ese domicilio fiscal no podría hacer ni un ticket.
+  const parada = de.obligatoria ? laParadaDeUnaDireccion(de.datos.direccion) : null;
   const campo = (cual: keyof DatosDeLaFactura, nombre: string, completar: string) => {
     const fallo = de.fallos[cual];
     return (
@@ -108,6 +111,14 @@ export function LosDatosDeLaFactura({
           {campo('nif', 'NIF o CIF', 'off')}
           {campo('nombre', 'Nombre o razón social', 'organization')}
           {campo('direccion', 'Dirección fiscal', 'street-address')}
+        </div>
+      )}
+      {parada !== null && (
+        <div className="pl-parada">
+          <Aviso tono="atencion" titulo={parada.titulo}>
+            Con ese domicilio fiscal, hoy no puedes hacer tickets con Estook TPV ni abrir su caja.
+            Antes de pagar, escríbenos a {CORREO_DE_AYUDA}.
+          </Aviso>
         </div>
       )}
     </section>

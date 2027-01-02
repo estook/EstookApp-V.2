@@ -143,6 +143,9 @@
 .pl-campo input[aria-invalid='true'] {
   border-color: var(--color-mal);
 }
+.pl-parada {
+  margin-top: 14px;
+}
 .pl-campo em {
   display: block;
   margin-top: 4px;

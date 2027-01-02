@@ -503,7 +503,8 @@ function elCobro(cobro: ComoVanLosAjustes['cobro']): ComoVaUno {
         pone: 'Sin activar',
         paso: {
           que: 'Activa el cobro con tarjeta',
-          debajo: 'Ten a mano el NIF, el IBAN y tu DNI',
+          // Lo que pasa si no se hace; lo que hay que tener a mano lo dice la hoja (Richi, 2-ene; 0276).
+          debajo: 'Sin esto no cobras con tarjeta desde Estook',
           boton: 'Activarlo',
         },
       };

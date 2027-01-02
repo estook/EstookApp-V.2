@@ -36,6 +36,12 @@ export function Condiciones() {
             el IVA y los alérgenos tienen que ser correctos (puntos 8, 9 y 10).
           </li>
           <li>
+            <strong>Hay cosas que no se encienden hasta que las preparas</strong>: sin tu
+            facturación no se cobra, y sin activar el cobro con tarjeta no se cobra con tarjeta
+            desde Estook. En algunos sitios de España, Estook TPV todavía no puede hacer tickets
+            (punto 2).
+          </li>
+          <li>
             <strong>A tu equipo le informas tú</strong> del registro de la jornada y de la ubicación
             al fichar (punto 11).
           </li>
@@ -73,8 +79,19 @@ export function Condiciones() {
             empresa. Te lo decimos antes de encenderlas.
           </li>
           <li>
-            Hay funciones que no se pueden encender hasta que pones lo que la ley exige. Por
-            ejemplo, no se cobra por internet sin la facturación puesta.
+            <strong>
+              Hay funciones que no se encienden hasta que pones lo que la ley exige o te acepta
+              quien las da.
+            </strong>{' '}
+            Sin tu facturación puesta no se abre la caja ni se cobra por internet. Sin activar el
+            cobro con tarjeta no se cobra con tarjeta desde Estook. Sin los alérgenos de un plato,
+            ese plato no se vende por internet. Te decimos qué falta y dónde se pone.
+          </li>
+          <li>
+            <strong>Estook está hecho para locales de España.</strong> Estook TPV todavía no puede
+            hacer tickets ni facturas si tu domicilio fiscal está en el País Vasco o en Navarra, o
+            si tu local está en Ceuta o en Melilla, porque allí las normas son otras. Si es tu caso,
+            escríbenos antes de contratar un plan con Estook TPV.
           </li>
           <li>
             Estas condiciones, la <a href="/privacidad/">política de privacidad</a> y el{' '}
@@ -106,9 +123,13 @@ export function Condiciones() {
             alguien ha entrado sin permiso, avísanos en cuanto lo sepas.
           </li>
           <li>
-            Al crear la cuenta marcas que aceptas estas condiciones, la política de privacidad y el
-            contrato de datos. Guardamos qué versión aceptaste y qué día. Las tienes siempre aquí, y
-            puedes guardarlas o imprimirlas.
+            Al crear la cuenta marcas que aceptas estas condiciones y el contrato de datos, y que
+            has leído la política de privacidad. Guardamos qué versión aceptaste y qué día. Las
+            tienes siempre aquí, y puedes guardarlas o imprimirlas.
+          </li>
+          <li>
+            Los avisos de estas condiciones te los mandamos al correo de tu cuenta o dentro de la
+            aplicación, y valen desde que te llegan. Si cambias de correo, dínoslo.
           </li>
         </Lista>
       </Apartado>
@@ -227,6 +248,12 @@ export function Condiciones() {
             se descuenta de lo que te ingresa. Puede cambiarla según su contrato contigo.
           </li>
           <li>
+            <strong>Para cobrar con tarjeta desde Estook, primero hay que activarlo</strong>: dar
+            los datos de tu negocio, tu cuenta del banco y tu documento de identidad, y que Tapaya
+            te acepte. Hasta entonces no funciona, ni en el local ni por internet. Mientras tanto
+            puedes cobrar en efectivo y con el datáfono de tu banco.
+          </li>
+          <li>
             <strong>Por internet</strong>, en tu tienda de pedidos online, cuando esté disponible,
             el pago también lo hace Tapaya, con su propia comisión. El dinero va de tu cliente a tu
             cuenta a través de ella, nunca por Estook.
@@ -339,11 +366,17 @@ export function Condiciones() {
           </li>
           <li>
             Los horarios, las zonas, los tiempos, el reparto, las quejas de tus clientes y lo que
-            decidas devolver son cosa tuya.
+            decidas devolver son cosa tuya. Si repartes tú, también lo es contratar y asegurar a
+            quien lleva los pedidos.
           </li>
           <li>
             Si vendes alcohol, las normas de edad y de horario las cumples tú: Estook no comprueba
             la edad de nadie.
+          </li>
+          <li>
+            <strong>Lo que publicas lo decides tú.</strong> Estook guarda y enseña tu carta, tu
+            tienda y tu página de reservas como tú las escribes, sin revisarlas antes. Si algo de
+            ellas es ilegal, se quita (punto 22).
           </li>
           <li>
             Los textos y las fotos que pongas tienen que ser tuyos o poder usarse. Las fotos de
@@ -382,6 +415,10 @@ export function Condiciones() {
           <li>
             Estook te ayuda a llevar el registro diario de la jornada, los horarios, las vacaciones
             y las nóminas. Cumplir las normas laborales y tu convenio es cosa tuya.
+          </li>
+          <li>
+            Cómo se reparten las propinas, y lo que tributan y cotizan, es cosa tuya. Estook solo
+            las apunta.
           </li>
           <li>
             <strong>Antes de que tu equipo empiece a usarlo, infórmale</strong> de qué se registra y
@@ -504,7 +541,10 @@ export function Condiciones() {
         <p>
           Si pasa, podemos suspender la cuenta o la función afectada. Te avisamos antes y te damos
           un plazo para arreglarlo, salvo que sea urgente por la ley, por la seguridad o por otros
-          clientes. Con la cuenta suspendida puedes seguir pidiendo tus datos.
+          clientes. <strong>Siempre te decimos por qué, por escrito, y puedes contestarnos.</strong>{' '}
+          Para cerrar la cuenta del todo te avisamos con 30 días, salvo que la ley nos obligue a
+          hacerlo antes, que sea algo grave o que se repita. Con la cuenta suspendida puedes seguir
+          pidiendo tus datos.
         </p>
       </Apartado>
 
@@ -549,6 +589,11 @@ export function Condiciones() {
             se podían evitar, como una caída general de internet.
           </li>
           <li>
+            <strong>Tampoco de las multas, los recargos o las inspecciones</strong> que vengan de lo
+            que te toca cumplir a ti: tus impuestos, tu equipo, la sanidad, tus licencias y tus
+            permisos.
+          </li>
+          <li>
             <strong>No respondemos de pérdidas indirectas</strong>, como beneficios que se dejan de
             ganar, ventas que no se hacen o daños a la imagen del local.
           </li>
@@ -562,6 +607,10 @@ export function Condiciones() {
           </li>
           <li>
             Si ves un fallo, avísanos en cuanto puedas y haz lo razonable para que no vaya a más.
+          </li>
+          <li>
+            Lo que queda registrado en Estook (qué se hizo, quién y a qué hora) sirve para saber qué
+            pasó, mientras no se demuestre otra cosa.
           </li>
           <li>
             Si alguien nos reclama por algo que has hecho tú en contra de la ley o de estas
@@ -618,7 +667,34 @@ export function Condiciones() {
             El contrato se hace en castellano y por internet. Si se traduce, vale la versión en
             castellano.
           </li>
+          <li>
+            Como es un contrato entre profesionales, acordamos que basta con la casilla del alta: no
+            hacen falta la información previa ni la confirmación de los artículos 27.1 y 28.1 de la
+            Ley 34/2002.
+          </li>
         </Lista>
+      </Apartado>
+
+      <Apartado titulo="22. Si ves algo ilegal en una página hecha con Estook">
+        <p>
+          Las cartas, las tiendas y las páginas de reservas las escribe cada local. Si en alguna ves
+          algo ilegal, o una foto o un texto tuyos puestos sin permiso, escríbenos a{' '}
+          <a href={`mailto:${TITULAR.correo}`}>{TITULAR.correo}</a>, aunque no tengas cuenta. Dinos:
+        </p>
+        <Lista>
+          <li>la dirección exacta de la página;</li>
+          <li>qué es, y por qué crees que va contra la ley;</li>
+          <li>tu nombre y tu correo, y que lo que cuentas es cierto hasta donde tú sabes.</li>
+        </Lista>
+        <p>
+          Te confirmamos que nos ha llegado, lo mira una persona y te decimos qué hemos decidido. Si
+          es ilegal, lo quitamos cuanto antes y le decimos al local por qué. Tú y el local podéis
+          pedirnos que lo volvamos a mirar.
+        </p>
+        <p>
+          Ese correo es también el punto de contacto de Estook para las autoridades y para cualquier
+          persona, en castellano y en inglés (Reglamento (UE) 2022/2065, artículos 11 y 12).
+        </p>
       </Apartado>
     </PaginaLegal>
   );

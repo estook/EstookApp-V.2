@@ -650,6 +650,20 @@ export const ERRORES = {
     409,
   ),
 
+  sin_tickets_ahi: error(
+    'sin_tickets_ahi',
+    'Ahí Estook todavía no puede hacer tickets.',
+    'Pasa con el domicilio fiscal en el País Vasco o en Navarra, y con el local en Ceuta o en Melilla. Lo que ya has emitido sigue igual.',
+    409,
+  ),
+
+  hay_una_caja_abierta: error(
+    'hay_una_caja_abierta',
+    'Hay una caja abierta.',
+    'Con ese cambio no se podrían hacer más tickets. Cierra primero la caja, para que nadie se quede sin el suyo, y vuelve a guardarlo.',
+    409,
+  ),
+
   no_es_de_la_casa: error(
     'no_es_de_la_casa',
     'La empresa de pruebas solo va en una cuenta de la casa.',

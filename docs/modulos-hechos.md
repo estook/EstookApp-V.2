@@ -534,6 +534,18 @@ _Pedido por Richi el 1-ene-2027: [0273](decisiones/0273-lo-que-la-ley-pide-al-em
 
 **Terminado cuando.** Llamando a la API a pelo no se consigue cobrar sin facturación, abrir una tienda sin NIF ni vender por internet un plato sin alérgenos; y quien abre la caja por primera vez se entera de lo que le falta antes de tener un cliente delante.
 
+### M36 · Cada dato, una sola vez
+
+_Pedido por Richi el 1-ene-2027: [0274](decisiones/0274-las-condiciones-y-el-camino-nuevo.md). Construido en la [0281](decisiones/0281-cada-dato-una-sola-vez.md) (migración 0221). Qué dato se pone dónde, en [la línea del cliente](la-linea-del-cliente.md), apartado 6._
+
+**Hecho.** La ficha de la empresa, que se escribe al pagar y cogen la facturación, el cobro con tarjeta y la tienda online; el domicilio fiscal en sus casillas; qué se dice al cambiar los datos; que la base niegue un ticket donde no se pueden hacer, y que no se cobre un plan con Estook TPV a quien es seguro que no podrá; y la cuota sin IVA en Canarias, Ceuta y Melilla.
+
+**Falta.** Nada.
+
+**Reglas.** **Lo emitido no cambia.** La ficha de la cuenta es a quien factura Estook; la empresa de cada local, quien emite sus tickets: **con distinto NIF no se tocan entre ellas**. Lo que se corrige en un sitio no se cambia a escondidas en lo que esté en trámite con quien cobra: se dice. Con una caja abierta no se deja a un local sin poder hacer tickets. La cuenta bancaria, el DNI y los papeles del cobro **no se guardan** en Estook.
+
+**Terminado cuando.** Con una cuenta nueva de Pro se llega a la caja escribiendo el NIF una vez, y con una de Pay, también.
+
 ## Lo que se quitó
 
 ### M17 · Cuaderno · quitado

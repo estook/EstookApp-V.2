@@ -2,7 +2,7 @@
 
 > **Propuesta, del 1 de enero de 2027** ([0274](decisiones/0274-las-condiciones-y-el-camino-nuevo.md)). Es lo que pidió Richi: «una línea de tiempo desde que el cliente se registra», cómoda, amena, profesional y acompañada, sin pedir un dato dos veces y con **una apertura** para que nadie descubra algo con el cliente delante.
 >
-> **Aquí está el orden y qué se pide en cada momento.** Cómo se ve cada pantalla se aprueba con su maqueta antes de programarla (la fila 4 del [camino](MAPA-de-modulos.md)). **Todavía no está construido**: la columna «Hoy» dice qué existe.
+> **Aquí está el orden y qué se pide en cada momento.** Cómo se ve cada pantalla se aprueba con su maqueta antes de programarla (la fila 3 del [camino](MAPA-de-modulos.md)). **Todavía no está construido**: la columna «Hoy» dice qué existe.
 
 ## 1 · Entera, de un vistazo
 
@@ -34,7 +34,7 @@
 | 1   | **¿Vienes de un vendedor?**  | Su código, o «Continuar sin código». Sola, en grande. Si llegó por el QR de un vendedor, ya sale puesto                                                                                                                            | **Hecho**                                                                                                       |
 | 2   | **¿Cuál es tu restaurante?** | Escribe el nombre, sale de Google y lo toca. Trae el nombre, la dirección, el teléfono, el horario y el punto en el mapa. «No sale» o «Aún no he abierto» lleva a escribirlo a mano                                                | Está **después** de pagar. Hoy, aquí, se escribe solo el nombre                                                 |
 | 3   | **¿Quién eres?**             | Nombre, correo y contraseña, o Google. Y la casilla de las condiciones y el contrato de datos, cada uno con su enlace. Llega un código al correo                                                                                   | **Hecho**, con el contrato desde la 0274                                                                        |
-| 4   | **Elige tu plan**            | El plan y los locales. **Con Pay se dice ya** que, para cobrar con tarjeta, habrá que darse de alta con el NIF, el IBAN y el DNI (0276). Con varios, cada uno con el suyo cuando esté la fila 3 del camino                         | **Hecho**, con un plan para todos                                                                               |
+| 4   | **Elige tu plan**            | El plan y los locales. **Con Pay se dice ya** que, para cobrar con tarjeta, habrá que darse de alta con el NIF, el IBAN y el DNI (0276). Con varios, cada uno con el suyo cuando esté la fila 2 del camino                         | **Hecho**, con un plan para todos                                                                               |
 | 5   | **El pago**                  | NIF, nombre fiscal y domicilio, para la factura de Estook; y la tarjeta, en Stripe. **Si en ese domicilio todavía no se pueden hacer tickets, se dice antes de pagar** (hecho, 0276). **Esos tres datos ya no se vuelven a pedir** | Hecho, pero **se escriben otra vez** en la facturación. El cobro con tarjeta ya los coge de ella, si está hecha |
 
 ### Tu local, listo
@@ -62,7 +62,7 @@ Lo que pidió Richi: **que se prepare todo antes**, no con alguien esperando.
 | 15  | **Las pruebas de apertura** | Cinco toques, con la caja delante: una comanda que sale en la cocina, un ticket que sale por la impresora, el cajón que se abre, un cobro de prueba, y cortar internet un minuto y ver que sigue. Cada uno se pone en verde solo | El ticket de prueba existe. Lo demás, suelto o no existe |
 | 16  | **Ya puedes vender**        | El resumen: qué está listo, qué está en marcha (y quién lo tiene) y qué queda para otro día. Y un botón, «Abrir el local»                                                                                                        | No existe                                                |
 
-**Practicar sin miedo.** Hasta que se pulsa «Abrir el local», lo que se prueba en la caja no debería contar en las ventas ni en el almacén. Toast lo hace así, con un modo de prueba que se apaga el día de apertura. **Hay que estudiar cómo**, porque un ticket emitido no se borra: se trae con la maqueta de la fila 4.
+**Practicar sin miedo.** Hasta que se pulsa «Abrir el local», lo que se prueba en la caja no debería contar en las ventas ni en el almacén. Toast lo hace así, con un modo de prueba que se apaga el día de apertura. **Hay que estudiar cómo**, porque un ticket emitido no se borra: se trae con la maqueta de la fila 3.
 
 ### El primer día
 
@@ -131,7 +131,7 @@ Lo pidió Richi el 2-ene ([0276](decisiones/0276-lo-que-contesto-richi-el-2-ene.
 
 ## 6 · Cada dato, una sola vez
 
-Hoy el NIF se escribe al pagar y otra vez en la facturación, y en el cobro con tarjeta si la facturación no está hecha. La regla: **se escribe una vez, en la ficha de la empresa, y los demás lo cogen de ahí** (la fila 1 del [camino](MAPA-de-modulos.md)).
+**El NIF se escribe una vez, al pagar, en la ficha de la empresa, y los demás lo cogen de ahí** ([0281](decisiones/0281-cada-dato-una-sola-vez.md)). Construido el 2-ene.
 
 | Dato                           | Se pone en                     | Lo usan                                                                                                          |
 | ------------------------------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |

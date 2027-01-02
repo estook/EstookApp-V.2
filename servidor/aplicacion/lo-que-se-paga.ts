@@ -1,4 +1,5 @@
 import {
+  IVA_DE_LA_CUOTA,
   centimos,
   claveDelPrecio,
   conIva,
@@ -15,6 +16,7 @@ import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import type { LoDeHoyEnStripe, SuscripcionDeStripe } from '../infraestructura/stripe.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { deUnoEnUno } from './los-intentos.ts';
+import { suCuotaLlevaIva } from './datos-fiscales.ts';
 import { elCuponDelCobro, loQueLeDescuenta } from './la-oferta.ts';
 import {
   aplicarLoDeStripe,
@@ -191,13 +193,65 @@ function loPedidoConLosLocales(
   return { plan: pide.plan, intervalo: pide.intervalo, locales: pedidos };
 }
 
+/** El tipo de IVA que le toca a una suscripción (0281), por dónde está su empresa. */
+async function suIva(
+  contexto: Contexto,
+  s: Pick<SuscripcionDeStripe, 'organizacionId'>,
+  codigoPostal?: string,
+): Promise<{ readonly lleva: boolean; readonly tipo: string }> {
+  const catalogo = await elCatalogo(contexto);
+  const lleva =
+    s.organizacionId === null || (await suCuotaLlevaIva(contexto, s.organizacionId, codigoPostal));
+  return { lleva, tipo: lleva ? catalogo.iva : catalogo.sinIva };
+}
+
+/**
+ * Si hay que cambiarle el IVA al cobrar hoy. Con el precio con el que entró se queda el suyo, que puede ser uno
+ * «incluido» de antes de la 0135, **salvo que haya pasado a llevarlo o a no llevarlo**.
+ */
+async function elIvaDeHoy(
+  contexto: Contexto,
+  s: SuscripcionDeStripe,
+  conSuPrecio: boolean,
+  codigoPostal?: string,
+): Promise<{ readonly iva?: string }> {
+  const { tipo, lleva } = await suIva(contexto, s, codigoPostal);
+  if (s.iva === tipo) return {};
+  const { sinIva } = await elCatalogo(contexto);
+  return conSuPrecio && lleva === (s.iva !== sinIva) ? {} : { iva: tipo };
+}
+
+/**
+ * **La empresa se ha mudado** (0281): su cuota pasa a llevar IVA, o deja de llevarlo, desde la próxima factura. Lo
+ * ya cobrado no se toca. Con una subida esperando al banco se espera: lo repite el siguiente aviso de Stripe.
+ */
+export async function ponerElIvaAlDia(
+  contexto: Contexto,
+  organizacionId: string,
+  s: SuscripcionDeStripe,
+): Promise<void> {
+  if (s.cambioSinPagar || s.estadoDeStripe === 'canceled') return;
+  const { iva } = await elIvaDeHoy(contexto, { ...s, organizacionId }, true);
+  if (iva === undefined) return;
+  const pagos = losPagos(contexto);
+  // Con un calendario puesto, lo que manda es su fase: se suelta, se cambia y se vuelve a pedir lo que había.
+  await deUnoEnUno(contexto, 'suscripcion', organizacionId);
+  const ahora = await conStripe(contexto, () => pagos.leerSuscripcion(s.id));
+  const pide = loQuePideDeStripe(ahora);
+  const suelta = await sinCalendario(contexto, ahora);
+  const nueva = await conStripe(contexto, () =>
+    pagos.cambiarSuscripcion(s.id, { linea: suelta.linea, iva }),
+  );
+  if (pide !== null) await programar(contexto, { ...nueva, organizacionId }, pide);
+}
+
 async function programar(
   contexto: Contexto,
   s: SuscripcionDeStripe,
   a: LoQuePaga,
 ): Promise<SuscripcionDeStripe> {
   const pagos = losPagos(contexto);
-  const { iva } = await elCatalogo(contexto);
+  const { tipo: iva } = await suIva(contexto, s);
   const precio = await elPrecioDe(contexto, a);
   // Ese día empieza otro mes de su oferta, y con el plan nuevo (0247).
   const cupon = await elCuponDelCobro(contexto, s, a, new Date(s.periodoHasta ?? contexto.ahora));
@@ -270,7 +324,6 @@ async function cambiarloHoy(
   delReloj: boolean,
 ): Promise<SuscripcionDeStripe> {
   const pagos = losPagos(contexto);
-  const { iva } = await elCatalogo(contexto);
   const de = loDeHoy(actual);
   const pide = loQuePideDeStripe(actual);
   const conSuPrecio = sigueConSuPrecio(de, a);
@@ -282,6 +335,7 @@ async function cambiarloHoy(
       : {};
   const precio = conSuPrecio ? {} : { precio: await elPrecioDe(contexto, a) };
   const cupon = await elCuponDeHoy(contexto, actual, a);
+  const iva = await elIvaDeHoy(contexto, actual, conSuPrecio);
   const nueva = await conStripe(contexto, () =>
     pagos.cambiarSuscripcion(actual.id, {
       ...cupon,
@@ -291,7 +345,7 @@ async function cambiarloHoy(
       ...siNoPasa,
       ...(actual.estadoDeStripe === 'trialing' ? { sinCobrar: true } : {}),
       ...(a.momento === undefined ? {} : { momento: a.momento }),
-      ...(conSuPrecio || actual.iva === iva ? {} : { iva }),
+      ...iva,
       ...(quitaLaBaja ? { cancelarAlAcabar: false } : {}),
     }),
   );
@@ -463,6 +517,8 @@ export async function pedirLaBaja(
 export interface LoQueSeCobraAlCambiar {
   /** Si entra al confirmar o espera a que acabe lo pagado. */
   readonly cuando: 'hoy' | 'al_acabar';
+  /** En Canarias, Ceuta y Melilla no lo lleva (0281): las cifras van sin él. */
+  readonly llevaIva: boolean;
   /** Lo que se cobra hoy, en céntimos y con el IVA. */
   readonly hoy: number;
   /** De dónde sale, sin IVA (0232): lo nuevo, lo ya pagado que se descuenta y el IVA. */
@@ -501,9 +557,11 @@ async function laCuotaConIva(
   s: SuscripcionDeStripe,
   a: LoQuePaga,
   dia: Date,
+  llevaIva: boolean,
 ): Promise<number> {
   const suya = await laCuotaConSuOferta(contexto, s, a, dia);
-  return suya === null ? 0 : conIva(centimos(suya), 0.21);
+  if (suya === null) return 0;
+  return llevaIva ? conIva(centimos(suya), IVA_DE_LA_CUOTA) : suya;
 }
 
 /** Lo que costaría ese cambio, sin hacerlo: lo de hoy lo dice Stripe. */
@@ -511,6 +569,8 @@ export async function loQueCostaria(
   contexto: Contexto,
   id: string,
   a: LoQueSePagara,
+  // El del domicilio que se está escribiendo, todavía sin guardar (0281).
+  codigoPostal?: string,
 ): Promise<LoQueSeCobraAlCambiar | null> {
   const pagos = losPagos(contexto);
   const momento = Math.floor(contexto.ahora.getTime() / 1000);
@@ -531,12 +591,17 @@ export async function loQueCostaria(
           ? 'lo_pedido'
           : null;
 
+  const { lleva: llevaIva } = await suIva(contexto, actual, codigoPostal);
   if (cuando === 'al_acabar') {
     return {
       cuando,
+      llevaIva,
       hoy: 0,
       desglose: null,
-      siguiente: { importe: await laCuotaConIva(contexto, actual, a, alAcabar), dia: acaba },
+      siguiente: {
+        importe: await laCuotaConIva(contexto, actual, a, alAcabar, llevaIva),
+        dia: acaba,
+      },
       cada: a.intervalo,
       quita,
       momento,
@@ -544,13 +609,16 @@ export async function loQueCostaria(
   }
 
   const enPrueba = actual.estadoDeStripe === 'trialing';
-  const precio = sigueConSuPrecio(de, a) ? {} : { precio: await elPrecioDe(contexto, a) };
+  const conSuPrecio = sigueConSuPrecio(de, a);
+  const precio = conSuPrecio ? {} : { precio: await elPrecioDe(contexto, a) };
   const cupon = await elCuponDeHoy(contexto, actual, { ...a, momento });
+  const iva = await elIvaDeHoy(contexto, actual, conSuPrecio, codigoPostal);
   const deHoy = enPrueba
     ? { total: 0, desglose: null }
     : await conStripe(contexto, () =>
         pagos.loQueSeCobraria(id, {
           ...cupon,
+          ...iva,
           linea: actual.linea,
           cantidad: a.locales,
           ...precio,
@@ -569,6 +637,7 @@ export async function loQueCostaria(
   const seAcaba = actual.cancelaAlAcabar && a.mantieneLoPedido === true;
   return {
     cuando,
+    llevaIva,
     hoy: deHoy.total,
     desglose: deHoy.desglose,
     siguiente: seAcaba
@@ -579,6 +648,7 @@ export async function loQueCostaria(
             actual,
             despues,
             empiezaHoy ? new Date(`${dia ?? ''}T12:00:00Z`) : alAcabar,
+            llevaIva,
           ),
           dia,
         },

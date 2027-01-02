@@ -66,7 +66,27 @@ export interface MiSuscripcion {
   readonly pide?: LoPedido | null;
   /** Los restaurantes de la cuenta (0234). Nulo o sin él: aquí todavía no se puede cerrar uno. */
   readonly restaurantes?: readonly UnRestaurante[] | null;
+  /** La ficha de la empresa (0281). Sin ella, la API es de antes, o todavía no está puesta. */
+  readonly datosFiscales?: DatosFiscales | null;
+  /** En Canarias, Ceuta y Melilla la cuota no lleva IVA (0281). */
+  readonly llevaIva?: boolean;
+  readonly codigosDeLosLocales?: readonly string[];
 }
+
+/** El NIF, el nombre y el domicilio, que se escriben una vez (0281). */
+export interface DatosFiscales {
+  readonly nif: string;
+  readonly nombre: string;
+  readonly calle: string;
+  readonly numero: string;
+  readonly codigoPostal: string;
+  readonly municipio: string;
+  readonly provincia: string;
+}
+
+/** «69 € + IVA», o «69 €» a quien no lo lleva. */
+export const masIva = (s: Pick<MiSuscripcion, 'llevaIva'> | undefined): string =>
+  s?.llevaIva === false ? '' : ' + IVA';
 
 /** Una oferta que se puede elegir. Sin código, la que hay para todos. */
 export interface UnaOferta {
@@ -141,6 +161,8 @@ export interface LoPedido {
 export interface CuantoSeCobra {
   /** Si entra al confirmar o al acabar lo pagado (0227). Los tres que faltan, una API de antes. */
   readonly cuando?: 'hoy' | 'al_acabar';
+  /** Si esas cifras llevan el IVA (0281). Sin él, la API es de antes: lo llevan. */
+  readonly llevaIva?: boolean;
   readonly hoy: number;
   /** De dónde sale, sin IVA (0232). Nulo o sin él: solo el total. */
   readonly desglose?: {

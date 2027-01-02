@@ -21,6 +21,12 @@ import { decidirDestino, guardarContexto } from '../acceso.ts';
 import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { elCuponDeLaPagina, guardarSuOferta, laQueSeLleva, susOfertas } from '../la-oferta.ts';
 import {
+  guardarLosDatosFiscales,
+  paraLaFactura,
+  queAlliHayaTickets,
+  suCuotaLlevaIva,
+} from '../datos-fiscales.ts';
+import {
   aplicarLoDeStripe,
   cambiarLaSuscripcion,
   conStripe,
@@ -57,27 +63,60 @@ import {
 
 const PLANES_QUE_SE_ELIGEN = ['gestion', 'esencial', 'pro', 'pay', 'pausa'] as const;
 
-/** Con qué datos sale la factura (0231). Opcional en Gestión; en los demás planes, el NIF es obligatorio. */
-const losDatosDeLaFactura = z
-  .object({
-    nif: z.string().trim().min(1).max(20),
-    nombre: z.string().trim().min(2).max(150),
-    direccion: z.string().trim().min(5).max(300),
-  })
-  .strict();
+const nifYNombre = {
+  nif: z.string().trim().min(1).max(20),
+  nombre: z.string().trim().min(2).max(120),
+};
 
-/** Pone el NIF en el cliente de Stripe, mirado antes: Stripe no comprueba su letra. */
+/**
+ * Con qué datos sale la factura (0231), **con el domicilio en sus casillas** (0281). Opcional en Gestión; en los
+ * demás planes, el NIF es obligatorio. La app de antes manda la dirección de corrido: se le sigue cogiendo.
+ */
+const losDatosDeLaFactura = z.union([
+  z
+    .object({
+      ...nifYNombre,
+      calle: z.string().trim().min(1).max(120),
+      numero: z.string().trim().min(1).max(20),
+      codigo_postal: z
+        .string()
+        .trim()
+        .regex(/^[0-9]{5}$/),
+      municipio: z.string().trim().min(1).max(80),
+    })
+    .strict(),
+  z.object({ ...nifYNombre, direccion: z.string().trim().min(5).max(300) }).strict(),
+]);
+type LaFactura = z.infer<typeof losDatosDeLaFactura>;
+
+/** El código postal que trae, para saber si la cuota lleva IVA. La app de antes no lo manda aparte. */
+const suCodigoPostal = (datos: LaFactura | undefined) =>
+  datos !== undefined && 'codigo_postal' in datos ? datos.codigo_postal : undefined;
+
+/**
+ * Los pone en el cliente de Stripe y **en la ficha de la empresa**, de donde los cogen la facturación, el cobro
+ * con tarjeta y la tienda (0281). El NIF, mirado antes: Stripe no comprueba su letra.
+ */
 async function ponerLaFactura(
   contexto: Contexto,
+  organizacionId: string,
   cliente: string,
-  datos: z.infer<typeof losDatosDeLaFactura>,
+  datos: LaFactura,
 ): Promise<void> {
   const nif = comoEsElNif(datos.nif);
   if (!nif.valido) {
     throw new FalloDeAplicacion('faltan_datos', { campos: ['nif'], porque: nif.porque });
   }
   const pagos = losPagos(contexto);
-  await conStripe(contexto, () => pagos.ponerLaFactura(cliente, { ...datos, nif: nif.nif }));
+  if (!('codigo_postal' in datos)) {
+    const { nombre, direccion: linea } = datos;
+    await conStripe(contexto, () => pagos.ponerLaFactura(cliente, { nif: nif.nif, nombre, linea }));
+    return;
+  }
+  const { nombre, calle, numero, codigo_postal: codigoPostal, municipio } = datos;
+  const ficha = { nif: nif.nif, nombre, calle, numero, codigoPostal, municipio };
+  await guardarLosDatosFiscales(contexto, organizacionId, ficha);
+  await conStripe(contexto, () => pagos.ponerLaFactura(cliente, paraLaFactura(ficha)));
 }
 
 /**
@@ -99,9 +138,12 @@ async function noSiEsProximamente(
  * El texto junto al botón de pagar de Stripe: la renovación y cómo cancelar (0048, ocho). Y con una oferta,
  * **lo que se paga y lo que viene después** (0247): la página de Stripe no siempre sabe contarlo entero.
  */
-function elAvisoDelPago(diasDePrueba: number | null, oferta: string | null): string {
-  const renovacion =
-    'La suscripción se renueva sola al final de cada periodo, al precio de tu plan más IVA. La cancelas cuando quieras en Estook, en Ajustes › Plan y locales, y sigue hasta el final de lo pagado, que no se devuelve.';
+function elAvisoDelPago(
+  diasDePrueba: number | null,
+  oferta: string | null,
+  llevaIva: boolean,
+): string {
+  const renovacion = `La suscripción se renueva sola al final de cada periodo, al precio de tu plan${llevaIva ? ' más IVA' : ''}. La cancelas cuando quieras en Estook, en Ajustes › Plan y locales, y sigue hasta el final de lo pagado, que no se devuelve.`;
   const conOferta = oferta === null ? '' : `${oferta} `;
   return diasDePrueba === null
     ? `${conOferta}${renovacion}`
@@ -112,6 +154,7 @@ function elAvisoDelPago(diasDePrueba: number | null, oferta: string | null): str
 function loQuePagaConSuOferta(
   escalones: readonly EscalonDeOferta[],
   { plan, intervalo, locales }: LoQuePaga,
+  llevaIva: boolean,
 ): string | null {
   const p = elPrecioConOferta(escalones, plan, intervalo, laCuota(plan, intervalo, locales) ?? 0);
   if (p.antes === null) return null;
@@ -120,7 +163,7 @@ function loQuePagaConSuOferta(
     despues.length === 0
       ? ''
       : `, y después ${despues.length === 1 ? (despues[0] ?? '') : `${despues.slice(0, -1).join(', ')} y ${despues.at(-1) ?? ''}`}`;
-  return `Con tu oferta pagas ${elPrecioEnLetra(p.precio)} € más IVA ${intervalo === 'mes' ? 'al mes' : 'al año'} ${duranteEnLetra(p.meses, intervalo)}${luego}.`;
+  return `Con tu oferta pagas ${elPrecioEnLetra(p.precio)} €${llevaIva ? ' más IVA' : ''} ${intervalo === 'mes' ? 'al mes' : 'al año'} ${duranteEnLetra(p.meses, intervalo)}${luego}.`;
 }
 
 export async function laMia(
@@ -214,6 +257,12 @@ export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url
     }
 
     await noSiEsProximamente(contexto, entrada.plan, null);
+    await queAlliHayaTickets(
+      contexto,
+      organizacionId,
+      entrada.plan,
+      suCodigoPostal(entrada.factura),
+    );
     const catalogo = await elCatalogo(contexto);
     const locales = Math.max(1, fila.localesActivos, entrada.locales ?? 1);
     const plan = entrada.plan;
@@ -251,7 +300,14 @@ export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url
       );
     }
 
-    if (entrada.factura !== undefined) await ponerLaFactura(contexto, cliente, entrada.factura);
+    if (entrada.factura !== undefined) {
+      await ponerLaFactura(contexto, organizacionId, cliente, entrada.factura);
+    }
+    const llevaIva = await suCuotaLlevaIva(
+      contexto,
+      organizacionId,
+      suCodigoPostal(entrada.factura),
+    );
 
     const primeraVez = fila.stripeSuscripcion === null || desdeCero;
     // Su oferta, solo la primera vez (0076, 0247): quien ya pagó y vuelve paga el precio normal.
@@ -275,16 +331,22 @@ export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url
         cantidad: locales,
         diasDePrueba,
         organizacionId,
-        iva: catalogo.iva,
+        iva: llevaIva ? catalogo.iva : catalogo.sinIva,
         exito: `${app}?pago=hecho&sesion={CHECKOUT_SESSION_ID}`,
         cancelar: `${app}?pago=cancelado`,
         aviso: elAvisoDelPago(
           diasDePrueba,
-          loQuePagaConSuOferta(escalones, { plan, intervalo: entrada.intervalo, locales }),
+          loQuePagaConSuOferta(
+            escalones,
+            { plan, intervalo: entrada.intervalo, locales },
+            llevaIva,
+          ),
+          llevaIva,
         ),
         cupon,
         conOferta: escalones.length > 0,
-        pideElNif: plan !== 'gestion',
+        pideElNif: plan !== 'gestion' && entrada.factura === undefined,
+        conSuFactura: entrada.factura !== undefined,
       }),
     );
     return { url: pago.url };
@@ -470,8 +532,12 @@ export const cambiarDePlan = comando<
     }
 
     await noSiEsProximamente(contexto, plan, fila.plan);
+    // Quien ya tenía Estook TPV puede cambiar cómo paga: lo que no se hace es venderlo donde no va a funcionar.
+    if (fila.plan === 'gestion' || fila.plan === 'esencial') {
+      await queAlliHayaTickets(contexto, organizacionId, plan, suCodigoPostal(entrada.factura));
+    }
     if (entrada.factura !== undefined && fila.stripeCliente !== null) {
-      await ponerLaFactura(contexto, fila.stripeCliente, entrada.factura);
+      await ponerLaFactura(contexto, organizacionId, fila.stripeCliente, entrada.factura);
     } else if (await leFaltaElNif(contexto, fila, plan)) {
       throw new FalloDeAplicacion('faltan_datos', {
         campos: ['nif'],

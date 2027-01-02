@@ -21,6 +21,7 @@ import { ComoFunciona } from '../pago/ComoFunciona.tsx';
 import {
   elPlanEntero,
   losQueSeContratan,
+  masIva,
   type LoPedido,
   type MiSuscripcion,
 } from '../pago/contrato.ts';
@@ -281,7 +282,7 @@ export function Suscripcion({ ajustes, sabe }: DeLaSeccion) {
           pausar:
             pausa === undefined
               ? undefined
-              : `${conSimbolo(centimos(elPrecioPorLocal(pausa.alMesPorLocal, Math.max(1, s.locales))))} + IVA al mes por local, hasta ${String(MESES_DE_PAUSA)} meses`,
+              : `${conSimbolo(centimos(elPrecioPorLocal(pausa.alMesPorLocal, Math.max(1, s.locales))))}${masIva(s)} al mes por local, hasta ${String(MESES_DE_PAUSA)} meses`,
           'como-funciona': 'Qué pasa al cambiar, al pausar y al cancelar',
         }}
       />
@@ -392,7 +393,7 @@ function LaTarjetaDelPlan({
             <p>
               {s.cuota === null
                 ? ''
-                : `${conSimbolo(centimos(s.suOferta?.cuota ?? s.cuota))} + IVA ${s.intervalo === 'ano' ? 'al año' : 'al mes'} · `}
+                : `${conSimbolo(centimos(s.suOferta?.cuota ?? s.cuota))}${masIva(s)} ${s.intervalo === 'ano' ? 'al año' : 'al mes'} · `}
               {plural(s.locales, 'restaurante', 'restaurantes')}
             </p>
             {suOferta !== null && <p>{suOferta}</p>}
@@ -439,7 +440,7 @@ function LoQueHaPedido({
       Hasta ese día sigues con todo lo de ahora.
       {pide.cuota === null
         ? ''
-        : ` Después, ${conSimbolo(centimos(conSuOferta(s, pide, pide.cuota)))} + IVA ${pide.intervalo === 'ano' ? 'al año' : 'al mes'}.`}
+        : ` Después, ${conSimbolo(centimos(conSuOferta(s, pide, pide.cuota)))}${masIva(s)} ${pide.intervalo === 'ano' ? 'al año' : 'al mes'}.`}
     </Aviso>
   );
 }

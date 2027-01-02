@@ -102,6 +102,8 @@ _Comprobado el 20 de septiembre de 2026 contra la [FAQ de ámbitos de aplicació
 
 El alta de facturación pregunta NIF, domicilio fiscal y régimen. Cuando el módulo no se puede activar, **la pantalla explica por qué con la razón verdadera de la fila que toque**, sin errores rojos, y dice si es definitivo o si es un «todavía no».
 
+**Desde la 0221, lo niega también la base** ([0281](../decisiones/0281-cada-dato-una-sola-vez.md)): un ticket nuevo no se numera allí, aunque la empresa se mude después. Devolver, corregir y sacar la factura de un ticket ya hecho, sí. Y un plan con Estook TPV no se cobra a quien es seguro que no podrá hacerlos.
+
 > **Una advertencia que vale dinero.** `estook.local.territorio` ya existe desde M2 y **decide el régimen por `check`**: Canarias es IGIC, Ceuta y Melilla son IPSI, el resto IVA. El alta de facturación **lee ese campo, no lo vuelve a preguntar**. Preguntarlo dos veces es la forma segura de acabar con un local canario facturando con IVA.
 
 ## 1.5 La arquitectura mixta y quién responde de qué

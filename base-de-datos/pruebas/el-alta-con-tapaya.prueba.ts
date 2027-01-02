@@ -230,6 +230,32 @@ describe('el alta del cobro con tarjeta, con Tapaya (0161)', { timeout: 30_000 }
     expect(dice.ventas).toEqual({ ticketMedio: 2000, alMes: 1_500_000, deSusVentas: false });
   });
 
+  it('trae puesto lo que se escribió al pagar, y el teléfono del local (0281)', async () => {
+    expect((await mio(elena)).delNegocio).toBeNull();
+    await base.bd.query(
+      `insert into estook.datos_fiscales
+         (organizacion_id, nif, nombre, calle, numero, codigo_postal, municipio, provincia)
+       select organizacion_id, 'B12345674', 'Grupo Costa SL', 'Calle Larios', '4', '29005', 'Málaga', 'Málaga'
+         from estook.local where id = $1`,
+      [localId],
+    );
+    await base.bd.query("update estook.local set telefono = '952 000 000' where id = $1", [
+      localId,
+    ]);
+    const dice = await mio(elena);
+    expect(dice.delNegocio).toEqual({
+      nif: 'B12345674',
+      nombre: 'Grupo Costa SL',
+      calle: 'Calle Larios',
+      numero: '4',
+      codigoPostal: '29005',
+      municipio: 'Málaga',
+      provincia: 'Málaga',
+      persona: 'juridica',
+    });
+    expect(dice.delLocal.telefono).toBe('952 000 000');
+  });
+
   it('una cuenta que no lo prueba no puede empezarlo, y la app no se lo enseña', async () => {
     const otra = montarLaApi(base.bd, {
       cobroConTarjeta: { ...mentira.tapaya, pruebanEn: ['ikatz'] },

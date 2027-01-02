@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  CORREO_DE_AYUDA,
   LA_AUTORIZACION_EN_LLANO,
   comoEsElNif,
   foralDelCodigoPostal,
@@ -16,6 +17,7 @@ import { AlPie } from '../ajustes/piezas.tsx';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { usarUnPasoDelAlta } from '../ganchos/usarLaFacturacion.ts';
 import { bajarElDocumento, type UnDocumento } from '../documentos/BotonDelDocumento.tsx';
+import type { DatosFiscales } from '../pago/contrato.ts';
 import type { ElNifComprobado, LaAutorizacion, MiFacturacion } from './contrato.ts';
 
 /**
@@ -77,13 +79,16 @@ export function PasoDeLaEmpresa({
   const { cliente, yo } = usarSesion();
   const { hacer, haciendo, error } = usarUnPasoDelAlta();
   const e = lo.empresa;
-  const [nif, setNif] = useState(e?.nif ?? '');
-  const [nombre, setNombre] = useState(e?.nombre ?? '');
+  // **Se escribe una vez** (0281): sin empresa todavía, sale puesto lo que se escribió al pagar.
+  const ficha = lo.datosFiscales ?? null;
+  const de = e ?? ficha;
+  const [nif, setNif] = useState(de?.nif ?? '');
+  const [nombre, setNombre] = useState(de?.nombre ?? '');
   const [comercial, setComercial] = useState(e?.nombreComercial ?? '');
-  const [calle, setCalle] = useState(e?.calle ?? '');
-  const [numero, setNumero] = useState(e?.numero ?? '');
-  const [codigoPostal, setCodigoPostal] = useState(e?.codigoPostal ?? '');
-  const [municipio, setMunicipio] = useState(e?.municipio ?? '');
+  const [calle, setCalle] = useState(de?.calle ?? '');
+  const [numero, setNumero] = useState(de?.numero ?? '');
+  const [codigoPostal, setCodigoPostal] = useState(de?.codigoPostal ?? '');
+  const [municipio, setMunicipio] = useState(de?.municipio ?? '');
   const [titular, setTitular] = useState(
     e?.titular?.id ?? lo.puedenSerTitular.find((p) => p.id === yo?.personaId)?.id ?? '',
   );
@@ -174,6 +179,16 @@ export function PasoDeLaEmpresa({
       </div>
     );
   }
+
+  const cambia =
+    e !== null &&
+    (nifConForma !== e.nif ||
+      nombre.trim() !== e.nombre ||
+      comercial.trim() !== (e.nombreComercial ?? '') ||
+      calle.trim() !== e.calle ||
+      numero.trim() !== e.numero ||
+      codigoPostal !== e.codigoPostal ||
+      municipio.trim() !== e.municipio);
 
   const listo =
     reconocido &&
@@ -295,6 +310,20 @@ export function PasoDeLaEmpresa({
         ayuda="El titular o su representante legal. Solo esa persona firma la autorización del paso 5."
         obligatorio
       />
+      {e !== null && !cambia && ficha !== null && (
+        <LaFacturaDeEstook
+          e={e}
+          ficha={ficha}
+          alUsarla={() => {
+            setNombre(ficha.nombre);
+            setCalle(ficha.calle);
+            setNumero(ficha.numero);
+            setCodigoPostal(ficha.codigoPostal);
+            setMunicipio(ficha.municipio);
+          }}
+        />
+      )}
+      {cambia && <QuePasaSiCambia lo={lo} codigoPostal={codigoPostal} />}
       {error !== null && <ErrorEnCristiano error={error} />}
       <AlPie>
         <Boton
@@ -322,6 +351,82 @@ export function PasoDeLaEmpresa({
       </AlPie>
       <QuitarLaEmpresa lo={lo} alAcabar={alAcabar} />
     </div>
+  );
+}
+
+/**
+ * **Qué pasa si cambian los datos** (0281), dicho antes de guardar: qué se actualiza solo, qué hay que tramitar y qué
+ * no se toca. Solo sale con algo cambiado, y solo lo que le toca.
+ */
+function QuePasaSiCambia({
+  lo,
+  codigoPostal,
+}: {
+  readonly lo: MiFacturacion;
+  readonly codigoPostal: string;
+}) {
+  const sinTickets =
+    lo.empresa !== null &&
+    codigoPostal.length === 5 &&
+    codigoPostal !== lo.empresa.codigoPostal &&
+    foralDelCodigoPostal(codigoPostal) !== null &&
+    foralDelCodigoPostal(lo.empresa.codigoPostal) === null;
+  return (
+    <>
+      {sinTickets && (
+        <Aviso tono="atencion" titulo="Ahí Estook todavía no puede hacer tickets">
+          Si te mudas al País Vasco o a Navarra, al guardarlo ya no podrás abrir la caja. Antes,
+          escríbenos a {CORREO_DE_AYUDA}.
+        </Aviso>
+      )}
+      <Aviso tono="info" titulo="Al guardarlo">
+        <span className="block">
+          <strong>Cambia solo:</strong> tus próximos tickets y facturas, la factura de Estook y tu
+          tienda online.
+        </span>
+        {lo.cobroPedido === true && (
+          <span className="mt-e1 block">
+            <strong>Hay que pedirlo:</strong> el cobro con tarjeta sigue con los datos de antes.
+            Escríbenos a {CORREO_DE_AYUDA}.
+          </span>
+        )}
+        <span className="mt-e1 block">
+          <strong>No cambia:</strong> lo que ya has emitido.
+        </span>
+      </Aviso>
+    </>
+  );
+}
+
+/** La factura de Estook sale con otros datos: se dice, y si es la misma empresa se cogen de un toque (0281). */
+function LaFacturaDeEstook({
+  e,
+  ficha,
+  alUsarla,
+}: {
+  readonly e: NonNullable<MiFacturacion['empresa']>;
+  readonly ficha: DatosFiscales;
+  readonly alUsarla: () => void;
+}) {
+  const laMisma =
+    ficha.nombre === e.nombre &&
+    ficha.calle === e.calle &&
+    ficha.numero === e.numero &&
+    ficha.codigoPostal === e.codigoPostal &&
+    ficha.municipio === e.municipio;
+  if (ficha.nif !== e.nif || laMisma) return null;
+  return (
+    <Aviso tono="info" titulo="En la factura de Estook pusiste otros datos">
+      <span className="block">
+        {ficha.nombre}, {ficha.calle} {ficha.numero}, {ficha.codigoPostal} {ficha.municipio}. Tus
+        tickets siguen saliendo con los de aquí.
+      </span>
+      <span className="mt-e2 block">
+        <Boton tono="secundario" onClick={alUsarla}>
+          Usarlos también aquí
+        </Boton>
+      </span>
+    </Aviso>
   );
 }
 

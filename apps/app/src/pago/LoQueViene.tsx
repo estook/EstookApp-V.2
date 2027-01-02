@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { centimos, conSimbolo, plural } from '@estook/dominio';
-import type { LoPedido, MiSuscripcion } from './contrato.ts';
+import { masIva, type LoPedido, type MiSuscripcion } from './contrato.ts';
 import { elDiaCorto, elDiaTrasLaVispera, laVispera } from './elDia.ts';
 import { conSuOferta } from './susOfertas.ts';
 
@@ -22,7 +22,7 @@ export function LoQueViene({ s }: { readonly s: MiSuscripcion }) {
       : pide === null
         ? `Se renueva el ${periodo}.`
         : pide.soloPorCerrar === true && pide.cuota !== null
-          ? loQueSePagaraAlCerrar(pide, conSuOferta(s, pide, pide.cuota))
+          ? loQueSePagaraAlCerrar(pide, conSuOferta(s, pide, pide.cuota), masIva(s))
           : `Pagado hasta el ${periodo}.`;
   }
   if (texto === null) return null;
@@ -30,12 +30,12 @@ export function LoQueViene({ s }: { readonly s: MiSuscripcion }) {
 }
 
 /** «Pagado hasta el 14 de enero. Desde el 15, 262,20 € + IVA al mes por 4 restaurantes.» */
-function loQueSePagaraAlCerrar(pide: LoPedido, cuota: number): ReactNode {
+function loQueSePagaraAlCerrar(pide: LoPedido, cuota: number, iva: string): ReactNode {
   return (
     <>
       Pagado hasta el {laVispera(pide.el)}. Desde el {elDiaTrasLaVispera(pide.el)},{' '}
       <strong>
-        {conSimbolo(centimos(cuota))} + IVA {pide.intervalo === 'ano' ? 'al año' : 'al mes'}
+        {`${conSimbolo(centimos(cuota))}${iva}`} {pide.intervalo === 'ano' ? 'al año' : 'al mes'}
       </strong>{' '}
       por {plural(pide.locales, 'restaurante', 'restaurantes')}.
     </>

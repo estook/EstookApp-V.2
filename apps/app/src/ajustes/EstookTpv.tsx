@@ -13,6 +13,8 @@ import { Boton } from '@estook/ui';
 import type { Ajuste } from '../pantallas/lasSeccionesDeAjustes.ts';
 import { DIRECCION_DE_ESTOOK_TPV } from '../pantallas/direccionDeEstookTpv.ts';
 import { ElCodigoDeUnAparato } from '../servicio/VincularUnAparato.tsx';
+import { usarMiSuscripcion } from '../ganchos/usarMiSuscripcion.ts';
+import { masIva } from '../pago/contrato.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { HojaDelAjuste } from './HojaDelAjuste.tsx';
 import { AlPie, Ficha, Que } from './piezas.tsx';
@@ -189,6 +191,7 @@ export function LaHojaDePro({
   const { yo } = usarSesion();
   const navegar = useNavigate();
   const laLlevo = yo?.cuenta?.laLlevo === true;
+  const suya = usarMiSuscripcion(laLlevo);
   const pro = planPorCodigo('pro');
   return (
     <HojaDelAjuste
@@ -213,7 +216,8 @@ export function LaHojaDePro({
         </ul>
         {pro !== undefined && (
           <p className="rounded-grande bg-naranja-suave px-e3 py-e2 tabular-nums">
-            <strong>Pro · {conSimbolo(centimos(pro.alMesPorLocal))}</strong> + IVA al mes por local.
+            <strong>Pro · {conSimbolo(centimos(pro.alMesPorLocal))}</strong>
+            {masIva(suya.data)} al mes por local.
           </p>
         )}
         {!laLlevo && (

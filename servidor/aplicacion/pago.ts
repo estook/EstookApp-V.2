@@ -488,13 +488,18 @@ export async function elCatalogo(contexto: Contexto): Promise<CatalogoDeStripe> 
       {
         precios: Record<string, string>;
         iva: string | null;
+        /** Sin la 0221, no hay dónde guardarlo. */
+        sin_iva: string | null;
+        sabe_sin_iva: boolean;
         portal: string | null;
         aviso: string | null;
         aviso_secreto: string | null;
         avisos: string[];
       }[]
     >`
-      select precios, iva, portal, aviso, aviso_secreto, avisos from plataforma.stripe
+      select precios, iva, to_jsonb(s) ->> 'sin_iva' as sin_iva, to_jsonb(s) ? 'sin_iva' as sabe_sin_iva,
+             portal, aviso, aviso_secreto, avisos
+        from plataforma.stripe s
        where modo = ${pagos.modo}
       for update
     `;
@@ -505,6 +510,7 @@ export async function elCatalogo(contexto: Contexto): Promise<CatalogoDeStripe> 
     const completo =
       hay !== undefined &&
       hay.iva !== null &&
+      (hay.sin_iva !== null || !hay.sabe_sin_iva) &&
       hay.portal !== null &&
       hay.aviso !== null &&
       hay.aviso_secreto !== null &&
@@ -514,6 +520,8 @@ export async function elCatalogo(contexto: Contexto): Promise<CatalogoDeStripe> 
       return {
         precios: hay.precios,
         iva: hay.iva ?? '',
+        // Nadie lo usa antes de la 0221: sin la ficha de la empresa, todas las cuotas llevan IVA.
+        sinIva: hay.sin_iva ?? hay.iva ?? '',
         portal: hay.portal ?? '',
         aviso: hay.aviso ?? '',
         avisoSecreto: hay.aviso_secreto ?? '',
@@ -527,6 +535,7 @@ export async function elCatalogo(contexto: Contexto): Promise<CatalogoDeStripe> 
           : {
               precios: hay.precios,
               ...(hay.iva === null ? {} : { iva: hay.iva }),
+              ...(hay.sin_iva === null ? {} : { sinIva: hay.sin_iva }),
               ...(hay.portal === null ? {} : { portal: hay.portal }),
               ...(hay.aviso === null ? {} : { aviso: hay.aviso }),
               ...(hay.aviso_secreto === null ? {} : { avisoSecreto: hay.aviso_secreto }),
@@ -547,6 +556,14 @@ export async function elCatalogo(contexto: Contexto): Promise<CatalogoDeStripe> 
              aviso = excluded.aviso, aviso_secreto = excluded.aviso_secreto,
              avisos = excluded.avisos, preparado_en = excluded.preparado_en
     `;
+    const [sabe] = await contexto.sql<{ hay: boolean }[]>`
+      select to_jsonb(s) ? 'sin_iva' as hay from plataforma.stripe s where modo = ${pagos.modo}
+    `;
+    if (sabe?.hay === true) {
+      await contexto.sql`
+        update plataforma.stripe set sin_iva = ${catalogo.sinIva} where modo = ${pagos.modo}
+      `;
+    }
     return catalogo;
   });
 }
@@ -855,26 +872,29 @@ export async function apuntarLaDevolucion(
   const ahora = devolucion.devuelto - (ya?.suma ?? 0);
   if (ahora <= 0) return false;
   // De qué cobro es (0248): el cargo no lo dice, así que se busca el de ese importe más cercano a su hora.
-  const [cobro] = await contexto.sql<{ id: string }[]>`
-    select id from plataforma.cobro
+  const [cobro] = await contexto.sql<{ id: string; sin_iva: number; importe: number }[]>`
+    select id, sin_iva, importe from plataforma.cobro
      where organizacion_id = ${organizacionId}::uuid and modo = ${modo}
        and importe = ${devolucion.cobrado}::integer
      order by abs(extract(epoch from cobrado_en - coalesce(${devolucion.cobradoEn}::timestamptz, cobrado_en))),
               cobrado_en desc
      limit 1
   `;
+  // De un cobro que no llevaba IVA se devuelve sin IVA (0281).
+  const sinIva =
+    cobro !== undefined && cobro.sin_iva === cobro.importe ? ahora : laCuotaSinIva(ahora);
   if (await sabeDeComisiones(contexto)) {
     await contexto.sql`
       insert into plataforma.devolucion (cargo, organizacion_id, modo, devuelto_en, importe, sin_iva, cobro_id)
       values (${devolucion.cargo}, ${organizacionId}::uuid, ${modo}, ${contexto.ahora.toISOString()}::timestamptz,
-              ${ahora}, ${laCuotaSinIva(ahora)}, ${cobro?.id ?? null})
+              ${ahora}, ${sinIva}, ${cobro?.id ?? null})
     `;
     return true;
   }
   await contexto.sql`
     insert into plataforma.devolucion (cargo, organizacion_id, modo, devuelto_en, importe, sin_iva)
     values (${devolucion.cargo}, ${organizacionId}::uuid, ${modo}, ${contexto.ahora.toISOString()}::timestamptz,
-            ${ahora}, ${laCuotaSinIva(ahora)})
+            ${ahora}, ${sinIva})
   `;
   return true;
 }

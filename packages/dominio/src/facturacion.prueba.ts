@@ -7,7 +7,9 @@ import {
   laAutorizacionDe,
   laModalidadQueToca,
   laParada,
-  laParadaDeUnaDireccion,
+  laCalleYElNumero,
+  laCuotaLlevaIva,
+  laParadaAlPagar,
   leerElResultado,
   normalizarNif,
   porQueNoSePuedeCambiar,
@@ -125,19 +127,42 @@ describe('dónde está y cuándo se para (Anexo 1.4)', () => {
     expect(laParada({ territorio: 'melilla', enSii: false, foral: null })).not.toBeNull();
   });
 
-  it('se ve venir en la dirección fiscal que se escribe al pagar (0276)', () => {
-    const motivo = (d: string) => laParadaDeUnaDireccion(d)?.motivo ?? null;
-    expect(motivo('Gran Vía 12, 48001 Bilbao')).toBe('pais_vasco');
-    expect(motivo('Calle Dato 3, Vitoria, 01005')).toBe('pais_vasco');
-    expect(motivo('Plaza del Castillo 1, 31001 Pamplona')).toBe('navarra');
-    expect(motivo('Paseo del Revellín 5, 51001 Ceuta')).toBe('ceuta_o_melilla');
-    expect(motivo('Avenida 2, 52001 Melilla')).toBe('ceuta_o_melilla');
-    expect(motivo('Calle Mayor, 1, 28013 Madrid')).toBeNull();
-    expect(motivo('Calle Triana 20, 35002 Las Palmas')).toBeNull();
-    // Lo que no es un código postal no cuenta, y a medio escribir no se avisa de nada.
-    expect(motivo('Gran Vía 12, 4800')).toBeNull();
-    expect(motivo('Polígono 480012, nave 3, 46001 Valencia')).toBeNull();
-    expect(motivo('')).toBeNull();
+  it('se ve venir al pagar, con el código postal: segura en el País Vasco, y en los demás según', () => {
+    const de = (cp: string, locales: string[] = []) => {
+      const p = laParadaAlPagar(cp, locales);
+      return p === null ? null : `${p.parada.motivo}${p.seguro ? ', segura' : ''}`;
+    };
+    for (const cp of ['48001', '01005', '20001']) expect(de(cp)).toBe('pais_vasco, segura');
+    // En Navarra, quien lleva el SII sí puede: eso se contesta en el alta.
+    expect(de('31001')).toBe('navarra');
+    expect(de('51001')).toBe('ceuta_o_melilla');
+    // Lo que cuenta es dónde está el local.
+    expect(de('52001', ['52002'])).toBe('ceuta_o_melilla, segura');
+    expect(de('28013', ['51001'])).toBe('ceuta_o_melilla, segura');
+    expect(de('51001', ['29001'])).toBeNull();
+    expect(de('28013', ['28001', '51001'])).toBeNull();
+    for (const cp of ['28013', '35002', '07001', '4800', '']) expect(de(cp)).toBeNull();
+  });
+
+  it('una dirección de una línea se parte en la calle y el número', () => {
+    const de = (linea: string) => Object.values(laCalleYElNumero(linea)).join(' | ');
+    expect(de('Calle Mayor 5')).toBe('Calle Mayor | 5');
+    expect(de('Calle  Mayor, 5, 2.º B')).toBe('Calle Mayor | 5, 2.º B');
+    expect(de('Calle 28 de Febrero 12')).toBe('Calle 28 de Febrero | 12');
+    expect(de('Plaza del Ayuntamiento s/n')).toBe('Plaza del Ayuntamiento | s/n');
+    expect(de('Polígono Sur')).toBe('Polígono Sur | ');
+    expect(de('')).toBe(' | ');
+  });
+
+  it('la cuota va sin IVA en Canarias, Ceuta y Melilla, si todo está allí (Ley 37/1992, art. 69)', () => {
+    for (const cp of ['35002', '38001', '51001', '52001']) expect(laCuotaLlevaIva(cp)).toBe(false);
+    for (const cp of ['28013', '48001', '31001', '07001', '', '3500']) {
+      expect(laCuotaLlevaIva(cp)).toBe(true);
+    }
+    expect(laCuotaLlevaIva('35002', ['35003', '38001'])).toBe(false);
+    // Un restaurante en la Península es un establecimiento allí, y el servicio es también para él.
+    expect(laCuotaLlevaIva('35002', ['35003', '28013'])).toBe(true);
+    expect(laCuotaLlevaIva('28013', ['35003'])).toBe(true);
   });
 });
 

@@ -280,6 +280,12 @@ describe('el día 1', () => {
     expect(losDatos(await guardar(mes(3), []))).toEqual({ confirmado: true });
     expect(elFallo(await guardar(mes(5), []))).toBe('faltan_datos');
   });
+
+  it('a quien le falla la tarjeta le falta su cuota entera: ya va sin IVA (0281)', async () => {
+    await m.pagos.fallarElCobro(deLaWeb.org);
+    await m.pagos.queLleguenLosAvisos();
+    expect((await mirar()).cuenta.sinCobrar).toBe(6900);
+  });
 });
 
 describe('quién lo ve', () => {

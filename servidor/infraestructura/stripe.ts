@@ -25,6 +25,10 @@ const RAIZ = 'https://api.stripe.com/v1';
 
 /** El tipo de IVA de Estook en Stripe, aparte del precio (0135). El de antes era `iva-21`. */
 const IVA_APARTE = 'iva-21-aparte';
+/** El de quien está en Canarias, Ceuta o Melilla (0281): un 0 % que dice en la factura por qué. */
+const SIN_IVA = 'sin-iva-art-69';
+/** Lo que se lee en la factura. Stripe deja 50 letras. */
+const LO_QUE_DICE_SIN_IVA = 'No sujeta a IVA, art. 69 Ley 37/1992';
 
 export type ModoDeStripe = 'prueba' | 'real';
 
@@ -33,6 +37,8 @@ export interface CatalogoDeStripe {
   /** De `claveDelPrecio` al identificador del precio. */
   readonly precios: Readonly<Record<string, string>>;
   readonly iva: string;
+  /** El de Canarias, Ceuta y Melilla (0281). */
+  readonly sinIva: string;
   readonly portal: string;
   readonly aviso: string;
   /** El secreto con el que Stripe firma sus avisos. Solo lo da al crear el aviso. */
@@ -119,6 +125,11 @@ export interface CambioDeLoQueSePaga {
    * puesto, que es el de la próxima factura y no siempre el de este mes.
    */
   readonly cupon?: string | null;
+  /**
+   * El tipo de IVA aparte (0135): una suscripción de antes llevaba el «incluido», y con un precio sin IVA
+   * tiene que sumarlo; y quien se muda a Canarias deja de llevarlo (0281). Sin decirlo, el que lleve.
+   */
+  readonly iva?: string;
 }
 
 export interface DatosDelPago {
@@ -140,6 +151,11 @@ export interface DatosDelPago {
   readonly conOferta: boolean;
   /** Si la página pide el NIF. En Gestión es opcional, y se pone antes con `ponerLaFactura` (0231). */
   readonly pideElNif: boolean;
+  /**
+   * Ya se le ha puesto con qué datos sale su factura (0281): la página ni los pide ni los cambia. Sin esto,
+   * Stripe guardaba encima la dirección de la tarjeta.
+   */
+  readonly conSuFactura: boolean;
 }
 
 /** Lo que se cobraría hoy por un cambio, en céntimos. */
@@ -180,7 +196,11 @@ interface FacturaPrevia {
 export interface DatosDeLaFactura {
   readonly nif: string;
   readonly nombre: string;
-  readonly direccion: string;
+  /** La calle y el número. La app de antes de la 0281 manda aquí la dirección entera, sin lo demás. */
+  readonly linea: string;
+  readonly codigoPostal?: string;
+  readonly municipio?: string;
+  readonly provincia?: string;
 }
 
 export interface DireccionesDeEstook {
@@ -214,6 +234,8 @@ export interface Pagos {
   tieneNif(cliente: string): Promise<boolean>;
   /** Pone el NIF, el nombre y la dirección en las facturas del cliente. El NIF de antes se cambia. */
   ponerLaFactura(cliente: string, datos: DatosDeLaFactura): Promise<void>;
+  /** Con qué datos sale hoy la factura de un cliente. Nulo si le falta el NIF o la dirección. */
+  leerLaFactura(cliente: string): Promise<DatosDeLaFactura | null>;
   /** La página de pago de Stripe (Checkout). */
   crearPago(datos: DatosDelPago): Promise<{ readonly id: string; readonly url: string }>;
   /** El portal: la tarjeta, las facturas y los datos de facturación. */
@@ -262,11 +284,6 @@ export interface Pagos {
       readonly cancelarAlAcabar?: boolean;
       /** Alargar la prueba hasta ese día (A2): sin cobrar nada por el cambio. */
       readonly pruebaHasta?: Date;
-      /**
-       * El IVA aparte (0135), al cambiar de precio: una suscripción de antes llevaba el
-       * «incluido», y con un precio sin IVA tiene que sumarlo.
-       */
-      readonly iva?: string;
     },
   ): Promise<SuscripcionDeStripe>;
 }
@@ -402,6 +419,11 @@ export async function firmarComoStripe(
  */
 export const AVISOS_QUE_SE_PIDEN = [
   'checkout.session.completed',
+  // Lo que se cambia en «Tarjeta y facturas» (0281): la ficha de la empresa lo coge de ahí.
+  'customer.updated',
+  'customer.tax_id.created',
+  'customer.tax_id.updated',
+  'customer.tax_id.deleted',
   'customer.subscription.created',
   'customer.subscription.updated',
   'customer.subscription.deleted',
@@ -829,32 +851,30 @@ export function pagosDeStripe(
   }
 
   /**
-   * El IVA general, **aparte del precio** (0135): Stripe lo suma en cada factura. El de
+   * Un tipo de IVA, **aparte del precio** (0135): Stripe lo suma en cada factura. El de
    * antes, «incluido» (`iva-21`), se queda en Stripe para las suscripciones que ya lo
-   * llevaban, y se les cambia por este cuando cambian de plan.
+   * llevaban, y se les cambia por el de ahora cuando cambian de plan.
    */
-  async function elIva(hay: string | undefined): Promise<string> {
+  async function elIva(hay: string | undefined, cual: string, datos: Record<string, Valor>) {
     if (hay !== undefined) return hay;
     const lista = await pedir<{ data: { id: string; metadata: Record<string, string> }[] }>(
       'GET',
       '/tax_rates',
       { active: true, inclusive: false, limit: 100 },
     );
-    const suyo = lista.data.find((t) => t.metadata['estook'] === IVA_APARTE);
+    const suyo = lista.data.find((t) => t.metadata['estook'] === cual);
     if (suyo !== undefined) return suyo.id;
     const creado = await pedir<{ id: string }>(
       'POST',
       '/tax_rates',
       {
-        display_name: 'IVA',
-        description: 'IVA general, aparte del precio',
-        percentage: 21,
         inclusive: false,
         country: 'ES',
         tax_type: 'vat',
-        metadata: { estook: IVA_APARTE },
+        metadata: { estook: cual },
+        ...datos,
       },
-      IVA_APARTE,
+      cual,
     );
     return creado.id;
   }
@@ -930,7 +950,16 @@ export function pagosDeStripe(
 
     async prepararCatalogo(hay, en, hacenFalta) {
       const precios = await losPrecios(hay?.precios ?? {}, hacenFalta);
-      const iva = await elIva(hay?.iva);
+      const iva = await elIva(hay?.iva, IVA_APARTE, {
+        display_name: 'IVA',
+        description: 'IVA general, aparte del precio',
+        percentage: 21,
+      });
+      const sinIva = await elIva(hay?.sinIva, SIN_IVA, {
+        display_name: LO_QUE_DICE_SIN_IVA,
+        description: 'Canarias, Ceuta y Melilla: el servicio no está sujeto al IVA (0281)',
+        percentage: 0,
+      });
       const portal = await elPortal(hay?.portal, en);
       const aviso = await elAviso(
         {
@@ -939,7 +968,7 @@ export function pagosDeStripe(
         },
         en.aviso,
       );
-      return { precios, iva, portal, ...aviso };
+      return { precios, iva, sinIva, portal, ...aviso };
     },
 
     async prepararElCupon(cupon) {
@@ -991,7 +1020,27 @@ export function pagosDeStripe(
       return lista.data.length > 0;
     },
 
-    async ponerLaFactura(cliente, { nif, nombre, direccion }) {
+    async leerLaFactura(cliente) {
+      const c = await pedir<{
+        deleted?: boolean;
+        name?: string | null;
+        address?: Record<string, string | null> | null;
+        tax_ids?: { data: { type: string; value: string }[] };
+      }>('GET', `/customers/${encodeURIComponent(cliente)}`, { expand: ['tax_ids'] });
+      const nif = c.tax_ids?.data.find((t) => t.type === 'es_cif')?.value;
+      const linea = [c.address?.['line1'], c.address?.['line2']].filter(Boolean).join(', ');
+      if (c.deleted === true || nif === undefined || linea === '') return null;
+      return {
+        nif,
+        nombre: c.name ?? '',
+        linea,
+        codigoPostal: c.address?.['postal_code'] ?? '',
+        municipio: c.address?.['city'] ?? '',
+        provincia: c.address?.['state'] ?? '',
+      };
+    },
+
+    async ponerLaFactura(cliente, { nif, nombre, linea, codigoPostal, municipio, provincia }) {
       const suyo = `/customers/${encodeURIComponent(cliente)}`;
       const hay = await pedir<{ data: { id: string; value: string }[] }>(
         'GET',
@@ -1002,7 +1051,18 @@ export function pagosDeStripe(
         await pedir('POST', `${suyo}/tax_ids`, { type: 'es_cif', value: nif });
         for (const viejo of hay.data) await pedir('DELETE', `${suyo}/tax_ids/${viejo.id}`);
       }
-      await pedir('POST', suyo, { name: nombre, address: { line1: direccion, country: 'ES' } });
+      await pedir('POST', suyo, {
+        name: nombre,
+        address: {
+          line1: linea,
+          // Vacío a propósito: la segunda línea de una dirección de antes no se queda puesta.
+          line2: '',
+          postal_code: codigoPostal,
+          city: municipio,
+          state: provincia,
+          country: 'ES',
+        },
+      });
     },
 
     async crearPago(d) {
@@ -1028,7 +1088,7 @@ export function pagosDeStripe(
         // El NIF, obligatorio (0223): quien contrata es una empresa, y la factura lo lleva. Stripe no se
         // lo vuelve a pedir a quien ya lo tiene puesto.
         ...(d.pideElNif ? { tax_id_collection: { enabled: true, required: 'if_supported' } } : {}),
-        customer_update: { address: 'auto', name: 'auto' },
+        ...(d.conSuFactura ? {} : { customer_update: { address: 'auto', name: 'auto' } }),
         // Con una oferta de Estook, no se ofrece escribir otro código: no se suman, y Stripe
         // no deja las dos cosas a la vez en la misma página.
         ...(d.cupon !== null
@@ -1096,7 +1156,10 @@ export function pagosDeStripe(
     async loQueSeCobraria(id, cambio) {
       const factura = await pedir<FacturaPrevia>('POST', '/invoices/create_preview', {
         subscription: id,
-        subscription_details: laParteQueSePaga(cambio),
+        subscription_details: {
+          ...laParteQueSePaga(cambio),
+          ...(cambio.iva === undefined ? {} : { default_tax_rates: [cambio.iva] }),
+        },
         ...losDescuentos(cambio.cupon),
       });
       const total = factura.amount_due ?? 0;

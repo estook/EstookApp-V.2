@@ -66,14 +66,15 @@ function delPrincipio(
   factura: MiFacturacion | undefined,
   correo: string,
 ): Formulario {
-  const e = factura?.empresa ?? null;
+  // Lo que se escribió al pagar o en la facturación (0281). Con una API de antes, lo de la facturación.
+  const e = lo.delNegocio ?? factura?.empresa ?? null;
   const calle = e === null ? '' : `${e.calle} ${e.numero}`.trim();
   return {
     forma: e?.persona === 'juridica' ? 'sociedad' : 'autonomo',
     nombreFiscal: e?.nombre ?? '',
     nif: e?.nif ?? '',
     correo,
-    telefono: '',
+    telefono: lo.delLocal.telefono ?? '',
     calle,
     codigoPostal: e?.codigoPostal ?? '',
     ciudad: e?.municipio ?? '',

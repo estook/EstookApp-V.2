@@ -145,6 +145,8 @@ export function ElegirPlan() {
           anual={anual}
           locales={locales}
           lleva={lleva}
+          ficha={datos.datosFiscales ?? null}
+          deLosLocales={datos.codigosDeLosLocales ?? []}
           yendo={pagar.isPending || pagar.isSuccess}
           error={error}
           alPagar={(factura) => {

@@ -1,5 +1,12 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { cuentaNueva, verElPlan, pagarGestion, sinElAlta, unico } from './cuenta-nueva.ts';
+import {
+  cuentaNueva,
+  escribirLaFactura,
+  pagarGestion,
+  sinElAlta,
+  unico,
+  verElPlan,
+} from './cuenta-nueva.ts';
 import { laJornada } from './el-dia.ts';
 import { irA } from './en-la-app.ts';
 import { conLaMaquetaDeGestion } from './gestion-de-la-maqueta.ts';
@@ -106,9 +113,7 @@ test('una cuenta de Gestión: se paga, se pone el total, y se pasa a Pro', async
       .filter({ hasText: /falta|escribe|pon/i })
       .first(),
   ).toBeVisible();
-  await page.getByLabel('NIF o CIF').fill('12345678Z');
-  await page.getByLabel('Nombre o razón social').fill('Lucía Pérez');
-  await page.getByLabel('Dirección fiscal').fill('Calle Mayor, 1, 28013 Madrid');
+  await escribirLaFactura(page);
   await pasar.click();
   // «69,00 €» ya se lee antes de pagar: lo que dice que se ha cambiado es el plan.
   await expect(page.getByRole('region', { name: 'Tu plan' })).toContainText('Estook Pro', {

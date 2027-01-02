@@ -463,18 +463,6 @@ Cada entrega se da por buena funcionando, probada en móvil real y con datos de 
 
 ## Parte 1 · Lo nuevo
 
-### M36 · Cada dato, una sola vez
-
-_[0274](../decisiones/0274-las-condiciones-y-el-camino-nuevo.md); qué dato se pone dónde, en [la línea del cliente](../la-linea-del-cliente.md), apartado 6._
-
-**Objetivo.** Que nadie escriba dos veces lo mismo, y que dos sitios de Estook no puedan decir cosas distintas del mismo negocio.
-
-**Entra.** **Una ficha de la empresa**: el NIF, el nombre fiscal, el domicilio y el contacto que se escriben al pagar se guardan también en Estook, y salen ya puestos en la facturación · **el domicilio fiscal con sus casillas**, y el código postal aparte: con él se sabe antes de pagar si allí se pueden hacer tickets (0276, que hoy solo avisa), y **si cambia a un sitio donde no se pueden hacer tickets, que lo niegue también la base** (0277, 6), y **si la cuota de Estook lleva IVA**: en Canarias, Ceuta y Melilla no, y hoy se cobra siempre el 21 % (0276, 7) · el cobro con tarjeta, que hoy los coge de la facturación, los coge también si la facturación no está hecha, y el teléfono, del local · «Quién vende», en la tienda online · y **qué pasa si cambian**: se dice qué se actualiza solo (la próxima factura), qué hay que volver a tramitar (la autorización, el cobro) y qué no se toca nunca (lo ya emitido).
-
-**Reglas.** **Lo emitido no cambia.** Lo que se corrige en un sitio no se cambia a escondidas en otro que esté en trámite con Hacienda o con quien cobra: se dice. La cuenta bancaria, el DNI y los papeles del cobro **siguen sin guardarse** en Estook.
-
-**Terminado cuando.** Con una cuenta nueva de Pro se llega a la caja escribiendo el NIF una vez, y con una de Pay, también.
-
 ### M37 · Locales y planes
 
 _Es el bloque 4 de la pausa ([0270](../decisiones/0270-la-pausa-del-1-ene.md), con el encargo entero de Richi). «Un plan distinto en cada local» viene de la [0233](../decisiones/0233-cerrar-un-local-y-la-pantalla-de-los-planes.md), apartado 3._

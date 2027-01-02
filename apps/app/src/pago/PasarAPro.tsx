@@ -1,5 +1,11 @@
 import type { ReactNode } from 'react';
-import { LO_QUE_GANAS_CON_PRO, centimos, conSimbolo } from '@estook/dominio';
+import {
+  LO_QUE_GANAS_CON_PRO,
+  centimos,
+  conSimbolo,
+  laCuotaLlevaIva,
+  laParadaAlPagar,
+} from '@estook/dominio';
 import { IconoAtras, IconoHecho } from '@estook/iconos';
 import { Cargando, ErrorEnCristiano, clases } from '@estook/ui';
 import type { ErrorDeLaApi } from '@estook/cliente-api';
@@ -9,6 +15,7 @@ import { LoQueSeCobraHoy } from './CuantoSeCobra.tsx';
 import { elDiaSinAno } from './elDia.ts';
 import {
   LosDatosDeLaFactura,
+  SinTicketsAhi,
   useLosDatosDeLaFactura,
   type DatosDeLaFactura,
 } from './LosDatosDeLaFactura.tsx';
@@ -42,12 +49,21 @@ export function PasarAPro({
   readonly alPasar: (momento: number, factura: DatosDeLaFactura | null) => void;
   readonly alVolver: () => void;
 }) {
+  const ficha = s.datosFiscales ?? null;
+  const deLosLocales = s.codigosDeLosLocales ?? [];
+  const factura = useLosDatosDeLaFactura(true, ficha);
+  const { codigoPostal } = factura;
+  // Solo se pregunta otra vez si lo que se escribe quita el IVA o lo pone (0281).
+  const cambiaElIva =
+    codigoPostal !== null && laCuotaLlevaIva(codigoPostal, deLosLocales) !== (s.llevaIva !== false);
   const costaria = usarCuantoSeCobra({
     que: 'plan',
     plan: 'pro',
     intervalo: s.intervalo ?? 'mes',
+    ...(cambiaElIva ? { codigo_postal: codigoPostal } : {}),
   });
-  const factura = useLosDatosDeLaFactura(true);
+  const sinTickets =
+    codigoPostal !== null && laParadaAlPagar(codigoPostal, deLosLocales)?.seguro === true;
   const cobra = costaria.data ?? null;
   const pideElNif = cobra?.pideElNif === true;
   const desglose = cobra?.desglose ?? null;
@@ -90,7 +106,7 @@ export function PasarAPro({
             </div>
           )}
           <div className="suave">
-            <dt>IVA, 21 %</dt>
+            <dt>{cobra.llevaIva === false ? 'Sin IVA, por dónde está tu empresa' : 'IVA, 21 %'}</dt>
             <dd>{euros(desglose.iva)}</dd>
           </div>
           <div className="total">
@@ -100,7 +116,7 @@ export function PasarAPro({
           <p>
             {siguiente === null || siguiente.importe <= 0
               ? ''
-              : `Después, ${euros(siguiente.importe)} ${cobra.cada === 'ano' ? 'al año' : 'al mes'}, IVA incluido.`}
+              : `Después, ${euros(siguiente.importe)} ${cobra.cada === 'ano' ? 'al año' : 'al mes'}${cobra.llevaIva === false ? '' : ', IVA incluido'}.`}
             {s.tarjeta === null ? '' : ` Con tu ${s.tarjeta}.`}
             {cobra.quita === 'la_baja'
               ? ' Tu suscripción deja de estar cancelada y se renueva sola.'
@@ -114,13 +130,14 @@ export function PasarAPro({
       {pideElNif && (
         <LosDatosDeLaFactura de={factura} frase="Con Pro emites tickets: Hacienda lo pide." />
       )}
+      <SinTicketsAhi codigoPostal={codigoPostal} deLosLocales={deLosLocales} />
 
       {error !== null && <ErrorEnCristiano error={error} />}
 
       <button
         type="button"
         className="cc-boton principal ancho"
-        disabled={cobra === null || ocupado}
+        disabled={cobra === null || ocupado || sinTickets || costaria.isPlaceholderData}
         onClick={() => {
           if (cobra === null || (pideElNif && !factura.revisar())) return;
           alPasar(cobra.momento, pideElNif ? factura.listos : null);

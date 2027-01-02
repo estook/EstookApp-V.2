@@ -22,11 +22,12 @@ export function LoQueSeCobraHoy({
   if (de.data === undefined) return <Cargando que="lo que se cobra hoy" lineas={2} />;
   if (de.data === null) return null;
   const { cuando, hoy, siguiente, cada, quita } = de.data;
+  const incluido = de.data.llevaIva === false ? '' : ', IVA incluido';
   const dia = siguiente === null || siguiente.dia === null ? null : elDia(siguiente.dia);
   const despues =
     siguiente === null || siguiente.importe <= 0
       ? null
-      : `${euros(siguiente.importe)}${cada === undefined ? '' : cada === 'ano' ? ' al año' : ' al mes'}, IVA incluido`;
+      : `${euros(siguiente.importe)}${cada === undefined ? '' : cada === 'ano' ? ' al año' : ' al mes'}${incluido}`;
   return (
     <span className="flex flex-col gap-e2">
       {cuando === 'al_acabar' ? (
@@ -47,7 +48,8 @@ export function LoQueSeCobraHoy({
           <span>
             {hoy > 0 ? (
               <>
-                Hoy se cobran <strong className="text-texto">{euros(hoy)}</strong>, IVA incluido
+                Hoy se cobran <strong className="text-texto">{euros(hoy)}</strong>
+                {incluido}
                 {tarjeta === null ? '' : `, en tu ${tarjeta}`}. Lo que ya habías pagado y no has
                 usado está descontado.
               </>

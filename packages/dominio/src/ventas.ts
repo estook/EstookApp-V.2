@@ -57,11 +57,12 @@ export function laCuotaConIva(cuotaSinIva: number): number {
 
 /**
  * Lo que se paga la primera vez, renglón a renglón (0232, lámina 2): la cuota de todos los locales, el
- * descuento del código si lo hay, el IVA y el total. En céntimos.
+ * descuento del código si lo hay, el IVA y el total. En céntimos. Sin IVA, donde la cuota no lo lleva (0281).
  */
 export function elPrimerPago(
   cuotaSinIva: number,
   descuentoEnPorcentaje: number | null,
+  llevaIva = true,
 ): {
   readonly cuota: number;
   readonly descuento: number;
@@ -73,7 +74,7 @@ export function elPrimerPago(
       ? 0
       : entreFactor(centimos(cuotaSinIva * descuentoEnPorcentaje), 100);
   const base = cuotaSinIva - descuento;
-  const total = laCuotaConIva(base);
+  const total = llevaIva ? laCuotaConIva(base) : base;
   return { cuota: cuotaSinIva, descuento, iva: total - base, total };
 }
 

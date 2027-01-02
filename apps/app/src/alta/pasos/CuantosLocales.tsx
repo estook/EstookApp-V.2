@@ -6,6 +6,7 @@ import { usarCuantoSeCobra } from '../../ganchos/usarCuantoSeCobra.ts';
 import { usarMiSuscripcion } from '../../ganchos/usarMiSuscripcion.ts';
 import { LoQueSeCobraHoy } from '../../pago/CuantoSeCobra.tsx';
 import { elDia } from '../../pago/elDia.ts';
+import { masIva } from '../../pago/contrato.ts';
 import type { PropsDeUnPaso } from '../contrato.ts';
 
 /**
@@ -178,7 +179,7 @@ export function CuantosLocales({ alta, cliente, alGuardar, alFallar }: PropsDeUn
               <p className="mb-e2">
                 Con este local, tu cuota pasa a{' '}
                 <strong className="text-texto">
-                  {conSimbolo(centimos(conUnoMas.cuota))} + IVA
+                  {`${conSimbolo(centimos(conUnoMas.cuota))}${masIva(suya.data)}`}
                 </strong>
                 {suya.data?.intervalo === 'ano' ? ' al año' : ' al mes'}.
               </p>

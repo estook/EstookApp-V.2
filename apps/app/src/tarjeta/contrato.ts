@@ -1,3 +1,5 @@
+import type { DatosFiscales } from '../pago/contrato.ts';
+
 /**
  * Lo que contesta `mi_cobro_con_tarjeta` (Estook Pay · 2 · 1, decisión 0161), tal cual lo manda
  * la API (`servidor/aplicacion/comandos/cobro-con-tarjeta.ts`).
@@ -53,7 +55,11 @@ export interface MiCobroConTarjeta {
   readonly delLocal: {
     readonly nombre: string;
     readonly tipo: 'restaurante' | 'bar' | 'cafeteria';
+    /** El de la ficha del local (0281). */
+    readonly telefono?: string | null;
   };
+  /** La empresa, como se escribió al pagar o en la facturación (0281). Sin ella, la API es de antes. */
+  readonly delNegocio?: (DatosFiscales & { readonly persona: 'fisica' | 'juridica' }) | null;
   readonly ventas: {
     readonly ticketMedio: number;
     readonly alMes: number;

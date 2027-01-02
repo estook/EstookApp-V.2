@@ -23,6 +23,9 @@ const EN_HACIENDA: Readonly<Record<string, string>> = {
   '12345678Z': 'GARCIA LOPEZ ANA',
   B84935048: 'EJEMPLO NORTE SL',
 };
+/** Y cualquier DNI que empiece por 00, para las cuentas nuevas de las pruebas: cada una, con el suyo. */
+const elDeHacienda = (nif: string): string | undefined =>
+  EN_HACIENDA[nif] ?? (/^00\d{6}[A-Z]$/.test(nif) ? `PERSONA DE PRUEBA ${nif}` : undefined);
 
 /**
  * Cómo contesta a `emitir` (T6 · 2 · 1, 0136), para las pruebas del capítulo 8 del Anexo:
@@ -308,7 +311,7 @@ export function verifactiDeMentira(): VerifactiDeMentira {
 
     comprobarNif(nif, nombre) {
       apuntar(`comprobar ${nif}`);
-      const suyo = EN_HACIENDA[nif];
+      const suyo = elDeHacienda(nif);
       if (suyo === undefined)
         return Promise.resolve({ resultado: 'NO IDENTIFICADO', nombre: null });
       // Una persona con el nombre casi igual: Hacienda da el suyo.
@@ -320,13 +323,22 @@ export function verifactiDeMentira(): VerifactiDeMentira {
 
     darDeAlta(datos) {
       apuntar(`alta ${datos.entorno} ${datos.nif}`);
-      if (EN_HACIENDA[datos.nif] === undefined) {
+      if (elDeHacienda(datos.nif) === undefined) {
         return Promise.reject(new VerifactiNoContesta(400, 'NIF no registrado en la AEAT'));
       }
       const clave = `${datos.entorno}/${datos.nif}`;
       if (dadosDeAlta.has(clave)) return Promise.resolve('ya_estaba' as const);
       dadosDeAlta.add(clave);
       return Promise.resolve('dado_de_alta' as const);
+    },
+
+    cambiarLosDatos(datos) {
+      apuntar(
+        `cambiar ${datos.entorno} ${datos.nif} ${datos.nombre}, ${datos.direccion} ${datos.cp}`,
+      );
+      return dadosDeAlta.has(`${datos.entorno}/${datos.nif}`)
+        ? Promise.resolve()
+        : Promise.reject(new VerifactiNoContesta(404, 'NIF no encontrado'));
     },
 
     elNif(entorno, nif) {
@@ -336,7 +348,7 @@ export function verifactiDeMentira(): VerifactiDeMentira {
       }
       return Promise.resolve({
         nif,
-        nombre: EN_HACIENDA[nif] ?? nif,
+        nombre: elDeHacienda(nif) ?? nif,
         direccion: 'Calle Udaberria 10',
         cp: '48992',
         poblacion: 'Getxo',

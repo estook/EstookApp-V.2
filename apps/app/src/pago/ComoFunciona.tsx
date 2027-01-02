@@ -46,8 +46,8 @@ function LaLista({
     <ul className="mt-e2 flex flex-col gap-e2 text-texto-suave">
       <li>Pagas con tarjeta en la página segura de Stripe. Estook no ve ni guarda tu tarjeta.</li>
       <li>
-        La cuota es por local, más IVA, y <strong className="text-texto">se renueva sola</strong>{' '}
-        cada mes o cada año, según elijas.
+        La cuota es por local, más IVA (en Canarias, Ceuta y Melilla no lo lleva), y{' '}
+        <strong className="text-texto">se renueva sola</strong> cada mes o cada año, según elijas.
       </li>
       <li>
         <strong className="text-texto">Subir</strong> de plan, sumar un local o pasar a pagar al año

@@ -333,6 +333,7 @@ describe('lo que se le pide a Stripe (0223)', () => {
           cupon: null,
           conOferta: false,
           pideElNif,
+          conSuFactura: false,
         }),
       )
     ).campos;
@@ -374,7 +375,10 @@ describe('lo que se le pide a Stripe (0223)', () => {
     await pagosDeStripe('sk_test_prueba')?.ponerLaFactura('cus_1', {
       nif: 'B12345674',
       nombre: 'Bar Sol, S. L.',
-      direccion: 'Calle Mayor, 1, Madrid',
+      linea: 'Calle Mayor 1',
+      codigoPostal: '28013',
+      municipio: 'Madrid',
+      provincia: 'Madrid',
     });
     expect(pasos).toEqual([
       'GET /tax_ids',

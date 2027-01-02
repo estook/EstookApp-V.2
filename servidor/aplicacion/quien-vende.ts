@@ -11,6 +11,37 @@ export interface QuienVende {
   readonly correo: string | null;
 }
 
+interface LoDeLaEmpresa {
+  readonly nombre: string;
+  readonly nif: string;
+  readonly calle: string;
+  readonly numero: string;
+  readonly codigo_postal: string;
+  readonly municipio: string;
+}
+
+/**
+ * La empresa que vende en un local: la de su facturación y, sin ella, la ficha de la cuenta (0281). Nula si no se
+ * sabe. Antes de la 0221, solo la de la facturación. Ya dentro del sistema.
+ */
+export async function laEmpresaQueVende(
+  contexto: Contexto,
+  localId: string,
+): Promise<LoDeLaEmpresa | null> {
+  const [base] = await contexto.sql<{ hay: boolean }[]>`
+    select to_regprocedure('estook.quien_vende_en(uuid)') is not null as hay
+  `;
+  const filas =
+    base?.hay === true
+      ? await contexto.sql<LoDeLaEmpresa[]>`select * from estook.quien_vende_en(${localId}::uuid)`
+      : await contexto.sql<LoDeLaEmpresa[]>`
+          select e.nombre, e.nif, e.calle, e.numero, e.codigo_postal, e.municipio
+            from estook.local l join estook.empresa e on e.id = l.empresa_id
+           where l.id = ${localId}::uuid
+        `;
+  return filas[0] ?? null;
+}
+
 /**
  * **Quién vende** (LGDCU, art. 97.1 b, y Ley 34/2002, art. 10): la empresa del local, su NIF y su dirección.
  * Los mismos que salen en sus tickets. Ya dentro del sistema.
@@ -24,30 +55,24 @@ export async function quienVendeEnElLocal(
       local: string;
       telefono: string | null;
       correo: string | null;
-      nombre: string | null;
-      nif: string | null;
-      calle: string | null;
-      numero: string | null;
-      codigo_postal: string | null;
-      municipio: string | null;
       suya: string | null;
     }[]
   >`
     select l.nombre as local, coalesce(l.telefono, l.google_telefono) as telefono,
            to_jsonb(l) ->> 'correo_para_clientes' as correo,
-           e.nombre, e.nif, e.calle, e.numero, e.codigo_postal, e.municipio,
            nullif(concat_ws(', ', l.direccion, nullif(concat_ws(' ', l.codigo_postal, l.poblacion), '')), '')
              as suya
-      from estook.local l left join estook.empresa e on e.id = l.empresa_id
+      from estook.local l
      where l.id = ${localId}::uuid
   `;
+  const e = await laEmpresaQueVende(contexto, localId);
   return {
-    nombre: l?.nombre ?? l?.local ?? '',
-    nif: l?.nif ?? null,
+    nombre: e?.nombre ?? l?.local ?? '',
+    nif: e?.nif ?? null,
     direccion:
-      l?.calle == null
+      e === null
         ? (l?.suya ?? null)
-        : `${l.calle} ${l.numero ?? ''}, ${l.codigo_postal ?? ''} ${l.municipio ?? ''}`
+        : `${`${e.calle} ${e.numero}`.trim()}, ${e.codigo_postal} ${e.municipio}`
             .replace(/\s+/g, ' ')
             .trim(),
     telefono: l?.telefono == null ? null : elTelefonoParaLeer(l.telefono),

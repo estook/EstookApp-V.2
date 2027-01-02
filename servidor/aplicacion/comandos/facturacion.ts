@@ -25,9 +25,12 @@ import {
 } from '../../facturacion/sistema.ts';
 import { apuntarUnFallo } from '../../infraestructura/fallos.ts';
 import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
-import { elLocalDeLaSesion } from '../alta.ts';
+import { elLocalDeLaSesion, laOrganizacionDeLaSesion } from '../alta.ts';
+import { decirseloAStripe, losDatosFiscales, type DatosFiscales } from '../datos-fiscales.ts';
 import { hacerElPdf, hechoEl, type UnPdf } from '../documentos.ts';
+import { sinPararLaCaja } from '../las-puertas.ts';
 import { PAGOS_SIN_TICKET, hayPagosSinTicket } from '../hay-pago-online.ts';
+import { enNombreDelSistema } from '../pago.ts';
 import {
   enLaBase,
   exigirElPaso,
@@ -35,6 +38,7 @@ import {
   loDelLocal,
   loQueNoHizoVerifacti,
   soloConVerifactu,
+  type LaEmpresa,
   type LoDelLocal,
 } from '../facturacion.ts';
 
@@ -92,6 +96,10 @@ export interface MiFacturacion extends LoDelLocal {
   readonly quienLaLleva: readonly QuienLaLleva[] | null;
   /** El año de hoy en el local, para enseñar cómo saldrá el primer número. */
   readonly ano: number;
+  /** La ficha de la cuenta (0281), con lo que se escribió al pagar: el paso 1 sale ya relleno. */
+  readonly datosFiscales: DatosFiscales | null;
+  /** Si este local ya ha pedido cobrar con tarjeta: lo que se cambie aquí no llega allí solo. */
+  readonly cobroPedido: boolean;
 }
 
 export interface QuienLaLleva {
@@ -162,6 +170,15 @@ export const miFacturacion = consulta<Record<string, never>, MiFacturacion>({
             esTitular: f.es_titular,
           }))
         : null;
+    // Solo si lo hay: quien lleva la facturación puede no ver el cobro con tarjeta.
+    const [cobro] = await enNombreDelSistema(
+      contexto,
+      () => contexto.sql<{ pedido: boolean }[]>`
+        select exists (
+          select 1 from estook.cobro_con_tarjeta where local_id = ${localId}::uuid and estado <> 'rechazado'
+        ) as pedido
+      `,
+    );
     const [ano] = await contexto.sql<{ ano: number }[]>`
       select extract(year from (${contexto.ahora.toISOString()}::timestamptz at time zone l.zona_horaria))::int as ano
         from estook.local l where l.id = ${localId}::uuid
@@ -174,6 +191,8 @@ export const miFacturacion = consulta<Record<string, never>, MiFacturacion>({
       puedenSerTitular: titulares,
       quienLaLleva,
       ano: ano?.ano ?? contexto.ahora.getUTCFullYear(),
+      datosFiscales: await losDatosFiscales(contexto, laOrganizacionDeLaSesion(contexto)),
+      cobroPedido: cobro?.pedido === true,
     };
   },
 });
@@ -247,6 +266,20 @@ export const comprobarUnNif = comando<
   },
 });
 
+/** Los datos de una empresa, con los nombres de Verifacti. */
+const comoLaTieneVerifacti = (e: LaEmpresa) => ({
+  nif: e.nif,
+  nombre: e.nombre,
+  direccion: `${e.calle} ${e.numero}`,
+  cp: e.codigoPostal,
+  poblacion: e.municipio,
+  provincia: e.provincia,
+  entorno: e.entorno === 'real' ? ('prod' as const) : ('test' as const),
+});
+
+const haCambiado = (antes: LaEmpresa, ahora: LaEmpresa) =>
+  JSON.stringify(comoLaTieneVerifacti(antes)) !== JSON.stringify(comoLaTieneVerifacti(ahora));
+
 const entradaDeLaEmpresa = z
   .object({
     /** Nulo, una nueva; o la del local, cambiada. */
@@ -300,6 +333,9 @@ export const guardarLaEmpresa = comando<
       });
     }
     const nombre = comprobado.nombreEnHacienda ?? entrada.nombre;
+    const organizacionId = laOrganizacionDeLaSesion(contexto);
+    const ficha = await losDatosFiscales(contexto, organizacionId);
+    const antes = (await loDelLocal(contexto, localId)).empresa;
     const empresaId = await enLaBase(async () => {
       const [fila] = await contexto.sql<{ id: string }[]>`
         select estook.guardar_la_empresa(
@@ -311,6 +347,17 @@ export const guardarLaEmpresa = comando<
       `;
       return fila?.id ?? '';
     });
+    // **Verifacti tiene que saberlo**: con el nombre de antes, Hacienda rechazaría los tickets. Si no contesta, no
+    // se guarda nada y se vuelve a intentar.
+    const ahora = (await loDelLocal(contexto, localId)).empresa;
+    if (ahora?.enVerifacti === true && antes?.id === ahora.id && haCambiado(antes, ahora)) {
+      try {
+        await laVerifacti(contexto).cambiarLosDatos(comoLaTieneVerifacti(ahora));
+      } catch (fallo) {
+        return loQueNoHizoVerifacti(contexto, fallo, 'cambiar los datos de un NIF');
+      }
+    }
+    await decirseloAStripe(contexto, organizacionId, ficha);
     return { empresaId, nombre, foralPropuesta: foralDelCodigoPostal(entrada.codigo_postal) };
   },
 });
@@ -323,9 +370,11 @@ export const usarLaEmpresa = comando<{ empresa_id: string }, { readonly empresaI
 
   async ejecutar(contexto, entrada) {
     const localId = elLocalDeLaSesion(contexto);
-    await enLaBase(
-      () =>
-        contexto.sql`select estook.usar_la_empresa(${localId}::uuid, ${entrada.empresa_id}::uuid)`,
+    await sinPararLaCaja(contexto, localId, () =>
+      enLaBase(
+        () =>
+          contexto.sql`select estook.usar_la_empresa(${localId}::uuid, ${entrada.empresa_id}::uuid)`,
+      ),
     );
     return { empresaId: entrada.empresa_id };
   },
@@ -428,16 +477,13 @@ export const darDeAltaEnVerifacti = comando<Record<string, never>, { readonly he
       try {
         // **En pruebas**: el entorno de pruebas de Hacienda. A real lo pasa el admin (0125).
         // Si ya estaba (otro local de la misma empresa, o un reintento), dice «ya_estaba».
-        await verifacti.darDeAlta({
-          nif: empresa.nif,
-          nombre: empresa.nombre,
-          direccion: `${empresa.calle} ${empresa.numero}`,
-          cp: empresa.codigoPostal,
-          poblacion: empresa.municipio,
-          provincia: empresa.provincia,
-          entorno: 'test',
+        const suyos = comoLaTieneVerifacti(empresa);
+        const ya = await verifacti.darDeAlta({
+          ...suyos,
           etiqueta: `${lo.organizacion} · ${lo.nombreDelLocal}`.slice(0, 120),
         });
+        // La que ya estaba puede tener la dirección de entonces.
+        if (ya === 'ya_estaba') await verifacti.cambiarLosDatos(suyos);
       } catch (fallo) {
         return loQueNoHizoVerifacti(contexto, fallo, 'dar de alta un NIF');
       }
@@ -813,7 +859,9 @@ export const quitarLaEmpresa = comando<Record<string, never>, { readonly quitada
     if (await hayPagosSinTicket(contexto, localId)) {
       throw new FalloDeAplicacion('faltan_datos', { porque: PAGOS_SIN_TICKET });
     }
-    await enLaBase(() => contexto.sql`select estook.quitar_la_empresa(${localId}::uuid)`);
+    await sinPararLaCaja(contexto, localId, () =>
+      enLaBase(() => contexto.sql`select estook.quitar_la_empresa(${localId}::uuid)`),
+    );
     return { quitada: true };
   },
 });

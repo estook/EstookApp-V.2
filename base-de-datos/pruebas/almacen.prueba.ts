@@ -1015,6 +1015,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'sesion_activa',
       // De quienes ya ves, quién no ha entrado en tu empresa (0190).
       'sin_entrar_aqui',
+      // Mudarse adonde no hay tickets mira las cajas abiertas, que quien lleva la facturación puede no ver (0281).
+      'sin_cajas_abiertas_al_mudarse',
       // La Ampliación 5 · 1 (0132): al cobrar la mesa de una reserva, suelta sus mesas.
       'soltar_las_mesas_de_la_reserva',
       // La Auditoría 3 (0143): el rango de cada uno, la única regla de quién manda más que quién.

@@ -140,11 +140,23 @@
   /* Con menos de 16 px, el iPhone acerca la pantalla al tocarlo. */
   font-size: max(16px, calc(15px * var(--e)));
 }
+/* Dos casillas en una línea, también en un móvil estrecho. Los fallos no las descolocan: van debajo. */
+.pl-dos {
+  display: grid;
+  gap: 0 10px;
+  align-items: start;
+}
+.pl-dos.ancha {
+  grid-template-columns: minmax(0, 1fr) 92px;
+}
+.pl-dos.estrecha {
+  grid-template-columns: 104px minmax(0, 1fr);
+}
 .pl-campo input[aria-invalid='true'] {
   border-color: var(--color-mal);
 }
 .pl-parada {
-  margin-top: 14px;
+  margin: 0;
 }
 .pl-campo em {
   display: block;

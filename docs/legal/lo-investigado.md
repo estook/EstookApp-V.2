@@ -102,6 +102,15 @@ Leído el 1-ene-2027, para la [0270](../decisiones/0270-la-pausa-del-1-ene.md), 
 - **INTERPRETACIÓN.** Un pedido online pagado con tarjeta al pedir es un pago por adelantado: su ticket se hace al cobrarlo, no al recogerlo.
 - **RESUELTO.** El Real Decreto-ley 43/2026, que lleva VERI\*FACTU de los restaurantes al 6 de octubre de 2028, está convalidado: [BOE-A-2026-27040](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-27040), del 24-dic-2026.
 
+### A38 · El IVA de la cuota de Estook en Canarias, Ceuta y Melilla
+
+Leído el 2-ene-2027, para la [0281](../decisiones/0281-cada-dato-una-sola-vez.md).
+
+- **CITADO.** Un servicio a un empresario se entiende hecho en el territorio del IVA cuando allí está «la sede de su actividad económica», o tiene allí un establecimiento permanente o, en su defecto, su domicilio, siempre que el servicio sea para ellos ([Ley 37/1992, art. 69.Uno.1.º](https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)).
+- **CITADO.** Ese territorio es el español, menos Canarias, Ceuta y Melilla (art. 3). El País Vasco y Navarra están dentro.
+- **INTERPRETACIÓN.** Al restaurante de Canarias, Ceuta o Melilla, sin ninguno fuera de allí, la cuota va sin IVA por no estar sujeta. Con uno en la península, con IVA.
+- **SIN RESOLVER.** No se ha encontrado una consulta de la Dirección General de Tributos sobre un programa por suscripción a una empresa canaria. Y si el cliente tiene que declarar el IGIC o el IPSI por su cuenta es cosa suya, pero conviene saberlo para contestarle. Es la A36 de [las preguntas](preguntas-al-asesor.md).
+
 ## B · Pagos
 
 | N.º    | Lo que dice la fuente                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Etiqueta                                                                         |

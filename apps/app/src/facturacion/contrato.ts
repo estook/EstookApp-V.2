@@ -8,6 +8,7 @@ import type {
   TerritorioDelLocal,
   TipoDeSerie,
 } from '@estook/dominio';
+import type { DatosFiscales } from '../pago/contrato.ts';
 
 /**
  * Lo que cuenta el servidor de la facturación del local (T6 · 1, decisión 0126): la consulta
@@ -64,6 +65,10 @@ export interface MiFacturacion {
   /** Quién la lleva en este local (0128): solo le llega a la dirección; a los demás, nulo. */
   readonly quienLaLleva: readonly QuienLaLlevaLaFacturacion[] | null;
   readonly ano: number;
+  /** La ficha de la cuenta (0281): lo que se escribió al pagar. Sin ella, la API es de antes. */
+  readonly datosFiscales?: DatosFiscales | null;
+  /** Si este local ha pedido cobrar con tarjeta: lo que se cambie aquí no le llega solo. */
+  readonly cobroPedido?: boolean;
 }
 
 export interface QuienLaLlevaLaFacturacion {

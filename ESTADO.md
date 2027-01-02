@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO
 
-Última actualización: 2 de enero de 2027 · **En producción, todo hasta la #397: 218 migraciones y la API** (mirado el 2-ene). Lo que se informa trae la 0219, y el logo en el ticket, la 0220 y la caja 1.20.0. La publicada es la 1.19.0.
+Última actualización: 2 de enero de 2027 · **En producción, todo hasta la #397: 218 migraciones y la API** (mirado el 2-ene). Lo que se informa trae la 0219; el logo en el ticket, la 0220 y la caja 1.20.0; y cada dato, una sola vez, la 0221. La publicada es la 1.19.0.
 
 > **Solo el presente**: qué está a medias, qué espera de Richi y lo siguiente. **Nunca afirma algo que no sea cierto en ese momento**, no pasa de 150 líneas ni ninguna de texto de 700 caracteres (lo vigila una prueba). Las reglas y dónde leer cada cosa, en [`CLAUDE.md`](CLAUDE.md); **lo que queda y en qué orden, en [el camino](docs/MAPA-de-modulos.md)**; qué existe en la app, en [lo que hay en la app](docs/lo-que-hay-en-la-app.md). Lo que decía antes, entero, en [la historia](docs/historia/LEEME.md): el último, [hasta el 1-ene](docs/historia/ESTADO-hasta-el-1-ene-2027.md). Se escribe **en el mismo pull request que el trabajo**.
 
@@ -10,16 +10,15 @@
 
 **Lo que está a medias**, para la cuenta que entre (las reglas de entrar y salir, en `CLAUDE.md`):
 
-- **El camino, en dos partes, aprobado por Richi** (2-ene; [0274](docs/decisiones/0274-las-condiciones-y-el-camino-nuevo.md) y [0276](docs/decisiones/0276-lo-que-contesto-richi-el-2-ene.md)): **primero lo nuevo** (filas 1 a 8) **y después lo que ya teníamos**, en el orden que está, empezando por Android.
-- **Por dónde va la parte 1**: **lo que pide la ley (M35) está construido entero.** En producción, las condiciones y las puertas de la ley ([0275](docs/decisiones/0275-las-puertas-de-la-ley.md)). **Esperan a que Richi las fusione, por este orden**: lo que se informa ([0279](docs/decisiones/0279-lo-que-se-informa-construido.md), migración 0219 y API) y el logo en el ticket ([0280](docs/decisiones/0280-el-logo-en-el-ticket.md), migración 0220, API y la caja 1.20.0). Las filas del camino bajan un número.
+- **El camino, en dos partes, aprobado por Richi** (2-ene; [0274](docs/decisiones/0274-las-condiciones-y-el-camino-nuevo.md) y [0276](docs/decisiones/0276-lo-que-contesto-richi-el-2-ene.md)): **primero lo nuevo** (filas 1 a 7) **y después lo que ya teníamos**, en el orden que está, empezando por Android.
+- **Por dónde va la parte 1**: **lo que pide la ley (M35) y cada dato, una sola vez (M36), están construidos enteros.** En producción, las condiciones y las puertas de la ley ([0275](docs/decisiones/0275-las-puertas-de-la-ley.md)). **Esperan a que Richi las fusione, por este orden**: lo que se informa ([0279](docs/decisiones/0279-lo-que-se-informa-construido.md), migración 0219 y API) y el logo en el ticket ([0280](docs/decisiones/0280-el-logo-en-el-ticket.md), migración 0220, API y la caja 1.20.0); y cada dato, una sola vez ([0281](docs/decisiones/0281-cada-dato-una-sola-vez.md), migración 0221 y API). Las filas del camino bajan un número con cada una.
 - **Los Ajustes nuevos** ([0272](docs/decisiones/0272-los-ajustes-nuevos.md)), en producción. Richi todavía no ha contado cómo le ha ido con las tres pruebas de lo último: la 146, la 147 y la 148.
 - **Lo que contestó Richi el 2-ene** ([0276](docs/decisiones/0276-lo-que-contesto-richi-el-2-ene.md)), en producción. **Y la [0277](docs/decisiones/0277-sin-modo-sin-declarar-el-sii-y-el-logo-del-ticket.md)**, también en producción: el SII no libra de TicketBAI en el País Vasco. Ningún modo para no declarar tickets, ni con aviso: no se vuelve a proponer. El local del piloto está en Madrid.
-- **Lo que pidió Richi el 2-ene, y se está haciendo por este orden, cada cosa en su PR**: lo que se informa; el logo en el ticket y en la factura, con la caja 1.20.0; la fila 1 entera; y de la 2, todo lo que no espere a la reunión con Tapaya, donde él cierra las comisiones. El alta de prueba la escribe él, con una cuenta nueva y no con Pizzeriacazzo.
-- **Lo que las condiciones prometen y la app no hace todavía**: descargarlo todo de una vez y borrar a los 60 días (fila 5). Tiene que existir antes del primer cliente que pague.
-- **La cuota de Estook lleva siempre el 21 % de IVA**, y a una empresa de Canarias, Ceuta o Melilla no se le cobra (0276, 7). Se arregla en la fila 1, antes de cobrar allí a nadie.
+- **Lo que pidió Richi el 2-ene, y se está haciendo por este orden, cada cosa en su PR**: lo que se informa; el logo en el ticket y en la factura, con la caja 1.20.0; cada dato, una sola vez; y de Tapaya, que es ahora la fila 1, todo lo que no espere a la reunión con Tapaya, donde él cierra las comisiones. El alta de prueba la escribe él, con una cuenta nueva y no con Pizzeriacazzo.
+- **Lo que las condiciones prometen y la app no hace todavía**: descargarlo todo de una vez y borrar a los 60 días (fila 4). Tiene que existir antes del primer cliente que pague.
 - **Tapaya no deja repetir un CIF**: una empresa con dos locales solo podría cobrar con tarjeta en uno. Es lo primero que se pregunta en la reunión ([la lista](docs/lo-que-queda-para-el-final.md), apartado 3).
-- **No se puede abrir otro local una vez acabado el alta**: `crear_local` solo se usa en ella. Es la fila 3.
-- **Ajustes › Idioma guarda lo elegido y no cambia nada**: Richi quiere que siga a la vista hasta que funcione (0272). Es la fila 6.
+- **No se puede abrir otro local una vez acabado el alta**: `crear_local` solo se usa en ella. Es la fila 2.
+- **Ajustes › Idioma guarda lo elegido y no cambia nada**: Richi quiere que siga a la vista hasta que funcione (0272). Es la fila 5.
 - **Todo lo demás está construido y en producción, y casi nada probado con aparatos.** Qué hay que probar y en qué orden, en [las pruebas pendientes](docs/pruebas-pendientes.md), apartado 0. El servidor todavía acepta un efectivo sin PIN, por las cajas sin actualizar (0260, apartado 4).
 - **La revisión con el plugin Claude Security**: hechos el servidor y la base. **A las apps no se pasa** (Richi, 25-dic): no se vuelve a preguntar.
 - Un fallo de seguridad sin arreglar no se escribe aquí: va en `C:\Users\rixy-\estook-auditoria-privada`, y **lo que haya apuntado se lee al empezar**.
@@ -53,9 +52,10 @@
 
 1. **Fusionar lo que se informa, migrar y desplegar la API**, con [sus pasos](docs/pasos/pasos-de-lo-que-se-informa.md) (la 149). Al migrar se borra el punto exacto de los fichajes que hay.
 2. **Después, el logo en el ticket**: fusionar, migrar, desplegar la API y publicar la caja 1.20.0, con [sus pasos](docs/pasos/pasos-del-logo-en-el-ticket.md) (la 150).
-3. **Probar la casilla y el aviso de Bilbao**, con [estos pasos](docs/pasos/pasos-de-lo-que-se-acepta.md) (la 147), que ya está puesto.
-4. **Probar los Ajustes nuevos**, con [sus pasos](docs/pasos/pasos-de-los-ajustes-nuevos.md) (la 146). Ya están puestos.
-5. **Probar las puertas de la ley**, con [los suyos](docs/pasos/pasos-de-las-puertas-de-la-ley.md) (la 148). Ya están puestas: la tienda de Pizzeriacazzo sigue cerrada hasta que se escriba el correo para los clientes y se digan los alérgenos de algún plato.
+3. **Después, cada dato, una sola vez**: fusionar, migrar y desplegar la API, con [sus pasos](docs/pasos/pasos-de-cada-dato-una-sola-vez.md) (la 151).
+4. **Probar la casilla y el aviso de Bilbao**, con [estos pasos](docs/pasos/pasos-de-lo-que-se-acepta.md) (la 147), que ya está puesto.
+5. **Probar los Ajustes nuevos**, con [sus pasos](docs/pasos/pasos-de-los-ajustes-nuevos.md) (la 146). Ya están puestos.
+6. **Probar las puertas de la ley**, con [los suyos](docs/pasos/pasos-de-las-puertas-de-la-ley.md) (la 148). Ya están puestas: la tienda de Pizzeriacazzo sigue cerrada hasta que se escriba el correo para los clientes y se digan los alérgenos de algún plato.
 
 **Y nada más que corra prisa.** Lo que queda por hacer fuera del código, con sus fechas, está en **dos listas**, y en ningún otro sitio:
 
@@ -68,10 +68,10 @@
 
 ## 3 · El siguiente paso
 
-**Cada dato, una sola vez**: la fila 1 del [camino](docs/MAPA-de-modulos.md) (M36), que no lleva maqueta. De la fila 2, todo lo que no espera a la reunión de hacia el 8 de enero. Sus preguntas están en [la lista](docs/lo-que-queda-para-el-final.md), apartado 3.
+**Tapaya**: la fila 1 del [camino](docs/MAPA-de-modulos.md), todo lo que no espera a la reunión de hacia el 8 de enero. Sus preguntas están en [la lista](docs/lo-que-queda-para-el-final.md), apartado 3.
 
-**La auditoría** (Plan, E5) ya tiene sitio: es **la fila 7**, al acabar lo nuevo, porque así la pidió Richi el 1-ene. Van veinticinco entregas de código desde la última.
+**La auditoría** (Plan, E5) ya tiene sitio: es **la fila 6**, al acabar lo nuevo, porque así la pidió Richi el 1-ene. Van veintiséis entregas de código desde la última.
 
 Las reseñas se construyen cuando Google conteste. Si Richi cuenta un fallo de sus pruebas, va antes que todo.
 
-**Lo que decidió la IA por su cuenta** en estas entregas: la 0280, apartado 3; la 0279, apartado 2; la 0277, apartado 2; la 0276, apartado 4; la 0275, apartado 2; la 0274, apartado 5, y [las condiciones](docs/legal/las-condiciones.md), apartado 2. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).
+**Lo que decidió la IA por su cuenta** en estas entregas: la 0281, apartado 4; la 0280, apartado 3; la 0279, apartado 2; la 0277, apartado 2; la 0276, apartado 4; la 0275, apartado 2; la 0274, apartado 5, y [las condiciones](docs/legal/las-condiciones.md), apartado 2. Todo lo anterior, entrega a entrega, en [`docs/lo-que-decidio-la-ia.md`](docs/lo-que-decidio-la-ia.md).

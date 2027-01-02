@@ -268,17 +268,50 @@ export function laParada(datos: {
 }
 
 /**
- * **La parada que se ve venir al pagar** (0276): en la dirección fiscal, escrita de corrido, se busca su
- * código postal. Solo avisa, antes de cobrar un plan con Estook TPV: la dirección se escribe de corrido y puede
- * fallar. Quien decide de verdad es `laParada`, con los datos del alta.
+ * **La parada que se ve venir al pagar** (0276 y 0281), con el código postal del domicilio fiscal y los de los
+ * locales que ya se sepan. `seguro`: no hay manera de que pueda hacer tickets, y no se le cobra un plan con
+ * Estook TPV. Sin él solo se avisa, porque depende de algo que todavía no se ha preguntado: en Navarra, quien
+ * lleva el SII sí puede, y lo que cuenta en Ceuta y en Melilla es dónde está el local.
  */
-export function laParadaDeUnaDireccion(direccion: string): Parada | null {
-  const codigo = direccion.match(/(?<!\d)(?:0[1-9]|[1-4]\d|5[0-2])\d{3}(?!\d)/g)?.at(-1);
-  if (codigo === undefined) return null;
-  if (codigo.startsWith('51') || codigo.startsWith('52')) return PARADAS.ceuta_o_melilla;
-  const foral = foralDelCodigoPostal(codigo);
-  if (foral === null) return null;
-  return foral === 'navarra' ? PARADAS.navarra : PARADAS.pais_vasco;
+export function laParadaAlPagar(
+  codigoPostal: string,
+  deLosLocales: readonly string[] = [],
+): { readonly parada: Parada; readonly seguro: boolean } | null {
+  // A medio escribir no se dice nada.
+  const foral = /^\d{5}$/.test(codigoPostal) ? foralDelCodigoPostal(codigoPostal) : null;
+  if (foral !== null && foral !== 'navarra') return { parada: PARADAS.pais_vasco, seguro: true };
+  const enCeutaOMelilla = (codigo: string) => /^5[12]\d{3}$/.test(codigo);
+  if (
+    deLosLocales.length > 0 ? deLosLocales.every(enCeutaOMelilla) : enCeutaOMelilla(codigoPostal)
+  ) {
+    return { parada: PARADAS.ceuta_o_melilla, seguro: deLosLocales.length > 0 };
+  }
+  return foral === 'navarra' ? { parada: PARADAS.navarra, seguro: false } : null;
+}
+
+/**
+ * **Si la cuota de Estook lleva IVA** (0281). A una empresa de Canarias, de Ceuta o de Melilla no: el servicio no se
+ * entiende hecho en el territorio del impuesto (Ley 37/1992, arts. 3 y 69.Uno.1.º). Con un restaurante fuera de
+ * allí, sí: el servicio también es para él. En el País Vasco y en Navarra hay IVA, como en Madrid.
+ */
+export function laCuotaLlevaIva(
+  codigoPostal: string,
+  deLosLocales: readonly string[] = [],
+): boolean {
+  const sinIva = (codigo: string) => /^(35|38|51|52)\d{3}$/.test(codigo);
+  return !(sinIva(codigoPostal) && deLosLocales.every(sinIva));
+}
+
+/** «Calle Mayor 5, bajo», en sus dos casillas. «Calle 28 de Febrero 12» tiene el 28 en la calle. */
+export function laCalleYElNumero(linea: string): {
+  readonly calle: string;
+  readonly numero: string;
+} {
+  const todoJunto = linea.trim().replace(/\s+/g, ' ');
+  const suyo = /^(.*?\D)[\s,]+(?:n[.º°]*\s*)?(\d+\w*(?![\w]|\s+del?\s).*|s\/n.*)$/i.exec(todoJunto);
+  const calle = (suyo?.[1] ?? '').replace(/[\s,]+$/, '');
+  if (calle === '') return { calle: todoJunto, numero: '' };
+  return { calle, numero: suyo?.[2] ?? '' };
 }
 
 // ── Cómo factura: con VERI*FACTU, sin envío o fuera, por el SII (0127) ──────────────

@@ -1013,6 +1013,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'renombrar_desde_el_admin',
       'sembrar_categorias',
       'sesion_activa',
+      // Mudarse adonde no hay tickets mira las cajas abiertas, que quien lleva la facturación puede no ver (0281).
+      'sin_cajas_abiertas_al_mudarse',
       // De quienes ya ves, quién no ha entrado en tu empresa (0190).
       'sin_entrar_aqui',
       // La Ampliación 5 · 1 (0132): al cobrar la mesa de una reserva, suelta sus mesas.

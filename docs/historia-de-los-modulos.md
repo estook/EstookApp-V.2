@@ -4275,3 +4275,7 @@ _2 de enero de 2027._ **Lo legal se acepta una vez, al unirse, y no se vuelve a 
 ### El logo en el ticket
 
 _2 de enero de 2027._ **El logo del local sale en su ticket, y ningún ticket lo espera** ([0280](decisiones/0280-el-logo-en-el-ticket.md), migración 0220, con API y la caja 1.20.0). Lo fácil era meterlo en cada ticket, y viajaría con cada cobro. Así que el ticket solo dice dónde va, y la caja lo tiene ya en su disco. Con esto se cierra lo que pide la ley.
+
+### Cada dato, una sola vez
+
+_2 de enero de 2027._ **El NIF se escribe al pagar, y nadie lo vuelve a pedir** ([0281](decisiones/0281-cada-dato-una-sola-vez.md), migración 0221, con API). Al tener el código postal aparte salió el resto: se sabe antes de cobrar si allí se pueden hacer tickets, y si la cuota lleva IVA. Por el camino apareció que la página de Stripe pisaba la dirección fiscal con la de la tarjeta, y que Verifacti se quedaba con los datos viejos.

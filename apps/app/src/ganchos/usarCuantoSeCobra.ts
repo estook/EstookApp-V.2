@@ -6,7 +6,13 @@ import { usarSesion } from '../sesion/Sesion.tsx';
 
 /** De qué cambio se pregunta: otro plan, un local más o quedarse con los que hay. */
 export type ElCambio =
-  | { readonly que: 'plan'; readonly plan: CodigoDePlan; readonly intervalo: Intervalo }
+  | {
+      readonly que: 'plan';
+      readonly plan: CodigoDePlan;
+      readonly intervalo: Intervalo;
+      /** El que se está escribiendo, si cambia lo que se cobra: en Canarias la cuota va sin IVA (0281). */
+      readonly codigo_postal?: string;
+    }
   | { readonly que: 'un_local_mas' }
   | { readonly que: 'solo_estos' };
 
@@ -24,6 +30,16 @@ export function usarCuantoSeCobra(
     gcTime: 0,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
+    // Al cambiar solo el código postal, la cuenta de antes se queda a la vista hasta que llega la nueva.
+    placeholderData: (previa, consulta) => {
+      const antes = consulta?.queryKey[3] as ElCambio | undefined;
+      const esElMismo =
+        cambio.que === 'plan' &&
+        antes?.que === 'plan' &&
+        antes.plan === cambio.plan &&
+        antes.intervalo === cambio.intervalo;
+      return esElMismo ? previa : undefined;
+    },
     queryFn: async () => {
       const respuesta = await cliente.consultar<CuantoSeCobra | null>('cuanto_se_cobra', cambio);
       if (!respuesta.ok) throw new FalloDeLaApi(respuesta.error);

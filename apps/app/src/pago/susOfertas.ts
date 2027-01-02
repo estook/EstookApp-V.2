@@ -10,7 +10,7 @@ import {
   type Intervalo,
 } from '@estook/dominio';
 import { laOfertaDeAntes } from '../ganchos/usarElCodigo.ts';
-import type { MiSuscripcion, UnaOferta } from './contrato.ts';
+import { masIva, type MiSuscripcion, type UnaOferta } from './contrato.ts';
 
 /** Con cuál se paga: la del código de su vendedor o la que hay para todos (0247). */
 export type CualOferta = 'codigo' | 'general';
@@ -78,5 +78,5 @@ export function loQueLeQuedaDeSuOferta(s: MiSuscripcion): string | null {
     intervalo === 'ano'
       ? plural(p.meses / 12, 'año más', 'años más')
       : plural(p.meses, 'mes más', 'meses más');
-  return `${con}, ${cuanto}. Después, ${conSimbolo(centimos(luego))} + IVA.`;
+  return `${con}, ${cuanto}. Después, ${conSimbolo(centimos(luego))}${masIva(s)}.`;
 }

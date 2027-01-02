@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { vigilarLosErrores } from './abrir.ts';
-import { cuentaNueva, unico, verElPlan } from './cuenta-nueva.ts';
+import { cuentaNueva, escribirLaFactura, unico, verElPlan } from './cuenta-nueva.ts';
 import { loQueSeSale } from './una-tienda-online.ts';
 
 /**
- * **Antes de pagar Estook TPV, dónde no puede hacer tickets** (0276): en el País Vasco, en Navarra, en Ceuta y
- * en Melilla las normas son otras, y sin tickets la caja no se abre (0275). Se dice al escribir la dirección
- * fiscal, y no cuando ya se ha pagado. En Gestión no hay caja, y no se dice nada.
+ * **Antes de pagar Estook TPV, dónde no puede hacer tickets** (0276 y 0281): en el País Vasco y, según el caso, en
+ * Navarra, en Ceuta y en Melilla. Se dice al escribir el código postal, y donde es seguro que no va a poder **no se
+ * cobra**. En Gestión no hay caja, y no se dice nada. Y en Canarias, sin IVA.
  */
 test('con el domicilio fiscal donde no hay tickets, se dice antes de pagar Pro', async ({
   page,
@@ -14,30 +14,57 @@ test('con el domicilio fiscal donde no hay tickets, se dice antes de pagar Pro',
 }, info) => {
   const errores = vigilarLosErrores(page);
   await cuentaNueva(page, request, `norte-${unico(info)}@correo-de-prueba.com`, 'Bar Norte');
-  const direccion = page.getByLabel('Dirección fiscal');
+  const codigo = page.getByLabel('Código postal');
+  const pagar = page.getByRole('button', { name: /^(Pagar \d|Poner la tarjeta)/ });
+  const noSeCobra = page.getByText('este plan no te serviría');
   const aviso = page.getByText('hoy no puedes hacer tickets con Estook TPV ni abrir su caja');
+  const sinIva = page.getByText('Sin IVA, por dónde está tu empresa');
+  const carpeta = process.env['CAPTURAS_DE_LA_FICHA'];
+  const foto = async (nombre: string) => {
+    if (carpeta === undefined) return;
+    await page.screenshot({
+      path: `${carpeta}/${info.project.name}-${nombre}.png`,
+      fullPage: true,
+    });
+  };
 
   await verElPlan(page, 'Pro');
   await page.getByRole('button', { name: /^(Elegir|Probar) Pro/ }).click();
-  await direccion.fill('Calle Mayor, 1, 28013 Madrid');
-  await expect(aviso).toHaveCount(0);
-  await direccion.fill('Gran Vía 12, 48001 Bilbao');
-  await expect(aviso).toBeVisible();
-  await expect(page.getByText('Todavía no, en el País Vasco')).toBeVisible();
+  // Sin escribir nada, cada casilla dice lo que le falta, y nada se sale.
+  await pagar.click();
+  await expect(page.getByText('Escribe la calle.')).toBeVisible();
   expect(await loQueSeSale(page)).toEqual([]);
-  const carpeta = process.env['CAPTURAS_DE_LAS_PUERTAS'];
-  if (carpeta !== undefined) {
-    await aviso.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `${carpeta}/${info.project.name}-pagar-en-bilbao.png` });
-  }
-  await direccion.fill('Calle Triana 20, 35002 Las Palmas');
+  await foto('pagar-lo-que-falta');
+
+  await escribirLaFactura(page);
+  await expect(page.getByText('IVA, 21 %')).toBeVisible();
   await expect(aviso).toHaveCount(0);
+  await foto('pagar-en-madrid');
+
+  await codigo.fill('48001');
+  await expect(page.getByText('Todavía no, en el País Vasco')).toBeVisible();
+  await expect(noSeCobra).toBeVisible();
+  await expect(pagar).toBeDisabled();
+  expect(await loQueSeSale(page)).toEqual([]);
+  await foto('pagar-en-bilbao');
+
+  // En Navarra, quien lleva el SII sí puede: se avisa y decide él.
+  await codigo.fill('31001');
+  await expect(aviso).toBeVisible();
+  await expect(pagar).toBeEnabled();
+
+  await codigo.fill('35002');
+  await expect(aviso).toHaveCount(0);
+  await expect(sinIva).toBeVisible();
+  await foto('pagar-en-canarias');
 
   await page.getByRole('button', { name: 'Volver a los planes' }).click();
   await verElPlan(page, 'Gestión');
   await page.getByRole('button', { name: /^(Elegir|Probar) Gestión/ }).click();
   await page.getByRole('switch', { name: /Necesito factura con NIF/ }).click();
-  await direccion.fill('Gran Vía 12, 48001 Bilbao');
+  await codigo.fill('48001');
   await expect(aviso).toHaveCount(0);
+  await expect(noSeCobra).toHaveCount(0);
+  await expect(pagar).toBeEnabled();
   expect(errores()).toEqual([]);
 });

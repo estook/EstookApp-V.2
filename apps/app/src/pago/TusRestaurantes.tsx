@@ -8,6 +8,7 @@ import { Que } from '../ajustes/piezas.tsx';
 import { Marca, TarjetaDelCentro } from '../centro/Piezas.tsx';
 import { FalloDeLaApi } from '../datos/FalloDeLaApi.ts';
 import { usarCuantoSeCobra } from '../ganchos/usarCuantoSeCobra.ts';
+import { usarMiSuscripcion } from '../ganchos/usarMiSuscripcion.ts';
 import { usarEntrarEn } from '../ganchos/usarElCentro.ts';
 import { usarSesion } from '../sesion/Sesion.tsx';
 import { LoQueSeCobraHoy } from './CuantoSeCobra.tsx';
@@ -409,6 +410,7 @@ function LaCuota({
   readonly dia: string | null;
   readonly enPrueba: boolean;
 }) {
+  const iva = usarMiSuscripcion().data?.llevaIva !== false;
   if (ahora.cuota === null || despues.cuota === null) return null;
   const otraCosa = ahora.intervalo !== despues.intervalo;
   // Con un cambio de plan pedido, ese día entran los dos: se dice a cuál.
@@ -439,7 +441,9 @@ function LaCuota({
         </div>
       </div>
       <p className="nota">
-        {otraCosa ? 'Más IVA.' : `${ahora.intervalo === 'ano' ? 'Al año' : 'Al mes'}, más IVA.`}{' '}
+        {otraCosa
+          ? iva && 'Más IVA.'
+          : `${ahora.intervalo === 'ano' ? 'Al año' : 'Al mes'}${iva ? ', más IVA' : ''}.`}{' '}
         {enPrueba
           ? 'Se empieza a pagar cuando acaben tus días gratis.'
           : 'Hoy no se cobra ni se devuelve nada.'}

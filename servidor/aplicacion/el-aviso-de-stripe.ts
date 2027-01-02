@@ -1,7 +1,14 @@
 import { traducirCobro, traducirDevolucion } from '../infraestructura/stripe.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
 import type { Contexto } from './contrato.ts';
+import {
+  deLaFacturaDeStripe,
+  guardarLosDatosFiscales,
+  losDatosFiscales,
+  sonLosMismos,
+} from './datos-fiscales.ts';
 import { ponerLaOfertaAlDia } from './la-oferta.ts';
+import { ponerElIvaAlDia } from './lo-que-se-paga.ts';
 import {
   aplicarLoDeStripe,
   apuntarElCobro,
@@ -35,6 +42,50 @@ export function laSuscripcionDelAviso(objeto: Record<string, unknown>): string |
     { subscription_details?: { subscription?: unknown } } | undefined;
   const suya = padre?.subscription_details?.subscription;
   return typeof suya === 'string' ? suya : null;
+}
+
+/** De qué cliente habla un aviso de sus datos: él mismo, o uno de sus NIF. Nulo si habla de otra cosa. */
+function elClienteQueCambia(tipo: string, objeto: Record<string, unknown>): string | null {
+  const suyo =
+    tipo === 'customer.updated'
+      ? objeto['id']
+      : tipo.startsWith('customer.tax_id.')
+        ? objeto['customer']
+        : null;
+  return typeof suyo === 'string' ? suyo : null;
+}
+
+/**
+ * **Ha cambiado con qué datos sale su factura** (0281), en «Tarjeta y facturas» o en la página de pagar: se le
+ * vuelven a preguntar a Stripe y van a la ficha de la empresa. Lo que ya está en trámite con Hacienda o con quien
+ * cobra no se toca: eso se dice en la facturación. Y si se ha mudado, su cuota lleva o deja de llevar IVA.
+ */
+async function laFichaDeStripe(contexto: Contexto, cliente: string): Promise<boolean> {
+  const pagos = losPagos(contexto);
+  // Como el sistema, sin nadie dentro: `estook.suscripcion` no se ve, y esta lista sí.
+  const [suya] = await contexto.sql<
+    { organizacion_id: string; stripe_suscripcion: string | null; stripe_modo: string | null }[]
+  >`
+    select organizacion_id, stripe_suscripcion, stripe_modo
+      from estook.los_clientes() where stripe_cliente = ${cliente} limit 1
+  `;
+  if (suya === undefined) return false;
+  const organizacionId = suya.organizacion_id;
+  const factura = await conStripe(contexto, () => pagos.leerLaFactura(cliente));
+  const hay = await losDatosFiscales(contexto, organizacionId);
+  const nueva = factura === null ? null : deLaFacturaDeStripe(factura, hay);
+  if (nueva !== null && !sonLosMismos(nueva, hay)) {
+    await guardarLosDatosFiscales(contexto, organizacionId, nueva);
+  }
+  const id = suya.stripe_suscripcion;
+  if (id !== null && suya.stripe_modo === pagos.modo) {
+    await ponerElIvaAlDia(
+      contexto,
+      organizacionId,
+      await conStripe(contexto, () => pagos.leerSuscripcion(id)),
+    );
+  }
+  return true;
 }
 
 /**
@@ -73,6 +124,11 @@ export async function aplicarElAviso(
       if (cobro !== null) await apuntarElCobro(contexto, cobro, pagos.modo);
     }
 
+    const cliente = elClienteQueCambia(evento.type, evento.data.object);
+    if (cliente !== null) {
+      return (await laFichaDeStripe(contexto, cliente)) ? 'aplicado' : 'sin_organizacion';
+    }
+
     const id = laSuscripcionDelAviso(evento.data.object);
     if (id === null) return 'sin_suscripcion';
 
@@ -107,6 +163,8 @@ export async function aplicarElAviso(
     // Y el descuento de su próxima factura (0247): cada cobro, cada cambio de plan y el fin de la prueba
     // llegan por aquí, y es cuando toca mirar en qué mes está.
     await ponerLaOfertaAlDia(contexto, organizacionId, suscripcion);
+    // Y el IVA: abrir un restaurante en la Península también lo cambia (0281).
+    if (sigueViva(suscripcion)) await ponerElIvaAlDia(contexto, organizacionId, suscripcion);
     return 'aplicado';
   });
 }

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/require-await -- hace de Stripe, que contesta por la red: el puerto es asíncrono aunque aquí la respuesta esté en memoria */
-import { centimos, conIva, conSuDescuento, laCuotaSinIva, porFraccion } from '@estook/dominio';
+import { centimos, conIva, conSuDescuento, porFraccion, sinIva } from '@estook/dominio';
 import {
   StripeNoContesta,
   elIdDelCupon,
@@ -28,6 +28,9 @@ import {
  * Stripe. Y dos más para lo que en Stripe pasa solo: que falle un cobro y que se
  * cobre.
  */
+
+/** El tipo de IVA de Canarias, Ceuta y Melilla (0281): un 0 %. */
+export const SIN_IVA_DE_MENTIRA = 'txr_sin_iva_de_mentira';
 
 export const SECRETO_DEL_AVISO_DE_MENTIRA = 'whsec_de_mentira_para_las_pruebas';
 
@@ -71,6 +74,7 @@ interface SuscripcionGuardada {
       end_date: number;
       items: { price: PrecioDeMentira; quantity: number }[];
       discounts: SuscripcionGuardada['discounts'];
+      default_tax_rates?: string[];
     }[];
   } | null;
 }
@@ -114,6 +118,12 @@ export interface PagosDeMentira extends Pagos {
   queLleguenLosAvisos(): Promise<void>;
   /** Los cupones creados, y el que lleva puesto la suscripción de una organización: el de la próxima. */
   readonly cupones: ReadonlySet<string>;
+  /** Cambiar los datos de la factura en «Tarjeta y facturas», sin pasar por Estook (0281). */
+  cambiarEnElPortal(cliente: string, datos: DatosDeLaFactura): Promise<void>;
+  /** El tipo de IVA que lleva puesto la suscripción de una organización. */
+  elIvaDe(organizacionId: string): string | null;
+  /** Lo que se le pidió a una página de pago. */
+  elPago(sesion: string): DatosDelPago | null;
   /** Con qué datos sale la factura de un cliente, si se han puesto (0231). */
   laFacturaDe(cliente: string): DatosDeLaFactura | null;
   elCuponDe(organizacionId: string): string | null;
@@ -159,6 +169,8 @@ export function pagosDeMentira(
     await entregar(cuerpo, await firmarComoStripe(cuerpo, SECRETO_DEL_AVISO_DE_MENTIRA, ahoraS()));
   }
 
+  const elTipo = (iva: string | undefined) => (iva === SIN_IVA_DE_MENTIRA ? 0 : 0.21);
+
   function deLaOrganizacion(organizacionId: string): SuscripcionGuardada {
     const suya = [...suscripciones.values()]
       .filter((s) => s.metadata.organizacion_id === organizacionId)
@@ -178,7 +190,7 @@ export function pagosDeMentira(
     const base = partes.nuevo - partes.descontado;
     // Estook nunca pide a Stripe que cobre una bajada: lo que baja espera a que acabe lo pagado (0227).
     if (base < 0) throw new Error('Esto dejaría un saldo a favor, y no los hay.');
-    return conIva(centimos(base), 0.21);
+    return conIva(centimos(base), elTipo(c.iva ?? s.default_tax_rates[0]));
   }
 
   /** Los dos renglones de la factura: el plan nuevo por lo que queda, y lo que quedaba del de antes. */
@@ -298,6 +310,7 @@ export function pagosDeMentira(
       return {
         precios: Object.fromEntries(precios.map((p) => [p.clave, `price_${p.clave}`])),
         iva: hay?.iva ?? 'txr_iva_de_mentira',
+        sinIva: hay?.sinIva ?? SIN_IVA_DE_MENTIRA,
         portal: hay?.portal ?? 'bpc_de_mentira',
         aviso: hay?.aviso ?? 'we_de_mentira',
         avisoSecreto: SECRETO_DEL_AVISO_DE_MENTIRA,
@@ -330,6 +343,24 @@ export function pagosDeMentira(
 
     async ponerLaFactura(cliente, datos) {
       conNif.set(cliente, datos);
+      mandarLuego(() => avisar('customer.updated', { id: cliente, object: 'customer' }));
+    },
+
+    async leerLaFactura(cliente) {
+      return conNif.get(cliente) ?? null;
+    },
+
+    async cambiarEnElPortal(cliente, datos) {
+      conNif.set(cliente, datos);
+      await avisar('customer.updated', { id: cliente, object: 'customer' });
+    },
+
+    elIvaDe(organizacionId) {
+      return deLaOrganizacion(organizacionId).default_tax_rates[0] ?? null;
+    },
+
+    elPago(sesion) {
+      return sesiones.get(sesion) ?? null;
     },
 
     laFacturaDe(cliente) {
@@ -453,6 +484,7 @@ export function pagosDeMentira(
             end_date: mueve(acaba, clavePorPrecio(cambio.precio)),
             items: [{ price: elPrecio(cambio.precio), quantity: cambio.cantidad }],
             discounts: cambio.cupon === undefined ? s.discounts : puesto(cambio.cupon),
+            default_tax_rates: [cambio.iva],
           },
         ],
       };
@@ -488,6 +520,7 @@ export function pagosDeMentira(
         suLinea.quantity = viene.items[0].quantity;
         suLinea.current_period_end = viene.end_date;
         s.discounts = viene.discounts;
+        s.default_tax_rates = viene.default_tax_rates ?? s.default_tax_rates;
         s.schedule = null;
       } else if (suLinea !== undefined) {
         suLinea.current_period_end = mueve(suLinea.current_period_end, suLinea.price.lookup_key);
@@ -498,7 +531,7 @@ export function pagosDeMentira(
       const linea = s.items.data[0];
       const bruto = (linea?.price.unit_amount ?? 0) * (linea?.quantity ?? 1);
       const base = conSuDescuento(bruto, s.pagoConMenos);
-      const total = conIva(centimos(base), 0.21);
+      const total = conIva(centimos(base), elTipo(s.default_tax_rates[0]));
       const factura = {
         id: nuevo('in'),
         object: 'invoice',
@@ -617,6 +650,10 @@ export function pagosDeMentira(
         esperan.delete(s.id);
         s.pending_update = null;
       }
+      if (cambios.iva !== undefined && s.schedule !== null && !loCambia) {
+        // La fase de ahora del calendario lleva su IVA: Stripe lo volvería a poner encima.
+        throw new Error('Con un calendario puesto, el IVA se cambia en el calendario.');
+      }
       let cobrada: Record<string, unknown> | null = null;
       if (loCambia) {
         const importe = elImporte(s, cambios);
@@ -639,7 +676,10 @@ export function pagosDeMentira(
             customer: s.customer,
             amount_paid: importe,
             total: importe,
-            total_excluding_tax: laCuotaSinIva(importe),
+            total_excluding_tax: sinIva(
+              centimos(importe),
+              elTipo(cambios.iva ?? s.default_tax_rates[0]),
+            ),
             billing_reason: 'subscription_update',
             status_transitions: { paid_at: ahoraS() },
             created: ahoraS(),
@@ -652,6 +692,7 @@ export function pagosDeMentira(
           });
         }
       }
+      if (cambios.iva !== undefined) s.default_tax_rates = [cambios.iva];
       if (loCambia) cambiar();
       else if (cambios.cupon !== undefined) s.discounts = puesto(cambios.cupon);
       // Con lo nuevo ya puesto: la factura dice de qué plan es y hasta cuándo.

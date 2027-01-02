@@ -16,7 +16,7 @@ const ENTERO = {
 describe('lo que falta para vender', () => {
   it('cada cosa se dice con sus palabras', () => {
     for (const falta of LO_QUE_FALTA_PARA_VENDER) {
-      expect(COMO_SE_DICE_LO_QUE_FALTA[falta]).toMatch(/^Faltan? .+\.$/);
+      expect(COMO_SE_DICE_LO_QUE_FALTA[falta]).toMatch(/^(Faltan?|Donde) .+\.$/);
     }
   });
 

@@ -1,5 +1,4 @@
 import {
-  centimos,
   comoEscalones,
   elMesSiguiente,
   laCuentaDelMes,
@@ -8,7 +7,6 @@ import {
   losApuntesDeLasComisiones,
   losApuntesDelMes,
   losQueSiguen,
-  sinIva,
   type CodigoDePlan,
   type EscalonDeOferta,
   type GastoFijo,
@@ -119,10 +117,10 @@ export async function contarUnMes(
         vendedorId: c.vendedor?.id ?? null,
         plan: c.plan as CodigoDePlan | null,
         locales: Math.max(1, c.locales),
-        // Le ha fallado la tarjeta y este mes no ha entrado nada suyo.
+        // Le ha fallado la tarjeta y este mes no ha entrado nada suyo. La cuota ya va sin IVA desde la 0135.
         sinCobrar:
           c.como === 'impago' && c.cuotaAlMes !== null && !hanPagado.has(c.organizacionId)
-            ? sinIva(centimos(c.cuotaAlMes), 0.21)
+            ? c.cuotaAlMes
             : 0,
         escalones: ofertas.get(c.organizacionId) ?? [],
       })),

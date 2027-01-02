@@ -1193,7 +1193,11 @@ describe('el NIF y el plan de gestión (0231)', () => {
     const { token, org, cliente } = await enGestion();
     losDatos(await aPro(token, { ...FACTURA, nif: 'b-12345674' }));
     expect(await elPlan(org)).toBe('pro');
-    expect(pagos.laFacturaDe(cliente)).toEqual(FACTURA);
+    expect(pagos.laFacturaDe(cliente)).toEqual({
+      nif: FACTURA.nif,
+      nombre: FACTURA.nombre,
+      linea: FACTURA.direccion,
+    });
     await ponerEnGestion(org);
     const otra = losDatos<{ pideElNif: boolean }>(
       await api.consultar(token, 'cuanto_se_cobra', { que: 'plan', plan: 'pro', intervalo: 'ano' }),

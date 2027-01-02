@@ -25,6 +25,12 @@ import {
   losPlanesAbiertos,
   type FilaDeSuscripcion,
 } from '../pago.ts';
+import {
+  losCodigosDeSusLocales,
+  losDatosFiscales,
+  suCuotaLlevaIva,
+  type DatosFiscales,
+} from '../datos-fiscales.ts';
 import { losLocalesDeLaCuenta, type UnLocalDeLaCuenta } from '../cerrar-un-local.ts';
 import { laOfertaDe, laQueSeLleva, susOfertas, type OfertaQueSeVe } from '../la-oferta.ts';
 import {
@@ -115,6 +121,12 @@ export interface MiSuscripcion {
   } | null;
   /** Los restaurantes de la cuenta (0234), abiertos y cerrados. Nulo si la base aún no sabe cerrarlos. */
   readonly restaurantes: readonly UnLocalDeLaCuenta[] | null;
+  /** La ficha de la empresa (0281): lo que ya se ha escrito sale puesto. Nula si no está. */
+  readonly datosFiscales: DatosFiscales | null;
+  /** Si su cuota lleva IVA: en Canarias, Ceuta y Melilla, no (0281). */
+  readonly llevaIva: boolean;
+  /** Los códigos postales de sus locales, para decir al pagar si allí se pueden hacer tickets. */
+  readonly codigosDeLosLocales: readonly string[];
 }
 
 export interface SuOfertaPorDelante {
@@ -252,6 +264,9 @@ export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
               soloPorCerrar: soloPideCerrar(fila),
             },
       restaurantes: await losLocalesDeLaCuenta(contexto, organizacionId),
+      datosFiscales: await losDatosFiscales(contexto, organizacionId),
+      llevaIva: await suCuotaLlevaIva(contexto, organizacionId),
+      codigosDeLosLocales: await losCodigosDeSusLocales(contexto, organizacionId),
     };
   },
 });
@@ -268,6 +283,11 @@ export const entradaCuantoSeCobra = z.discriminatedUnion('que', [
       que: z.literal('plan'),
       plan: z.enum(['gestion', 'esencial', 'pro', 'pay', 'pausa']),
       intervalo: z.enum(['mes', 'ano']),
+      /** El del domicilio fiscal que se está escribiendo: con él se sabe si la cuota lleva IVA (0281). */
+      codigo_postal: z
+        .string()
+        .regex(/^[0-9]{5}$/)
+        .optional(),
     })
     .strict(),
   z.object({ que: z.literal('un_local_mas') }).strict(),
@@ -309,11 +329,12 @@ export const cuantoSeCobra = consulta<
       const a = { plan: entrada.plan, intervalo };
       queNoPagueUnAnoDeMas(fila, a);
       const locales = vuelve ? Math.max(1, fila.localesQueSiguen) : losLocalesDelCambio(fila, a);
-      const cobra = await loQueCostaria(contexto, id, {
-        ...a,
-        locales,
-        ...(vuelve ? {} : { quedan: losQueQuedan(fila) }),
-      });
+      const cobra = await loQueCostaria(
+        contexto,
+        id,
+        { ...a, locales, ...(vuelve ? {} : { quedan: losQueQuedan(fila) }) },
+        entrada.codigo_postal,
+      );
       // Cerrar un restaurante no es un cambio de plan: sigue pedido, y no se dice que se quita (0234).
       const dicho =
         cobra?.quita === 'lo_pedido' && soloPideCerrar(fila) ? { ...cobra, quita: null } : cobra;

@@ -9,6 +9,7 @@
 /** Lo que le falta a un local para poder hacer un ticket. Las mismas palabras que la base. */
 export const LO_QUE_FALTA_PARA_VENDER = [
   'falta_la_empresa',
+  'sin_tickets_ahi',
   'empresa_sin_terminar',
   'sin_envio_sin_caja',
   'falta_la_serie',
@@ -22,6 +23,7 @@ export function esLoQueFaltaParaVender(v: unknown): v is LoQueFaltaParaVender {
 /** Dicho a quien lleva el local, con lo que tiene que hacer. */
 export const COMO_SE_DICE_LO_QUE_FALTA: Readonly<Record<LoQueFaltaParaVender, string>> = {
   falta_la_empresa: 'Faltan los datos de tu empresa.',
+  sin_tickets_ahi: 'Donde tributa tu empresa, Estook todavía no puede hacer tickets.',
   falta_la_serie: 'Faltan las series de tus tickets.',
   empresa_sin_terminar: 'Falta acabar el alta con Hacienda.',
   sin_envio_sin_caja: 'Falta elegir la caja que firma los tickets, en los Ajustes de Estook TPV.',

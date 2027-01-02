@@ -88,8 +88,8 @@ export async function pagarEsencial(page: Page, intervalo: 'mes' | 'ano' = 'mes'
 }
 
 /** Pro, que es el que lleva Estook TPV (0120): sin él, el local no vincula ni un aparato. */
-export async function pagarPro(page: Page) {
-  await pagarElPlan(page, 'Pro');
+export async function pagarPro(page: Page, nif?: string) {
+  await pagarElPlan(page, 'Pro', nif);
 }
 
 /** Gestión, sin factura: el NIF es opcional (0232). */
@@ -109,15 +109,30 @@ export async function verElPlan(page: Page, plan: 'Gestión' | 'Esencial' | 'Pro
   if (await suyo.isVisible()) await suyo.click();
 }
 
-async function pagarElPlan(page: Page, plan: 'Gestión' | 'Pro') {
+/** Un DNI que no lleva nadie más: el de mentira de Hacienda conoce los que empiezan por 00. */
+export function unDni(): string {
+  const numero = Math.floor(Math.random() * 1_000_000);
+  return `00${String(numero).padStart(6, '0')}${'TRWAGMYFPDXBNJZSQVHLCKE'.charAt(numero % 23)}`;
+}
+
+/** Los datos de la factura, cada uno en su casilla (0281). */
+export async function escribirLaFactura(
+  page: Page,
+  { nif = '12345678Z', codigoPostal = '28013', municipio = 'Madrid' } = {},
+) {
+  await page.getByLabel('NIF o CIF').fill(nif);
+  await page.getByLabel('Nombre o razón social').fill('Lucía Pérez');
+  await page.getByLabel('Calle del domicilio fiscal').fill('Calle Mayor');
+  await page.getByLabel(/^Número/).fill('1');
+  await page.getByLabel('Código postal').fill(codigoPostal);
+  await page.getByLabel('Municipio').fill(municipio);
+}
+
+async function pagarElPlan(page: Page, plan: 'Gestión' | 'Pro', nif?: string) {
   await verElPlan(page, plan);
   await page.getByRole('button', { name: new RegExp(`^(Elegir|Probar) ${plan}`) }).click();
   // Antes de ir a Stripe, lo que se paga y los datos de la factura (0232). En Pro, el NIF es obligatorio.
-  if (plan === 'Pro') {
-    await page.getByLabel('NIF o CIF').fill('12345678Z');
-    await page.getByLabel('Nombre o razón social').fill('Lucía Pérez');
-    await page.getByLabel('Dirección fiscal').fill('Calle Mayor, 1, 28013 Madrid');
-  }
+  if (plan === 'Pro') await escribirLaFactura(page, nif === undefined ? {} : { nif });
   await page.getByRole('button', { name: /^(Pagar \d|Poner la tarjeta)/ }).click();
   // De vuelta en la app, con el pago confirmado: al alta, y la dirección limpia.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(

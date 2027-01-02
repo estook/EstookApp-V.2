@@ -4,7 +4,7 @@ import {
   type LoDeQuienVende,
   type LoQueFaltaParaVender,
 } from '@estook/dominio';
-import type { Contexto } from './contrato.ts';
+import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { enNombreDelSistema } from './pago.ts';
 import type { QuienVende } from './quien-vende.ts';
 
@@ -45,6 +45,31 @@ export async function loQueFaltaParaVender(
     `,
   );
   return esLoQueFaltaParaVender(fila?.falta) ? fila.falta : null;
+}
+
+/**
+ * **Con la caja abierta no se deja al local sin poder hacer tickets** (0281): se cobraría una mesa sin el suyo.
+ * Hace el cambio y, si era él quien lo impedía, lo niega. La base de antes no lo sabe mirar: se queda como estaba.
+ */
+export async function sinPararLaCaja<T>(
+  contexto: Contexto,
+  localId: string,
+  cambiar: () => Promise<T>,
+): Promise<T> {
+  const faltaba = await loQueFaltaParaVender(contexto, localId);
+  const hecho = await cambiar();
+  if (faltaba === null && (await loQueFaltaParaVender(contexto, localId)) !== null) {
+    const [caja] = await enNombreDelSistema(
+      contexto,
+      () => contexto.sql<{ abierta: boolean }[]>`
+        select exists (
+          select 1 from estook.turno_de_caja where local_id = ${localId}::uuid and cerrada_en is null
+        ) as abierta
+      `,
+    );
+    if (caja?.abierta === true) throw new FalloDeAplicacion('hay_una_caja_abierta');
+  }
+  return hecho;
 }
 
 /** Qué falta de quien vende para tener una tienda online. Sin la 0218, nada: no hay dónde poner el correo. */

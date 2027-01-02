@@ -16,7 +16,7 @@ import { Pastillas } from '../ajustes/Opciones.tsx';
 import { AlPie, Que } from '../ajustes/piezas.tsx';
 import { usarCuantoSeCobra } from '../ganchos/usarCuantoSeCobra.ts';
 import { LoQueSeCobraHoy } from './CuantoSeCobra.tsx';
-import { losQueSeContratan, type MiSuscripcion } from './contrato.ts';
+import { losQueSeContratan, masIva, type MiSuscripcion } from './contrato.ts';
 import { conSuOferta } from './susOfertas.ts';
 
 /** A qué se va a cambiar. `vuelve`: es su plan de antes, al quitar la Pausa. */
@@ -72,7 +72,7 @@ export function CambiarDePlan({
           const esElSuyo = s.plan === p.codigo && (s.intervalo ?? 'mes') === cada;
           const pronto = s.plan !== p.codigo && !seContratan.includes(p.codigo);
           const pedido = s.pide?.plan === p.codigo && s.pide.intervalo === cada;
-          const precio = `${conSimbolo(centimos(cuota))} + IVA ${cada === 'ano' ? 'al año' : 'al mes'}`;
+          const precio = `${conSimbolo(centimos(cuota))}${masIva(s)} ${cada === 'ano' ? 'al año' : 'al mes'}`;
           return (
             <li key={p.codigo}>
               <button
@@ -99,7 +99,8 @@ export function CambiarDePlan({
         })}
       </ul>
       <p className="text-secundario text-texto-suave">
-        Más IVA. Antes de confirmar ves cuánto se cobra hoy y qué día entra el cambio.
+        {s.llevaIva === false ? '' : 'Más IVA. '}Antes de confirmar ves cuánto se cobra hoy y qué
+        día entra el cambio.
       </p>
     </div>
   );
@@ -182,8 +183,8 @@ export function ConfirmarElCambio({
       {pausando && (
         <Parrafo>
           Tus datos, en solo lectura, por{' '}
-          {conSimbolo(centimos(elPrecioPorLocal(pausa.alMesPorLocal, locales) * locales))} + IVA al
-          mes. Hasta {MESES_DE_PAUSA} meses, una vez al año; vuelves cuando quieras.
+          {conSimbolo(centimos(elPrecioPorLocal(pausa.alMesPorLocal, locales) * locales))}
+          {masIva(s)} al mes. Hasta {MESES_DE_PAUSA} meses, una vez al año; vuelves cuando quieras.
         </Parrafo>
       )}
       {aGestion && (

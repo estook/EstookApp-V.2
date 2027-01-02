@@ -24,6 +24,8 @@ import { variable } from '@estook/utiles';
  *   POST /nifs/validar                    nif, nombre → nif, nombre, resultado
  *   POST /nifs                            [{nif, entorno, nombre, direccion, cp, poblacion,
  *                                           provincia, label}] → 200, 409 si ya estaba
+ *   PUT  /nifs/{entorno}/{nif}            nombre, direccion, cp, poblacion, provincia: los que cambien
+ *                                           (mirado el 2-ene-2027)
  *   GET  /nifs/{entorno}/{nif}            nombre, direccion, cp, poblacion, provincia, activo
  *   GET  /nifs/keys/{entorno}/{nif}       api_key
  *   POST /representacion/firma_remota/{nif}  nombre, apellidos, municipio, calle, numero,
@@ -247,6 +249,8 @@ export interface Verifacti {
   comprobarIva(codigoPais: string, iva: string): Promise<'si' | 'no' | 'no_se_sabe'>;
   /** Da de alta un NIF; si ya estaba en la cuenta, lo dice sin fallar. */
   darDeAlta(datos: DatosDelAlta): Promise<'dado_de_alta' | 'ya_estaba'>;
+  /** Sus datos nuevos, para lo que se emita desde ahora (0281). Lo ya emitido no cambia. */
+  cambiarLosDatos(datos: Omit<DatosDelAlta, 'etiqueta'>): Promise<void>;
   elNif(entorno: EntornoDeVerifacti, nif: string): Promise<ElNifEnVerifacti | null>;
   empezarLaFirmaEnLinea(nif: string, datos: FirmaEnLinea): Promise<{ readonly url: string }>;
   elModeloParaFirmar(nif: string, datos: ModeloDeSociedad): Promise<Uint8Array>;
@@ -613,6 +617,14 @@ export function verifactiDeVerdad(
       if (respuesta.status === 409) return 'ya_estaba';
       await enJson(respuesta);
       return 'dado_de_alta';
+    },
+
+    async cambiarLosDatos({ entorno, nif, nombre, direccion, cp, poblacion, provincia }) {
+      await enJson(
+        await pedir('PUT', `/nifs/${entorno}/${encodeURIComponent(nif)}`, {
+          cuerpo: { nombre, direccion, cp, poblacion, provincia },
+        }),
+      );
     },
 
     async elNif(entorno, nif) {

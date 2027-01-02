@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { centimos, entreFactor, porCantidad } from '@estook/dominio';
+import {
+  centimos,
+  comoEsElNif,
+  entreFactor,
+  porCantidad,
+  provinciaDelCodigoPostal,
+  type PersonaDelNif,
+} from '@estook/dominio';
+import { NIF_DE_LA_EMPRESA_DE_PRUEBAS } from '../../facturacion/verifacti.ts';
 import {
   CODIGOS_DE_LA_PERSONA,
   TIPO_DEL_PAPEL,
@@ -21,6 +29,8 @@ import { comando, consulta, FalloDeAplicacion, type Contexto } from '../contrato
 import { elLocalDeLaSesion } from '../alta.ts';
 import { decodificar, esDeVerdadDeEseTipo } from '../ficheros.ts';
 import { enNombreDelSistema } from '../pago.ts';
+import { losDatosFiscales, type DatosFiscales } from '../datos-fiscales.ts';
+import { laEmpresaQueVende } from '../quien-vende.ts';
 import { apuntarUnFallo } from '../../infraestructura/fallos.ts';
 import { laTapaya, loQueNoHizoTapaya, ponerAlDia } from '../cobro-con-tarjeta.ts';
 
@@ -67,8 +77,17 @@ export interface MiCobroConTarjeta {
   readonly activadoEn: string | null;
   /** Las cuatro últimas cifras de la cuenta donde cobra. */
   readonly cuentaAcabaEn: string | null;
-  /** Lo que el formulario pone de antemano. */
-  readonly delLocal: { readonly nombre: string; readonly tipo: TipoDeLocal };
+  /** Lo que el formulario pone de antemano. El teléfono, el de la ficha del local (0281). */
+  readonly delLocal: {
+    readonly nombre: string;
+    readonly tipo: TipoDeLocal;
+    readonly telefono: string | null;
+  };
+  /**
+   * La empresa, como se escribió al pagar o en la facturación (0281): esté hecha o no la facturación, no se
+   * vuelve a escribir. Nula si no se sabe.
+   */
+  readonly delNegocio: (DatosFiscales & { readonly persona: PersonaDelNif }) | null;
   /**
    * Lo que se cobra de media y al mes, en céntimos, **sacado de sus ventas en Estook** de los
    * últimos 90 días (0161, 5); sin ventas, una estimación que el dueño corrige.
@@ -87,12 +106,14 @@ interface FilaDelLocal {
   cuenta: string;
   plan: string | null;
   su_carta: string | null;
+  telefono: string | null;
 }
 
 async function elLocal(contexto: Contexto, localId: string): Promise<FilaDelLocal> {
   const [local] = await contexto.sql<FilaDelLocal[]>`
     select l.nombre, l.tipo::text as tipo, l.organizacion_id::text as organizacion_id,
            o.codigo as cuenta, l.direccion_de_la_carta as su_carta,
+           coalesce(l.telefono, l.google_telefono) as telefono,
            (select s.plan from estook.suscripcion s where s.organizacion_id = l.organizacion_id
              order by s.creado_en desc limit 1) as plan
       from estook.local l join estook.organizacion o on o.id = l.organizacion_id
@@ -139,6 +160,31 @@ async function susVentas(
     alMes: Math.max(1, porCantidad(total, 30 / dias)),
     deSusVentas: true,
   };
+}
+
+/** Quién es el negocio para quien cobra. La empresa de pruebas de Verifacti no es la de nadie: no se propone. */
+async function elNegocio(
+  contexto: Contexto,
+  organizacionId: string,
+  localId: string,
+): Promise<MiCobroConTarjeta['delNegocio']> {
+  const vende = await enNombreDelSistema(contexto, () => laEmpresaQueVende(contexto, localId));
+  // Con dos empresas y sin saber de cuál es este local, no se propone ninguna.
+  if (vende === null) return null;
+  const suya: DatosFiscales | null =
+    vende.nif === NIF_DE_LA_EMPRESA_DE_PRUEBAS
+      ? await losDatosFiscales(contexto, organizacionId)
+      : {
+          nif: vende.nif,
+          nombre: vende.nombre,
+          calle: vende.calle,
+          numero: vende.numero,
+          codigoPostal: vende.codigo_postal,
+          municipio: vende.municipio,
+          provincia: provinciaDelCodigoPostal(vende.codigo_postal) ?? '',
+        };
+  const nif = suya === null ? null : comoEsElNif(suya.nif);
+  return suya === null || nif?.valido !== true ? null : { ...suya, persona: nif.persona };
 }
 
 /** El tipo de local de Estook, en el que decide el código de actividad del banco. */
@@ -216,7 +262,12 @@ export const miCobroConTarjeta = consulta<Record<string, never>, MiCobroConTarje
       papelesEn: vale && fila.papeles_en !== null ? fila.papeles_en.toISOString() : null,
       activadoEn: vale && fila.activado_en !== null ? fila.activado_en.toISOString() : null,
       cuentaAcabaEn: vale ? fila.cuenta_acaba_en : null,
-      delLocal: { nombre: local.nombre, tipo: tipoParaElBanco(local.tipo) },
+      delLocal: {
+        nombre: local.nombre,
+        tipo: tipoParaElBanco(local.tipo),
+        telefono: local.telefono,
+      },
+      delNegocio: puede && !vale ? await elNegocio(contexto, local.organizacion_id, localId) : null,
       // Las ventas solo hacen falta para el formulario: si no lo puede empezar, ni se leen.
       ventas:
         puede && !vale

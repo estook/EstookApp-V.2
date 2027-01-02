@@ -57,6 +57,8 @@ const LO_QUE_DICE_LA_BASE: Readonly<Record<string, CodigoDeError>> = {
   no_es_de_la_casa: 'no_es_de_la_casa',
   faltan_condiciones: 'faltan_condiciones',
   empresa_sin_terminar: 'empresa_sin_terminar',
+  sin_tickets_ahi: 'sin_tickets_ahi',
+  hay_una_caja_abierta: 'hay_una_caja_abierta',
 };
 
 /** Lo que dice la base al hacer una factura, con su frase (0137). */

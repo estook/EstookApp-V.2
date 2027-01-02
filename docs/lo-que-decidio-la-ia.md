@@ -8,6 +8,7 @@
 >
 > **Al cerrar una entrega**, lo suyo se añade **arriba del todo**, con el mismo formato.
 
+- Cada dato, una sola vez (2-ene), en la [0281](decisiones/0281-cada-dato-una-sola-vez.md), apartado 4: no cobrar Estook TPV a quien es seguro que no podrá hacer tickets, que con una caja abierta no se pueda mudar ni quitar la empresa, el IVA con la sede en Canarias y un restaurante en la península, no volver a preguntar dónde tributa si es la misma Hacienda, y no suponer la empresa de un local cuando hay dos.
 - El logo en el ticket (2-ene), en la [0280](decisiones/0280-el-logo-en-el-ticket.md), apartado 3: que salga también en el justificante sin internet, que una impresora sin probar vaya sin él, que un logo blanco salga en silueta, que al cambiar el logo del local cambie el del ticket, y que «Probarlo» imprima algo que no se confunda con un ticket.
 - Lo que se informa, construido (2-ene), en la [0279](decisiones/0279-lo-que-se-informa-construido.md), apartado 2: que nadie vea las dos cosas, que arriba del Panel salga una cada vez, que aceptar no haga esperar, que el aviso del cartel sea del local y no de la persona, que su color se oscurezca hasta leerse, y cambiar «te damos el texto», que no era verdad.
 - El SII en el País Vasco (2-ene), en la [0277](decisiones/0277-sin-modo-sin-declarar-el-sii-y-el-logo-del-ticket.md), apartado 2: que Ceuta y Melilla se paren también con el SII, y que Navarra siga como estaba.

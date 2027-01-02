@@ -25,9 +25,9 @@ test('quien entra por primera vez puede hacer el recorrido, y no vuelve a salirl
   await expect(invitacion).toBeVisible();
   await invitacion.getByRole('button', { name: 'Empezar' }).click();
 
-  // Cuatro pasos, cada uno con su sitio iluminado: las apps, el «+», el buscador y el Panel.
+  // Cuatro pasos, cada uno con su sitio iluminado: las apps, Fogón, el buscador y el Panel.
   const recorrido = page.getByRole('dialog', { name: 'El recorrido' });
-  for (const titulo of ['Tus apps', 'Tus acciones frecuentes', 'Busca lo que sea', 'Tu Panel']) {
+  for (const titulo of ['Tus apps', 'Fichar y Fogón', 'Busca lo que sea', 'Tu Panel']) {
     await expect(recorrido.getByRole('heading', { name: titulo })).toBeVisible();
     if (titulo === 'Tu Panel') {
       // El último: «Listo» lo apunta en la cuenta, y se espera a que conteste.

@@ -331,6 +331,56 @@ a.aj-fila:hover {
   background: var(--color-naranja-suave);
   color: var(--color-texto);
 }
+/* «Tu primer día», en el Panel (0285): su cabecera y el punto de cada paso. */
+.aj-primer-dia {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 16px;
+}
+.aj-primer-dia h2 {
+  font-size: calc(16.5px * var(--e));
+  font-weight: 700;
+}
+.aj-primer-dia > span {
+  display: grid;
+  place-items: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--aj-hundido);
+  font-size: calc(11.5px * var(--e));
+  font-weight: 700;
+}
+.aj-primer-dia > button {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: calc(13px * var(--e));
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+.aj-primer-dia > button:hover {
+  background: var(--aj-hundido);
+}
+.aj-punto {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--color-borde-fuerte);
+  border-radius: 99px;
+}
+.aj-punto.ahora {
+  border-color: var(--color-naranja);
+}
+.aj-punto.bien {
+  border-color: transparent;
+  color: var(--color-bien);
+}
 .aj-trozo {
   scroll-margin-top: calc(var(--alto-barra-escritorio) + var(--spacing-e4));
   padding: 18px 20px;

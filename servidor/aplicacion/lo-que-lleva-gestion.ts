@@ -307,6 +307,7 @@ export const LO_QUE_LLEVA_GESTION: readonly string[] = [
   'mi_movil',
   'mi_panel',
   'mi_pedido_online',
+  'mi_primer_dia',
   'mi_reserva_en_la_web',
   'mi_suscripcion',
   'minimos_propuestos',
@@ -509,5 +510,6 @@ export const LO_QUE_LLEVA_GESTION: readonly string[] = [
   'volver_del_pago',
   'ya_he_visto_el_cartel_de_envases',
   'ya_he_visto_el_recorrido',
+  'ya_lo_he_mirado',
   'ya_me_ha_llegado',
 ];

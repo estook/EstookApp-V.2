@@ -100,3 +100,57 @@ test('el Panel dice el puesto de verdad de quien lleva toda la empresa', async (
   await expect(titulo).toContainText('Bar Puerto · RRHH');
   await expect(titulo).not.toContainText('Sala');
 });
+
+test('tu primer día: el recorrido de la sala y sus tres pasos, y se va al hacerlos', async ({
+  page,
+  request,
+}, info) => {
+  const direccion = await tokenDe(request, 'elena@ejemplo.estook.com');
+  const ella = await consultarEnLaApi<{
+    organizacion: { id: string };
+    locales: { id: string; nombre: string }[];
+  }>(request, direccion, 'quien_soy');
+  const correo = `sala-${unico(info)}@correo-de-prueba.com`;
+  await ejecutarEnLaApi(request, direccion, 'invitar_persona', {
+    correo,
+    nombre: 'Noa',
+    rol: 'camarero',
+    organizacion_id: ella.organizacion.id,
+    local_id: ella.locales.find((l) => l.nombre === 'Bar Faro')?.id,
+  });
+  const token = await tokenDeAlguienNuevo(request, correo);
+  await yaHaAceptado(request, token);
+  await abrirSinQueSeCaiga(page, APP);
+  await page.evaluate((suyo) => {
+    window.localStorage.setItem('estook.sesion', suyo);
+  }, token);
+  await abrirSinQueSeCaiga(page, APP);
+
+  // Primero el recorrido, que habla de lo suyo: sin Almacén y sin «Editar».
+  const primerDia = page.getByRole('region', { name: 'Tu primer día' });
+  const invitacion = page.getByRole('region', { name: 'El recorrido de Estook' });
+  await expect(invitacion).toBeVisible();
+  await expect(primerDia).toHaveCount(0);
+  await invitacion.getByRole('button', { name: 'Empezar' }).click();
+  const recorrido = page.getByRole('dialog', { name: 'El recorrido' });
+  for (let paso = 1; paso <= 4; paso += 1) {
+    await expect(recorrido.getByText(`${String(paso)} de 4`)).toBeVisible();
+    await expect(recorrido).not.toContainText(/Almacén|Editar/);
+    await recorrido.getByRole('button', { name: paso === 4 ? 'Listo' : 'Siguiente' }).click();
+  }
+
+  // Y después, sus tres pasos: el PIN ya se lo dieron.
+  await expect(primerDia).toBeVisible();
+  await expect(primerDia.getByRole('button', { name: /Ponte tu PIN/ })).toBeDisabled();
+  await primerDia.getByRole('button', { name: /Mira tu horario/ }).click();
+  await expect(page).toHaveURL(/#\/horario/);
+  await page.goBack();
+  await expect(primerDia.getByRole('button', { name: /Mira tu horario/ })).toBeDisabled();
+  await primerDia.getByRole('button', { name: /Ficha al llegar/ }).click();
+  // Se ficha ahí mismo, y con eso la tarjeta ya no tiene nada que decir.
+  await page
+    .getByRole('dialog', { name: 'Qué quieres hacer' })
+    .getByRole('button', { name: 'Fichar la entrada' })
+    .click();
+  await expect(primerDia).toHaveCount(0);
+});

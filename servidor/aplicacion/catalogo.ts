@@ -55,6 +55,7 @@ import { guardarMiPanel } from './comandos/guardar-mi-panel.ts';
 import {
   ponerElPeriodoDelWidget,
   yaHeVistoElRecorrido,
+  yaLoHeMirado,
 } from './comandos/lo-que-recuerda-tu-cuenta.ts';
 import {
   elLogoDelTicket,
@@ -381,6 +382,7 @@ import { ventasDelAlmacen } from './consultas/ventas-del-almacen.ts';
 import { catalogoDeReferencia, recetasDeReferencia } from './consultas/catalogo-de-referencia.ts';
 import { elAlta } from './consultas/el-alta.ts';
 import { miAcceso } from './consultas/mi-acceso.ts';
+import { miPrimerDia } from './consultas/mi-primer-dia.ts';
 import { miPanel } from './consultas/mi-panel.ts';
 import { lasCaras } from './consultas/las-caras.ts';
 import { comoVanLosAjustes } from './consultas/como-van-los-ajustes.ts';
@@ -962,6 +964,7 @@ export const catalogo = {
     // M4 · identidad y acceso.
     [quienSoy.nombre]: quienSoy,
     [miAcceso.nombre]: miAcceso,
+    [miPrimerDia.nombre]: miPrimerDia,
     [quienTieneAcceso.nombre]: quienTieneAcceso,
     [quienLlevaLaEmpresa.nombre]: quienLlevaLaEmpresa,
     // M5 · el alta y el catalogo de referencia.
@@ -1267,6 +1270,7 @@ export const catalogo = {
     // Lo que recuerda tu cuenta en todos tus aparatos (0084 · 0066).
     [ponerElPeriodoDelWidget.nombre]: ponerElPeriodoDelWidget,
     [yaHeVistoElRecorrido.nombre]: yaHeVistoElRecorrido,
+    [yaLoHeMirado.nombre]: yaLoHeMirado,
     // Las condiciones al unirse y al cambiar, y el aviso del cartel de los envases (0278).
     [aceptarLasCondiciones.nombre]: aceptarLasCondiciones,
     [guardarElLogoDelTicket.nombre]: guardarElLogoDelTicket,

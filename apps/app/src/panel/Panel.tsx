@@ -60,6 +60,7 @@ import { Agotados } from '../carta/Agotados.tsx';
 import { LineaDelPanel } from '../informar/LineaDelPanel.tsx';
 import { PanelDeGestion } from './PanelDeGestion.tsx';
 import { PuestaEnMarcha } from './PuestaEnMarcha.tsx';
+import { TuPrimerDia } from './TuPrimerDia.tsx';
 import { seEnsena, usarLaPuestaEnMarcha } from '../ganchos/usarLaPuestaEnMarcha.ts';
 
 /**
@@ -222,6 +223,8 @@ export function Panel() {
       <div className="empty:hidden">
         <LineaDelPanel />
       </div>
+      {/* Los tres pasos de quien empieza a trabajar aquí (0285). */}
+      <TuPrimerDia />
 
       {conElDeGestion && (
         <PanelDeGestion

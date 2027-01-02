@@ -328,6 +328,13 @@ export const AJUSTES: readonly Ajuste[] = [
     icono: IconoColor,
     palabras: 'logo marca color imagen',
   },
+  {
+    id: 'logo-en-el-ticket',
+    seccion: 'local',
+    nombre: 'Logo en el ticket',
+    icono: IconoImprimir,
+    palabras: 'logo ticket factura papel impresora imprimir tamaño recibo',
+  },
   // ── Fichajes ──────────────────────────────────────────────────────────────
   {
     id: 'donde-esta-el-local',
@@ -686,6 +693,8 @@ function loVe(ajuste: Ajuste, quien: QuienMira): boolean {
       return tieneLocal;
     // El logo también: un empleado no toca la marca (Richi, 1-ene).
     case 'local':
+      // Los tickets son de Estook TPV (0280).
+      return ajuste.id === 'logo-en-el-ticket' ? loLleva && ajustaElTpv : loLleva;
     case 'fichajes':
       return loLleva;
     case 'costes':

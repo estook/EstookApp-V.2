@@ -3,9 +3,11 @@ import type {
   PapelCompuesto,
   PatillaDelCajon,
   PiezaDelPapel,
+  SitioDelLogo,
   TablaDeLetras,
   TamanoDeLetra,
 } from '@estook/dominio';
+import type { Dibujo } from './dibujo.ts';
 import { enLaTabla } from './letras.ts';
 export { enLaPagina858 } from './letras.ts';
 
@@ -213,6 +215,11 @@ export function enDosColumnas(izquierda: string, derecha: string, ancho: number)
   return [...partes, `${ultima}${' '.repeat(relleno)}${derecha}`];
 }
 
+/** Si encima de esa pieza va el logo del local (0280). */
+export function llevaEncimaElLogo(pieza: PiezaDelPapel, sitio: SitioDelLogo): boolean {
+  return (pieza.tipo === 'texto' || pieza.tipo === 'cortar') && pieza.logoEncima === sitio;
+}
+
 // ── Traducir ─────────────────────────────────────────────────────────────────
 
 function unaPieza(pieza: PiezaDelPapel, impresora: ComoEsLaImpresora): number[] {
@@ -263,16 +270,43 @@ function unaPieza(pieza: PiezaDelPapel, impresora: ComoEsLaImpresora): number[] 
   }
 }
 
+/** Filas por cada `GS v 0`: las chinas con poca memoria no aguantan una imagen entera de golpe. */
+const FILAS_POR_TANDA = 128;
+
+/** Una imagen en ESC/POS (`GS v 0`), en tandas, sin poner la impresora de cero ni cortar. */
+export function losPuntosEnEscPos({ filas: puntos, anchoEnBytes: ancho }: Dibujo): number[] {
+  const bytes: number[] = [];
+  const alto = ancho === 0 ? 0 : Math.floor(puntos.length / ancho);
+  for (let desde = 0; desde < alto; desde += FILAS_POR_TANDA) {
+    const filas = Math.min(FILAS_POR_TANDA, alto - desde);
+    bytes.push(GS, 0x76, 0x30, 0, ancho % 256, Math.floor(ancho / 256), filas % 256, 0);
+    for (let i = desde * ancho; i < (desde + filas) * ancho; i++) bytes.push(puntos[i] ?? 0);
+  }
+  return bytes;
+}
+
+/** El logo del local, ya centrado en su papel, y dónde va (0280). */
+export interface ElLogoEnLetra {
+  readonly sitio: SitioDelLogo;
+  readonly dibujo: Dibujo;
+}
+
 /**
  * **El papel entero, en los bytes que se mandan a la impresora.** Empieza poniéndola de cero y
- * en la página 858; lo demás, pieza a pieza.
+ * en la página 858; lo demás, pieza a pieza, con el logo del local en su sitio si lo lleva.
  */
 export function aEscPos(
   papel: PapelCompuesto,
   impresora: ComoEsLaImpresora = IMPRESORA_DE_80_MM,
+  logo: ElLogoEnLetra | null = null,
 ): Uint8Array {
   const bytes: number[] = empezar(impresora.tabla ?? '858');
-  for (const pieza of papel.piezas) bytes.push(...unaPieza(pieza, impresora));
+  for (const pieza of papel.piezas) {
+    if (logo !== null && llevaEncimaElLogo(pieza, logo.sitio)) {
+      bytes.push(...losPuntosEnEscPos(logo.dibujo));
+    }
+    bytes.push(...unaPieza(pieza, impresora));
+  }
   return Uint8Array.from(bytes);
 }
 

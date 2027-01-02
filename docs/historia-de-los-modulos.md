@@ -4271,3 +4271,7 @@ _2 de enero de 2027._ **Los textos legales, con lo que faltaba para protegernos,
 ### Lo que se informa
 
 _2 de enero de 2027._ **Lo legal se acepta una vez, al unirse, y no se vuelve a poner delante de nadie** ([0279](decisiones/0279-lo-que-se-informa-construido.md), migración 0219, con API). La primera maqueta llevaba un papel para el equipo y una ventana para la ubicación, y Richi dijo que asustaba. Quedó en una frase y un botón. De paso se arregló algo que no era verdad: los textos decían «los metros, no el sitio», y los fichajes guardaban también el sitio.
+
+### El logo en el ticket
+
+_2 de enero de 2027._ **El logo del local sale en su ticket, y ningún ticket lo espera** ([0280](decisiones/0280-el-logo-en-el-ticket.md), migración 0220, con API y la caja 1.20.0). Lo fácil era meterlo en cada ticket, y viajaría con cada cobro. Así que el ticket solo dice dónde va, y la caja lo tiene ya en su disco. Con esto se cierra lo que pide la ley.

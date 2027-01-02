@@ -3,6 +3,7 @@ import {
   elAncho,
   type CaminoDeLaImpresora,
   type ComoSeLeHabla,
+  type ElLogoDelTicket,
   type IdiomaDeLaImpresora,
   type PapelCompuesto,
 } from '@estook/dominio';
@@ -59,6 +60,8 @@ export interface LosCaminosDeFuera {
   papelPorLaRed(direccion: string): Promise<ComoEstaElPapel | 'no_responde'>;
   contestaEnLaRed(direccion: string): Promise<boolean>;
   unBytePorLaRed(direccion: string, pregunta: Uint8Array): Promise<number | null>;
+  /** El logo del local que tiene guardado la caja (0280). Nulo: los tickets salen sin él. */
+  readonly logo?: ElLogoDelTicket | null;
 }
 
 const SIN_AYUDANTE: ComoSalio = { salio: false, porque: 'Falta el ayudante de la caja' };
@@ -99,7 +102,7 @@ export class LosCaminos {
       const r = await ayudante.opos(impresora.direccion, 'abrir');
       return { salio: r.salio, porque: r.porque };
     }
-    const manda = comoSeManda(papel, como, elAncho(impresora.anchoMm), impresora.camino ?? 'red');
+    const manda = this.comoVaEste(papel, como, impresora);
     switch (manda.como) {
       case 'nada':
         return { salio: false, porque: manda.porque };
@@ -136,6 +139,19 @@ export class LosCaminos {
           laImagenEn(como.idioma, dibujos, manda.papel, como.cajon.patilla),
         );
       }
+    }
+  }
+
+  /** **El papel sale siempre** (0280): si el logo diera guerra, sale sin él. */
+  private comoVaEste(papel: PapelCompuesto, como: ComoSeLeHabla, impresora: ImpresoraParaMandar) {
+    const ancho = elAncho(impresora.anchoMm);
+    const camino = impresora.camino ?? 'red';
+    try {
+      return comoSeManda(papel, como, ancho, camino, this.fuera.logo ?? null);
+    } catch {
+      const { version, piezas, pegatina } = papel;
+      const sinLogo = { version, piezas, ...(pegatina === undefined ? {} : { pegatina }) };
+      return comoSeManda(sinLogo, como, ancho, camino);
     }
   }
 

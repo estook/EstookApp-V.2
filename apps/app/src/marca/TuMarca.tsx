@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { puedeEditar } from '@estook/permisos';
 import {
   Aviso,
   Boton,
@@ -11,6 +13,9 @@ import {
   usarSeVeOscuro,
 } from '@estook/ui';
 import { usarSesion } from '../sesion/Sesion.tsx';
+import type { ComoVaElLogoDelTicket } from '../ajustes/contrato.ts';
+import { CLAVE_DE_COMO_VAN } from '../ganchos/usarLosAjustes.ts';
+import { imagenDe, losPuntosDelLogo } from './elLogoDelTicket.ts';
 import { reducirImagen } from './reducirImagen.ts';
 
 /**
@@ -56,7 +61,8 @@ export const COLORES_DE_PARTIDA = [
 ] as const;
 
 export function TuMarca() {
-  const { yo, cliente, refrescar } = usarSesion();
+  const { yo, cliente, permisos, refrescar } = usarSesion();
+  const cache = useQueryClient();
   const seVeOscuro = usarSeVeOscuro();
 
   const local = yo?.local ?? null;
@@ -119,11 +125,37 @@ export function TuMarca() {
         return;
       }
       await refrescar();
+      await elDelTicketTambien(fichero);
     } catch {
       setAviso('No hemos podido leer esa imagen. Prueba con un PNG o un JPG.');
     }
 
     setTrabajando(false);
+  }
+
+  /**
+   * **Si sale en el ticket, también el del ticket** (0280), con el tamaño y el sitio que tenía. Si no se puede, el
+   * logo nuevo ya está puesto: la fila «Logo en el ticket» dice que sale el de antes.
+   */
+  async function elDelTicketTambien(fichero: File) {
+    if (!puedeEditar(permisos, 'accion.ajustes_del_tpv')) return;
+    try {
+      const va = await cliente.consultar<ComoVaElLogoDelTicket>('el_logo_del_ticket');
+      if (!va.ok || !va.datos.puesto) return;
+      const puntos = losPuntosDelLogo(await imagenDe(fichero), va.datos.tamano);
+      if (puntos === null) return;
+      const { tamano, sitio } = va.datos;
+      await cliente.ejecutar('guardar_el_logo_del_ticket', {
+        puesto: true,
+        tamano,
+        sitio,
+        ...puntos,
+      });
+    } catch {
+      // Lo dice su fila.
+    } finally {
+      await cache.invalidateQueries({ queryKey: [CLAVE_DE_COMO_VAN] });
+    }
   }
 
   async function quitarElLogo() {

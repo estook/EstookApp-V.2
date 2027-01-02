@@ -33,6 +33,7 @@ const LO_QUE_TRAE: Readonly<Record<string, string>> = {
     'La caja avisa al momento a los demás aparatos, y al cerrar resta lo devuelto con tarjeta.',
   '1.18.0': 'Imprime las etiquetas de cocina en una impresora de pegatinas.',
   '1.19.0': 'Más segura por dentro. Todo sigue igual.',
+  '1.20.0': 'El logo de tu local sale en el ticket y en la factura.',
 };
 
 export function loQueTrae(version: string): string {

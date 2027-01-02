@@ -11,6 +11,7 @@ import type { LoQueSeSabe } from './comoVanLosAjustes.ts';
 import { usarLaHojaAbierta } from '../ganchos/usarLaHojaAbierta.ts';
 import { Filas, type DeLaSeccion } from './Filas.tsx';
 import { HojaDelAjuste, type PieDeLaHoja } from './HojaDelAjuste.tsx';
+import { LaHojaDelLogoEnElTicket } from './LogoEnElTicket.tsx';
 import { LaSubidaQueAvisa } from './LaSubidaQueAvisa.tsx';
 
 interface LoDeDentro {
@@ -48,6 +49,9 @@ export function DelLocal({
   return (
     <>
       <Filas ajustes={ajustes} sabe={sabe} />
+      {abierto?.id === 'logo-en-el-ticket' && (
+        <LaHojaDelLogoEnElTicket ajuste={abierto} soloMirar={soloMirar} alCerrar={cerrar} />
+      )}
       {abierto !== null && dentro !== undefined && (
         <HojaDelAjuste
           ajuste={abierto}

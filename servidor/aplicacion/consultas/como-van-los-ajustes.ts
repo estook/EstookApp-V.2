@@ -12,6 +12,7 @@ import { elLocalDeLaSesion, laOrganizacionDeLaSesion } from '../alta.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { enQueVaElCobro, type EnQueVaElCobro } from '../comandos/cobro-con-tarjeta.ts';
 import { tieneCartaSubida } from '../comandos/la-carta-online.ts';
+import { elLogoGuardado, type ElLogoGuardado } from '../el-logo-del-ticket.ts';
 import { loDelLocal } from '../facturacion.ts';
 import { laTiendaDeGlovo } from '../glovo.ts';
 import { losAjustesDeLaCartaOnline } from '../la-carta-online.ts';
@@ -71,6 +72,8 @@ export interface ComoVanLosAjustes {
     readonly preciosConIva: boolean | null;
     readonly sirveMenus: boolean | null;
   } | null;
+  /** El logo en el ticket (0280). Nulo sin Estook TPV o a quien no lleva sus Ajustes. */
+  readonly logoDelTicket: ElLogoGuardado | null;
   /** En puntos: 30 es el 30 %. Nulo a quien no los pone. */
   readonly objetivos: {
     readonly genero: number | null;
@@ -205,6 +208,10 @@ export const comoVanLosAjustes = consulta<Record<string, never>, ComoVanLosAjust
       paraOtroDia: (fila.para_otro_dia ?? []).filter(sePuedeDejar),
       conPin: fila.con_pin,
       local: puede.editar('app.ajustes') ? elLocal(fila) : null,
+      logoDelTicket:
+        conTpv && puede.editar('accion.ajustes_del_tpv')
+          ? await elLogoGuardado(contexto, localId)
+          : null,
       objetivos: puede.editar('accion.poner_objetivos')
         ? await losObjetivos(contexto, localId)
         : null,

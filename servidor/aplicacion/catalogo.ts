@@ -56,6 +56,11 @@ import {
   ponerElPeriodoDelWidget,
   yaHeVistoElRecorrido,
 } from './comandos/lo-que-recuerda-tu-cuenta.ts';
+import {
+  elLogoDelTicket,
+  guardarElLogoDelTicket,
+  probarElLogoDelTicket,
+} from './comandos/el-logo-del-ticket.ts';
 import { aceptarLasCondiciones, yaHeVistoElCartelDeEnvases } from './comandos/las-condiciones.ts';
 import { cerrarSesion } from './comandos/cerrar-sesion.ts';
 import { entrarEnDemostracion, salirDeLaDemostracion } from './comandos/demostracion.ts';
@@ -993,6 +998,7 @@ export const catalogo = {
     [elMenuEnPdf.nombre]: elMenuEnPdf,
     // El cartel de los envases, en A4 o en A5 (0278).
     [elCartelDeEnvasesEnPdf.nombre]: elCartelDeEnvasesEnPdf,
+    [elLogoDelTicket.nombre]: elLogoDelTicket,
     // Y tu zona: lo último que encontró Fogón, comparado con tus precios de hoy.
     [miZona.nombre]: miZona,
     // M9 · 2 · Fichas y escandallos (0087): la lista con «sin ficha», cada ficha con su
@@ -1249,6 +1255,8 @@ export const catalogo = {
     [yaHeVistoElRecorrido.nombre]: yaHeVistoElRecorrido,
     // Las condiciones al unirse y al cambiar, y el aviso del cartel de los envases (0278).
     [aceptarLasCondiciones.nombre]: aceptarLasCondiciones,
+    [guardarElLogoDelTicket.nombre]: guardarElLogoDelTicket,
+    [probarElLogoDelTicket.nombre]: probarElLogoDelTicket,
     [yaHeVistoElCartelDeEnvases.nombre]: yaHeVistoElCartelDeEnvases,
     // M7 · el local en Google (0040): buscarlo, elegirlo y traer su ficha otra vez.
     [buscarMiLocalEnGoogle.nombre]: buscarMiLocalEnGoogle,

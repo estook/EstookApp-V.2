@@ -5,6 +5,8 @@ anteriores vive aquí, de la más nueva a la más vieja ([0063](../decisiones/00
 Los textos de las versiones 1.1 a 1.3 son los que llevaba cada cabecera, tal cual: por eso
 hablan de «la Evolución» y de «Estook Enlace», que entonces se llamaban así.
 
+**El 2 de enero de 2027, con el logo en el ticket** ([0280](../decisiones/0280-el-logo-en-el-ticket.md)), sin cambiar de versión: la ficha M35 del **Plan** está entera y pasa a [las hechas](../modulos-hechos.md); y el **Anexo** (4.7) dice dónde va el logo.
+
 **El 2 de enero de 2027, con lo que se informa, construido** ([0279](../decisiones/0279-lo-que-se-informa-construido.md)), sin cambiar de versión: el **Plan** da por hecha la parte 3 de M35; le queda el logo en el ticket.
 
 **El 2 de enero de 2027, con lo que se informa, corto** ([0278](../decisiones/0278-lo-que-se-informa-corto.md), con la maqueta **aprobada por Richi**), sin cambiar de versión: el **Plan** dice en M35 que se acepta al unirse, sin papel para el equipo, y en M36 quita ese papel.

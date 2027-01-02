@@ -472,6 +472,8 @@ namespace Estook
             string tipo = Texto(r, "tipo");
             if (tipo == "cambio_de_mesa") return MedirElCambio(r, puntos).Alto;
             if (tipo == "raya") return alto;
+            // El logo del local (0280), con su aire por encima y por debajo.
+            if (tipo == "logo") return Numero(r, "alto", 0) + 2 * AIRE_DEL_LOGO;
             if (tipo == "qr")
             {
                 int lado = new List<object>(Lista2(Valor(r, "filas"))).Count;
@@ -482,6 +484,35 @@ namespace Estook
         }
 
         const int AIRE_DE_LA_BANDA = 6;
+        // El mismo de `logo.ts`, en puntos.
+        const int AIRE_DEL_LOGO = 12;
+
+        // Los puntos del logo, centrados. **Si vinieran mal, el ticket sale sin él**: nunca lo para.
+        static void DibujarElLogo(Graphics g, Dictionary<string, object> r, int puntos, float y)
+        {
+            int anchoEnBytes = Numero(r, "anchoEnBytes", 0), alto = Numero(r, "alto", 0);
+            byte[] filas;
+            try { filas = Convert.FromBase64String(Texto(r, "filas")); }
+            catch (FormatException) { return; }
+            if (anchoEnBytes < 1 || alto < 1 || filas.Length != anchoEnBytes * alto) return;
+            int ancho = anchoEnBytes * 8;
+            int x0 = Math.Max(0, (puntos - ancho) / 2), y0 = (int)y + AIRE_DEL_LOGO;
+            for (int fy = 0; fy < alto; fy++)
+            {
+                // De tramo negro en tramo negro: un rectángulo por cada uno, y no uno por punto.
+                int desde = -1;
+                for (int fx = 0; fx <= ancho; fx++)
+                {
+                    bool negro = fx < ancho && (filas[fy * anchoEnBytes + fx / 8] & (0x80 >> (fx % 8))) != 0;
+                    if (negro && desde < 0) desde = fx;
+                    else if (!negro && desde >= 0)
+                    {
+                        g.FillRectangle(Brushes.Black, x0 + desde, y0 + fy, fx - desde, 1);
+                        desde = -1;
+                    }
+                }
+            }
+        }
 
         static IEnumerable<object> Lista2(object v)
         {
@@ -504,6 +535,11 @@ namespace Estook
             if (tipo == "cambio_de_mesa")
             {
                 DibujarElCambio(g, r, puntos, y);
+                return;
+            }
+            if (tipo == "logo")
+            {
+                DibujarElLogo(g, r, puntos, y);
                 return;
             }
             if (tipo == "qr")

@@ -69,6 +69,7 @@ import {
 } from './la-cola.ts';
 import { ElCentro, SOLO_POR_DENTRO } from './el-centro.ts';
 import { ElFirmador } from './el-firmador.ts';
+import { ElLogoDeLaCaja, pedirConLaVersionDelLogo } from './el-logo.ts';
 import { abrirEnWindows, mirarLoQueDiceWindows } from './windows.ts';
 import {
   ESQUEMA_DE_LA_CAJA,
@@ -138,7 +139,12 @@ const caminos = new LosCaminos({
   papelPorLaRed: (direccion) => comoEstaLaImpresora(direccion),
   contestaEnLaRed: (direccion) => contesta(direccion),
   unBytePorLaRed: (direccion, pregunta) => preguntarUnByte(direccion, pregunta),
+  get logo() {
+    return elLogo?.elDeAhora(laHuella) ?? null;
+  },
 });
+/** El logo del ticket (0280), desde que arranca el programa. */
+let elLogo: ElLogoDeLaCaja | null = null;
 let centro: ElCentro | null = null;
 let laHuella: string | null = null;
 /** Lo que dijo Windows la última vez, y cuándo (0124). */
@@ -222,6 +228,11 @@ function leerDelDisco(fichero: string): string | null {
   const leido = readFileSync(fichero);
   const datos = leido.subarray(1);
   return leido[0] === 'C'.charCodeAt(0) ? safeStorage.decryptString(datos) : datos.toString('utf8');
+}
+
+/** El logo del ticket, para que salga también sin internet (0280). */
+function elFicheroDelLogo(): string {
+  return join(app.getPath('userData'), 'logo-del-ticket.dat');
 }
 
 /** **Lo del firmador, en el disco** (0158): la clave del certificado, cifrada con la cuenta de Windows. */
@@ -358,11 +369,17 @@ function conectar(datos: LoQueNecesitaLaCaja): void {
   cola = new LaColaEnMarcha(
     {
       leerLaCola: async () => {
-        const respuesta = await cliente.ejecutar<LaColaQueDaLaApi>('la_cola_de_la_caja', {
-          llave: datos.llave,
-          // Desde la 1.3.0 (T6 · 2 · 1, 0136) sabe imprimir el papel con el QR tributario.
-          papeles: VERSION_DEL_PAPEL_CON_PEGATINA,
-        });
+        // Desde la 1.20.0 (0280) dice qué logo tiene, para que solo baje el nuevo.
+        const respuesta = await pedirConLaVersionDelLogo(
+          (logo) =>
+            cliente.ejecutar<LaColaQueDaLaApi>('la_cola_de_la_caja', {
+              llave: datos.llave,
+              // Desde la 1.3.0 (T6 · 2 · 1, 0136) sabe imprimir el papel con el QR tributario.
+              papeles: VERSION_DEL_PAPEL_CON_PEGATINA,
+              ...logo,
+            }),
+          elLogo?.laVersion(laHuella) ?? null,
+        );
         if (!respuesta.ok) {
           // No es una caja, o la desvincularon: no hay nada que imprimir aquí.
           if (
@@ -374,6 +391,8 @@ function conectar(datos: LoQueNecesitaLaCaja): void {
           }
           throw new Error(respuesta.error.codigo);
         }
+        // Antes de imprimir esta vuelta: si acaba de cambiar, el primer ticket ya sale con el suyo.
+        if (laHuella !== null) elLogo?.saber(laHuella, respuesta.datos.logo);
         return respuesta.datos;
       },
       apuntar: async (lo: LoQueSeApunta) => {
@@ -852,6 +871,12 @@ if (!app.requestSingleInstanceLock()) {
       });
       if (centro.loLlegado().length > 0 || leerElCentro() !== null) void empezarElCentro();
       firmador = crearElFirmador();
+      elLogo = new ElLogoDeLaCaja({
+        leer: () => leerDelDisco(elFicheroDelLogo()),
+        guardar: (texto) => {
+          escribirEnElDisco(elFicheroDelLogo(), texto);
+        },
+      });
       void firmador.alArrancar().catch(() => undefined);
       // Lo que dice Windows cambia poco: se mira cada pocos minutos, sin parar nada.
       setInterval(() => {

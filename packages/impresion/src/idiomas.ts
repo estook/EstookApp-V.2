@@ -6,10 +6,12 @@ import {
   type AnchoDelPapel,
   type CaminoDeLaImpresora,
   type ComoSeLeHabla,
+  type ElLogoDelTicket,
   type IdiomaDeLaImpresora,
   type LoQueSeDibuja,
   type PapelCompuesto,
   type PatillaDelCajon,
+  type PuntosDelLogo,
   type SensorDelCajon,
   type TablaDeLetras,
   type TamanoDeLetra,
@@ -23,12 +25,15 @@ import {
   enDosColumnas,
   enLineas,
   ESC_T_DE_LA_TABLA,
+  llevaEncimaElLogo,
+  losPuntosEnEscPos,
   PUNTOS_POR_MM,
   type ComoEsLaImpresora,
 } from './escpos.ts';
 import { aStarLinea, elCajonEnStarGrafico, elCajonEnStarLinea, laImagenEnStar } from './star.ts';
 import { enLaTabla } from './letras.ts';
 import type { Dibujo } from './dibujo.ts';
+import { elLogoCentrado, elLogoQueSale, type ElLogoQueSale } from './logo.ts';
 import { losPuntosDeLaPegatina, type PegatinaParaDibujar } from './pegatinas.ts';
 
 export type { Dibujo } from './dibujo.ts';
@@ -82,7 +87,9 @@ export type Renglon =
       /** Una fila por módulo: «1» negro, «0» blanco. */
       readonly filas: readonly string[];
       readonly puntosPorModulo: number;
-    };
+    }
+  /** El logo del local, en puntos y centrado (0280). Si no se puede pintar, queda su hueco. */
+  | ({ readonly tipo: 'logo' } & PuntosDelLogo);
 
 /** Un trozo del papel hasta su corte, con lo que va después: cortar y abrir el cajón. */
 export interface TrozoParaDibujar {
@@ -153,7 +160,11 @@ function loDibujado(d: LoQueSeDibuja, columnas: number): Renglon[] {
  * **El papel, listo para dibujar**: las mismas líneas que en letra (partidas a las mismas columnas),
  * en trozos hasta cada corte. Así se ve igual que en letra, en cualquier impresora.
  */
-export function paraDibujar(papel: PapelCompuesto, ancho: AnchoDelPapel): PapelParaDibujar {
+export function paraDibujar(
+  papel: PapelCompuesto,
+  ancho: AnchoDelPapel,
+  logo: ElLogoQueSale | null = null,
+): PapelParaDibujar {
   const columnas = lasColumnas(ancho);
   const puntos = losPuntosDeAncho(ancho);
   const trozos: TrozoParaDibujar[] = [];
@@ -165,6 +176,9 @@ export function paraDibujar(papel: PapelCompuesto, ancho: AnchoDelPapel): PapelP
     cajon = false;
   };
   for (const pieza of papel.piezas) {
+    if (logo !== null && llevaEncimaElLogo(pieza, logo.sitio)) {
+      renglones.push({ tipo: 'logo', ...logo.puntos });
+    }
     switch (pieza.tipo) {
       case 'texto': {
         if (pieza.siSeDibuja !== undefined) {
@@ -216,8 +230,6 @@ export function paraDibujar(papel: PapelCompuesto, ancho: AnchoDelPapel): PapelP
 
 // ── La imagen, en cada idioma ─────────────────────────────────────────────────
 
-/** Filas por cada `GS v 0`: las chinas con poca memoria no aguantan una imagen entera de golpe. */
-const FILAS_POR_TANDA = 128;
 const CORTAR_EN_ESCPOS = [ESC, 0x64, 4, GS, 0x56, 0x42, 0x00];
 
 /** **La imagen en ESC/POS** (`GS v 0`), en tandas, con su corte y su cajón. */
@@ -227,13 +239,7 @@ export function laImagenEnEscPos(
 ): Uint8Array {
   const bytes: number[] = [ESC, 0x40];
   for (const trozo of trozos) {
-    const ancho = trozo.anchoEnBytes;
-    const alto = ancho === 0 ? 0 : Math.floor(trozo.filas.length / ancho);
-    for (let desde = 0; desde < alto; desde += FILAS_POR_TANDA) {
-      const filas = Math.min(FILAS_POR_TANDA, alto - desde);
-      bytes.push(GS, 0x76, 0x30, 0, ancho % 256, Math.floor(ancho / 256), filas % 256, 0);
-      for (let i = desde * ancho; i < (desde + filas) * ancho; i++) bytes.push(trozo.filas[i] ?? 0);
-    }
+    for (const byte of losPuntosEnEscPos(trozo)) bytes.push(byte);
     if (trozo.cortar) bytes.push(...CORTAR_EN_ESCPOS);
     if (trozo.cajon) bytes.push(...elCajonEnEscPos(patilla));
   }
@@ -316,6 +322,7 @@ export function comoSeManda(
   como: ComoSeLeHabla,
   ancho: AnchoDelPapel,
   camino: CaminoDeLaImpresora = 'red',
+  elDeLaCaja: ElLogoDelTicket | null = null,
 ): ComoSeManda {
   const patilla = como.cajon.patilla;
   if (papel.pegatina !== undefined) {
@@ -356,15 +363,21 @@ export function comoSeManda(
         return { como: 'nada', porque: 'Esta impresora no tiene cajón' };
     }
   }
-  if (como.idioma === 'controlador') return { como: 'pagina', papel: paraDibujar(papel, ancho) };
+  const logo = elLogoQueSale(papel, elDeLaCaja, como, ancho, camino);
+  const dibujado = () => paraDibujar(papel, ancho, logo);
+  if (como.idioma === 'controlador') return { como: 'pagina', papel: dibujado() };
   if (como.idioma === 'star_grafico' || como.letras === 'imagen') {
-    return { como: 'imagen', papel: paraDibujar(papel, ancho) };
+    return { como: 'imagen', papel: dibujado() };
   }
+  const enLetra =
+    logo === null ? null : { sitio: logo.sitio, dibujo: elLogoCentrado(logo.puntos, ancho) };
   const impresora = laImpresoraDe(como, ancho);
   const bytes =
-    como.idioma === 'star_linea' ? aStarLinea(papel, impresora) : aEscPos(papel, impresora);
+    como.idioma === 'star_linea'
+      ? aStarLinea(papel, impresora, enLetra)
+      : aEscPos(papel, impresora, enLetra);
   return seDibujaElTachado(papel, como, ancho, camino)
-    ? { como: 'imagen', papel: paraDibujar(papel, ancho), siNoSeDibuja: bytes }
+    ? { como: 'imagen', papel: dibujado(), siNoSeDibuja: bytes }
     : { como: 'bytes', bytes };
 }
 

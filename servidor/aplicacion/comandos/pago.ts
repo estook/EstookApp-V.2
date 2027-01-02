@@ -3,13 +3,13 @@ import {
   CORREO_DE_AYUDA,
   LOCALES_SIN_HABLAR_CON_NOSOTROS,
   comoCodigoDeVendedor,
-  claveDelPrecio,
   duranteEnLetra,
-  elPrecioConOferta,
+  elPrecioDeTodosConOferta,
   elPrecioEnLetra,
-  laCuota,
   porQueNoSePausaEnLetra,
   comoEsElNif,
+  losDeCadaPlan,
+  loQueSePagaPor,
   porQueNoSePuedePausar,
   type CodigoDePlan,
   type EscalonDeOferta,
@@ -19,6 +19,15 @@ import {
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { decidirDestino, guardarContexto } from '../acceso.ts';
 import { laOrganizacionDeLaSesion } from '../alta.ts';
+import {
+  cadaUnoAlQueTenia,
+  cambiarLaCuota,
+  laCuotaPorLocal,
+  sinLoPedido,
+  sinLosQueNoHaEmpezado,
+  todosA,
+  vanEnPlanesDistintos,
+} from '../cada-local-su-plan.ts';
 import { elCuponDeLaPagina, guardarSuOferta, laQueSeLleva, susOfertas } from '../la-oferta.ts';
 import {
   guardarLosDatosFiscales,
@@ -36,6 +45,7 @@ import {
   laSuscripcionDe,
   losPagos,
   losPlanesAbiertos,
+  sabeDePlanesPorLocal,
   type FilaDeSuscripcion,
 } from '../pago.ts';
 import {
@@ -43,6 +53,7 @@ import {
   cambiarLoQueSePaga,
   elDiaQueEmpezariaLaPausa,
   elMomentoQueSeVio,
+  lasLineasDe,
   losLocalesDelCambio,
   losLocalesQueSePagan,
   losQueQuedan,
@@ -72,7 +83,7 @@ const nifYNombre = {
  * Con qué datos sale la factura (0231), **con el domicilio en sus casillas** (0281). Opcional en Gestión; en los
  * demás planes, el NIF es obligatorio. La app de antes manda la dirección de corrido: se le sigue cogiendo.
  */
-const losDatosDeLaFactura = z.union([
+export const losDatosDeLaFactura = z.union([
   z
     .object({
       ...nifYNombre,
@@ -87,17 +98,17 @@ const losDatosDeLaFactura = z.union([
     .strict(),
   z.object({ ...nifYNombre, direccion: z.string().trim().min(5).max(300) }).strict(),
 ]);
-type LaFactura = z.infer<typeof losDatosDeLaFactura>;
+export type LaFactura = z.infer<typeof losDatosDeLaFactura>;
 
 /** El código postal que trae, para saber si la cuota lleva IVA. La app de antes no lo manda aparte. */
-const suCodigoPostal = (datos: LaFactura | undefined) =>
+export const suCodigoPostal = (datos: LaFactura | undefined) =>
   datos !== undefined && 'codigo_postal' in datos ? datos.codigo_postal : undefined;
 
 /**
  * Los pone en el cliente de Stripe y **en la ficha de la empresa**, de donde los cogen la facturación, el cobro
  * con tarjeta y la tienda (0281). El NIF, mirado antes: Stripe no comprueba su letra.
  */
-async function ponerLaFactura(
+export async function ponerLaFactura(
   contexto: Contexto,
   organizacionId: string,
   cliente: string,
@@ -123,7 +134,7 @@ async function ponerLaFactura(
  * **Próximamente** (0160): Esencial y Pay se enseñan, pero no se contratan todavía. Quien ya
  * tenía el plan sigue con él, y puede cambiar de mensual a anual o volver a él de la Pausa.
  */
-async function noSiEsProximamente(
+export async function noSiEsProximamente(
   contexto: Contexto,
   plan: CodigoDePlan,
   elQueTiene: CodigoDePlan | null,
@@ -153,10 +164,11 @@ function elAvisoDelPago(
 /** «Con tu oferta pagas 55,20 € más IVA al mes el primer mes, y después 69 €.» Nulo sin descuento. */
 function loQuePagaConSuOferta(
   escalones: readonly EscalonDeOferta[],
-  { plan, intervalo, locales }: LoQuePaga,
+  paga: LoQuePaga,
   llevaIva: boolean,
 ): string | null {
-  const p = elPrecioConOferta(escalones, plan, intervalo, laCuota(plan, intervalo, locales) ?? 0);
+  const { intervalo } = paga;
+  const p = elPrecioDeTodosConOferta(escalones, paga);
   if (p.antes === null) return null;
   const despues = p.despues.map((x) => `${elPrecioEnLetra(x)} €`);
   const luego =
@@ -217,10 +229,58 @@ export const entradaEmpezarAPagar = z
      * nosotros.
      */
     locales: z.number().int().min(1).max(LOCALES_SIN_HABLAR_CON_NOSOTROS).optional(),
+    /** El plan de cada uno, si no van todos en el mismo (0286): uno por local, en su orden. Manda sobre `plan`. */
+    planes: z
+      .array(z.enum(['gestion', 'esencial', 'pro', 'pay']))
+      .min(1)
+      .max(LOCALES_SIN_HABLAR_CON_NOSOTROS)
+      .optional(),
     /** Con dos ofertas, cuál: la del código de su vendedor o la que hay para todos (0247). */
     oferta: z.enum(['codigo', 'general']).optional(),
   })
   .strict();
+
+/** Lo que se va a pagar: un plan para todos, o el de cada uno. Nunca menos locales de los que hay. */
+function loQueVaAPagar(
+  { plan, intervalo, locales, planes }: z.infer<typeof entradaEmpezarAPagar>,
+  activos: number,
+): LoQuePaga {
+  const todos = Math.max(1, activos, locales ?? 1, planes?.length ?? 1);
+  // Si falta alguno por decir, el de la cuenta.
+  const cada = Array.from({ length: todos }, (_, i) => planes?.[i] ?? plan);
+  return loQueSePagaPor(cada, intervalo) ?? { plan, intervalo, locales: todos };
+}
+
+/**
+ * Los locales que ya hay, con el plan que se les ha puesto en «Elige tu plan», en su orden. Se apunta antes de
+ * pagar: al volver de Stripe ya está cada uno en el suyo. Con todos en el mismo, ninguno lleva el suyo aparte.
+ */
+async function cadaUnoConElSuyo(
+  contexto: Contexto,
+  organizacionId: string,
+  paga: LoQuePaga,
+  planes: readonly CodigoDePlan[],
+): Promise<void> {
+  if (!(await sabeDePlanesPorLocal(contexto))) {
+    if (paga.porPlan == null) return;
+    throw new FalloDeAplicacion('no_existe', {
+      porque: 'Estook se está actualizando. Vuelve a probar en un rato.',
+    });
+  }
+  const locales = await contexto.sql<{ id: string }[]>`
+    select id::text as id from estook.local
+     where organizacion_id = ${organizacionId}::uuid and activo order by creado_en, id
+  `;
+  await contexto.sql`
+    select estook.poner_los_planes(${organizacionId}::uuid, ${JSON.stringify(
+      locales.map(({ id }, i) => ({
+        id,
+        plan: paga.porPlan == null ? null : (planes[i] ?? paga.plan),
+        pide: null,
+      })),
+    )}::text::jsonb)
+  `;
+}
 
 /**
  * La página de pago de Stripe, para la organización de la sesión.
@@ -256,19 +316,15 @@ export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url
       throw new FalloDeAplicacion('pago_no_disponible');
     }
 
-    await noSiEsProximamente(contexto, entrada.plan, null);
-    await queAlliHayaTickets(
-      contexto,
-      organizacionId,
-      entrada.plan,
-      suCodigoPostal(entrada.factura),
-    );
+    const paga = loQueVaAPagar(entrada, fila.localesActivos);
+    const { plan } = paga;
+    for (const { plan: uno } of losDeCadaPlan(paga)) {
+      await noSiEsProximamente(contexto, uno, null);
+      await queAlliHayaTickets(contexto, organizacionId, uno, suCodigoPostal(entrada.factura));
+    }
     const catalogo = await elCatalogo(contexto);
-    const locales = Math.max(1, fila.localesActivos, entrada.locales ?? 1);
-    const plan = entrada.plan;
-    const precio = catalogo.precios[claveDelPrecio(plan, entrada.intervalo, locales)];
-    if (precio === undefined)
-      throw new FalloDeAplicacion('faltan_datos', { campos: ['intervalo'] });
+    const lineas = await lasLineasDe(contexto, paga);
+    await cadaUnoConElSuyo(contexto, organizacionId, paga, entrada.planes ?? []);
 
     // El cliente de Stripe, uno por organización y modo.
     let cliente = fila.stripeModo === pagos.modo ? fila.stripeCliente : null;
@@ -317,18 +373,12 @@ export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url
     const diasDePrueba = primeraVez ? (oferta?.dias ?? fila.diasDePrueba) : null;
     const escalones = oferta?.escalones ?? [];
     await guardarSuOferta(contexto, organizacionId, oferta);
-    const cupon = await elCuponDeLaPagina(
-      contexto,
-      escalones,
-      { plan, intervalo: entrada.intervalo },
-      diasDePrueba !== null,
-    );
+    const cupon = await elCuponDeLaPagina(contexto, escalones, paga, diasDePrueba !== null);
     const app = laAppPublica();
     const pago = await conStripe(contexto, () =>
       pagos.crearPago({
         cliente,
-        precio,
-        cantidad: locales,
+        lineas,
         diasDePrueba,
         organizacionId,
         iva: llevaIva ? catalogo.iva : catalogo.sinIva,
@@ -336,11 +386,7 @@ export const empezarAPagar = comando<z.infer<typeof entradaEmpezarAPagar>, { url
         cancelar: `${app}?pago=cancelado`,
         aviso: elAvisoDelPago(
           diasDePrueba,
-          loQuePagaConSuOferta(
-            escalones,
-            { plan, intervalo: entrada.intervalo, locales },
-            llevaIva,
-          ),
+          loQuePagaConSuOferta(escalones, paga, llevaIva),
           llevaIva,
         ),
         cupon,
@@ -527,11 +573,16 @@ export const cambiarDePlan = comando<
         quien,
         'vuelve de la Pausa',
         elMomentoQueSeVio(contexto, entrada.momento),
+        await cadaUnoAlQueTenia(contexto, organizacionId, fila),
       );
       return { plan, intervalo: fila.vuelveAIntervalo ?? 'mes', cuando: 'hoy' };
     }
 
     await noSiEsProximamente(contexto, plan, fila.plan);
+    if (vanEnPlanesDistintos(fila)) {
+      const cuando = await cambiarATodos(contexto, organizacionId, fila, entrada, quien);
+      return { plan, intervalo: pausar ? 'mes' : entrada.intervalo, cuando };
+    }
     // Quien ya tenía Estook TPV puede cambiar cómo paga: lo que no se hace es venderlo donde no va a funcionar.
     if (fila.plan === 'gestion' || fila.plan === 'esencial') {
       await queAlliHayaTickets(contexto, organizacionId, plan, suCodigoPostal(entrada.factura));
@@ -564,6 +615,57 @@ export const cambiarDePlan = comando<
   },
 });
 
+/**
+ * Un cambio para todos cuando cada uno lleva el suyo (0286). Con el plan mayor —el que sale como el de la
+ * cuenta— **cada uno sigue en el que tiene** y solo cambia cada cuánto se paga, o se quita lo pedido; con otro,
+ * o con la Pausa, pasan todos a ese. Los que se van a cerrar siguen igual.
+ */
+export async function laCuotaDeTodosEn(
+  contexto: Contexto,
+  organizacionId: string,
+  fila: FilaDeSuscripcion,
+  { plan, intervalo }: { readonly plan: CodigoDePlan; readonly intervalo: Intervalo },
+) {
+  const antes = await laCuotaPorLocal(contexto, organizacionId, fila);
+  if (plan === 'pausa') {
+    return { antes, cuota: todosA(antes, 'pausa'), cada: { ...antes.cada, luego: 'mes' as const } };
+  }
+  const cuota = plan === fila.plan ? antes.cuota : todosA(antes, plan);
+  if (intervalo === antes.cada.hoy) {
+    // El de hoy, otra vez: se quita lo que hubiera pedido.
+    return {
+      antes,
+      cuota: plan === fila.plan ? sinLoPedido(antes) : cuota,
+      cada: { hoy: intervalo, luego: intervalo },
+    };
+  }
+  // De mes a año se paga hoy, y quita lo pedido. De año a mes espera, y lo de cada uno sigue.
+  return intervalo === 'ano' || antes.enPrueba
+    ? { antes, cuota: sinLoPedido({ cuota }), cada: { hoy: intervalo, luego: intervalo } }
+    : { antes, cuota, cada: { hoy: antes.cada.hoy, luego: intervalo } };
+}
+
+async function cambiarATodos(
+  contexto: Contexto,
+  organizacionId: string,
+  fila: FilaDeSuscripcion & { stripeSuscripcion: string },
+  entrada: z.infer<typeof entradaCambiarDePlan>,
+  quien: string,
+): Promise<'hoy' | 'al_acabar' | 'igual'> {
+  if (entrada.plan !== 'pausa')
+    queNoPagueUnAnoDeMas(fila, { plan: entrada.plan, intervalo: entrada.intervalo });
+  const { antes, ...despues } = await laCuotaDeTodosEn(contexto, organizacionId, fila, entrada);
+  return cambiarLaCuota(
+    contexto,
+    organizacionId,
+    fila.stripeSuscripcion,
+    antes,
+    { ...despues, ...elMomentoQueSeVio(contexto, entrada.momento) },
+    quien,
+    entrada.plan === 'pausa' ? 'pide la Pausa' : `cambia a ${entrada.plan} (${entrada.intervalo})`,
+  );
+}
+
 /** Quita la bajada pedida, o la Pausa, si todavía no ha llegado el día (0227). */
 export const quitarElCambioPedido = comando<Record<string, never>, { quitado: true }>({
   nombre: 'quitar_el_cambio_pedido',
@@ -578,6 +680,19 @@ export const quitarElCambioPedido = comando<Record<string, never>, { quitado: tr
       throw new FalloDeAplicacion('no_existe', { porque: 'No hay ningún cambio pedido.' });
     }
     const quien = `persona:${contexto.personaId ?? ''}`;
+    if (vanEnPlanesDistintos(fila)) {
+      const antes = await laCuotaPorLocal(contexto, organizacionId, fila);
+      await cambiarLaCuota(
+        contexto,
+        organizacionId,
+        fila.stripeSuscripcion,
+        antes,
+        { cuota: sinLoPedido(antes), cada: { hoy: antes.cada.hoy, luego: antes.cada.hoy } },
+        quien,
+        'quita lo que había pedido',
+      );
+      return { quitado: true };
+    }
     if (losQueSeCierran(fila) > 0 && fila.plan !== null) {
       // Un local que se va a cerrar no es un cambio de plan: sigue pedido (0234).
       await cambiarLoQueSePaga(
@@ -658,6 +773,21 @@ export async function laCuotaSigueALosLocales(
   if (suya === null || suya.deLaCasa || suya.esEjemplo || !tieneStripe(suya, pagos.modo)) return;
   const fila = await conSusCierres(contexto, organizacionId, suya);
   if (fila.estado !== 'activa' && fila.estado !== 'prueba' && fila.estado !== 'impago') return;
+  if (vanEnPlanesDistintos(fila)) {
+    // Con cada uno en su plan, un local nuevo se paga al crearlo o al volver a abrirlo, que es donde se sabe cuál.
+    if (!bajar) return;
+    const antes = await laCuotaPorLocal(contexto, organizacionId, fila);
+    await cambiarLaCuota(
+      contexto,
+      organizacionId,
+      fila.stripeSuscripcion,
+      antes,
+      { cuota: sinLosQueNoHaEmpezado(antes) },
+      `persona:${contexto.personaId ?? ''}`,
+      'solo tiene estos locales',
+    );
+    return;
+  }
   await losLocalesQueSePagan(
     contexto,
     organizacionId,

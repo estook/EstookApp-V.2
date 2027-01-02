@@ -158,11 +158,13 @@ export async function laCuenta(
       locales: number | null;
       desde: string | null;
       hasta: string | null;
+      /** De la 0224. */
+      partes: { plan: CodigoDePlan; locales: number; sin_iva: number }[] | null;
     }[]
   >`
     select id, organizacion_id, cobrado_en::text as cobrado_en, importe, sin_iva, plan, locales,
-           desde::text as desde, hasta::text as hasta
-      from plataforma.cobro where modo = ${modo}
+           desde::text as desde, hasta::text as hasta, to_jsonb(c) -> 'partes' as partes
+      from plataforma.cobro c where modo = ${modo}
   `;
   const devoluciones = await sql<
     {
@@ -205,6 +207,7 @@ export async function laCuenta(
           // De los de antes de la 0207 no se apuntó de qué eran: se cuentan como lo que paga hoy.
           plan: (c.plan ?? cliente.plan) as CodigoDePlan | null,
           locales: c.locales ?? 1,
+          partes: c.partes?.map((p) => ({ plan: p.plan, locales: p.locales, sinIva: p.sin_iva })),
           desde,
           hasta:
             c.hasta !== null

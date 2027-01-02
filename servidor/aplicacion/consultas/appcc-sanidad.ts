@@ -90,7 +90,7 @@ import {
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { enBase64, hacerElPdf, hechoEl, laMarcaDelLocal, type UnPdf } from '../documentos.ts';
 import { diaEnLargo } from '../como-se-dice-el-appcc.ts';
-import { laOrganizacionEsDeGestion } from '../pago.ts';
+import { estaEnGestion } from '../pago.ts';
 import { misLocalesDelCentro } from './centro-de-control.ts';
 import { comoLista } from '../listas.ts';
 import { loQuePuedeEnVarios } from '../lo-que-puede.ts';
@@ -572,7 +572,7 @@ export async function elLoteEntero(
   `;
 
   const servido = await loServidoDeLosLotes(contexto, localId, ids);
-  const enGestion = await esDeGestionEsteLocal(contexto);
+  const enGestion = await estaEnGestion(contexto);
   const porPlato = new Map<string, { platoId: string | null; nombre: string; servidos: number }>();
   for (const s of servido) {
     const clave = s.platoId ?? s.plato;
@@ -640,11 +640,6 @@ export async function elLoteEntero(
 /** Medio plato devuelto sigue siendo un plato que salió: nunca se cuenta de menos. */
 const platosEnteros = (n: number) => -Math.trunc(-n - 0.999);
 
-async function esDeGestionEsteLocal(contexto: Contexto): Promise<boolean> {
-  const organizacionId = contexto.sesion?.organizacionId ?? null;
-  return organizacionId !== null && (await laOrganizacionEsDeGestion(contexto, organizacionId));
-}
-
 /** Uno o varios, separados por comas: una consulta viaja en la dirección, y ahí todo es texto. */
 const UN_LOTE = '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}';
 const losLotes = z
@@ -702,7 +697,7 @@ export const appccLaRetirada = consulta<{ retirada_id: string }, LaRetirada>({
       ...retirada,
       hora: horaEnElLocal(new Date(retirada.abiertaEn), plan.zonaHoraria),
       puede: puede[0] ?? { agotar: false, devolver: false, tirar: false },
-      sinVentas: await esDeGestionEsteLocal(contexto),
+      sinVentas: await estaEnGestion(contexto),
       avisoParaSanidad: await elTextoParaSanidad(contexto, localId, plan, retirada),
     });
   },

@@ -2,13 +2,13 @@ import {
   comoEscalones,
   conSuDescuento,
   elMesDelCliente,
-  loQueDescuentaElCobro,
+  loQueDescuentaATodos,
+  losDeCadaPlan,
   losEscalonesDelGeneral,
   losTramosDelPlan,
-  type CodigoDePlan,
   type DescuentoGeneral,
   type EscalonDeOferta,
-  type Intervalo,
+  type LoQuePaga,
   type PlanConOferta,
   type TipoDeCodigo,
 } from '@estook/dominio';
@@ -20,10 +20,10 @@ import {
 import type { Contexto } from './contrato.ts';
 import {
   conStripe,
-  delNombreDelPrecio,
   elCatalogo,
   enNombreDelSistema,
   hoyEnMadrid,
+  loQuePagaEnStripe,
   losPagos,
   sigueViva,
 } from './pago.ts';
@@ -231,23 +231,18 @@ async function losDeEsta(
 const loHaPuestoAlguien = (s: SuscripcionDeStripe) =>
   s.cupones.some((c) => loQueDescuentaElCupon(c) === null);
 
-export interface UnPago {
-  readonly plan: CodigoDePlan;
-  readonly intervalo: Intervalo;
-}
-
 /** Cuánto le descuenta su oferta en un cobro de ese día, en tanto por ciento. Sin oferta, nulo. */
 export async function loQueLeDescuenta(
   contexto: Contexto,
   s: SuscripcionDeStripe,
-  de: UnPago,
+  de: LoQuePaga,
   dia: Date,
 ): Promise<number | null> {
   if (s.primerCobro === null || loHaPuestoAlguien(s)) return null;
   const escalones = await losDeEsta(contexto, s);
   return escalones === null
     ? null
-    : loQueDescuentaElCobro(escalones, de, elMesDelCliente(new Date(s.primerCobro), dia));
+    : loQueDescuentaATodos(escalones, de, elMesDelCliente(new Date(s.primerCobro), dia));
 }
 
 /**
@@ -257,7 +252,7 @@ export async function loQueLeDescuenta(
 export async function elCuponDelCobro(
   contexto: Contexto,
   s: SuscripcionDeStripe,
-  de: UnPago,
+  de: LoQuePaga,
   dia: Date,
 ): Promise<{ readonly cupon?: string | null }> {
   const menos = await loQueLeDescuenta(contexto, s, de, dia);
@@ -278,7 +273,7 @@ export async function ponerLaOfertaAlDia(
 ): Promise<boolean> {
   if (!sigueViva(s)) return false;
   const suya = await laOfertaDe(contexto, organizacionId);
-  const de = delNombreDelPrecio(s.clave);
+  const de = loQuePagaEnStripe(s.lineas);
   if (
     suya === null ||
     de === null ||
@@ -304,7 +299,7 @@ export async function ponerLaOfertaAlDia(
 
   const pagos = losPagos(contexto);
   const mes = elMesDelCliente(primerCobro, new Date(s.periodoHasta));
-  const menos = loQueDescuentaElCobro(suya.escalones, de, mes);
+  const menos = loQueDescuentaATodos(suya.escalones, de, mes);
   // Lo que se le va a cobrar, para el admin y sus correos (0077): sin esto decía el precio sin rebajar.
   if (s.importe !== null) {
     await contexto.sql`
@@ -325,7 +320,7 @@ export async function ponerLaOfertaAlDia(
   await conStripe(contexto, async () => {
     // El calendario de una bajada que ya entró sigue puesto un periodo más, y ya no hace nada.
     if (s.calendario !== null) await pagos.soltar(s.calendario);
-    await pagos.cambiarSuscripcion(s.id, { linea: s.linea, cupon });
+    await pagos.cambiarSuscripcion(s.id, { cupon });
   });
   return true;
 }
@@ -362,12 +357,15 @@ export async function elCuponDe(contexto: Contexto, cupon: CuponQueHaceFalta): P
 export async function elCuponDeLaPagina(
   contexto: Contexto,
   escalones: readonly EscalonDeOferta[],
-  de: UnPago,
+  de: LoQuePaga,
   conPrueba: boolean,
 ): Promise<string | null> {
-  const porcentaje = loQueDescuentaElCobro(escalones, de, 1);
+  const porcentaje = loQueDescuentaATodos(escalones, de, 1);
   if (porcentaje === 0) return null;
-  const [{ a }] = losTramosDelPlan(escalones, de.plan);
+  // Con cada local en su plan (0286), hasta el primero en que a alguno le cambia.
+  const hasta = losDeCadaPlan(de).map(({ plan }) => losTramosDelPlan(escalones, plan)[0].a);
+  const acaban = hasta.flatMap((mes) => (mes === null ? [] : [mes]));
+  const a = acaban.length === 0 ? null : Math.min(...acaban);
   if (a !== null && conPrueba) return null;
   const unPeriodo = de.intervalo === 'ano' ? 12 : 1;
   return elCuponDe(contexto, {

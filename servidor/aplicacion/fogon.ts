@@ -20,6 +20,7 @@ import {
 } from '@estook/dominio';
 import { FogonNoContesta, type ModeloDeFogon, type PeticionAFogon } from '../ia/modelo.ts';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
+import { elPlanDelLocal } from './pago.ts';
 import { FalloDeAplicacion, falloQueSeGuarda, type Contexto } from './contrato.ts';
 
 /**
@@ -77,13 +78,19 @@ export async function comoEstaFogon(contexto: Contexto): Promise<ComoEstaFogon> 
   if (fila === undefined) return { habla: false, porque: 'apagado_cliente' };
   if (fila.como === 'apagado_general') return { habla: false, porque: 'apagado_general' };
   if (fila.como !== 'encendido') return { habla: false, porque: 'apagado_cliente' };
+  // Los créditos son los del plan de este local (0286).
+  const suyo = await elPlanDelLocal(contexto, {
+    organizacionId: sesion.organizacionId,
+    localId: sesion.localId,
+  });
+  const plan = suyo === null ? fila.plan : suyo.plan;
   // La clave, lo último: con Fogón encendido y sin clave es cosa nuestra, y se dice.
   if (contexto.fogon == null) return { habla: false, porque: 'sin_clave' };
   return {
     habla: true,
-    creditosDelMes: creditosDelPlan(fila.plan, fila.de_la_casa),
+    creditosDelMes: creditosDelPlan(plan, fila.de_la_casa),
     enGestion: esDeGestion({
-      plan: fila.plan as CodigoDePlan | null,
+      plan: plan as CodigoDePlan | null,
       deLaCasa: fila.de_la_casa,
       esEjemplo: false,
     }),

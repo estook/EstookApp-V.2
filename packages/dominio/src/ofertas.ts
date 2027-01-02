@@ -1,7 +1,13 @@
 import { centimos, porFraccion } from './dinero.ts';
 import { enMinuscula } from './facturacion.ts';
 import type { CodigoDePlan } from './registro.ts';
-import type { Intervalo } from './suscripcion.ts';
+import {
+  laCuota,
+  laCuotaDe,
+  losDeCadaPlan,
+  type Intervalo,
+  type LoQuePaga,
+} from './suscripcion.ts';
 import { comoCodigoDeVendedor } from './vendedores.ts';
 
 /**
@@ -182,6 +188,28 @@ export function loQueDescuentaElCobro(
 }
 
 /**
+ * El de un cobro con **cada local en su plan** (0286). Stripe rebaja la factura entera con un solo cupón, y la
+ * oferta puede ser distinta en cada plan: va el tanto por ciento que deja justo lo mismo.
+ */
+export function loQueDescuentaATodos(
+  escalones: readonly EscalonDeOferta[],
+  de: LoQuePaga,
+  mes: number,
+): number {
+  const { intervalo } = de;
+  const cada = losDeCadaPlan(de).map(({ plan, locales }) => ({
+    cuesta: (laCuota(plan, intervalo, 1) ?? 0) * locales,
+    menos: loQueDescuentaElCobro(escalones, { plan, intervalo }, mes),
+  }));
+  const [primero] = cada;
+  if (primero === undefined) return 0;
+  if (cada.every((c) => c.menos === primero.menos)) return primero.menos;
+  const todo = cada.reduce((suma, c) => suma + c.cuesta, 0);
+  const menos = cada.reduce((suma, c) => suma + c.cuesta * c.menos, 0);
+  return Math.trunc((menos / todo) * 100 + 0.5) / 100;
+}
+
+/**
  * En qué mes está un cliente un día, contado desde su primer cobro, que es el mes 1. Un cobro del 31 cae
  * el 28 o el 30 en los meses cortos, y ese día ya empieza el mes.
  */
@@ -250,6 +278,26 @@ export function elPrecioConOferta(
     meses: primero.a,
     despues: siguen.map((t) => conSuDescuento(normal, t.menos)),
   };
+}
+
+/**
+ * Lo mismo con **cada local en su plan** (0286): cada tramo lleva el tanto por ciento que le toca a toda la
+ * factura, que es como lo cobra Stripe.
+ */
+export function elPrecioDeTodosConOferta(
+  escalones: readonly EscalonDeOferta[],
+  paga: LoQuePaga,
+): PrecioConOferta {
+  const { plan, intervalo } = paga;
+  const normal = laCuotaDe(paga) ?? 0;
+  if (paga.porPlan == null || plan === 'pausa') {
+    return elPrecioConOferta(escalones, plan, intervalo, normal);
+  }
+  const deTodos = escalones.map((e) => ({
+    ...e,
+    menos: { ...e.menos, [plan]: loQueDescuentaATodos([{ ...e, meses: null }], paga, 1) },
+  }));
+  return elPrecioConOferta(deTodos, plan, intervalo, normal);
 }
 
 // ── Dicho en palabras ────────────────────────────────────────────────────────

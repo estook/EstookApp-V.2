@@ -1,7 +1,11 @@
 import {
   NOMBRE_DE_LA_ACTIVIDAD,
+  losDeCadaPlan,
+  planPorCodigo,
   type ActividadDeCliente,
+  type CodigoDePlan,
   type OrigenDeLlegada,
+  type PorPlan,
 } from '@estook/dominio';
 
 /** Lo que deja un cliente o un vendedor en un mes, antes de los gastos fijos. */
@@ -30,6 +34,8 @@ export interface ClienteEnLista {
   readonly diasQuedan: number | null;
   readonly estado: string;
   readonly plan: string | null;
+  /** Cuántos locales van en cada plan, si no van todos en el mismo (0286). Sin definir, la API de antes. */
+  readonly porPlan?: PorPlan | null;
   readonly intervalo: string | null;
   readonly locales: number;
   readonly cuota: number | null;
@@ -306,4 +312,15 @@ export function loUltimo(accion: string, entidad: string): string {
 export function cuantoLlevaDeCliente(dias: number): string {
   if (dias === 0) return 'de alta hoy';
   return dias === 1 ? '1 día de cliente' : `${String(dias)} días de cliente`;
+}
+
+/** «Pro», o «Pro y Gestión» si cada local lleva el suyo (0286). */
+export function losPlanesDe(c: Pick<ClienteEnLista, 'plan' | 'porPlan' | 'locales'>): string {
+  return losDeCadaPlan({
+    plan: c.plan as CodigoDePlan,
+    locales: c.locales,
+    porPlan: c.porPlan ?? null,
+  })
+    .map(({ plan }) => planPorCodigo(plan)?.nombre ?? plan)
+    .join(' y ');
 }

@@ -31,7 +31,7 @@ import {
 } from '../contrato.ts';
 import { avisar, quienesPuedenRecibir } from '../avisos.ts';
 import { queElAparatoNoEsteParado } from '../los-intentos.ts';
-import { comoEstaAhora, enNombreDelSistema, laSuscripcionDe } from '../pago.ts';
+import { comoEstaAhora, enNombreDelSistema, laSuscripcionDelLocal } from '../pago.ts';
 import { abrirElTurno, acabarLaPausa, cerrarElTurno, empezarLaPausa } from './fichar.ts';
 
 /**
@@ -145,9 +145,13 @@ export async function quienEsElPin(
  */
 export async function laCuentaDejaFichar(
   contexto: Contexto,
-  aparato: Pick<ElAparato, 'organizacionId'>,
+  aparato: Pick<ElAparato, 'organizacionId' | 'localId'>,
 ): Promise<void> {
-  const suscripcion = await laSuscripcionDe(contexto, aparato.organizacionId);
+  const suscripcion = await laSuscripcionDelLocal(
+    contexto,
+    aparato.organizacionId,
+    aparato.localId,
+  );
   if (suscripcion === null) return;
   const { como } = comoEstaAhora(suscripcion, contexto.ahora);
   if (!dejaEscribir(como)) throw new FalloDeAplicacion('cuenta_en_solo_lectura');

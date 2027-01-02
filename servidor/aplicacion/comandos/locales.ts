@@ -1,6 +1,15 @@
 import { z } from 'zod';
-import { laCuotaSigueALosLocales } from './pago.ts';
-import { comoCodigo, numeroDelPaso } from '@estook/dominio';
+import { comoCodigo, enUnoSinEmpezar, numeroDelPaso, type CodigoDePlan } from '@estook/dominio';
+import { laCuentaQuieta } from './cada-local-su-plan.ts';
+import { laCobraStripe } from './cerrar-un-local.ts';
+import { laCuotaSigueALosLocales, laMia } from './pago.ts';
+import {
+  cambiarLaCuota,
+  conUnoMas,
+  elPlanDeUnoNuevo,
+  laCuotaPorLocal,
+  vanEnPlanesDistintos,
+} from '../cada-local-su-plan.ts';
 import { publicar } from '../../eventos/bandeja.ts';
 import { laOrganizacionDeLaSesion, respondido } from '../alta.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
@@ -76,6 +85,46 @@ async function codigoLibre(
   });
 }
 
+// ── Su sitio en la cuota (0286) ──────────────────────────────────────────────
+
+/**
+ * La cuota local por local, **leída antes de crearlo** y con la cuenta quieta. Nula si van todos en el mismo plan
+ * y no se ha dicho otro: la cuota sube como siempre.
+ */
+async function laCuotaAntesDeCrear(contexto: Contexto, conSuPlan: boolean) {
+  if (contexto.pagos === null) return null;
+  const { organizacionId, fila: suya } = await laMia(contexto);
+  if (!laCobraStripe(contexto, suya)) return null;
+  if (!conSuPlan && !vanEnPlanesDistintos(suya)) return null;
+  const { fila } = await laCuentaQuieta(contexto);
+  return {
+    organizacionId,
+    id: fila.stripeSuscripcion,
+    antes: await laCuotaPorLocal(contexto, organizacionId, fila),
+  };
+}
+
+/** El local nuevo, en uno pagado y sin empezar; y si no queda, uno más, que se cobra hoy. */
+async function ocuparSuSitio(
+  contexto: Contexto,
+  { organizacionId, id, antes }: NonNullable<Awaited<ReturnType<typeof laCuotaAntesDeCrear>>>,
+  localId: string,
+  plan: CodigoDePlan | null,
+): Promise<void> {
+  const cuota =
+    enUnoSinEmpezar(antes.cuota, localId, plan) ??
+    conUnoMas(antes, plan ?? elPlanDeUnoNuevo(antes.cuota), localId);
+  await cambiarLaCuota(
+    contexto,
+    organizacionId,
+    id,
+    antes,
+    { cuota, mantieneLoPedido: true },
+    `persona:${contexto.personaId ?? ''}`,
+    'un local más',
+  );
+}
+
 // ── Crear un local ───────────────────────────────────────────────────────────
 
 export const entradaCrearLocal = z
@@ -83,6 +132,8 @@ export const entradaCrearLocal = z
     nombre: z.string().trim().min(1).max(120),
     /** El local del que se copia la configuración. Nulo = uno nuevo y vacío. */
     duplicar_de: z.guid().nullable().optional(),
+    /** Su plan (0286). Sin decirlo, el de uno pagado y sin empezar; y si no hay, uno más en el de la cuenta. */
+    plan: z.enum(['gestion', 'esencial', 'pro', 'pay']).optional(),
     area_id: z.guid().nullable().optional(),
   })
   .strict();
@@ -203,6 +254,7 @@ export const crearLocal = comando<EntradaCrearLocal, SalidaCrearLocal>({
     // saltado, y entonces la tarjeta del Panel lo ofrece —«¿qué tipo de local
     // tienes?»— sin volver a meter a nadie en el asistente entero. Que es
     // exactamente para lo que se hizo esa tarjeta en M5.
+    const suCuota = await laCuotaAntesDeCrear(contexto, entrada.plan !== undefined);
     const EMPIEZA_EN = numeroDelPaso('donde_esta');
     const seSalta = modelo === null ? ['tipo_de_local'] : [];
 
@@ -275,7 +327,8 @@ export const crearLocal = comando<EntradaCrearLocal, SalidaCrearLocal>({
 
     // Y la cuota sigue a los locales (0048): uno más, uno más en Stripe, prorrateado.
     // Si Stripe no contesta, no se crea el local: mejor eso que un local sin cobrar.
-    await laCuotaSigueALosLocales(contexto, organizacionId);
+    if (suCuota === null) await laCuotaSigueALosLocales(contexto, organizacionId);
+    else await ocuparSuSitio(contexto, suCuota, localId, entrada.plan ?? null);
 
     return { localId, codigo, duplicado: modelo !== null };
   },

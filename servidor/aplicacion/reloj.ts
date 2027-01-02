@@ -1,11 +1,18 @@
 import {
   DIAS_QUE_SE_GUARDA_UN_AVISO,
   comoEstaLaCuenta,
+  conOtroPlan,
+  elCorreoDeFinDePausa,
   elCorreoDeHoy,
-  laCuota,
+  elCorreoDeLosSinEmpezar,
+  laCuotaDe,
   tocaVolverDeLaPausa,
   type LaPausa,
   type CodigoDePlan,
+  type CorreoDeLaCuenta,
+  type LoPagadoSinEmpezar,
+  type LoQueSabeElReloj,
+  type PorPlan,
   type EstadoDeSuscripcion,
   type FechaOperativa,
   type Intervalo,
@@ -37,6 +44,8 @@ import { avisarDeQueElCorreoNoSale } from './correo-que-no-sale.ts';
 import { avisarDeLosIntentosFallidos } from './los-intentos-fallidos.ts';
 import { correoDeLaCuenta } from './correos.ts';
 import { losQueLlevanDemasiado } from './emitir.ts';
+import { cambiarLaCuota, laCuotaPorLocal } from './cada-local-su-plan.ts';
+import { deUnoEnUno } from './los-intentos.ts';
 import { cambiarLoQueSePaga, volverDeLaPausa } from './lo-que-se-paga.ts';
 import { cerrarLosQueTocan, soltarSusPlataformas } from './cerrar-un-local.ts';
 import { ponerLaOfertaAlDia, sabeDeOfertas } from './la-oferta.ts';
@@ -45,7 +54,9 @@ import {
   conSusCierres,
   enNombreDelSistema,
   hoyEnMadrid,
+  laSuscripcionDe,
   pagoConTarjetaDePrueba,
+  sabeDePlanesPorLocal,
 } from './pago.ts';
 import { avisarDeLoSinResolver } from './appcc.ts';
 import { avisarDeLosPapeles } from './appcc-sanidad.ts';
@@ -217,6 +228,113 @@ async function lasPausas(
       },
     ]),
   );
+}
+
+// ── Cada local con su plan (0286) ────────────────────────────────────────────
+
+async function losQueVanPorPlan(contexto: Contexto): Promise<Map<string, PorPlan>> {
+  if (!(await sabeDePlanesPorLocal(contexto))) return new Map();
+  const filas = await contexto.sql<{ organizacion_id: string; por_plan: PorPlan | null }[]>`
+    select organizacion_id, por_plan from estook.los_planes_de_cada_cuenta()
+  `;
+  return new Map(
+    filas.flatMap((f) => (f.por_plan === null ? [] : [[f.organizacion_id, f.por_plan] as const])),
+  );
+}
+
+interface LaPausaDeUno {
+  readonly organizacionId: string;
+  readonly localId: string;
+  readonly nombre: string;
+  readonly empezo: FechaOperativa;
+  readonly vuelveA: CodigoDePlan;
+}
+
+async function lasPausasDeUnLocal(contexto: Contexto): Promise<readonly LaPausaDeUno[]> {
+  if (!(await sabeDePlanesPorLocal(contexto))) return [];
+  const filas = await contexto.sql<
+    {
+      organizacion_id: string;
+      local_id: string;
+      nombre: string;
+      pausa_empezo: string;
+      vuelve_a_plan: string;
+    }[]
+  >`
+    select organizacion_id, local_id, nombre, to_char(pausa_empezo, 'YYYY-MM-DD') as pausa_empezo,
+           vuelve_a_plan
+      from estook.las_pausas_de_un_local()
+  `;
+  return filas.map((f) => ({
+    organizacionId: f.organizacion_id,
+    localId: f.local_id,
+    nombre: f.nombre,
+    empezo: f.pausa_empezo as FechaOperativa,
+    vuelveA: f.vuelve_a_plan as CodigoDePlan,
+  }));
+}
+
+/** Uno que llega a sus seis meses vuelve al plan que tenía. Los demás, y lo que hubieran pedido, siguen igual. */
+async function volverDeLaPausaDeUno(contexto: Contexto, pausa: LaPausaDeUno): Promise<void> {
+  const { organizacionId, localId, vuelveA } = pausa;
+  await deUnoEnUno(contexto, 'suscripcion', organizacionId);
+  const suya = await laSuscripcionDe(contexto, organizacionId);
+  const id = suya?.stripeSuscripcion ?? null;
+  if (suya === null || id === null) return;
+  const fila = await conSusCierres(contexto, organizacionId, suya);
+  const antes = await laCuotaPorLocal(contexto, organizacionId, fila);
+  await cambiarLaCuota(
+    contexto,
+    organizacionId,
+    id,
+    antes,
+    { cuota: conOtroPlan(antes.cuota, { localId }, vuelveA, antes.enPrueba) },
+    'reloj',
+    'la Pausa de un local llega a sus seis meses',
+  );
+}
+
+/** Lo que se paga y no ha empezado, por empresa: para el correo de una semana antes del cobro. */
+async function losPagadosSinEmpezar(
+  contexto: Contexto,
+): Promise<Map<string, Omit<LoPagadoSinEmpezar, 'nombre'>>> {
+  if (!(await sabeDePlanesPorLocal(contexto))) return new Map();
+  const filas = await contexto.sql<
+    { organizacion_id: string; cobro_el: string; sin_crear: number; a_medias: string[] }[]
+  >`
+    select organizacion_id, to_char(cobro_el, 'YYYY-MM-DD') as cobro_el, sin_crear, a_medias
+      from estook.lo_pagado_sin_empezar()
+  `;
+  return new Map(
+    filas.map((f) => [
+      f.organizacion_id,
+      { cobroEl: f.cobro_el as FechaOperativa, sinCrear: f.sin_crear, aMedias: f.a_medias },
+    ]),
+  );
+}
+
+/** Los correos de hoy de una cuenta: el suyo, el de cada local que vuelve de la Pausa y el de los sin empezar. */
+function losCorreosDeHoy(
+  cuenta: LoQueSabeElReloj,
+  pausas: readonly LaPausaDeUno[],
+  sinEmpezar: Omit<LoPagadoSinEmpezar, 'nombre'> | undefined,
+  ahora: Date,
+  hoy: FechaOperativa,
+): readonly CorreoDeLaCuenta[] {
+  const delAvisoDeSiempre = elCorreoDeHoy(cuenta, ahora, hoy);
+  const s = cuenta.suscripcion;
+  if (s.conTarjetaDePrueba || s.deLaCasa || s.esEjemplo || cuenta.cancelaAlAcabar === true) {
+    return delAvisoDeSiempre === null ? [] : [delAvisoDeSiempre];
+  }
+  return [
+    delAvisoDeSiempre,
+    ...pausas.map(({ nombre, empezo, vuelveA }) =>
+      elCorreoDeFinDePausa(nombre, { empezo, vuelveA }, hoy, true),
+    ),
+    sinEmpezar === undefined
+      ? null
+      : elCorreoDeLosSinEmpezar({ nombre: cuenta.nombre, ...sinEmpezar }, hoy),
+  ].flatMap((c) => (c === null ? [] : [c]));
 }
 
 /** Algo del reloj que falla se apunta y no para lo demás. */
@@ -518,6 +636,10 @@ async function elDiario(
   // Antes que los correos, que dicen lo que se va a cobrar.
   await sinPararElReloj(contexto, 'repasar los descuentos', () => repasarLasOfertas(contexto));
   const cuotas = await lasCuotasDeStripe(contexto);
+  // Con cada local en su plan (0286): cuántos van en cada uno, y los que se pausaron solos.
+  const porPlan = await losQueVanPorPlan(contexto);
+  const pausasDeUno = await lasPausasDeUnLocal(contexto);
+  const sinEmpezar = await losPagadosSinEmpezar(contexto);
 
   let correos = 0;
   let cuadrados = 0;
@@ -547,12 +669,15 @@ async function elDiario(
     }
 
     // En Pausa (0135): cuándo empezó y a qué vuelve, para avisar y para volver a los seis meses.
-    const enPausa = plan === 'pausa' ? (pausas.get(cuenta.organizacion_id) ?? null) : null;
+    const suyas = pausasDeUno.filter((p) => p.organizacionId === cuenta.organizacion_id);
+    // Si se pausaron por separado, cada local vuelve el día que le toca: de la empresa no hay nada que avisar.
+    const enPausa =
+      plan === 'pausa' && suyas.length === 0 ? (pausas.get(cuenta.organizacion_id) ?? null) : null;
     const pausa: LaPausa | null =
       enPausa === null ? null : { empezo: enPausa.empezo, vuelveA: enPausa.vuelveA };
 
-    // 1 · El correo de hoy.
-    const correo = elCorreoDeHoy(
+    // 1 · Los correos de hoy.
+    const correosDeHoy = losCorreosDeHoy(
       {
         nombre: cuenta.nombre,
         suscripcion,
@@ -560,38 +685,45 @@ async function elDiario(
           plan === null
             ? null
             : (cuotas.get(`${cuenta.organizacion_id}:${cuenta.stripe_modo ?? ''}`) ??
-              laCuota(plan, intervalo, cuenta.locales_pagados ?? 1)),
+              laCuotaDe({
+                plan,
+                intervalo,
+                locales: cuenta.locales_pagados ?? 1,
+                porPlan: porPlan.get(cuenta.organizacion_id),
+              })),
         pausa,
         cancelaAlAcabar: cuenta.cancela_al_acabar,
       },
+      suyas,
+      sinEmpezar.get(cuenta.organizacion_id),
       contexto.ahora,
       hoy,
     );
-    if (correo !== null && contexto.correo !== null && cuenta.correos.length > 0) {
+    for (const correo of correosDeHoy) {
+      if (contexto.correo === null || cuenta.correos.length === 0) break;
       const nuevo = await contexto.sql<{ tipo: string }[]>`
         insert into plataforma.correo_de_la_cuenta (organizacion_id, tipo, clave)
         values (${cuenta.organizacion_id}, ${correo.tipo}, ${correo.clave})
         on conflict do nothing
         returning tipo
       `;
-      if (nuevo.length > 0) {
-        try {
-          for (const para of cuenta.correos) {
-            await contexto.correo.mandar(correoDeLaCuenta(para, correo));
-          }
-          correos += 1;
-        } catch (fallo) {
-          fallos += 1;
-          // Se deja sin apuntar, para que lo intente el latido siguiente.
-          await contexto.sql`
-            delete from plataforma.correo_de_la_cuenta
-             where organizacion_id = ${cuenta.organizacion_id} and tipo = ${correo.tipo} and clave = ${correo.clave}
-          `;
-          await apuntarUnFallo(fallo, {
-            mensaje: 'el correo de la cuenta no ha salido',
-            correlacionId: contexto.correlacionId,
-          });
+      if (nuevo.length === 0) continue;
+      try {
+        for (const para of cuenta.correos) {
+          await contexto.correo.mandar(correoDeLaCuenta(para, correo));
         }
+        correos += 1;
+      } catch (fallo) {
+        fallos += 1;
+        // Se deja sin apuntar, para que lo intente el latido siguiente.
+        await contexto.sql`
+          delete from plataforma.correo_de_la_cuenta
+           where organizacion_id = ${cuenta.organizacion_id} and tipo = ${correo.tipo} and clave = ${correo.clave}
+        `;
+        await apuntarUnFallo(fallo, {
+          mensaje: 'el correo de la cuenta no ha salido',
+          correlacionId: contexto.correlacionId,
+        });
       }
     }
 
@@ -635,12 +767,31 @@ async function elDiario(
       continue;
     }
 
-    // 2 · Los locales, cuadrados con Stripe.
-    const cobraEsto =
+    // 1 ter · La de un solo local (0286), cada una en su día.
+    const laCobra =
       pagos !== null &&
       cuenta.stripe_suscripcion !== null &&
       cuenta.stripe_modo === pagos.modo &&
-      !cuenta.de_la_casa &&
+      !cuenta.de_la_casa;
+    for (const pausa of laCobra && !cuenta.cancela_al_acabar ? suyas : []) {
+      if (!tocaVolverDeLaPausa(pausa.empezo, hoy)) continue;
+      try {
+        await volverDeLaPausaDeUno(contexto, pausa);
+        cuadrados += 1;
+      } catch (fallo) {
+        fallos += 1;
+        await apuntarUnFallo(fallo, {
+          mensaje: 'un local no ha podido volver de la Pausa',
+          correlacionId: contexto.correlacionId,
+        });
+      }
+    }
+
+    // 2 · Los locales, cuadrados con Stripe. Con cada uno en su plan no se adivina cuál falta: lo apunta
+    // `poner_los_planes_al_dia`, y avisa si no cuadra.
+    const cobraEsto =
+      laCobra &&
+      !porPlan.has(cuenta.organizacion_id) &&
       plan !== null &&
       plan !== 'pausa' &&
       (cuenta.estado === 'activa' || cuenta.estado === 'prueba') &&

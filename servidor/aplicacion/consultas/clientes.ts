@@ -8,7 +8,7 @@ import {
   estaEnLaPestana,
   estaEnPausa,
   fechaEnLetra,
-  laCuota,
+  laCuotaDe,
   laOfertaEnPalabras,
   type ActividadDeCliente,
   type CodigoDePlan,
@@ -16,6 +16,7 @@ import {
   type EstadoDeSuscripcion,
   type FechaOperativa,
   type Intervalo,
+  type PorPlan,
   type OrigenDeLlegada,
   type PestanaDeClientes,
 } from '@estook/dominio';
@@ -24,7 +25,12 @@ import { lasComisiones, loDeCadaCliente, type LoQueGanaConUnCliente } from '../c
 import { comoLista } from '../listas.ts';
 import { laOfertaDeLaFila, sabeDeOfertas } from '../la-oferta.ts';
 import { loQueQuedaEsteMes, porCadaCliente, type LoQueNosDeja } from '../rentabilidad.ts';
-import { hoyEnMadrid, pagoConTarjetaDePrueba, sabeDeQuienVuelve } from '../pago.ts';
+import {
+  hoyEnMadrid,
+  pagoConTarjetaDePrueba,
+  sabeDeQuienVuelve,
+  sabeDePlanesPorLocal,
+} from '../pago.ts';
 
 /**
  * Los clientes, en el admin (A2 · decisión 0041 · panel de administración 2).
@@ -50,6 +56,8 @@ export interface ClienteEnLista {
   readonly diasQuedan: number | null;
   readonly estado: string;
   readonly plan: string | null;
+  /** Cuántos locales van en cada plan, si no van todos en el mismo (0286). `plan` es entonces el mayor. */
+  readonly porPlan: PorPlan | null;
   readonly intervalo: string | null;
   readonly locales: number;
   /** Lo que paga en cada cobro —al mes o al año—, en céntimos. Nulo sin plan o de la casa. */
@@ -119,6 +127,19 @@ function elModoDeStripe(modo: string | null): ClienteEnLista['modo'] {
   return null;
 }
 
+/** Cuántos locales van en cada plan, hoy y en lo que han pedido: solo de las cuentas que no los llevan iguales. */
+async function losPlanesDeCadaCuenta(
+  contexto: Contexto,
+): Promise<ReadonlyMap<string, { readonly hoy: PorPlan | null; readonly luego: PorPlan | null }>> {
+  if (!(await sabeDePlanesPorLocal(contexto))) return new Map();
+  const filas = await contexto.sql<
+    { organizacion_id: string; por_plan: PorPlan | null; pide_por_plan: PorPlan | null }[]
+  >`select organizacion_id, por_plan, pide_por_plan from estook.los_planes_de_cada_cuenta()`;
+  return new Map(
+    filas.map((f) => [f.organizacion_id, { hoy: f.por_plan, luego: f.pide_por_plan }]),
+  );
+}
+
 /** Todos los clientes, ya contados: el contrato por el dominio, la actividad de la foto. */
 export async function losClientes(contexto: Contexto): Promise<{
   readonly clientes: readonly (ClienteEnLista & { buscable: string })[];
@@ -155,6 +176,7 @@ export async function losClientes(contexto: Contexto): Promise<{
       left join plataforma.codigo_de_vendedor c on c.id = l.codigo_id
       left join plataforma.vendedor v on v.id = c.vendedor_id
   `;
+  const planesDe = await losPlanesDeCadaCuenta(contexto);
   const actividadDe = new Map(fotos.map((f) => [f.organizacion_id, f.actividad]));
   const tipoDe = new Map(fichas.map((f) => [f.organizacion_id, f.tipo]));
   const llegadaDe = new Map(llegadas.map((l) => [l.organizacion_id, l]));
@@ -201,7 +223,7 @@ export async function losClientes(contexto: Contexto): Promise<{
         ? null
         : suStripe !== undefined && suStripe.modo === f.stripe_modo
           ? suStripe.importe
-          : laCuota(plan, intervalo, locales);
+          : laCuotaDe({ plan, intervalo, locales, porPlan: planesDe.get(f.organizacion_id)?.hoy });
     const llegada = llegadaDe.get(f.organizacion_id);
     const vendedor =
       llegada?.vendedor_id == null || llegada.codigo === null || llegada.vendedor === null
@@ -219,6 +241,7 @@ export async function losClientes(contexto: Contexto): Promise<{
       diasQuedan: cuenta.diasQuedan,
       estado: f.estado,
       plan: f.plan,
+      porPlan: planesDe.get(f.organizacion_id)?.hoy ?? null,
       intervalo: f.intervalo,
       locales: f.locales_activos,
       cuota,
@@ -638,8 +661,10 @@ async function loQueHaPedido(contexto: Contexto, c: ClienteEnLista): Promise<str
     plan: c.plan as CodigoDePlan,
     intervalo: (c.intervalo ?? 'mes') as Intervalo,
     locales: pide.pagados,
+    porPlan: c.porPlan,
   };
-  return `El ${fechaEnLetra(hoyEnMadrid(new Date(pide.el)))} pasa a ${aQuePasa(deHoy, pide)}`;
+  const porPlan = (await losPlanesDeCadaCuenta(contexto)).get(c.organizacionId)?.luego;
+  return `El ${fechaEnLetra(hoyEnMadrid(new Date(pide.el)))} pasa a ${aQuePasa(deHoy, { ...pide, porPlan })}`;
 }
 
 export const adminUnCliente = consulta<{ organizacion_id: string }, FichaDeCliente>({

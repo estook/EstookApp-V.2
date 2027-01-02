@@ -826,6 +826,11 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
     // no una por fila: solo dicen identificadores de locales de sus empresas.
     // **Y la 0205 añade una (0243)**: `lo_fichado_para_la_gestoria`, el nombre y las horas de cada mes, solo a
     // quien exporta la contabilidad de ese local. Su gestoría no lee los fichajes: llevan dónde se fichó.
+    // **Y la 0224 añade ocho (0286, cada local con su plan)**. `poner_los_planes` es la única forma de cambiar el de un
+    // local: lo primero que mira es que lo pida quien lleva la cuenta. `poner_los_planes_al_dia` y `caben_en_lo_pagado`
+    // los comparan con lo que se paga en Stripe; `el_plan_del_local` lo dice de un local, como `el_plan_de` de su
+    // empresa; el aviso de tabla pone cuándo acaba Estook TPV y cuándo empieza su Pausa; y las otras tres no contestan
+    // nada a quien no sea el reloj o el admin.
     const nombres = (
       await comoDuena<{ proname: string }>(
         `select p.proname from pg_proc p
@@ -841,6 +846,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'abrir_sesion',
       // Las de invitar por correo (0222): desde el enlace, sin haber entrado, solo el sistema y con su huella.
       'aceptar_la_invitacion',
+      'al_cambiar_el_plan_de_un_local',
       'al_dejar_estook_tpv',
       'anotar_desde_el_admin',
       'anotar_intento_de_contrasena',
@@ -862,6 +868,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'apuntar_la_direccion_nueva',
       'apuntar_lo_impreso',
       'apuntar_que_cambia',
+      'caben_en_lo_pagado',
       'cambiar_el_cierre',
       'cambiar_la_suscripcion',
       'cambiar_las_dosis_de_la_casa',
@@ -891,6 +898,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'el_ejemplo_cambia_su_genero',
       'el_movimiento_cambia_su_genero',
       'el_plan_de',
+      'el_plan_del_local',
       'el_plato_entra_en_la_botonera',
       'el_reloj_del_local_cambia_sus_dias',
       'el_tpv_sigue_a_la_seccion',
@@ -928,6 +936,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'las_lineas_vendidas',
       'las_mesas_del_servicio',
       'las_pausas',
+      'las_pausas_de_un_local',
       'las_plataformas_de_los_cerrados',
       // La Ampliación 5 · 3 (0135): las reservas de 12 o más, sin nombre, para el calendario.
       'las_reservas_grandes',
@@ -946,6 +955,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'lo_gastado_en_fogon',
       'lo_gastado_en_gestion',
       // La Ampliación 4 · 3 (0131): lo que avisa el calendario, para el reloj. Solo al sistema.
+      'lo_pagado_sin_empezar',
       'lo_que_avisa_el_calendario',
       // El cambio de plan que un cliente ha pedido (0227): solo al admin y al sistema.
       'lo_que_ha_pedido',
@@ -965,6 +975,7 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'los_locales_de_la_cuenta',
       'los_nombres_de_la_sala',
       'los_pin_del_centro',
+      'los_planes_de_cada_cuenta',
       // La Auditoría 3 (0137): la ficha privada, solo hacia abajo.
       'los_platos_de_alguien',
       'los_platos_del_cierre_cambian_su_dia',
@@ -986,6 +997,8 @@ describe('las tablas nuevas y la única puerta de atrás', () => {
       'poner_credencial',
       'poner_de_la_casa',
       'poner_los_cierres_al_dia',
+      'poner_los_planes',
+      'poner_los_planes_al_dia',
       'poner_pide_tu_factura',
       // Mira sus puestos en otras empresas, que quien pregunta no ve: contesta sí o no (0190).
       'puede_cambiarle_la_foto',

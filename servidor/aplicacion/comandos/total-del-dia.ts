@@ -1,10 +1,10 @@
 import { loDeCadaDia } from '../cifras-del-dia.ts';
 import { z } from 'zod';
-import { fechaOperativa, esDeGestion, jornadaDe, masDias } from '@estook/dominio';
+import { fechaOperativa, jornadaDe, masDias } from '@estook/dominio';
 import { elLocalDeLaSesion, laOrganizacionDeLaSesion } from '../alta.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { elRelojYElFisco } from '../desviacion.ts';
-import { laSuscripcionDe, paraElDominio } from '../pago.ts';
+import { estaEnGestion } from '../pago.ts';
 import { guardarElCierre, reabrirElCierre } from './cierre.ts';
 
 /**
@@ -52,7 +52,7 @@ export const ponerLosTotales = comando<
     if (!contexto.personaId) throw new FalloDeAplicacion('sin_sesion');
     const localId = elLocalDeLaSesion(contexto);
     const organizacionId = laOrganizacionDeLaSesion(contexto);
-    await soloEnGestion(contexto, organizacionId);
+    await soloEnGestion(contexto);
 
     const local = await elRelojYElFisco(contexto, localId);
     const hoy = jornadaDe(contexto.ahora, local.zonaHoraria, local.corte);
@@ -125,9 +125,8 @@ export const ponerLosTotales = comando<
 });
 
 /** En los demás planes las ventas entran por la caja, y su día se cierra en Servicio. */
-async function soloEnGestion(contexto: Contexto, organizacionId: string): Promise<void> {
-  const fila = await laSuscripcionDe(contexto, organizacionId);
-  if (fila === null || !esDeGestion(paraElDominio(fila))) {
+async function soloEnGestion(contexto: Contexto): Promise<void> {
+  if (!(await estaEnGestion(contexto))) {
     throw new FalloDeAplicacion('ya_hecho', {
       porque: 'Con tu plan, el día se cierra en Servicio › Cierres de caja.',
     });

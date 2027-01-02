@@ -12,7 +12,9 @@ import {
   elPrecioPorLocal,
   laCuotaSinIva,
   esDeGestion,
+  esMasPlan,
   llevaEstookTpv,
+  loQueSePagaPor,
   type CodigoDePlan,
   type CodigoDeError,
   type EstadoDeSuscripcion,
@@ -21,6 +23,8 @@ import {
   type LaCuentaAhora,
   type LaSuscripcion,
   type LoQuePaga,
+  type PorPlan,
+  type UnoDeLaCuota,
 } from '@estook/dominio';
 import { variable } from '@estook/utiles';
 import {
@@ -29,6 +33,7 @@ import {
   type CatalogoDeStripe,
   type CobroDeStripe,
   type DevolucionDeStripe,
+  type LineaDeStripe,
   type PrecioQueHaceFalta,
   type SuscripcionDeStripe,
 } from '../infraestructura/stripe.ts';
@@ -135,6 +140,8 @@ export interface FilaDeSuscripcion {
   readonly vuelveAIntervalo: Intervalo | null;
   /** Pagó con una tarjeta de prueba y el cobro ya es de verdad (0222). */
   readonly conTarjetaDePrueba: boolean;
+  /** Cuántos locales van en cada plan, solo si no van todos en el mismo (0286). */
+  readonly porPlan: PorPlan | null;
   /** Lo que ha pedido para cuando acabe lo pagado (0227), y cuándo entra. */
   readonly pide: (LoQuePaga & { readonly el: string }) | null;
   /** Hasta cuándo sigue Estook TPV al dejar Pro (0232). Nulo si lo lleva, o antes de la 0198. */
@@ -149,6 +156,7 @@ function loPedido(fila: Record<string, unknown>): FilaDeSuscripcion['pide'] {
     plan: plan as CodigoDePlan,
     intervalo: intervalo as Intervalo,
     locales: Number(locales),
+    porPlan: (fila['pide_por_plan'] as PorPlan | null | undefined) ?? null,
     el: new Date(el).toISOString(),
   };
 }
@@ -232,9 +240,44 @@ export async function laSuscripcionDe(
       modo: f.stripe_modo,
       suscripcion: f.stripe_suscripcion,
     }),
+    porPlan: (f.entera['por_plan'] as PorPlan | null | undefined) ?? null,
     pide: loPedido(f.entera),
     tpvHasta: typeof f.entera['tpv_hasta'] === 'string' ? new Date(f.entera['tpv_hasta']) : null,
   };
+}
+
+/**
+ * La suscripción **con el plan de ese local** (0286): lo que miran la puerta y las pantallas. Lo que se cobra
+ * mira siempre la de la empresa, `laSuscripcionDe`. Con todos en el mismo plan no hay nada más que leer.
+ */
+export async function laSuscripcionDelLocal(
+  contexto: Contexto,
+  organizacionId: string,
+  localId: string | null,
+): Promise<FilaDeSuscripcion | null> {
+  const fila = await laSuscripcionDe(contexto, organizacionId);
+  if (fila === null || fila.porPlan === null || localId === null) return fila;
+  const [suyo] = await contexto.sql<{ plan: string | null; tpv_hasta: string | null }[]>`
+    select plan, tpv_hasta::text as tpv_hasta from estook.el_plan_del_local(${localId}::uuid)
+  `;
+  if (suyo === undefined) return fila;
+  return {
+    ...fila,
+    plan: suyo.plan as CodigoDePlan | null,
+    tpvHasta: suyo.tpv_hasta === null ? null : new Date(suyo.tpv_hasta),
+  };
+}
+
+let yaSabeDePlanes = false;
+
+/** Si la base sabe que cada local lleva su plan (0224). La API puede ir antes que la migración. */
+export async function sabeDePlanesPorLocal(contexto: Pick<Contexto, 'sql'>): Promise<boolean> {
+  if (yaSabeDePlanes) return true;
+  const [base] = await contexto.sql<{ lista: boolean }[]>`
+    select to_regprocedure('estook.el_plan_del_local(uuid)') is not null as lista
+  `;
+  yaSabeDePlanes = base?.lista === true;
+  return yaSabeDePlanes;
 }
 
 /** Si la base sabe cerrar un local (0199). La API puede desplegarse antes que la migración. */
@@ -308,7 +351,7 @@ export async function porQueNoPasaElPago(
   if (sesion === null || sesion.paraAdmin || sesion.esDemostracion || puertas.sinPagar) return null;
   if (sesion.organizacionId === null) return null;
 
-  const fila = await laSuscripcionDe(contexto, sesion.organizacionId);
+  const fila = await laSuscripcionDelLocal(contexto, sesion.organizacionId, sesion.localId);
   // Sin fila no hay de qué juzgar: la 0018 le pone una a toda organización al nacer.
   if (fila === null) return null;
 
@@ -348,59 +391,93 @@ export function seHizoAntesDe(contexto: Contexto, hasta: Date): boolean {
  */
 export async function queLleveEstookTpv(
   contexto: Contexto,
-  organizacionId: string,
+  donde: UnLocalDeUnaEmpresa,
   funcion: string,
 ): Promise<void> {
   if (funcion === 'fichar' || funcion === 'appcc') return;
-  if (!(await laOrganizacionLlevaEstookTpv(contexto, organizacionId))) {
+  if (!(await elLocalLlevaEstookTpv(contexto, donde))) {
     throw new FalloDeAplicacion('estook_tpv_es_de_pro');
   }
 }
 
-/**
- * Si la organización lleva Estook TPV (0120), para lo que una operación solo **enseña** según el
- * plan: «Hacer una factura» en la lista de tickets sale solo con Pro (S1, 0147). Sin fila, como
- * si lo llevara: no se esconde lo que hay por un dato que falta.
- */
-export async function laOrganizacionLlevaEstookTpv(
-  contexto: Contexto,
-  organizacionId: string,
-): Promise<boolean> {
-  // Por la 0094: sin sesión, la suscripción no se ve, y leída a pelo llegaba vacía. `tpv_hasta` es de la 0198.
-  const filas = await contexto.sql<
-    { plan: string | null; de_la_casa: boolean; es_ejemplo: boolean; tpv_hasta?: string | null }[]
-  >`select * from estook.el_plan_de(${organizacionId}::uuid)`;
-  const fila = filas[0];
-  if (fila === undefined) return true;
-  const hasta = fila.tpv_hasta ?? null;
-  return (
-    llevaEstookTpv({
-      plan: fila.plan as CodigoDePlan | null,
-      deLaCasa: fila.de_la_casa,
-      esEjemplo: fila.es_ejemplo,
-    }) ||
-    (hasta !== null && seHizoAntesDe(contexto, new Date(hasta)))
-  );
+/** Un local y su empresa. Sin local (el Centro de control), cuenta el plan mayor de los suyos. */
+export interface UnLocalDeUnaEmpresa {
+  readonly organizacionId: string;
+  readonly localId: string | null;
 }
 
 /**
- * Si la organización está en el plan de gestión (0231), para lo que una consulta **enseña** de otra manera:
- * sin ventas al momento, lo que manda es el total de cada día. Quien lo niega es `noEnGestion`.
+ * El plan de un local (0286), también **sin sesión**: la suscripción no se ve, y leída a pelo llegaba vacía
+ * (0094). Nulo si la empresa no tiene suscripción.
  */
-export async function laOrganizacionEsDeGestion(
+export async function elPlanDelLocal(
   contexto: Contexto,
-  organizacionId: string,
+  { organizacionId, localId }: UnLocalDeUnaEmpresa,
+): Promise<
+  | (Pick<LaSuscripcion, 'plan' | 'deLaCasa' | 'esEjemplo'> & { readonly tpvHasta: Date | null })
+  | null
+> {
+  interface Leido {
+    plan: string | null;
+    de_la_casa: boolean;
+    es_ejemplo: boolean;
+    /** De la 0198. */
+    tpv_hasta?: string | null;
+  }
+  const [fila] =
+    localId !== null && (await sabeDePlanesPorLocal(contexto))
+      ? await contexto.sql<Leido[]>`select * from estook.el_plan_del_local(${localId}::uuid)`
+      : await contexto.sql<Leido[]>`select * from estook.el_plan_de(${organizacionId}::uuid)`;
+  if (fila === undefined) return null;
+  const hasta = fila.tpv_hasta ?? null;
+  return {
+    plan: fila.plan as CodigoDePlan | null,
+    deLaCasa: fila.de_la_casa,
+    esEjemplo: fila.es_ejemplo,
+    tpvHasta: hasta === null ? null : new Date(hasta),
+  };
+}
+
+/**
+ * Si un local lleva Estook TPV (0120), para lo que una operación solo **enseña** según el plan: «Hacer una
+ * factura» en la lista de tickets sale solo con Pro (S1, 0147). Sin fila, como si lo llevara: no se esconde lo
+ * que hay por un dato que falta.
+ */
+export async function elLocalLlevaEstookTpv(
+  contexto: Contexto,
+  donde: UnLocalDeUnaEmpresa,
 ): Promise<boolean> {
-  const [fila] = await contexto.sql<
-    { plan: string | null; de_la_casa: boolean; es_ejemplo: boolean }[]
-  >`select plan, de_la_casa, es_ejemplo from estook.el_plan_de(${organizacionId}::uuid)`;
+  const suyo = await elPlanDelLocal(contexto, donde);
+  if (suyo === null) return true;
+  return llevaEstookTpv(suyo) || (suyo.tpvHasta !== null && seHizoAntesDe(contexto, suyo.tpvHasta));
+}
+
+/** Si ese local lleva Estook TPV (Pro): la tienda necesita una caja que reciba los pedidos. */
+export async function esUnLocalDePro(
+  contexto: Contexto,
+  donde: UnLocalDeUnaEmpresa,
+): Promise<boolean> {
+  const suyo = await elPlanDelLocal(contexto, donde);
+  return suyo !== null && llevaEstookTpv(suyo);
+}
+
+/**
+ * Si un local está en el plan de gestión (0231), para lo que una consulta **enseña** de otra manera: sin ventas
+ * al momento, lo que manda es el total de cada día. Quien lo niega es `noEnGestion`.
+ */
+export async function elLocalEsDeGestion(
+  contexto: Contexto,
+  donde: UnLocalDeUnaEmpresa,
+): Promise<boolean> {
+  const suyo = await elPlanDelLocal(contexto, donde);
+  return suyo !== null && esDeGestion(suyo);
+}
+
+/** Lo mismo, del local de la sesión. */
+export async function estaEnGestion(contexto: Contexto): Promise<boolean> {
+  const { organizacionId = null, localId = null } = contexto.sesion ?? {};
   return (
-    fila !== undefined &&
-    esDeGestion({
-      plan: fila.plan as CodigoDePlan | null,
-      deLaCasa: fila.de_la_casa,
-      esEjemplo: fila.es_ejemplo,
-    })
+    organizacionId !== null && (await elLocalEsDeGestion(contexto, { organizacionId, localId }))
   );
 }
 
@@ -589,6 +666,24 @@ export function delNombreDelPrecio(
   return { plan, intervalo: partes[2] as Intervalo };
 }
 
+/**
+ * Lo que se paga según las líneas de Stripe (0286): una por plan, con sus locales. Nulo si alguna no es de las
+ * nuestras, o si unas van al mes y otras al año: eso no lo ha puesto Estook.
+ */
+export function loQuePagaEnStripe(
+  lineas: readonly Pick<LineaDeStripe, 'clave' | 'cantidad'>[],
+): LoQuePaga | null {
+  const planes: CodigoDePlan[] = [];
+  let intervalo: Intervalo | null = null;
+  for (const { clave, cantidad } of lineas) {
+    const precio = delNombreDelPrecio(clave);
+    if (precio === null || (intervalo !== null && intervalo !== precio.intervalo)) return null;
+    intervalo = precio.intervalo;
+    for (let i = 0; i < Math.max(1, cantidad); i += 1) planes.push(precio.plan);
+  }
+  return intervalo === null ? null : loQueSePagaPor(planes, intervalo);
+}
+
 interface LoQueHabia {
   readonly estado: string;
   readonly plan: string | null;
@@ -732,11 +827,10 @@ export async function aplicarLoDeStripe(
   const habia = await comoEstaba(contexto, organizacionId);
   if (await laLlevaOtraSuscripcion(contexto, organizacionId, s, modo, porque, habia)) return;
   const estado = elEstadoDeStripe(s.estadoDeStripe);
-  const delPrecio = delNombreDelPrecio(s.clave);
+  const delPrecio = loQuePagaEnStripe(s.lineas);
   // Lo programado para cuando acabe lo pagado (0227). Una base sin la 0195 no conoce estos cuatro, y los
-  // deja pasar.
-  const viene = delNombreDelPrecio(s.programado?.clave ?? null);
-  const pide = viene === null ? null : s.programado;
+  // deja pasar. Lo mismo con cuántos van en cada plan, sin la 0224.
+  const viene = s.programado === null ? null : loQuePagaEnStripe(s.programado.lineas);
   const cambios = {
     estado,
     ...(delPrecio === null
@@ -744,13 +838,18 @@ export async function aplicarLoDeStripe(
       : {
           plan: delPrecio.plan,
           intervalo: delPrecio.intervalo,
+          por_plan: delPrecio.porPlan ?? null,
           ...laPausaQueEmpiezaOAcaba(contexto, habia, delPrecio.plan),
         }),
-    pide_plan: pide === null ? null : (viene?.plan ?? null),
-    pide_intervalo: pide === null ? null : (viene?.intervalo ?? null),
-    pide_locales: pide === null ? null : Math.max(1, pide.cantidad),
-    pide_el: pide?.el ?? null,
-    locales_pagados: Math.max(1, s.cantidad),
+    pide_plan: viene?.plan ?? null,
+    pide_intervalo: viene?.intervalo ?? null,
+    pide_locales: viene?.locales ?? null,
+    pide_por_plan: viene?.porPlan ?? null,
+    pide_el: viene === null ? null : (s.programado?.el ?? null),
+    locales_pagados: Math.max(
+      1,
+      s.lineas.reduce((suma, l) => suma + l.cantidad, 0),
+    ),
     prueba_hasta: s.pruebaHasta,
     periodo_hasta: s.periodoHasta,
     cancela_al_acabar: s.cancelaAlAcabar,
@@ -771,6 +870,7 @@ export async function aplicarLoDeStripe(
   if (await sabeCerrarLocales(contexto)) {
     await contexto.sql`select estook.poner_los_cierres_al_dia(${organizacionId}::uuid)`;
   }
+  await losPlanesAlDia(contexto, organizacionId, s);
   // Y lo que le cobra de verdad, sin IVA (0135), con el precio con el que se apuntó
   // (A4 · 0077): quien entró con un precio de antes sigue con él hasta que cambie de plan.
   if (s.importe !== null) {
@@ -778,6 +878,41 @@ export async function aplicarLoDeStripe(
       select plataforma.apuntar_la_cuota_de_stripe(${organizacionId}::uuid, ${s.importe}::integer, ${modo})
     `;
   }
+}
+
+/**
+ * El plan de cada local, igual que lo que se paga (0286). Detrás de los cierres: el que se cierra hoy ya no
+ * cuenta. Si no cuadra se reparte sin dar de más, y se avisa: alguien lo ha tocado en Stripe.
+ */
+async function losPlanesAlDia(
+  contexto: Contexto,
+  organizacionId: string,
+  s: SuscripcionDeStripe,
+): Promise<void> {
+  if (!(await sabeDePlanesPorLocal(contexto))) return;
+  const [cuadra] = await contexto.sql<{ si: boolean }[]>`
+    select estook.poner_los_planes_al_dia(${organizacionId}::uuid) as si
+  `;
+  if (cuadra?.si !== false) return;
+  await apuntarUnFallo(new Error('Los planes de los locales no cuadran con lo que se paga'), {
+    mensaje: 'se han repartido solos: hay que mirar qué plan tiene cada uno',
+    correlacionId: contexto.correlacionId,
+    extra: { organizacion: organizacionId, suscripcion: s.id },
+  });
+}
+
+/** Apunta el plan de cada local, y al que pasa, **después** de cambiarlo en Stripe (0286). */
+export async function ponerLosPlanes(
+  contexto: Contexto,
+  organizacionId: string,
+  cuota: readonly UnoDeLaCuota[],
+): Promise<void> {
+  const planes = cuota.flatMap(({ localId, hoy, luego }) =>
+    localId === null ? [] : [{ id: localId, plan: hoy, pide: luego === hoy ? null : luego }],
+  );
+  await contexto.sql`
+    select estook.poner_los_planes(${organizacionId}::uuid, ${JSON.stringify(planes)}::text::jsonb)
+  `;
 }
 
 // ── Lo cobrado y lo devuelto (A4 · 0077) ─────────────────────────────────────
@@ -821,6 +956,30 @@ function elPlanDelProducto(producto: string | null): CodigoDePlan | null {
 }
 
 /**
+ * Lo que es de cada plan en una factura con varios (0286), repartido **justo** sobre lo cobrado sin IVA: los
+ * importes de Stripe van antes del descuento. Nulo si es de uno solo.
+ */
+export function lasPartesDelCobro(
+  cobro: CobroDeStripe,
+): readonly { plan: CodigoDePlan; locales: number; sin_iva: number }[] | null {
+  const suyas = cobro.partes
+    .flatMap(({ producto, locales, importe }) => {
+      const plan = elPlanDelProducto(producto);
+      return plan === null ? [] : [{ plan, locales, importe }];
+    })
+    .sort((a, b) => (esMasPlan(a.plan, b.plan) ? -1 : 1));
+  const todo = suyas.reduce((suma, p) => suma + p.importe, 0);
+  if (suyas.length < 2 || todo <= 0) return null;
+  const sinIva = loCobradoSinIva(cobro);
+  let falta = sinIva;
+  return suyas.map(({ plan, locales, importe }, i) => {
+    const suyo = i === suyas.length - 1 ? falta : porFraccion(centimos(sinIva), importe / todo);
+    falta -= suyo;
+    return { plan, locales, sin_iva: suyo };
+  });
+}
+
+/**
  * Apunta un cobro, **una vez** (la factura es la clave). Ya dentro del sistema.
  * Devuelve si era nuevo.
  */
@@ -831,6 +990,7 @@ export async function apuntarElCobro(
 ): Promise<boolean> {
   const organizacionId = await laOrganizacionDelCliente(contexto, cobro.cliente);
   if (organizacionId === null) return false;
+  const partes = lasPartesDelCobro(cobro);
   // Como una fila entera: con una base que todavía no tiene la 0207, de qué es se deja pasar y ya está.
   const fila = {
     id: cobro.id,
@@ -839,10 +999,11 @@ export async function apuntarElCobro(
     cobrado_en: cobro.cobradoEn,
     importe: cobro.importe,
     sin_iva: loCobradoSinIva(cobro),
+    partes,
     motivo: cobro.motivo,
     apuntado_en: contexto.ahora.toISOString(),
-    plan: elPlanDelProducto(cobro.producto),
-    locales: cobro.locales,
+    plan: partes?.[0]?.plan ?? elPlanDelProducto(cobro.producto),
+    locales: partes?.reduce((suma, p) => suma + p.locales, 0) ?? cobro.locales,
     desde: cobro.desde,
     hasta: cobro.hasta,
   };

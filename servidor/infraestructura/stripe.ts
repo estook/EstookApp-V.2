@@ -45,19 +45,26 @@ export interface CatalogoDeStripe {
   readonly avisoSecreto: string;
 }
 
+/** Una línea de la suscripción: un plan y cuántos locales van en él. Con todos en el mismo, hay una (0286). */
+export interface LineaDeStripe {
+  /** Se cambia por su identificador. */
+  readonly id: string;
+  /** El precio puesto (`price_…`). */
+  readonly precio: string | null;
+  /** El nombre del precio (`estook-pro-mes-v1`), de donde salen el plan y el intervalo. */
+  readonly clave: string | null;
+  readonly cantidad: number;
+  /** Lo que cuesta la línea, en céntimos y sin IVA, sin descuentos. Nulo si Stripe no lo dice. */
+  readonly importe: number | null;
+}
+
 /** Lo que Estook necesita saber de una suscripción de Stripe, ya traducido. */
 export interface SuscripcionDeStripe {
   readonly id: string;
   readonly estadoDeStripe: string;
   readonly cliente: string;
   readonly organizacionId: string | null;
-  /** La línea de la suscripción: se cambia por su identificador. */
-  readonly linea: string;
-  /** El precio puesto (`price_…`). */
-  readonly precio: string | null;
-  /** El nombre del precio (`estook-pro-mes-v1`), de donde salen el plan y el intervalo. */
-  readonly clave: string | null;
-  readonly cantidad: number;
+  readonly lineas: readonly LineaDeStripe[];
   /**
    * Lo que se cobra cada vez, en céntimos y **sin IVA** (0135): el precio por los locales,
    * **sin descuentos** (A4 · 0077). Un precio de antes, con el IVA dentro, se pasa a sin
@@ -102,17 +109,21 @@ export interface CuponQueHaceFalta {
 
 /** Un cambio que Stripe hará solo al acabar lo pagado: el calendario de la suscripción (0227). */
 export interface LoProgramado {
-  readonly clave: string | null;
-  readonly cantidad: number;
+  readonly lineas: readonly Pick<LineaDeStripe, 'clave' | 'cantidad'>[];
   /** El instante en que entra. */
   readonly el: string;
 }
 
-/** Lo que se cambia de lo que se paga: el precio, los locales o los dos. */
+/** Lo que le pasa a una línea: cambia la que había, se añade una o se quita. */
+export type CambioDeLinea =
+  | { readonly id: string; readonly precio?: string; readonly cantidad: number }
+  | { readonly precio: string; readonly cantidad: number }
+  | { readonly id: string; readonly quitar: true };
+
+/** Lo que se cambia de lo que se paga: los precios, los locales o los dos. */
 export interface CambioDeLoQueSePaga {
-  readonly linea: string;
-  readonly precio?: string;
-  readonly cantidad?: number;
+  /** Las que cambian; las que no se nombran, siguen como están. Sin decirlo, no se toca lo que se paga. */
+  readonly lineas?: readonly CambioDeLinea[];
   /**
    * En los días gratis: cambia sin cobrar nada, y la prueba sigue hasta su día. Si no, **la diferencia se
    * cobra hoy** (0227), pague al mes o al año.
@@ -134,8 +145,8 @@ export interface CambioDeLoQueSePaga {
 
 export interface DatosDelPago {
   readonly cliente: string;
-  readonly precio: string;
-  readonly cantidad: number;
+  /** Una por plan, con sus locales (0286). */
+  readonly lineas: readonly { readonly precio: string; readonly cantidad: number }[];
   readonly diasDePrueba: number | null;
   readonly organizacionId: string;
   readonly iva: string;
@@ -261,8 +272,7 @@ export interface Pagos {
   programar(
     suscripcion: SuscripcionDeStripe,
     cambio: {
-      readonly precio: string;
-      readonly cantidad: number;
+      readonly lineas: readonly { readonly precio: string; readonly cantidad: number }[];
       readonly intervalo: 'month' | 'year';
       readonly iva: string;
       /** El cupón del periodo que empieza ese día, o nulo sin ninguno. Sin decirlo, el que lleve hoy. */
@@ -500,7 +510,11 @@ function elIvaPuesto(tipos: unknown): string | null {
 /** Los campos de Stripe de un cambio de precio o de locales: los mismos al enseñarlo y al hacerlo. */
 function laParteQueSePaga(c: CambioDeLoQueSePaga) {
   return {
-    items: [{ id: c.linea, price: c.precio, quantity: c.cantidad }],
+    items: (c.lineas ?? []).map((l) =>
+      'quitar' in l
+        ? { id: l.id, deleted: true }
+        : { id: 'id' in l ? l.id : undefined, price: l.precio, quantity: l.cantidad },
+    ),
     // `create_prorations` solo lo apuntaría para la factura siguiente: al año, un año después (0223).
     proration_behavior: c.sinCobrar === true ? 'none' : 'always_invoice',
     proration_date: c.sinCobrar === true ? undefined : c.momento,
@@ -557,12 +571,15 @@ function loQueViene(calendario: unknown): LoProgramado | null {
   const { status, current_phase: ahora, phases } = calendario as CalendarioDeStripe;
   if (status !== 'active' || ahora === null) return null;
   const fase = phases.find((f) => f.start_date >= ahora.end_date);
-  const linea = fase?.items[0];
-  if (fase === undefined || linea === undefined) return null;
-  const precio = linea.price as { lookup_key?: string | null } | string;
+  if (fase === undefined || fase.items.length === 0) return null;
   return {
-    clave: typeof precio === 'object' ? (precio.lookup_key ?? null) : null,
-    cantidad: linea.quantity ?? 1,
+    lineas: fase.items.map((linea) => {
+      const precio = linea.price as { lookup_key?: string | null } | string;
+      return {
+        clave: typeof precio === 'object' ? (precio.lookup_key ?? null) : null,
+        cantidad: linea.quantity ?? 1,
+      };
+    }),
     el: new Date(fase.start_date * 1000).toISOString(),
   };
 }
@@ -570,11 +587,36 @@ function loQueViene(calendario: unknown): LoProgramado | null {
 /** Lo que se pide abierto al leer una suscripción: la tarjeta, el precio de lo programado y sus descuentos. */
 const ABIERTO = ['default_payment_method', 'schedule.phases.items.price', 'discounts'];
 
+/** Una línea de Stripe (`items.data[]`). Los precios de antes de la 0135 llevaban el IVA dentro. */
+function traducirLinea(linea: Record<string, unknown>): LineaDeStripe {
+  const precio = (linea['price'] ?? {}) as Record<string, unknown>;
+  const cantidad = Number(linea['quantity'] ?? 1);
+  return {
+    id: typeof linea['id'] === 'string' ? linea['id'] : '',
+    precio: elId(precio),
+    clave: (precio['lookup_key'] as string | null | undefined) ?? null,
+    cantidad,
+    importe:
+      typeof precio['unit_amount'] === 'number'
+        ? sinElIvaSiLoLleva(precio['unit_amount'] * cantidad, precio['tax_behavior'])
+        : null,
+  };
+}
+
+/** Lo que se cobra cada vez por todas. Nulo si de alguna no se sabe. */
+function loQueSuman(lineas: readonly LineaDeStripe[]): number | null {
+  const importes = lineas.flatMap((l) => (l.importe === null ? [] : [l.importe]));
+  return lineas.length === 0 || importes.length < lineas.length
+    ? null
+    : importes.reduce((suma, x) => suma + x, 0);
+}
+
 /** Lo que devuelve Stripe de una suscripción, a lo que Estook entiende. */
 export function traducirSuscripcion(s: Record<string, unknown>): SuscripcionDeStripe {
-  const lineas = (s['items'] as { data?: Record<string, unknown>[] } | undefined)?.data ?? [];
-  const linea = lineas[0] ?? {};
-  const precio = (linea['price'] ?? {}) as Record<string, unknown>;
+  const deStripe = (s['items'] as { data?: Record<string, unknown>[] } | undefined)?.data ?? [];
+  const lineas = deStripe.map(traducirLinea);
+  // Todas acaban el mismo día: van en la misma suscripción y se pagan cada lo mismo.
+  const linea = deStripe[0] ?? {};
   const metadatos = (s['metadata'] ?? {}) as Record<string, string>;
   const pago = s['default_payment_method'];
   const tarjeta =
@@ -596,17 +638,8 @@ export function traducirSuscripcion(s: Record<string, unknown>): SuscripcionDeSt
     estadoDeStripe: estado,
     cliente: String(s['customer']),
     organizacionId: metadatos['organizacion_id'] ?? null,
-    linea: typeof linea['id'] === 'string' ? linea['id'] : '',
-    precio: elId(precio),
-    clave: (precio['lookup_key'] as string | null | undefined) ?? null,
-    cantidad: Number(linea['quantity'] ?? 1),
-    importe:
-      typeof precio['unit_amount'] === 'number'
-        ? sinElIvaSiLoLleva(
-            precio['unit_amount'] * Number(linea['quantity'] ?? 1),
-            precio['tax_behavior'],
-          )
-        : null,
+    lineas,
+    importe: loQueSuman(lineas),
     pruebaHasta:
       estado === 'trialing' && typeof finDePrueba === 'number' ? fechaDeMadrid(finDePrueba) : null,
     periodoHasta: finDelPeriodo === null ? null : new Date(finDelPeriodo * 1000).toISOString(),
@@ -649,6 +682,12 @@ export interface CobroDeStripe {
   readonly locales: number | null;
   readonly desde: string | null;
   readonly hasta: string | null;
+  /** Lo de cada plan, **si cobra más de uno** (0286): el producto, sus locales y su importe. Si no, vacío. */
+  readonly partes: readonly {
+    readonly producto: string;
+    readonly locales: number;
+    readonly importe: number;
+  }[];
 }
 
 /**
@@ -658,7 +697,7 @@ export interface CobroDeStripe {
  */
 function deQueEs(
   f: Record<string, unknown>,
-): Pick<CobroDeStripe, 'producto' | 'locales' | 'desde' | 'hasta'> {
+): Pick<CobroDeStripe, 'producto' | 'locales' | 'desde' | 'hasta' | 'partes'> {
   const lineas = ((f['lines'] as { data?: unknown } | undefined)?.data ?? []) as readonly {
     amount?: number;
     quantity?: number | null;
@@ -672,11 +711,26 @@ function deQueEs(
   const dia = (s: number | undefined) =>
     typeof s === 'number' ? new Date(s * 1000).toISOString() : null;
   const cuantos = grande?.quantity;
+  // Lo que se cobra de cada uno. Lo que se abona del plan de antes no es otro plan que se pague.
+  const porProducto = new Map<string, { locales: number; importe: number }>();
+  for (const l of lineas) {
+    const producto = l.pricing?.price_details?.product;
+    if (producto === undefined || (l.amount ?? 0) <= 0) continue;
+    const ya = porProducto.get(producto) ?? { locales: 0, importe: 0 };
+    porProducto.set(producto, {
+      locales: Math.max(ya.locales, l.quantity ?? 1),
+      importe: ya.importe + (l.amount ?? 0),
+    });
+  }
   return {
     producto: grande?.pricing?.price_details?.product ?? null,
     locales: typeof cuantos === 'number' && cuantos > 0 ? cuantos : null,
     desde: dia(grande?.period?.start),
     hasta: dia(grande?.period?.end),
+    partes:
+      porProducto.size < 2
+        ? []
+        : [...porProducto].map(([producto, suyo]) => ({ producto, ...suyo })),
   };
 }
 
@@ -1071,7 +1125,7 @@ export function pagosDeStripe(
         customer: d.cliente,
         client_reference_id: d.organizacionId,
         locale: 'es',
-        line_items: [{ price: d.precio, quantity: d.cantidad }],
+        line_items: d.lineas.map((l) => ({ price: l.precio, quantity: l.cantidad })),
         subscription_data: {
           default_tax_rates: [d.iva],
           metadata: { organizacion_id: d.organizacionId },
@@ -1194,7 +1248,7 @@ export function pagosDeStripe(
           proration_behavior: 'none',
           phases: [
             {
-              items: [{ price: s.precio, quantity: s.cantidad }],
+              items: s.lineas.map((l) => ({ price: l.precio, quantity: l.cantidad })),
               start_date: ahora.start_date,
               end_date: ahora.end_date,
               default_tax_rates: elDeAhora === null ? null : [elDeAhora],
@@ -1202,7 +1256,7 @@ export function pagosDeStripe(
               proration_behavior: 'none',
             },
             {
-              items: [{ price: cambio.precio, quantity: cambio.cantidad }],
+              items: cambio.lineas.map((l) => ({ price: l.precio, quantity: l.cantidad })),
               duration: { interval: cambio.intervalo, interval_count: 1 },
               default_tax_rates: [cambio.iva],
               discounts:
@@ -1234,7 +1288,7 @@ export function pagosDeStripe(
     },
 
     async cambiarSuscripcion(id, cambios) {
-      const cambiaLoQueSePaga = cambios.precio !== undefined || cambios.cantidad !== undefined;
+      const cambiaLoQueSePaga = (cambios.lineas ?? []).length > 0;
       return traducirSuscripcion(
         await pedir<Record<string, unknown>>('POST', `/subscriptions/${id}`, {
           ...(cambiaLoQueSePaga ? laParteQueSePaga(cambios) : {}),
@@ -1243,8 +1297,10 @@ export function pagosDeStripe(
                 payment_behavior:
                   cambios.siNoPasa === 'impago'
                     ? 'allow_incomplete'
-                    : // Cambiar el IVA no cabe en un cambio que espera al pago: o pasa, o no se hace.
-                      cambios.iva === undefined && cambios.siNoPasa !== 'nada'
+                    : // Cambiar el IVA o quitar una línea no cabe en un cambio que espera al pago: o pasa, o no se hace.
+                      cambios.iva === undefined &&
+                        cambios.siNoPasa !== 'nada' &&
+                        cambios.lineas?.every((l) => !('quitar' in l))
                       ? 'pending_if_incomplete'
                       : 'error_if_incomplete',
               }

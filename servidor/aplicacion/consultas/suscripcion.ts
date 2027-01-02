@@ -3,8 +3,10 @@ import {
   conSuDescuento,
   cuandoAcabaLaPausa,
   elMesDelCliente,
+  elPrecioPorLocal,
   laCuota,
-  loQueDescuentaElCobro,
+  laCuotaDe,
+  loQueDescuentaATodos,
   loQueLeQueda,
   porQueNoSePausaEnLetra,
   porQueNoSePuedePausar,
@@ -13,6 +15,10 @@ import {
   type EscalonDeOferta,
   type EstadoDeSuscripcion,
   type Intervalo,
+  type LoQuePaga,
+  type PorPlan,
+  planPorCodigo,
+  sumaDeLaCuota,
 } from '@estook/dominio';
 import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
@@ -23,6 +29,7 @@ import {
   laSuscripcionDe,
   losPagos,
   losPlanesAbiertos,
+  sabeDePlanesPorLocal,
   type FilaDeSuscripcion,
 } from '../pago.ts';
 import {
@@ -34,7 +41,22 @@ import {
 import { losLocalesDeLaCuenta, type UnLocalDeLaCuenta } from '../cerrar-un-local.ts';
 import { laOfertaDe, laQueSeLleva, susOfertas, type OfertaQueSeVe } from '../la-oferta.ts';
 import {
+  laCuotaPorLocal,
+  loQueCostariaLaCuota,
+  sinEse,
+  sinLosQueNoHaEmpezado,
+  vanEnPlanesDistintos,
+} from '../cada-local-su-plan.ts';
+import {
+  entradaDelPlanDeUno,
+  laCuotaConUnoCambiado,
+  laCuotaConUnoMas,
+  porQueNoSePausaEse,
+} from '../comandos/cada-local-su-plan.ts';
+import { laCuotaDeTodosEn } from '../comandos/pago.ts';
+import {
   laCobraStripe,
+  laCuotaAlVolverAAbrir,
   loQueSePagaAlCerrar,
   porQueNoSeCierra,
 } from '../comandos/cerrar-un-local.ts';
@@ -66,6 +88,10 @@ export interface MiSuscripcion {
   /** Los locales por los que se paga, y los que hay. */
   readonly locales: number;
   readonly localesActivos: number;
+  /** Cuántos van en cada plan, **solo si no van todos en el mismo** (0286). `plan` es entonces el mayor. */
+  readonly porPlan: PorPlan | null;
+  /** Lo que se paga, local por local, con lo pagado y sin empezar (0286). Nulo si la cuenta no se cobra. */
+  readonly cadaLocal: readonly UnoDeMisLocales[] | null;
   /** Lo que se paga cada periodo, en céntimos y **sin IVA**: el IVA va aparte (0135). */
   readonly cuota: number | null;
   readonly pruebaHasta: string | null;
@@ -114,6 +140,7 @@ export interface MiSuscripcion {
     readonly plan: CodigoDePlan;
     readonly intervalo: Intervalo;
     readonly locales: number;
+    readonly porPlan: PorPlan | null;
     readonly el: string;
     readonly cuota: number | null;
     /** Es solo por los restaurantes que se cierran (0234): se quita en cada uno, y no como un cambio. */
@@ -129,6 +156,70 @@ export interface MiSuscripcion {
   readonly codigosDeLosLocales: readonly string[];
 }
 
+/** Un local de los que se pagan (0286). */
+export interface UnoDeMisLocales {
+  /** Nulo: pagado y sin empezar. Su nombre llega al prepararlo. */
+  readonly localId: string | null;
+  readonly nombre: string | null;
+  readonly plan: CodigoDePlan;
+  /** Al que pasa cuando acabe lo pagado, si ha pedido otro. */
+  readonly pasaA: CodigoDePlan | null;
+  /** Se cierra ese día, o se deja de pagar. */
+  readonly seAcaba: boolean;
+  /** Lo suyo cada periodo, en céntimos y sin IVA. */
+  readonly cuota: number | null;
+  /** Si su alta está terminada. */
+  readonly enMarcha: boolean;
+  /** Por qué no puede pausarse él solo, en una frase. Nulo: puede. */
+  readonly noPuedePausar: string | null;
+  /** En Pausa él solo: el día que vuelve, y a qué plan. */
+  readonly pausa: { readonly vuelveSola: string; readonly vuelveA: CodigoDePlan } | null;
+}
+
+/** Lo de un local, con el descuento de grupo si lo hay: lo que suma en la cuota de todos. */
+function laCuotaDeUno(plan: CodigoDePlan, intervalo: Intervalo, todos: number): number | null {
+  const suyo = planPorCodigo(plan);
+  const normal = intervalo === 'mes' ? suyo?.alMesPorLocal : suyo?.alAnoPorLocal;
+  return normal == null ? null : elPrecioPorLocal(normal, todos);
+}
+
+async function cadaUnoDeMisLocales(
+  contexto: Contexto,
+  organizacionId: string,
+  fila: FilaDeSuscripcion,
+): Promise<readonly UnoDeMisLocales[] | null> {
+  if (contexto.pagos === null || !laCobraStripe(contexto, fila)) return null;
+  if (!(await sabeDePlanesPorLocal(contexto))) return null;
+  const todo = await laCuotaPorLocal(contexto, organizacionId, fila);
+  const suyos = new Map(
+    (
+      await contexto.sql<{ id: string; nombre: string; en_marcha: boolean }[]>`
+        select id::text as id, nombre, onboarding_terminado as en_marcha from estook.local
+         where organizacion_id = ${organizacionId}::uuid and activo
+      `
+    ).map((l) => [l.id, l]),
+  );
+  return todo.cuota.map((uno) => {
+    const { localId, hoy, luego } = uno;
+    const suyo = localId === null ? undefined : suyos.get(localId);
+    const pausa = localId === null ? undefined : todo.pausas.get(localId);
+    return {
+      localId,
+      nombre: suyo?.nombre ?? null,
+      plan: hoy,
+      pasaA: luego === null || luego === hoy ? null : luego,
+      seAcaba: luego === null,
+      cuota: laCuotaDeUno(hoy, todo.cada.hoy, todo.cuota.length),
+      enMarcha: suyo?.en_marcha === true,
+      noPuedePausar: porQueNoSePausaEse(contexto, fila, todo, uno),
+      pausa:
+        hoy === 'pausa' && pausa?.empezo != null && pausa.vuelveA !== null
+          ? { vuelveSola: cuandoAcabaLaPausa(pausa.empezo), vuelveA: pausa.vuelveA }
+          : null,
+    };
+  });
+}
+
 export interface SuOfertaPorDelante {
   /** El código de su vendedor. Nulo: la que había para todos. */
   readonly codigo: string | null;
@@ -136,6 +227,20 @@ export interface SuOfertaPorDelante {
   readonly escalones: readonly EscalonDeOferta[];
   /** Lo que se le cobra la próxima vez, en céntimos y sin IVA. */
   readonly cuota: number;
+}
+
+/** Con cada uno en su plan: si lo pedido es solo por los que se cierran o se dejan de pagar (0286). */
+async function soloSeCierran(
+  contexto: Contexto,
+  organizacionId: string,
+  fila: FilaDeSuscripcion,
+): Promise<boolean> {
+  const { cuota, cada } = await laCuotaPorLocal(contexto, organizacionId, fila);
+  return (
+    cada.hoy === cada.luego &&
+    cuota.some((u) => u.localId !== null && u.luego === null) &&
+    cuota.every((u) => u.luego === null || u.luego === u.hoy)
+  );
 }
 
 /** Lo que le queda de su oferta a quien ya paga, o está en sus días gratis. */
@@ -153,11 +258,16 @@ async function loQueLeQuedaDeSuOferta(
   const primerCobro = suya.primerCobro ?? new Date(proximo);
   const queda = loQueLeQueda(suya.escalones, elMesDelCliente(primerCobro, new Date(proximo)));
   if (!queda.some((e) => Object.values(e.menos).some((n) => n > 0))) return null;
-  const de = { plan: fila.plan, intervalo: fila.intervalo ?? 'mes' };
+  const de = {
+    plan: fila.plan,
+    intervalo: fila.intervalo ?? 'mes',
+    locales: fila.localesPagados ?? 1,
+    porPlan: fila.porPlan,
+  };
   return {
     codigo: suya.codigo,
     escalones: queda,
-    cuota: conSuDescuento(cuota, loQueDescuentaElCobro(queda, de, 1)),
+    cuota: conSuDescuento(cuota, loQueDescuentaATodos(queda, de, 1)),
   };
 }
 
@@ -184,6 +294,7 @@ export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
       fila.plan === null ||
       fila.plan === 'pausa' ||
       fila.deLaCasa ||
+      fila.porPlan !== null ||
       fila.localesActivos + 1 <= locales
         ? null
         : fila.plan;
@@ -195,7 +306,10 @@ export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
       : null;
     const deSuCodigo = ofertas?.codigo ?? null;
     const [primero, ...siguen] = deSuCodigo?.escalones ?? [];
-    const cuota = fila.plan === null ? null : laCuota(fila.plan, intervalo, locales);
+    const cuota =
+      fila.plan === null
+        ? null
+        : laCuotaDe({ plan: fila.plan, intervalo, locales, porPlan: fila.porPlan });
     const noPausa = porQueNoSePuedePausar(
       fila,
       fila.pausaEmpezo,
@@ -211,6 +325,8 @@ export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
       intervalo: fila.intervalo,
       locales,
       localesActivos: fila.localesActivos,
+      porPlan: fila.porPlan,
+      cadaLocal: await cadaUnoDeMisLocales(contexto, organizacionId, fila),
       cuota,
       pruebaHasta: fila.pruebaHasta,
       periodoHasta: fila.periodoHasta,
@@ -260,8 +376,11 @@ export const miSuscripcion = consulta<Record<string, never>, MiSuscripcion>({
           ? null
           : {
               ...fila.pide,
-              cuota: laCuota(fila.pide.plan, fila.pide.intervalo, fila.pide.locales),
-              soloPorCerrar: soloPideCerrar(fila),
+              porPlan: fila.pide.porPlan ?? null,
+              cuota: laCuotaDe(fila.pide),
+              soloPorCerrar: vanEnPlanesDistintos(fila)
+                ? await soloSeCierran(contexto, organizacionId, fila)
+                : soloPideCerrar(fila),
             },
       restaurantes: await losLocalesDeLaCuenta(contexto, organizacionId),
       datosFiscales: await losDatosFiscales(contexto, organizacionId),
@@ -290,9 +409,90 @@ export const entradaCuantoSeCobra = z.discriminatedUnion('que', [
         .optional(),
     })
     .strict(),
-  z.object({ que: z.literal('un_local_mas') }).strict(),
+  z
+    .object({
+      que: z.literal('un_local_mas'),
+      /** Con su plan (0286). Sin él, el de la cuenta, como siempre. */
+      plan: z.enum(['gestion', 'esencial', 'pro', 'pay']).optional(),
+      codigo_postal: z
+        .string()
+        .regex(/^[0-9]{5}$/)
+        .optional(),
+    })
+    .strict(),
+  /** El plan de uno solo (0286). */
+  z
+    .object({
+      que: z.literal('plan_de_un_local'),
+      ...entradaDelPlanDeUno,
+      codigo_postal: z
+        .string()
+        .regex(/^[0-9]{5}$/)
+        .optional(),
+    })
+    .strict(),
+  /** Volver a abrir uno cerrado: cuenta el plan que tenía (0286). */
+  z.object({ que: z.literal('volver_a_abrir'), local_id: z.guid() }).strict(),
   z.object({ que: z.literal('solo_estos') }).strict(),
 ]);
+
+/**
+ * Lo mismo con cada local en su plan (0286): las mismas cuentas que hará el comando. Sin definir, no va por local
+ * y sigue como siempre.
+ */
+async function loQueCostariaPorLocal(
+  contexto: Contexto,
+  organizacionId: string,
+  fila: FilaDeSuscripcion & { readonly id: string },
+  entrada: z.infer<typeof entradaCuantoSeCobra>,
+): Promise<(LoQueSeCobraAlCambiar & { readonly pideElNif: boolean }) | null | undefined> {
+  const { id } = fila;
+  const distintos = vanEnPlanesDistintos(fila);
+  if (entrada.que === 'plan_de_un_local') {
+    const { antes, deLaPausa, ...despues } = await laCuotaConUnoCambiado(
+      contexto,
+      organizacionId,
+      fila,
+      entrada,
+      entrada.codigo_postal,
+    );
+    return conElNif(
+      await loQueCostariaLaCuota(contexto, id, antes, despues, entrada.codigo_postal),
+      !deLaPausa && (await leFaltaElNif(contexto, fila, entrada.plan)),
+    );
+  }
+  if (entrada.que === 'un_local_mas' && entrada.plan !== undefined) {
+    const { plan, codigo_postal: codigo } = entrada;
+    const { antes, cuota } = await laCuotaConUnoMas(contexto, organizacionId, fila, plan, codigo);
+    return conElNif(
+      await loQueCostariaLaCuota(contexto, id, antes, { cuota, mantieneLoPedido: true }, codigo),
+      await leFaltaElNif(contexto, fila, plan),
+    );
+  }
+  if (!distintos) return undefined;
+  if (entrada.que === 'volver_a_abrir') {
+    const { antes, cuota } = await laCuotaAlVolverAAbrir(
+      contexto,
+      organizacionId,
+      fila,
+      entrada.local_id,
+    );
+    return conElNif(
+      await loQueCostariaLaCuota(contexto, id, antes, { cuota, mantieneLoPedido: true }),
+      false,
+    );
+  }
+  if (entrada.que === 'plan') {
+    const { antes, ...despues } = await laCuotaDeTodosEn(contexto, organizacionId, fila, entrada);
+    return conElNif(await loQueCostariaLaCuota(contexto, id, antes, despues), false);
+  }
+  if (entrada.que === 'solo_estos') {
+    const antes = await laCuotaPorLocal(contexto, organizacionId, fila);
+    const cuota = sinLosQueNoHaEmpezado(antes);
+    return conElNif(await loQueCostariaLaCuota(contexto, id, antes, { cuota }), false);
+  }
+  return null;
+}
 
 /**
  * Un cambio, dicho antes de confirmarlo (0227): si entra hoy o al acabar lo pagado, lo que se cobra hoy
@@ -316,6 +516,10 @@ export const cuantoSeCobra = consulta<
     if (suya === null || id === null || suya.deLaCasa || suya.esEjemplo) return null;
     if (contexto.pagos === null || suya.stripeModo !== contexto.pagos.modo) return null;
     const fila = await conSusCierres(contexto, organizacionId, suya);
+
+    const nuevo = await loQueCostariaPorLocal(contexto, organizacionId, { ...fila, id }, entrada);
+    if (nuevo !== undefined) return nuevo;
+    if (entrada.que === 'plan_de_un_local') return null;
 
     if (entrada.que === 'plan') {
       // De la Pausa se vuelve al plan de antes con su intervalo, y a cualquier otro con el que se elija.
@@ -343,7 +547,7 @@ export const cuantoSeCobra = consulta<
     if (fila.plan === null || fila.plan === 'pausa') return null;
     const pagados = Math.max(1, fila.localesPagados ?? 1);
     const deHoy = { plan: fila.plan, intervalo: fila.intervalo ?? 'mes' };
-    if (entrada.que === 'un_local_mas') {
+    if (entrada.que === 'un_local_mas' || entrada.que === 'volver_a_abrir') {
       const locales = Math.max(1, fila.localesActivos + 1);
       if (locales <= pagados) return null;
       return conElNif(
@@ -391,6 +595,20 @@ export interface LoQueSeVaAPagar {
   readonly cuota: number | null;
   readonly plan: CodigoDePlan;
   readonly intervalo: Intervalo;
+  /** Cuántos en cada plan, si no van todos en el mismo (0286). */
+  readonly porPlan?: PorPlan | null | undefined;
+}
+
+/** Lo que se pagará al cerrarlo, con cada uno en su plan: lo de los demás, y lo que ya hubieran pedido. */
+async function sinEseLocal(
+  contexto: Contexto,
+  organizacionId: string,
+  fila: FilaDeSuscripcion,
+  localId: string,
+): Promise<LoQuePaga> {
+  const antes = await laCuotaPorLocal(contexto, organizacionId, fila);
+  const quedan = sumaDeLaCuota(sinEse(antes, localId), antes.cada);
+  return quedan?.luego ?? quedan?.hoy ?? loQueSePagaAlCerrar(fila);
 }
 
 /**
@@ -427,8 +645,11 @@ export const quePasaAlCerrar = consulta<{ local_id: string }, QuePasaAlCerrar>({
       plan: fila.plan ?? 'pro',
       intervalo: fila.intervalo ?? 'mes',
       locales: Math.max(1, fila.localesPagados ?? fila.localesActivos),
+      porPlan: fila.porPlan,
     };
-    const despues = loQueSePagaAlCerrar(fila);
+    const despues = vanEnPlanesDistintos(fila)
+      ? await sinEseLocal(contexto, organizacionId, fila, local.id)
+      : loQueSePagaAlCerrar(fila);
     const eseDia = new Date(deStripe.periodoHasta ?? contexto.ahora);
     return {
       ...base,

@@ -30,7 +30,6 @@ import { CANAL_DE_UBER, hayCartaEnUberEnLaBase } from '../la-carta-en-uber-guard
 import {
   comoEstaLaTiendaAhora,
   guardarLaTienda,
-  laCuentaEsDePro,
   laTiendaGuardada,
   lasLenguasDelLocal,
   losPlatosMarcados,
@@ -41,7 +40,7 @@ import {
 import { entradaDeLosCodigosPostales } from '../hasta-donde-se-reparte.ts';
 import { comoLista } from '../listas.ts';
 import { losMinutosDeLlevar } from '../los-minutos-de-llevar.ts';
-import { enNombreDelSistema } from '../pago.ts';
+import { enNombreDelSistema, esUnLocalDePro } from '../pago.ts';
 import { comoVaElCobroPorInternet, type ComoVaElCobroPorInternet } from '../pagos-online.ts';
 import { hayPuertasEnLaBase, loQueFaltaParaVenderOnline } from '../las-puertas.ts';
 import { quienVendeEnElLocal, type QuienVende } from '../quien-vende.ts';
@@ -204,7 +203,10 @@ export const miTiendaOnline = consulta<Record<string, never>, MiTiendaOnline>({
       meses,
       posteriores,
     ] = await Promise.all([
-      laCuentaEsDePro(contexto, laOrganizacionDeLaSesion(contexto)),
+      esUnLocalDePro(contexto, {
+        organizacionId: laOrganizacionDeLaSesion(contexto),
+        localId,
+      }),
       puedeEditarLaCarta(contexto, localId),
       comoEstaLaTiendaAhora(contexto, localId, ajustes),
       elEnvioDelLocal(contexto, localId),
@@ -372,7 +374,12 @@ export const empezarLaTiendaOnline = comando<
 
   async ejecutar(contexto, entrada) {
     const localId = await elLocalConTienda(contexto);
-    if (!(await laCuentaEsDePro(contexto, laOrganizacionDeLaSesion(contexto)))) {
+    if (
+      !(await esUnLocalDePro(contexto, {
+        organizacionId: laOrganizacionDeLaSesion(contexto),
+        localId,
+      }))
+    ) {
       throw new FalloDeAplicacion('estook_tpv_es_de_pro');
     }
     const antes = await laTiendaGuardada(contexto, localId);

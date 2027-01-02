@@ -251,9 +251,34 @@ export interface CobroDelCliente {
   /** El que pagaba. Nulo si no se sabe. */
   readonly plan: CodigoDePlan | null;
   readonly locales: number;
+  /** Lo de cada plan, si cada local lleva el suyo (0286). Suman `sinIva`, y el mayor va el primero. */
+  readonly partes?: readonly ParteDeUnCobro[] | null | undefined;
   /** El periodo que cubre. */
   readonly desde: Date;
   readonly hasta: Date | null;
+}
+
+export interface ParteDeUnCobro {
+  readonly plan: CodigoDePlan;
+  readonly locales: number;
+  readonly sinIva: number;
+}
+
+/**
+ * Lo de cada plan en un cobro: uno solo, salvo que cada local lleve el suyo. `cola` es lo que se añade a la clave
+ * del mes para no repetirla: el primero no lleva, y así lo ya apuntado sigue llamándose igual.
+ */
+export function loDeCadaPlanEn(
+  cobro: Pick<CobroDelCliente, 'plan' | 'locales' | 'sinIva' | 'partes'>,
+): readonly {
+  readonly plan: CodigoDePlan | null;
+  readonly locales: number;
+  readonly sinIva: number;
+  readonly cola: string;
+}[] {
+  const { plan, locales, sinIva, partes } = cobro;
+  if (partes == null || partes.length < 2) return [{ plan, locales, sinIva, cola: '' }];
+  return partes.map((p, i) => ({ ...p, cola: i === 0 ? '' : `:${p.plan}` }));
 }
 
 export interface DevolucionAlCliente {
@@ -440,26 +465,28 @@ function losDeUnCliente(
   let planDeAntes: CodigoDePlan | null = null;
   for (const cobro of cobros) {
     // En Pausa se sigue con el tanto por ciento del plan que tenía (0245: «lo mismo, sobre los 9 €»).
-    const plan: CodigoDePlan | null = cobro.plan === 'pausa' ? (planDeAntes ?? 'pro') : cobro.plan;
-    planDeAntes = plan;
+    const cadaPlan = loDeCadaPlanEn(cobro);
+    if (cadaPlan.every((p) => p.plan !== 'pausa')) planDeAntes = cobro.plan;
     const trajo = quienes.filter((q) => q.desde <= cobro.cobradoEn).at(-1) ?? null;
     const comision =
       trajo?.vendedorId == null
         ? null
         : laComisionQueTenia(comisiones, trajo.vendedorId, trajo.desde);
     const empiezan = losMesesDelCobro(cobro);
-    const partes = repartirEnPartesIguales(centimos(cobro.sinIva), empiezan.length);
-    for (const [i, empieza] of empiezan.entries()) {
-      meses.push({
-        cobro,
-        clave: `${cobro.id}:${String(i)}`,
-        cuando: i === 0 || empieza < cobro.cobradoEn ? cobro.cobradoEn : empieza,
-        mes: elMesDelCliente(primero.desde, empieza),
-        plan,
-        importe: partes[i] ?? 0,
-        trajo,
-        comision,
-      });
+    for (const { plan, sinIva, cola } of cadaPlan) {
+      const partes = repartirEnPartesIguales(centimos(sinIva), empiezan.length);
+      for (const [i, empieza] of empiezan.entries()) {
+        meses.push({
+          cobro,
+          clave: `${cobro.id}:${String(i)}${cola}`,
+          cuando: i === 0 || empieza < cobro.cobradoEn ? cobro.cobradoEn : empieza,
+          mes: elMesDelCliente(primero.desde, empieza),
+          plan: plan === 'pausa' ? (planDeAntes ?? 'pro') : plan,
+          importe: partes[i] ?? 0,
+          trajo,
+          comision,
+        });
+      }
     }
   }
   meses.sort((a, b) => a.cuando.getTime() - b.cuando.getTime() || a.mes - b.mes);
@@ -516,8 +543,11 @@ function losDeUnCliente(
       (x) => x.cuando < elDeLlegada && x.mes >= inicial.mes && devuelto(x.cobro, elDeLlegada) < 1,
     );
     if (yaPagados) continue;
-    const plan = PLANES_CON_OFERTA.find((p) => p === m.plan) ?? 'pro';
-    const cuanto = inicial.importes[plan] * m.cobro.locales;
+    // De cada local que trae, el de su plan.
+    const cuanto = loDeCadaPlanEn(m.cobro).reduce((suma, { plan, locales }) => {
+      const suyo = plan === 'pausa' ? planDeAntes : plan;
+      return suma + inicial.importes[PLANES_CON_OFERTA.find((p) => p === suyo) ?? 'pro'] * locales;
+    }, 0);
     if (cuanto === 0) continue;
     iniciales += 1;
     inicialVivo = m.cobro;

@@ -193,6 +193,45 @@ export function pagosDeMentira(
     return conIva(centimos(base), elTipo(c.iva ?? s.default_tax_rates[0]));
   }
 
+  /** Cómo quedan las líneas con ese cambio. Como Stripe: las que no se nombran, siguen; y ningún precio dos veces. */
+  function lasQueQuedan(
+    s: SuscripcionGuardada,
+    cambio: CambioDeLoQueSePaga,
+  ): SuscripcionGuardada['items']['data'] {
+    const fin = s.items.data[0]?.current_period_end ?? ahoraS();
+    let quedan = s.items.data.map((l) => ({ ...l }));
+    for (const c of cambio.lineas ?? []) {
+      if (!('id' in c)) {
+        quedan.push({
+          id: nuevo('si'),
+          quantity: c.cantidad,
+          price: elPrecio(c.precio),
+          current_period_end: fin,
+        });
+        continue;
+      }
+      const suya = quedan.find((l) => l.id === c.id);
+      if (suya === undefined) throw new Error(`Esa línea no es de la suscripción: ${c.id}`);
+      if ('quitar' in c) {
+        quedan = quedan.filter((l) => l !== suya);
+        continue;
+      }
+      suya.quantity = c.cantidad;
+      if (c.precio !== undefined) suya.price = elPrecio(c.precio);
+    }
+    if (quedan.length === 0) throw new Error('Una suscripción no se queda sin líneas.');
+    if (new Set(quedan.map((l) => l.price.id)).size < quedan.length) {
+      throw new Error('Dos líneas con el mismo precio: Stripe no las deja.');
+    }
+    if (new Set(quedan.map((l) => esAnual(l.price.lookup_key))).size > 1) {
+      throw new Error('Una línea al mes y otra al año no van en la misma factura.');
+    }
+    return quedan;
+  }
+  const loQueSumanLasLineas = (
+    lineas: readonly { readonly price: PrecioDeMentira; readonly quantity: number }[],
+  ) => lineas.reduce((suma, l) => suma + (l.price.unit_amount ?? 0) * l.quantity, 0);
+
   /** Los dos renglones de la factura: el plan nuevo por lo que queda, y lo que quedaba del de antes. */
   function lasPartes(
     s: SuscripcionGuardada,
@@ -202,11 +241,11 @@ export function pagosDeMentira(
     if (linea === undefined || s.status === 'trialing' || c.sinCobrar === true) return null;
     // Lo que queda de lo ya pagado, con el descuento con que se pagó; lo nuevo, con el que se pida.
     const cupon = c.cupon === undefined ? elPuesto(s) : c.cupon;
-    const deAntes = conSuDescuento((linea.price.unit_amount ?? 0) * linea.quantity, s.pagoConMenos);
-    const claveNueva = c.precio === undefined ? linea.price.lookup_key : clavePorPrecio(c.precio);
+    const deAntes = conSuDescuento(loQueSumanLasLineas(s.items.data), s.pagoConMenos);
+    const quedan = lasQueQuedan(s, c);
+    const claveNueva = quedan[0]?.price.lookup_key ?? linea.price.lookup_key;
     const deAhora = conSuDescuento(
-      (c.precio === undefined ? (linea.price.unit_amount ?? 0) : (importes.get(c.precio) ?? 0)) *
-        (c.cantidad ?? linea.quantity),
+      loQueSumanLasLineas(quedan),
       cupon === null ? 0 : (loQueDescuentaElCupon(cupon) ?? 0),
     );
     const acaba = linea.current_period_end;
@@ -243,22 +282,38 @@ export function pagosDeMentira(
     d.setUTCDate(Math.min(dia, ultimo));
     return Math.floor(d.getTime() / 1000);
   };
-  /** De qué es una factura (0248): el producto, los locales y el periodo que cubre, como lo dice Stripe. */
-  const lasLineas = (s: SuscripcionGuardada, desde: number, base: number) => {
-    const linea = s.items.data[0];
+  /** De qué es una factura (0248): cada producto, sus locales y el periodo que cubre, como lo dice Stripe. */
+  const lasLineas = (
+    s: SuscripcionGuardada,
+    desde: number,
+    base: number,
+    deAntes: SuscripcionGuardada['items']['data'] = [],
+  ) => {
+    // En un cambio, solo lo que ha subido: lo que ya se había pagado no sale.
+    const suben = s.items.data.filter(
+      (l) => !deAntes.some((a) => a.price.id === l.price.id && a.quantity === l.quantity),
+    );
+    const lineas = suben.length === 0 ? s.items.data : suben;
+    const todas = loQueSumanLasLineas(lineas);
+    let falta = base;
     return {
-      data: [
-        {
-          amount: base,
-          quantity: linea?.quantity ?? 1,
-          period: { start: desde, end: linea?.current_period_end ?? desde },
+      data: lineas.map((linea, i) => {
+        const suyo =
+          i === lineas.length - 1 || todas === 0
+            ? falta
+            : porFraccion(centimos(base), loQueSumanLasLineas([linea]) / todas);
+        falta -= suyo;
+        return {
+          amount: suyo,
+          quantity: linea.quantity,
+          period: { start: desde, end: linea.current_period_end },
           pricing: {
             price_details: {
-              product: `estook-${/^estook-([a-z]+)-/.exec(linea?.price.lookup_key ?? '')?.[1] ?? 'pro'}`,
+              product: `estook-${/^estook-([a-z]+)-/.exec(linea.price.lookup_key)?.[1] ?? 'pro'}`,
             },
           },
-        },
-      ],
+        };
+      }),
     };
   };
   const elPuesto = (s: SuscripcionGuardada) => s.discounts[0]?.source.coupon ?? null;
@@ -387,16 +442,14 @@ export function pagosDeMentira(
         customer: datos.cliente,
         metadata: { organizacion_id: datos.organizacionId },
         items: {
-          data: [
-            {
-              id: nuevo('si'),
-              quantity: datos.cantidad,
-              price: elPrecio(datos.precio),
-              current_period_end: conPrueba
-                ? ahoraS() + datos.diasDePrueba * 86_400
-                : mueve(ahoraS(), clavePorPrecio(datos.precio)),
-            },
-          ],
+          data: datos.lineas.map((l) => ({
+            id: nuevo('si'),
+            quantity: l.cantidad,
+            price: elPrecio(l.precio),
+            current_period_end: conPrueba
+              ? ahoraS() + datos.diasDePrueba * 86_400
+              : mueve(ahoraS(), clavePorPrecio(l.precio)),
+          })),
         },
         trial_end: conPrueba ? ahoraS() + datos.diasDePrueba * 86_400 : null,
         start_date: ahoraS(),
@@ -476,13 +529,13 @@ export function pagosDeMentira(
           {
             start_date: empezo,
             end_date: acaba,
-            items: [{ price: linea.price, quantity: linea.quantity }],
+            items: s.items.data.map((l) => ({ price: l.price, quantity: l.quantity })),
             discounts: s.discounts,
           },
           {
             start_date: acaba,
-            end_date: mueve(acaba, clavePorPrecio(cambio.precio)),
-            items: [{ price: elPrecio(cambio.precio), quantity: cambio.cantidad }],
+            end_date: mueve(acaba, clavePorPrecio(cambio.lineas[0]?.precio ?? '')),
+            items: cambio.lineas.map((l) => ({ price: elPrecio(l.precio), quantity: l.cantidad })),
             discounts: cambio.cupon === undefined ? s.discounts : puesto(cambio.cupon),
             default_tax_rates: [cambio.iva],
           },
@@ -515,22 +568,26 @@ export function pagosDeMentira(
       s.porAvisar = null;
       if (porAvisar !== null && s.schedule === null) {
         // La de cuando pagó: no empieza otro periodo.
-      } else if (viene?.items[0] !== undefined && suLinea !== undefined) {
-        suLinea.price = viene.items[0].price;
-        suLinea.quantity = viene.items[0].quantity;
-        suLinea.current_period_end = viene.end_date;
+      } else if (viene !== undefined) {
+        s.items.data = viene.items.map((l) => ({
+          id:
+            s.items.data.find((x) => x.price.id === l.price.id)?.id ??
+            (viene.items.length === 1 ? suLinea?.id : undefined) ??
+            nuevo('si'),
+          ...l,
+          current_period_end: viene.end_date,
+        }));
         s.discounts = viene.discounts;
         s.default_tax_rates = viene.default_tax_rates ?? s.default_tax_rates;
         s.schedule = null;
       } else if (suLinea !== undefined) {
-        suLinea.current_period_end = mueve(suLinea.current_period_end, suLinea.price.lookup_key);
+        const acaba = mueve(suLinea.current_period_end, suLinea.price.lookup_key);
+        for (const l of s.items.data) l.current_period_end = acaba;
       }
       const gastado = porAvisar === null || empieza ? gastar(s) : porAvisar.cupon;
       // La factura, con lo que dice la de Stripe (A4): el precio por los locales, el
       // descuento del cupón y **el IVA aparte** (0135), sumado como lo suma Stripe.
-      const linea = s.items.data[0];
-      const bruto = (linea?.price.unit_amount ?? 0) * (linea?.quantity ?? 1);
-      const base = conSuDescuento(bruto, s.pagoConMenos);
+      const base = conSuDescuento(loQueSumanLasLineas(s.items.data), s.pagoConMenos);
       const total = conIva(centimos(base), elTipo(s.default_tax_rates[0]));
       const factura = {
         id: nuevo('in'),
@@ -625,17 +682,16 @@ export function pagosDeMentira(
           'Con un calendario puesto, Stripe no deja cancelar: hay que soltarlo antes.',
         );
       }
+      const deAntes = s.items.data;
       const cambiar = () => {
         if (linea === undefined) return;
-        if (cambios.precio !== undefined) {
-          const nueva = clavePorPrecio(cambios.precio);
-          // Al cambiar de cada cuánto se paga, el periodo empieza hoy, como en Stripe. En la prueba, no.
-          if (s.status !== 'trialing' && esAnual(nueva) !== esAnual(linea.price.lookup_key)) {
-            linea.current_period_end = mueve(ahoraS(), nueva);
-          }
-          linea.price = elPrecio(cambios.precio);
+        const quedan = lasQueQuedan(s, cambios);
+        const nueva = quedan[0]?.price.lookup_key ?? linea.price.lookup_key;
+        // Al cambiar de cada cuánto se paga, el periodo empieza hoy, como en Stripe. En la prueba, no.
+        if (s.status !== 'trialing' && esAnual(nueva) !== esAnual(linea.price.lookup_key)) {
+          for (const l of quedan) l.current_period_end = mueve(ahoraS(), nueva);
         }
-        if (cambios.cantidad !== undefined) linea.quantity = cambios.cantidad;
+        s.items.data = quedan;
         if (cambios.cupon !== undefined) s.discounts = puesto(cambios.cupon);
         // Lo que queda del periodo ya está pagado así.
         if (s.status !== 'trialing') {
@@ -644,7 +700,7 @@ export function pagosDeMentira(
         }
       };
       // Un cambio nuevo anula el que esperaba al banco, y su factura: solo se paga uno.
-      const loCambia = cambios.precio !== undefined || cambios.cantidad !== undefined;
+      const loCambia = (cambios.lineas ?? []).length > 0;
       if (loCambia || cambios.cupon !== undefined) {
         // También cambiar solo el descuento, como en Stripe: anula la subida que esperaba al banco.
         esperan.delete(s.id);
@@ -658,7 +714,12 @@ export function pagosDeMentira(
       if (loCambia) {
         const importe = elImporte(s, cambios);
         const pasa = importe === 0 || !noPasan.has(s.customer);
-        if (!pasa && cambios.siNoPasa === 'nada') {
+        const quitaAlguna = cambios.lineas?.some((l) => 'quitar' in l) === true;
+        if (
+          !pasa &&
+          (cambios.siNoPasa === 'nada' || quitaAlguna) &&
+          cambios.siNoPasa !== 'impago'
+        ) {
           throw new StripeNoContesta(402, 'Your card was declined.');
         }
         if (!pasa && cambios.siNoPasa !== 'impago') {
@@ -697,12 +758,12 @@ export function pagosDeMentira(
       else if (cambios.cupon !== undefined) s.discounts = puesto(cambios.cupon);
       // Con lo nuevo ya puesto: la factura dice de qué plan es y hasta cuándo.
       if (cobrada !== null) {
-        cobrada['lines'] = lasLineas(s, ahoraS(), Number(cobrada['total_excluding_tax']));
+        cobrada['lines'] = lasLineas(s, ahoraS(), Number(cobrada['total_excluding_tax']), deAntes);
       }
       if (cambios.cancelarAlAcabar !== undefined) s.cancel_at_period_end = cambios.cancelarAlAcabar;
       if (cambios.pruebaHasta !== undefined) {
         s.trial_end = Math.trunc(cambios.pruebaHasta.getTime() / 1000);
-        if (linea !== undefined) linea.current_period_end = s.trial_end;
+        for (const l of s.items.data) l.current_period_end = s.trial_end;
       }
       // Después, por su cuenta, como Stripe: esto se llama dentro de un comando, y la
       // API de pruebas atiende de una en una. Esperar aquí al aviso sería esperarse a

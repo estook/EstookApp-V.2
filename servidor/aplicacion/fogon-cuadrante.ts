@@ -1,5 +1,4 @@
-import { laOrganizacionDeLaSesion } from './alta.ts';
-import { laOrganizacionEsDeGestion } from './pago.ts';
+import { estaEnGestion } from './pago.ts';
 import { lasVentasDeCadaDia } from './lo-de-las-plataformas.ts';
 import {
   comoSeLlamaElDia,
@@ -158,7 +157,7 @@ export async function losDiasFuertes(
     ),
     lunes,
     {
-      soloLosPuestos: await laOrganizacionEsDeGestion(contexto, laOrganizacionDeLaSesion(contexto)),
+      soloLosPuestos: await estaEnGestion(contexto),
     },
   );
   if (previstas === null || previstas.totalCentimos <= 0) {

@@ -19,7 +19,7 @@ import { losAjustesDeLaCartaOnline } from '../la-carta-online.ts';
 import { cobraElEnvase, laTiendaGuardada } from '../la-tienda-online.ts';
 import { loQueFaltaParaVenderOnline } from '../las-puertas.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
-import { enNombreDelSistema, laSuscripcionDe, paraElDominio } from '../pago.ts';
+import { enNombreDelSistema, laSuscripcionDelLocal, paraElDominio } from '../pago.ts';
 import { quienVendeEnElLocal } from '../quien-vende.ts';
 import { losAjustesDeReservas } from '../reservas.ts';
 import { laTiendaDeUber } from '../uber-eats.ts';
@@ -198,9 +198,9 @@ export const comoVanLosAjustes = consulta<Record<string, never>, ComoVanLosAjust
     `;
     if (fila === undefined) throw new FalloDeAplicacion('no_existe');
 
-    // Por el plan, como `quien_soy`, y no por `laOrganizacionLlevaEstookTpv`: el día que se deja Pro la caja sigue
+    // Por el plan, como `quien_soy`, y no por `elLocalLlevaEstookTpv`: el día que se deja Pro la caja sigue
     // hasta acabar el servicio, pero ya no hay nada suyo que poner en marcha.
-    const suscripcion = await laSuscripcionDe(contexto, organizacionId);
+    const suscripcion = await laSuscripcionDelLocal(contexto, organizacionId, localId);
     const conTpv = suscripcion === null || llevaEstookTpv(paraElDominio(suscripcion));
 
     return {

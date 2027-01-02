@@ -177,7 +177,11 @@ export async function elAparatoDeLaLlave(
     if (paraFirmar) await subeLoDelCerrado(contexto, fila.local_id);
     else await soloLoDeAntesDelCierre(contexto, fila);
   }
-  await queLleveEstookTpv(contexto, fila.organizacion_id, fila.funcion);
+  await queLleveEstookTpv(
+    contexto,
+    { organizacionId: fila.organizacion_id, localId: fila.local_id },
+    fila.funcion,
+  );
   return comoAparato(fila);
 }
 
@@ -1056,7 +1060,11 @@ export const vincularElPrimerAparato = comando<
     let laLlave: string;
     if (entrada.vuelve_terminal_id === undefined) {
       // Sin Pro no se vincula (0120): lo dice antes de crear nada.
-      await queLleveEstookTpv(contexto, fila.organizacion_id, entrada.funcion);
+      await queLleveEstookTpv(
+        contexto,
+        { organizacionId: fila.organizacion_id, localId: entrada.local_id },
+        entrada.funcion,
+      );
       const preparado = await prepararLoQueSera(contexto, entrada.local_id, entrada);
       ({ terminalId, llave: laLlave } = await crearElAparato(
         contexto,
@@ -1077,7 +1085,11 @@ export const vincularElPrimerAparato = comando<
         entrada.local_id,
         entrada.vuelve_terminal_id,
       );
-      await queLleveEstookTpv(contexto, fila.organizacion_id, elDeAntes.funcion);
+      await queLleveEstookTpv(
+        contexto,
+        { organizacionId: fila.organizacion_id, localId: entrada.local_id },
+        elDeAntes.funcion,
+      );
       ({ terminalId, llave: laLlave } = await pasarElAparato(
         contexto,
         elDeAntes.id,
@@ -1223,7 +1235,11 @@ export const sacarCodigoDesdeEstook = comando<
       });
     }
     // Sin Pro no se vincula (0120): lo dice antes de crear nada.
-    await queLleveEstookTpv(contexto, fila.organizacion_id, entrada.funcion);
+    await queLleveEstookTpv(
+      contexto,
+      { organizacionId: fila.organizacion_id, localId },
+      entrada.funcion,
+    );
     const preparado = await prepararLoQueSera(contexto, localId, entrada);
     const caducaEn = new Date(contexto.ahora.getTime() + CODIGO_PARA_VINCULAR.minutos * 60_000);
 
@@ -1412,7 +1428,11 @@ export const vincularConCodigo = comando<
     }
     await apuntarIntento(true);
     // Un código sacado antes de dejar Pro no vincula después (0120).
-    await queLleveEstookTpv(contexto, elCodigo.organizacion_id, elCodigo.funcion);
+    await queLleveEstookTpv(
+      contexto,
+      { organizacionId: elCodigo.organizacion_id, localId: elCodigo.local_id },
+      elCodigo.funcion,
+    );
 
     // Lo vincula quien sacó el código: con su identidad, y con su permiso de ahora.
     await contexto.sql`select set_config('estook.persona_id', ${elCodigo.creado_por}, true)`;

@@ -9,6 +9,7 @@ import {
 } from './datos-fiscales.ts';
 import { ponerLaOfertaAlDia } from './la-oferta.ts';
 import { ponerElIvaAlDia } from './lo-que-se-paga.ts';
+import { deUnoEnUno } from './los-intentos.ts';
 import {
   aplicarLoDeStripe,
   apuntarElCobro,
@@ -132,9 +133,9 @@ export async function aplicarElAviso(
     const id = laSuscripcionDelAviso(evento.data.object);
     if (id === null) return 'sin_suscripcion';
 
-    const suscripcion = await conStripe(contexto, () => pagos.leerSuscripcion(id));
+    const deQuien = await conStripe(contexto, () => pagos.leerSuscripcion(id));
     const organizacionId =
-      suscripcion.organizacionId ??
+      deQuien.organizacionId ??
       (typeof evento.data.object['client_reference_id'] === 'string'
         ? evento.data.object['client_reference_id']
         : null);
@@ -142,7 +143,7 @@ export async function aplicarElAviso(
     if (!(await existeLaCuenta(contexto, organizacionId))) {
       // Contestar con un error haría que Stripe lo repitiera días, y la cuenta no va a volver. Pero si
       // su suscripción sigue viva se le está cobrando a alguien que ya no está: se avisa a Estook.
-      if (sigueViva(suscripcion)) {
+      if (sigueViva(deQuien)) {
         await apuntarUnFallo(new Error('Stripe cobra a una cuenta que ya no existe'), {
           mensaje: 'hay que cancelar su suscripción en Stripe',
           correlacionId: contexto.correlacionId,
@@ -152,6 +153,10 @@ export async function aplicarElAviso(
       return 'sin_organizacion';
     }
 
+    // Detrás de lo que se esté haciendo en esa cuenta, y leído después: con cada local en su plan (0286), lo de
+    // Stripe a medio cambio no cuadraría con lo que tiene apuntado cada uno.
+    await deUnoEnUno(contexto, 'suscripcion', organizacionId);
+    const suscripcion = await conStripe(contexto, () => pagos.leerSuscripcion(id));
     await aplicarLoDeStripe(
       contexto,
       organizacionId,

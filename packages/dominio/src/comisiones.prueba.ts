@@ -348,6 +348,73 @@ describe('qué pasa y qué se hace (0245, apartado 5)', () => {
   });
 });
 
+describe('una factura con dos planes (0286)', () => {
+  const dos = (desde: string, que: Partial<CobroDelCliente> = {}) =>
+    cobro(desde, {
+      sinIva: 8399,
+      plan: 'pro',
+      locales: 2,
+      partes: [
+        { plan: 'pro', locales: 1, sinIva: 6900 },
+        { plan: 'gestion', locales: 1, sinIva: 1499 },
+      ],
+      ...que,
+    });
+  const segunElPlan: Comision = {
+    tipo: 'lineal',
+    escalones: [{ meses: null, menos: { gestion: 10, esencial: 0, pro: 20, pay: 0 } }],
+    inicial: null,
+  };
+
+  it('cada parte lleva el tanto por ciento de su plan, y suman lo que se pagó', () => {
+    const apuntes = cuenta(segunElPlan, [dos('2027-01-10')]);
+    expect(apuntes.map((a) => [a.plan, a.pagado, a.importe])).toEqual([
+      ['pro', 6900, 1380],
+      ['gestion', 1499, 150],
+    ]);
+    expect(new Set(apuntes.map((a) => a.clave)).size).toBe(2);
+    // La del primero se llama como siempre: lo ya apuntado no cambia de nombre.
+    expect(apuntes[0]?.clave).toMatch(/:0$/);
+  });
+
+  it('el pago inicial cuenta cada local con su plan, una sola vez', () => {
+    const suyos = cuenta(SOLO_INICIAL, [dos('2027-01-10'), dos('2027-02-10'), dos('2027-03-10')]);
+    expect(suyos.filter((a) => a.tipo === 'inicial').map((a) => a.importe)).toEqual([4500 + 1000]);
+  });
+
+  it('con uno en Pausa, ese sigue con el tanto por ciento del plan que tenía', () => {
+    const enPausa = dos('2027-02-10', {
+      plan: 'gestion',
+      sinIva: 2399,
+      partes: [
+        { plan: 'gestion', locales: 1, sinIva: 1499 },
+        { plan: 'pausa', locales: 1, sinIva: 900 },
+      ],
+    });
+    const apuntes = cuenta(segunElPlan, [dos('2027-01-10'), enPausa]).slice(2);
+    expect(apuntes.map((a) => [a.pagado, a.parte])).toEqual([
+      [1499, 10],
+      [900, 20],
+    ]);
+  });
+
+  it('lo devuelto entero quita lo que ganó con los dos', () => {
+    const uno = dos('2027-01-10');
+    const apuntes = cuenta(segunElPlan, [uno], {
+      devoluciones: [
+        {
+          id: 'd1',
+          organizacionId: 'bar',
+          devueltoEn: dia('2027-01-20'),
+          importe: uno.importe,
+          cobroId: uno.id,
+        },
+      ],
+    });
+    expect(apuntes.reduce((suma, a) => suma + a.importe, 0)).toBe(0);
+  });
+});
+
 describe('los meses que se cierran', () => {
   it('lo que llega tarde entra en el siguiente que siga abierto', () => {
     expect(enQueMesEntra(dia('2027-01-31'), null)).toBe('2027-01');

@@ -1,7 +1,6 @@
 import { z } from 'zod';
-import { laOrganizacionDeLaSesion } from '../alta.ts';
 import { consulta, FalloDeAplicacion } from '../contrato.ts';
-import { laOrganizacionEsDeGestion } from '../pago.ts';
+import { estaEnGestion } from '../pago.ts';
 
 /**
  * La puesta en marcha de un local (0085).
@@ -129,7 +128,7 @@ export const laPuestaEnMarcha = consulta<Record<string, never>, LaPuestaEnMarcha
     const fila = filas[0];
     if (fila === undefined) throw new FalloDeAplicacion('no_existe');
 
-    if (await laOrganizacionEsDeGestion(contexto, laOrganizacionDeLaSesion(contexto))) {
+    if (await estaEnGestion(contexto)) {
       const deGestion = [
         ...(fila.puede_almacen ? [{ paso: 'albaran' as const, hecho: fila.producto }] : []),
         ...(fila.puede_carta ? [{ paso: 'platos' as const, hecho: fila.platos }] : []),

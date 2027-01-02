@@ -12,7 +12,7 @@ import {
 import { esPermiso, type Nivel, type PermisosResueltos } from '@estook/permisos';
 import type { Sql } from '../../infraestructura/postgres.ts';
 import { decidirDestino, guardarContexto } from '../acceso.ts';
-import { comoEstaAhora, laSuscripcionDe, paraElDominio } from '../pago.ts';
+import { comoEstaAhora, laSuscripcionDelLocal, paraElDominio } from '../pago.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { rolesQuePuedeDar } from '../jerarquia.ts';
 import {
@@ -305,7 +305,7 @@ export const quienSoy = consulta<Record<string, never>, QuienSoy>({
         select confirmado_en is not null as confirmado
           from estook.doble_factor where persona_id = ${sesion.personaId}
       `,
-      organizacionId === null ? null : laSuscripcionDe(contexto, organizacionId),
+      organizacionId === null ? null : laSuscripcionDelLocal(contexto, organizacionId, localId),
       organizacionId === null
         ? []
         : sql<{ nivel: string | null }[]>`

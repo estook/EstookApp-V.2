@@ -7,6 +7,7 @@ import {
   firmarComoStripe,
   laFirmaEsDeStripe,
   pagosDeStripe,
+  traducirCobro,
   traducirSuscripcion,
 } from './stripe.ts';
 
@@ -86,9 +87,7 @@ describe('la suscripción de Stripe, traducida', () => {
     });
     expect(traducida).toMatchObject({
       organizacionId: 'org-1',
-      linea: 'si_1',
-      clave: 'estook-cadena-mes-v1',
-      cantidad: 2,
+      lineas: [{ id: 'si_1', clave: 'estook-cadena-mes-v1', cantidad: 2 }],
       periodoHasta: new Date(1_791_000_000_000).toISOString(),
       cancelaAlAcabar: false,
       tarjeta: 'Mastercard ···· 4444',
@@ -126,7 +125,10 @@ describe('lo que se le pide a Stripe (0223)', () => {
 
   it('subir se cobra hoy, al mes o al año, y no se cambia si no se paga; en los días gratis, nada', async () => {
     const sube = await loQueSeManda((p) =>
-      p.cambiarSuscripcion('sub_1', { linea: 'si_1', cantidad: 2, momento: 1_800_000_000 }),
+      p.cambiarSuscripcion('sub_1', {
+        lineas: [{ id: 'si_1', cantidad: 2 }],
+        momento: 1_800_000_000,
+      }),
     );
     expect(sube.campos).toMatchObject({
       proration_behavior: 'always_invoice',
@@ -134,7 +136,11 @@ describe('lo que se le pide a Stripe (0223)', () => {
       proration_date: '1800000000',
     });
     const gratis = await loQueSeManda((p) =>
-      p.cambiarSuscripcion('sub_1', { linea: 'si_1', cantidad: 2, sinCobrar: true, momento: 1 }),
+      p.cambiarSuscripcion('sub_1', {
+        lineas: [{ id: 'si_1', cantidad: 2 }],
+        sinCobrar: true,
+        momento: 1,
+      }),
     );
     expect(gratis.campos['proration_behavior']).toBe('none');
     expect(gratis.campos['payment_behavior']).toBeUndefined();
@@ -145,7 +151,7 @@ describe('lo que se le pide a Stripe (0223)', () => {
     const elPago = async (mas: { siNoPasa?: 'impago' | 'nada'; iva?: string }) =>
       (
         await loQueSeManda((p) =>
-          p.cambiarSuscripcion('sub_1', { linea: 'si_1', cantidad: 2, ...mas }),
+          p.cambiarSuscripcion('sub_1', { lineas: [{ id: 'si_1', cantidad: 2 }], ...mas }),
         )
       ).campos['payment_behavior'];
     expect(await elPago({ siNoPasa: 'impago' })).toBe('allow_incomplete');
@@ -158,8 +164,7 @@ describe('lo que se le pide a Stripe (0223)', () => {
     const { camino, campos } = await loQueSeManda(
       async (p) => {
         cuanto = await p.loQueSeCobraria('sub_1', {
-          linea: 'si_1',
-          precio: 'price_m',
+          lineas: [{ id: 'si_1', precio: 'price_m', cantidad: 1 }],
           momento: 1_800_000_000,
         });
       },
@@ -170,6 +175,7 @@ describe('lo que se le pide a Stripe (0223)', () => {
       subscription: 'sub_1',
       'subscription_details[items][0][id]': 'si_1',
       'subscription_details[items][0][price]': 'price_m',
+      'subscription_details[items][0][quantity]': '1',
       'subscription_details[proration_behavior]': 'always_invoice',
       'subscription_details[proration_date]': '1800000000',
     });
@@ -180,7 +186,9 @@ describe('lo que se le pide a Stripe (0223)', () => {
     const leer = async (factura: Record<string, unknown>) => {
       let dicho: unknown = null;
       await loQueSeManda(async (p) => {
-        dicho = await p.loQueSeCobraria('sub_1', { linea: 'si_1', precio: 'price_m' });
+        dicho = await p.loQueSeCobraria('sub_1', {
+          lineas: [{ id: 'si_1', precio: 'price_m', cantidad: 1 }],
+        });
       }, factura);
       return dicho;
     };
@@ -235,11 +243,10 @@ describe('lo que se le pide a Stripe (0223)', () => {
     expect(
       traducirSuscripcion(conCalendario({ start_date: 1_000, end_date: 2_000 })),
     ).toMatchObject({
-      precio: 'price_ano',
+      lineas: [{ precio: 'price_ano' }],
       calendario: 'sub_sched_1',
       programado: {
-        clave: 'estook-pro-mes-v4',
-        cantidad: 2,
+        lineas: [{ clave: 'estook-pro-mes-v4', cantidad: 2 }],
         el: new Date(2_000_000).toISOString(),
       },
     });
@@ -286,8 +293,7 @@ describe('lo que se le pide a Stripe (0223)', () => {
       calendario: null,
     };
     await pagos?.programar(s, {
-      precio: 'price_mes',
-      cantidad: 2,
+      lineas: [{ precio: 'price_mes', cantidad: 2 }],
       intervalo: 'month',
       iva: 'txr_1',
     });
@@ -322,8 +328,7 @@ describe('lo que se le pide a Stripe (0223)', () => {
       await loQueSeManda((p) =>
         p.crearPago({
           cliente: 'cus_1',
-          precio: 'price_1',
-          cantidad: 1,
+          lineas: [{ precio: 'price_1', cantidad: 1 }],
           diasDePrueba: null,
           organizacionId: 'org',
           iva: 'txr_1',
@@ -337,6 +342,47 @@ describe('lo que se le pide a Stripe (0223)', () => {
         }),
       )
     ).campos;
+
+  it('cada local en su plan (0286): una línea por plan, y quitar una no espera al banco', async () => {
+    const { campos } = await loQueSeManda((p) =>
+      p.cambiarSuscripcion('sub_1', {
+        lineas: [
+          { id: 'si_1', cantidad: 2 },
+          { precio: 'price_g', cantidad: 1 },
+          { id: 'si_2', quitar: true },
+        ],
+      }),
+    );
+    expect(campos).toMatchObject({
+      'items[0][id]': 'si_1',
+      'items[0][quantity]': '2',
+      'items[1][price]': 'price_g',
+      'items[1][quantity]': '1',
+      'items[2][id]': 'si_2',
+      'items[2][deleted]': 'true',
+      payment_behavior: 'error_if_incomplete',
+    });
+    expect(campos['items[1][id]']).toBeUndefined();
+  });
+
+  it('una factura con dos planes dice cuánto es de cada uno; lo que se abona no cuenta (0286)', () => {
+    const linea = (amount: number, product: string) => ({
+      amount,
+      quantity: 1,
+      period: { start: 1, end: 2 },
+      pricing: { price_details: { product } },
+    });
+    const factura = (...data: unknown[]) =>
+      traducirCobro({ id: 'in_1', customer: 'cus_1', amount_paid: 100, lines: { data } });
+    expect(factura(linea(6_900, 'estook-pro'), linea(1_499, 'estook-gestion'))).toMatchObject({
+      producto: 'estook-pro',
+      partes: [
+        { producto: 'estook-pro', locales: 1, importe: 6_900 },
+        { producto: 'estook-gestion', locales: 1, importe: 1_499 },
+      ],
+    });
+    expect(factura(linea(-800, 'estook-gestion'), linea(4_006, 'estook-pro'))?.partes).toEqual([]);
+  });
 
   it('al contratar, el NIF es obligatorio', async () => {
     expect(await alContratar(true)).toMatchObject({

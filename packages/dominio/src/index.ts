@@ -863,6 +863,19 @@ export {
 } from './registro.ts';
 export type { CodigoDePlan, OfertaDePrueba, Plan, VueltaDeGoogle } from './registro.ts';
 
+// ── M37 · cada local con su plan (0286) ───────────────────────────────────────
+export {
+  conOtroPlan,
+  dondeEsta,
+  empezandoPor,
+  enOtroPlan,
+  enUnoSinEmpezar,
+  losDeLaCuota,
+  losSinEmpezar,
+  sumaDeLaCuota,
+} from './cada-local-su-plan.ts';
+export type { CualDeLaCuota, ElPlanDeUnLocal, UnoDeLaCuota } from './cada-local-su-plan.ts';
+
 // ── E2 · el pago · cómo está la cuenta y qué deja hacer (0048) ────────────────
 export {
   DIAS_DE_AVISO_ANTES_DE_COBRAR,
@@ -876,13 +889,21 @@ export {
   cuandoAcabaLaPausa,
   cuandoEntraElCambio,
   cuandoSePuedeOtraPausa,
+  cuantosDeCada,
+  esMasPlan,
+  laCuotaDe,
+  loQueSePagaPor,
+  losDeCadaPlan,
+  unoPorUno,
   masMeses,
   porQueNoSePuedePausar,
   porQueNoSePausaEnLetra,
   tocaVolverDeLaPausa,
   dejaEscribir,
   dejaMirar,
+  elCorreoDeFinDePausa,
   elCorreoDeHoy,
+  elCorreoDeLosSinEmpezar,
   elEstadoDeStripe,
   elPrecioPorLocal,
   laCuota,
@@ -893,6 +914,7 @@ export {
 export type {
   ComoEstaLaCuenta,
   CorreoDeLaCuenta,
+  LoPagadoSinEmpezar,
   EstadoDeSuscripcion,
   Intervalo,
   LaCuentaAhora,
@@ -900,6 +922,7 @@ export type {
   LaSuscripcion,
   LoQuePaga,
   LoQueSabeElReloj,
+  PorPlan,
   PorQueNoSePausa,
 } from './suscripcion.ts';
 
@@ -964,6 +987,7 @@ export {
   elMesDelCliente,
   elPorcentajeEnLetra,
   elPrecioConOferta,
+  elPrecioDeTodosConOferta,
   elPrecioEnLetra,
   elTramoEnLetra,
   esPorcentajeDeOferta,
@@ -971,6 +995,7 @@ export {
   laOfertaEnPalabras,
   laRaizDelCodigo,
   loMismoEnTodos,
+  loQueDescuentaATodos,
   loQueDescuentaElCobro,
   loQueDescuentaElMes,
   loQueLeDaSuCodigo,

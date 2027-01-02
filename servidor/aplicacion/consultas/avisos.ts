@@ -14,7 +14,7 @@ import { elRelojDelLocal } from '../compras.ts';
 import { consulta, FalloDeAplicacion, type Contexto } from '../contrato.ts';
 import { suAmplitud } from '../jerarquia.ts';
 import { loQuePuede } from '../lo-que-puede.ts';
-import { laOrganizacionEsDeGestion } from '../pago.ts';
+import { estaEnGestion } from '../pago.ts';
 
 /**
  * La campana, vista por quien la toca (entrega R · decisión 0052).
@@ -221,8 +221,7 @@ export const misAvisosElegidos = consulta<Record<string, never>, SalidaMisAvisos
     `;
     const deCadaTipo = new Map(guardadas.map((g) => [g.tipo, g] as const));
 
-    const enGestion =
-      organizacionId !== null && (await laOrganizacionEsDeGestion(contexto, organizacionId));
+    const enGestion = await estaEnGestion(contexto);
     const avisos = TIPOS_DE_AVISO.filter(
       (tipo) =>
         puede !== null &&

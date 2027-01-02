@@ -1,14 +1,16 @@
 import {
   enQueMesEntra,
   elMesDe,
+  loDeCadaPlanEn,
   losMesesDelCobro,
   type ApunteDeComision,
   type CobroDelCliente,
 } from './comisiones.ts';
 import { centimos, porFraccion, repartirEnPartesIguales } from './dinero.ts';
 import { centimosDeMicroEuros } from './fogon.ts';
-import { loQueDescuentaElCobro, type EscalonDeOferta } from './ofertas.ts';
+import { loQueDescuentaATodos, type EscalonDeOferta } from './ofertas.ts';
 import { planPorCodigo, type CodigoDePlan } from './registro.ts';
+import type { PorPlan } from './suscripcion.ts';
 
 /**
  * Lo que nos queda (0245, apartado 6; decisión 0251): de lo que han pagado los clientes se restan las
@@ -163,6 +165,12 @@ export const loQueDeja = (
 const suma = <T>(lista: readonly T[], de: (x: T) => number): number =>
   lista.reduce((s, x) => s + de(x), 0);
 
+/** Cuántos locales van en cada plan de un cobro. Nulo con uno solo. */
+const losQueVanEnCadaPlan = (cobro: CobroDelCliente): PorPlan | null =>
+  cobro.partes == null || cobro.partes.length < 2
+    ? null
+    : Object.fromEntries(cobro.partes.map((p) => [p.plan, p.locales]));
+
 export function laCuentaDelMes(d: {
   /** Los de ese mes (`losApuntesDelMes`), con los de quien ya no gana. */
   readonly apuntes: readonly ApunteDeComision[];
@@ -174,14 +182,18 @@ export function laCuentaDelMes(d: {
   // De cada mes pagado: de qué cobro es, y su parte de lo que se quedó Stripe.
   const delCobro = new Map<
     string,
-    { cobro: CobroDelCliente; meses: number; va: number; stripe: number }
+    { cobro: CobroDelCliente; meses: number; va: number; stripe: number; locales: number }
   >();
   for (const cobro of d.cobros) {
     const meses = losMesesDelCobro(cobro).length;
     const partes = repartirEnPartesIguales(centimos(loQueSeQuedaStripe(cobro.importe)), meses);
-    partes.forEach((stripe, va) => {
-      delCobro.set(`${cobro.id}:${String(va)}`, { cobro, meses, va, stripe });
-    });
+    // Lo que se queda Stripe es de la factura: se cuenta una vez, con el primer plan.
+    for (const { locales, cola } of loDeCadaPlanEn(cobro)) {
+      partes.forEach((suyo, va) => {
+        const stripe = cola === '' ? suyo : 0;
+        delCobro.set(`${cobro.id}:${String(va)}${cola}`, { cobro, meses, va, stripe, locales });
+      });
+    }
   }
   const medidoDe = new Map(d.medido.map((m) => [m.organizacionId, m]));
   const deCadaUno = new Map<string, ApunteDeComision[]>();
@@ -207,14 +219,20 @@ export function laCuentaDelMes(d: {
       const x = delCobro.get(a.clave);
       const plan = x?.cobro.plan ?? a.plan;
       if (x === undefined || plan === null || plan === 'pausa') continue;
-      const menos = loQueDescuentaElCobro(
+      // Con varios planes, el tanto por ciento es uno para toda la factura (0286).
+      const menos = loQueDescuentaATodos(
         c.escalones,
-        { plan, intervalo: x.meses > 1 ? 'ano' : 'mes' },
+        {
+          plan,
+          intervalo: x.meses > 1 ? 'ano' : 'mes',
+          locales: x.cobro.locales,
+          porPlan: losQueVanEnCadaPlan(x.cobro),
+        },
         a.mesDelCliente - x.va,
       );
       descuentos +=
         menos >= 100
-          ? (planPorCodigo(plan)?.alMesPorLocal ?? 0) * x.cobro.locales
+          ? (planPorCodigo(a.plan ?? plan)?.alMesPorLocal ?? 0) * x.locales
           : porFraccion(centimos(a.pagado), menos / (100 - menos));
     }
 
@@ -227,8 +245,16 @@ export function laCuentaDelMes(d: {
         : c.sinCobrar > 0
           ? c.locales
           : 0;
-    const porLocal = elServidorDe(ultimo === undefined ? c.plan : ultimo.plan);
-    if (porLocal === LO_QUE_CUESTA_EL_SERVIDOR.soloServidor) localesSoloServidor += locales;
+    const enCada =
+      ultimo?.partes == null || ultimo.partes.length < 2
+        ? [{ plan: ultimo === undefined ? c.plan : ultimo.plan, locales }]
+        : loDeCadaPlanEn(ultimo);
+    let servidor = 0;
+    for (const { plan, locales: suyos } of enCada) {
+      const porLocal = elServidorDe(plan);
+      if (porLocal === LO_QUE_CUESTA_EL_SERVIDOR.soloServidor) localesSoloServidor += suyos;
+      servidor += suyos * porLocal;
+    }
 
     const suyas = cuotas.slice(repartidas, repartidas + (nifs === 0 ? 0 : (suyos[i] ?? 0)));
     repartidas += suyas.length;
@@ -236,7 +262,7 @@ export function laCuentaDelMes(d: {
       ia: centimosDeMicroEuros(medido?.microEuros ?? 0),
       stripe: suma(pagos, (a) => delCobro.get(a.clave)?.stripe ?? 0),
       verifacti: suma(suyas, (x) => x) + losRegistrosDeMas(medido?.registrosDeMas ?? 0),
-      servidor: locales * porLocal,
+      servidor,
       locales,
     };
 

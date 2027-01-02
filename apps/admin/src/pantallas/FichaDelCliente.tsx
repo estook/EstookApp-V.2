@@ -18,7 +18,13 @@ import {
 } from '@estook/ui';
 import { IconoAbrirFuera, IconoAtencion } from '@estook/iconos';
 import { FalloDeLaApi, type ErrorDeLaApi } from '@estook/cliente-api';
-import { centimos, conSimbolo, NOMBRE_DEL_ORIGEN, planPorCodigo } from '@estook/dominio';
+import {
+  centimos,
+  conSimbolo,
+  cuantosDeCada,
+  NOMBRE_DEL_ORIGEN,
+  type CodigoDePlan,
+} from '@estook/dominio';
 import { fechaYHora } from '../datos/cliente.ts';
 import {
   cuandoEntro,
@@ -27,6 +33,7 @@ import {
   fechaCorta,
   cuantoLlevaDeCliente,
   laActividad,
+  losPlanesDe,
   loUltimo,
   NOMBRE_DEL_TIPO,
   NOMBRE_DEL_USO,
@@ -223,7 +230,10 @@ function planYCuota(ficha: FichaDeCliente): string {
   const c = ficha.cliente;
   if (c.deLaCasa) return 'De la casa: no paga';
   if (c.plan === null) return 'Sin plan';
-  const plan = planPorCodigo(c.plan)?.nombre ?? c.plan;
+  const plan =
+    c.porPlan == null
+      ? losPlanesDe(c)
+      : cuantosDeCada({ plan: c.plan as CodigoDePlan, locales: c.locales, porPlan: c.porPlan });
   return c.cuota === null
     ? plan
     : `${plan} · ${conSimbolo(centimos(c.cuota))} ${c.intervalo === 'ano' ? 'al año' : 'al mes'}`;

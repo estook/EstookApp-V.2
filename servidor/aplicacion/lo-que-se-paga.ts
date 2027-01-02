@@ -5,15 +5,23 @@ import {
   conIva,
   conSuDescuento,
   cuandoEntraElCambio,
-  laCuota,
+  laCuotaDe,
+  loQueSePagaPor,
+  losDeCadaPlan,
   masMeses,
   type CodigoDePlan,
   type FechaOperativa,
   type Intervalo,
   type LoQuePaga,
+  type UnoDeLaCuota,
 } from '@estook/dominio';
 import { apuntarUnFallo } from '../infraestructura/fallos.ts';
-import type { LoDeHoyEnStripe, SuscripcionDeStripe } from '../infraestructura/stripe.ts';
+import type {
+  CambioDeLinea,
+  LineaDeStripe,
+  LoDeHoyEnStripe,
+  SuscripcionDeStripe,
+} from '../infraestructura/stripe.ts';
 import { FalloDeAplicacion, type Contexto } from './contrato.ts';
 import { deUnoEnUno } from './los-intentos.ts';
 import { suCuotaLlevaIva } from './datos-fiscales.ts';
@@ -24,7 +32,9 @@ import {
   delNombreDelPrecio,
   elCatalogo,
   hoyEnMadrid,
+  loQuePagaEnStripe,
   losPagos,
+  ponerLosPlanes,
   type FilaDeSuscripcion,
 } from './pago.ts';
 
@@ -49,13 +59,17 @@ export interface LoQueSePagara extends LoQuePaga {
   readonly mantieneLoPedido?: boolean;
   /** Con cuántos locales se queda al acabar lo pagado, si alguno se va a cerrar (0234). */
   readonly quedan?: number;
+  /**
+   * **Lo que queda para cuando acabe lo pagado**, entero (0286): con cada local en su plan, subir uno hoy no
+   * toca la bajada pedida de otro. Nulo, nada. Sin decirlo, lo de arriba.
+   */
+  readonly luego?: LoQuePaga | null;
+  /** El plan de cada local con este cambio: se apunta cuando Stripe ha dicho que sí, y antes de mirar si cuadra. */
+  readonly cuota?: readonly UnoDeLaCuota[];
 }
 
 /** Lo que paga hoy, dicho por Stripe. Nulo si su precio no es de los nuestros. */
-function loDeHoy(s: SuscripcionDeStripe): LoQuePaga | null {
-  const precio = delNombreDelPrecio(s.clave);
-  return precio === null ? null : { ...precio, locales: Math.max(1, s.cantidad) };
-}
+const loDeHoy = (s: SuscripcionDeStripe): LoQuePaga | null => loQuePagaEnStripe(s.lineas);
 
 /**
  * Los locales con los que va un cambio de plan: los que ya paga, y nunca menos de los que hay. Con menos
@@ -147,32 +161,86 @@ export function loQuePideDeStripe(
   s: SuscripcionDeStripe,
 ): (LoQuePaga & { readonly el: string }) | null {
   if (s.programado === null) return null;
-  const precio = delNombreDelPrecio(s.programado.clave);
-  if (precio === null) return null;
-  return { ...precio, locales: Math.max(1, s.programado.cantidad), el: s.programado.el };
+  const viene = loQuePagaEnStripe(s.programado.lineas);
+  return viene === null ? null : { ...viene, el: s.programado.el };
 }
 
-async function elPrecioDe(contexto: Contexto, a: LoQuePaga): Promise<string> {
-  const precio = (await elCatalogo(contexto)).precios[
-    claveDelPrecio(a.plan, a.intervalo, a.locales)
-  ];
+/** El precio de un plan, del catálogo de Stripe. `locales`, todos: el descuento de los grupos va por ellos. */
+function elPrecioDelCatalogo(
+  precios: Readonly<Record<string, string>>,
+  plan: CodigoDePlan,
+  { intervalo, locales }: Pick<LoQuePaga, 'intervalo' | 'locales'>,
+): string {
+  const precio = precios[claveDelPrecio(plan, intervalo, locales)];
   if (precio === undefined) throw new FalloDeAplicacion('faltan_datos', { campos: ['intervalo'] });
   return precio;
 }
 
-/**
- * Si se queda con el precio con el que entró: un local más no cambia el de quien entró con uno de antes,
- * salvo que cruce el de grupo, desde tres (0160).
- */
-function sigueConSuPrecio(de: LoQuePaga | null, a: LoQuePaga): boolean {
-  return (
-    de !== null &&
-    de.plan === a.plan &&
-    de.intervalo === a.intervalo &&
-    claveDelPrecio(a.plan, a.intervalo, a.locales) ===
-      claveDelPrecio(de.plan, de.intervalo, de.locales)
-  );
+/** Las líneas de un pago nuevo: una por plan, con sus locales (0286). */
+export async function lasLineasDe(
+  contexto: Contexto,
+  a: LoQuePaga,
+): Promise<readonly { readonly precio: string; readonly cantidad: number }[]> {
+  const { precios } = await elCatalogo(contexto);
+  return losDeCadaPlan(a).map(({ plan, locales }) => ({
+    precio: elPrecioDelCatalogo(precios, plan, a),
+    cantidad: locales,
+  }));
 }
+
+/** La línea de un plan en lo que paga hoy. */
+const laDeEsePlan = (s: SuscripcionDeStripe, plan: CodigoDePlan): LineaDeStripe | undefined =>
+  s.lineas.find((l) => delNombreDelPrecio(l.clave)?.plan === plan);
+
+/**
+ * Si los planes que ya tenía se quedan con el precio con el que entraron: un local más no cambia el de quien
+ * entró con uno de antes, salvo que cruce el de grupo, desde tres (0160).
+ */
+const sigueConSuPrecio = (de: LoQuePaga | null, a: LoQuePaga): boolean =>
+  de !== null &&
+  de.intervalo === a.intervalo &&
+  claveDelPrecio(a.plan, a.intervalo, a.locales) ===
+    claveDelPrecio(a.plan, de.intervalo, de.locales);
+
+/** Qué precio lleva cada plan en un cambio: el suyo si sigue con él, y si no, el de ahora. */
+async function susPrecios(contexto: Contexto, s: SuscripcionDeStripe, a: LoQuePaga) {
+  const { precios } = await elCatalogo(contexto);
+  const sigue = sigueConSuPrecio(loDeHoy(s), a);
+  return losDeCadaPlan(a).map(({ plan, locales }) => {
+    const suya = laDeEsePlan(s, plan);
+    const elSuyo = sigue ? (suya?.precio ?? null) : null;
+    return {
+      cantidad: locales,
+      suya,
+      conSuPrecio: elSuyo !== null,
+      precio: elSuyo ?? elPrecioDelCatalogo(precios, plan, a),
+    };
+  });
+}
+
+/**
+ * Lo que hay que cambiar en Stripe para pasar de lo de hoy a eso: una línea por plan (0286). La de un plan que
+ * se deja sirve para el que llega, y así no se quita una y se pone otra.
+ */
+async function lasLineasQueCambian(
+  contexto: Contexto,
+  s: SuscripcionDeStripe,
+  a: LoQuePaga,
+): Promise<readonly CambioDeLinea[]> {
+  const cada = await susPrecios(contexto, s, a);
+  const libres = s.lineas.filter((l) => !cada.some((c) => c.suya === l));
+  const cambian = cada.flatMap(({ suya, conSuPrecio, precio, cantidad }): CambioDeLinea[] => {
+    const linea = suya ?? libres.shift();
+    if (linea === undefined) return [{ precio, cantidad }];
+    if (!conSuPrecio) return [{ id: linea.id, precio, cantidad }];
+    return linea.cantidad === cantidad ? [] : [{ id: linea.id, cantidad }];
+  });
+  return [...cambian, ...libres.map((l) => ({ id: l.id, quitar: true as const }))];
+}
+
+/** Si ninguna cambia de precio: entonces tampoco cambia el IVA con el que entró. */
+const sinTocarLosPrecios = (lineas: readonly CambioDeLinea[]): boolean =>
+  lineas.every((l) => !('precio' in l));
 
 function cuandoEntra(s: SuscripcionDeStripe, a: LoQuePaga) {
   const de = loDeHoy(s);
@@ -238,10 +306,8 @@ export async function ponerElIvaAlDia(
   await deUnoEnUno(contexto, 'suscripcion', organizacionId);
   const ahora = await conStripe(contexto, () => pagos.leerSuscripcion(s.id));
   const pide = loQuePideDeStripe(ahora);
-  const suelta = await sinCalendario(contexto, ahora);
-  const nueva = await conStripe(contexto, () =>
-    pagos.cambiarSuscripcion(s.id, { linea: suelta.linea, iva }),
-  );
+  await sinCalendario(contexto, ahora);
+  const nueva = await conStripe(contexto, () => pagos.cambiarSuscripcion(s.id, { iva }));
   if (pide !== null) await programar(contexto, { ...nueva, organizacionId }, pide);
 }
 
@@ -252,14 +318,16 @@ async function programar(
 ): Promise<SuscripcionDeStripe> {
   const pagos = losPagos(contexto);
   const { tipo: iva } = await suIva(contexto, s);
-  const precio = await elPrecioDe(contexto, a);
+  const lineas = (await susPrecios(contexto, s, a)).map(({ precio, cantidad }) => ({
+    precio,
+    cantidad,
+  }));
   // Ese día empieza otro mes de su oferta, y con el plan nuevo (0247).
   const cupon = await elCuponDelCobro(contexto, s, a, new Date(s.periodoHasta ?? contexto.ahora));
   return conStripe(contexto, () =>
     pagos.programar(s, {
       ...cupon,
-      precio,
-      cantidad: a.locales,
+      lineas,
       intervalo: a.intervalo === 'mes' ? 'month' : 'year',
       iva,
     }),
@@ -271,13 +339,12 @@ async function sinLoQueEsperabaAlBanco(
   contexto: Contexto,
   s: SuscripcionDeStripe,
 ): Promise<SuscripcionDeStripe> {
-  if (!s.cambioSinPagar || s.precio === null) return s;
-  const { precio } = s;
+  if (!s.cambioSinPagar) return s;
   return conStripe(contexto, () =>
     losPagos(contexto).cambiarSuscripcion(s.id, {
-      linea: s.linea,
-      precio,
-      cantidad: s.cantidad,
+      lineas: s.lineas.flatMap(({ id, precio, cantidad }) =>
+        precio === null ? [] : [{ id, precio, cantidad }],
+      ),
       sinCobrar: true,
     }),
   );
@@ -293,7 +360,7 @@ async function dejarloParaElFinal(
   let s = await sinLoQueEsperabaAlBanco(contexto, actual);
   if (s.cancelaAlAcabar) {
     s = await conStripe(contexto, () =>
-      pagos.cambiarSuscripcion(s.id, { linea: s.linea, cancelarAlAcabar: false }),
+      pagos.cambiarSuscripcion(s.id, { cancelarAlAcabar: false }),
     );
   }
   return programar(contexto, s, a);
@@ -326,22 +393,19 @@ async function cambiarloHoy(
   const pagos = losPagos(contexto);
   const de = loDeHoy(actual);
   const pide = loQuePideDeStripe(actual);
-  const conSuPrecio = sigueConSuPrecio(de, a);
+  const lineas = await lasLineasQueCambian(contexto, actual, a);
   const quitaLaBaja = actual.cancelaAlAcabar && a.mantieneLoPedido !== true;
   const siNoPasa = delReloj
     ? ({ siNoPasa: 'impago' } as const)
     : actual.calendario !== null || quitaLaBaja
       ? ({ siNoPasa: 'nada' } as const)
       : {};
-  const precio = conSuPrecio ? {} : { precio: await elPrecioDe(contexto, a) };
   const cupon = await elCuponDeHoy(contexto, actual, a);
-  const iva = await elIvaDeHoy(contexto, actual, conSuPrecio);
+  const iva = await elIvaDeHoy(contexto, actual, sinTocarLosPrecios(lineas));
   const nueva = await conStripe(contexto, () =>
     pagos.cambiarSuscripcion(actual.id, {
       ...cupon,
-      linea: actual.linea,
-      cantidad: a.locales,
-      ...precio,
+      lineas,
       ...siNoPasa,
       ...(actual.estadoDeStripe === 'trialing' ? { sinCobrar: true } : {}),
       ...(a.momento === undefined ? {} : { momento: a.momento }),
@@ -350,21 +414,15 @@ async function cambiarloHoy(
     }),
   );
   if (nueva.cambioSinPagar) throw new FalloDeAplicacion('pago_no_pasa');
-  const quedan = a.quedan ?? a.locales;
-  if (nueva.calendario === null && quedan >= a.locales) return nueva;
 
   // Ya está cobrado: si ahora fallara lo de detrás, el cambio vale igual. Se enseña lo que diga Stripe y
   // se avisa a Estook, en vez de decirle a quien ha pagado que no ha pasado nada.
   try {
-    if (a.mantieneLoPedido === true && pide !== null && de !== null) {
-      const sigue = loPedidoConLosLocales(pide, de, a.locales, quedan);
-      if (cuandoEntra(nueva, sigue) === 'al_acabar') return await programar(contexto, nueva, sigue);
-    } else if (quedan < a.locales) {
-      // Ha subido de plan con un local por cerrar: ese día se queda con el plan nuevo y uno menos.
-      const sigue = { plan: a.plan, intervalo: a.intervalo, locales: quedan };
-      if (cuandoEntra(nueva, sigue) === 'al_acabar') return await programar(contexto, nueva, sigue);
-    }
-    return await sinCalendario(contexto, nueva);
+    // Con la baja pedida no queda nada para después: ese día se acaba.
+    const sigue = nueva.cancelaAlAcabar ? null : loQueQuedaPedido(a, de, pide);
+    return sigue !== null && cuandoEntra(nueva, sigue) === 'al_acabar'
+      ? await programar(contexto, nueva, sigue)
+      : await sinCalendario(contexto, nueva);
   } catch (fallo) {
     await apuntarUnFallo(fallo, {
       mensaje: 'se ha cobrado una subida y lo que había pedido para el final sigue programado',
@@ -373,6 +431,21 @@ async function cambiarloHoy(
     });
     return nueva;
   }
+}
+
+/** Lo que sigue pedido para cuando acabe lo pagado, después de una subida. */
+function loQueQuedaPedido(
+  a: LoQueSePagara,
+  de: LoQuePaga | null,
+  pide: LoQuePaga | null,
+): LoQuePaga | null {
+  if (a.luego !== undefined) return a.luego;
+  const quedan = a.quedan ?? a.locales;
+  if (a.mantieneLoPedido === true && pide !== null && de !== null) {
+    return loPedidoConLosLocales(pide, de, a.locales, quedan);
+  }
+  // Ha subido de plan con un local por cerrar: ese día se queda con el plan nuevo y uno menos.
+  return quedan < a.locales ? { plan: a.plan, intervalo: a.intervalo, locales: quedan } : null;
 }
 
 async function sinCalendario(
@@ -399,16 +472,23 @@ export async function cambiarLoQueSePaga(
   // primero, y no se cobra dos veces ni se queda programado lo que no toca.
   await deUnoEnUno(contexto, 'suscripcion', organizacionId);
   const actual = await conStripe(contexto, () => pagos.leerSuscripcion(id));
-  const cuando = cuandoEntra(actual, a);
+  const entra = cuandoEntra(actual, a);
+  // Hoy no cambia nada, y queda algo para el final (0286).
+  const paraLuego =
+    entra === 'igual' && a.luego != null && cuandoEntra(actual, a.luego) === 'al_acabar'
+      ? a.luego
+      : null;
+  const cuando = paraLuego === null ? entra : 'al_acabar';
   let nueva: SuscripcionDeStripe;
   if (cuando === 'al_acabar') {
-    nueva = await dejarloParaElFinal(contexto, actual, a);
+    nueva = await dejarloParaElFinal(contexto, actual, paraLuego ?? a);
   } else if (cuando === 'hoy') {
     nueva = await cambiarloHoy(contexto, actual, a, quien === 'reloj');
   } else {
     // Quedarse como está: se quita lo que hubiera pedido.
     nueva = await sinCalendario(contexto, await sinLoQueEsperabaAlBanco(contexto, actual));
   }
+  if (a.cuota !== undefined) await ponerLosPlanes(contexto, organizacionId, a.cuota);
   await aplicarLoDeStripe(contexto, organizacionId, nueva, pagos.modo, quien, porque);
   return cuando;
 }
@@ -501,7 +581,7 @@ export async function pedirLaBaja(
   const suelta = await sinCalendario(contexto, await sinLoQueEsperabaAlBanco(contexto, actual));
   try {
     const nueva = await conStripe(contexto, () =>
-      pagos.cambiarSuscripcion(id, { linea: actual.linea, cancelarAlAcabar: baja }),
+      pagos.cambiarSuscripcion(id, { cancelarAlAcabar: baja }),
     );
     await aplicarLoDeStripe(contexto, organizacionId, nueva, pagos.modo, quien, porque);
     return nueva;
@@ -535,9 +615,16 @@ export interface LoQueSeCobraAlCambiar {
 
 /** La cuota de un periodo, sin IVA. Con el precio con el que entró, la que le dice Stripe. */
 export function laCuotaSinIvaDe(s: SuscripcionDeStripe, a: LoQuePaga): number | null {
-  return s.importe !== null && sigueConSuPrecio(loDeHoy(s), a)
-    ? (s.importe / Math.max(1, s.cantidad)) * a.locales
-    : laCuota(a.plan, a.intervalo, a.locales);
+  const sigue = sigueConSuPrecio(loDeHoy(s), a);
+  const todos = laCuotaDe(a);
+  if (todos === null) return null;
+  // De cada plan que sigue con el precio con el que entró, lo que dice Stripe; del resto, el de ahora.
+  return losDeCadaPlan(a).reduce((suma, { plan, locales }) => {
+    const suya = sigue ? laDeEsePlan(s, plan) : undefined;
+    if (suya === undefined || suya.importe === null) return suma;
+    const elDeAhora = laCuotaDe({ ...a, porPlan: { [plan]: locales } }) ?? 0;
+    return suma - elDeAhora + (suya.importe / Math.max(1, suya.cantidad)) * locales;
+  }, todos);
 }
 
 /** Esa cuota, con lo que le descuente su oferta en un cobro de ese día (0247). */
@@ -575,15 +662,20 @@ export async function loQueCostaria(
   const pagos = losPagos(contexto);
   const momento = Math.floor(contexto.ahora.getTime() / 1000);
   const actual = await conStripe(contexto, () => pagos.leerSuscripcion(id));
-  const cuando = cuandoEntra(actual, a);
-  if (cuando === 'igual') return null;
+  const entra = cuandoEntra(actual, a);
+  const paraLuego =
+    entra === 'igual' && a.luego != null && cuandoEntra(actual, a.luego) === 'al_acabar'
+      ? a.luego
+      : null;
+  if (entra === 'igual' && paraLuego === null) return null;
+  const cuando = entra === 'hoy' ? 'hoy' : 'al_acabar';
 
   const de = loDeHoy(actual);
   const pide = loQuePideDeStripe(actual);
   const acaba = actual.pruebaHasta ?? actual.periodoHasta;
   const alAcabar = new Date(actual.periodoHasta ?? contexto.ahora);
   const quita =
-    a.mantieneLoPedido === true
+    a.mantieneLoPedido === true || (a.luego !== undefined && !actual.cancelaAlAcabar)
       ? null
       : actual.cancelaAlAcabar
         ? 'la_baja'
@@ -599,29 +691,26 @@ export async function loQueCostaria(
       hoy: 0,
       desglose: null,
       siguiente: {
-        importe: await laCuotaConIva(contexto, actual, a, alAcabar, llevaIva),
+        importe: await laCuotaConIva(contexto, actual, paraLuego ?? a, alAcabar, llevaIva),
         dia: acaba,
       },
-      cada: a.intervalo,
+      cada: (paraLuego ?? a).intervalo,
       quita,
       momento,
     };
   }
 
   const enPrueba = actual.estadoDeStripe === 'trialing';
-  const conSuPrecio = sigueConSuPrecio(de, a);
-  const precio = conSuPrecio ? {} : { precio: await elPrecioDe(contexto, a) };
+  const lineas = await lasLineasQueCambian(contexto, actual, a);
   const cupon = await elCuponDeHoy(contexto, actual, { ...a, momento });
-  const iva = await elIvaDeHoy(contexto, actual, conSuPrecio, codigoPostal);
+  const iva = await elIvaDeHoy(contexto, actual, sinTocarLosPrecios(lineas), codigoPostal);
   const deHoy = enPrueba
     ? { total: 0, desglose: null }
     : await conStripe(contexto, () =>
         pagos.loQueSeCobraria(id, {
           ...cupon,
           ...iva,
-          linea: actual.linea,
-          cantidad: a.locales,
-          ...precio,
+          lineas,
           momento,
         }),
       );
@@ -630,10 +719,7 @@ export async function loQueCostaria(
   const dia = empiezaHoy
     ? masMeses(hoyEnMadrid(contexto.ahora), a.intervalo === 'ano' ? 12 : 1)
     : acaba;
-  const despues =
-    a.mantieneLoPedido === true && pide !== null && de !== null
-      ? loPedidoConLosLocales(pide, de, a.locales, a.quedan ?? a.locales)
-      : { ...a, locales: a.quedan ?? a.locales };
+  const despues = loQueQuedaPedido(a, de, pide) ?? a;
   const seAcaba = actual.cancelaAlAcabar && a.mantieneLoPedido === true;
   return {
     cuando,
@@ -697,8 +783,16 @@ export async function volverDeLaPausa(
   quien: string,
   porque: string,
   momento: { readonly momento?: number } = {},
+  /** Con cada uno al suyo, si se pausaron por separado (0286). */
+  cuota: readonly UnoDeLaCuota[] | null = null,
 ): Promise<CodigoDePlan> {
   const plan = fila.vuelveAPlan ?? 'pro';
+  const cada = loQueSePagaPor(cuota?.map((u) => u.hoy) ?? [], fila.vuelveAIntervalo ?? 'mes');
+  if (cuota !== null && cada !== null) {
+    const a = { ...cada, luego: null, cuota, ...momento };
+    await cambiarLoQueSePaga(contexto, organizacionId, fila.stripeSuscripcion, a, quien, porque);
+    return cada.plan;
+  }
   await cambiarLoQueSePaga(
     contexto,
     organizacionId,

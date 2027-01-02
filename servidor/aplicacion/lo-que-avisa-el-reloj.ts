@@ -27,7 +27,7 @@ import { elInforme } from './consultas/informes.ts';
 import { lasCuentas } from './consultas/las-cuentas.ts';
 import type { Contexto } from './contrato.ts';
 import { enUnPuntoDeGuardado } from './punto-de-guardado.ts';
-import { enNombreDelSistema, laOrganizacionEsDeGestion } from './pago.ts';
+import { enNombreDelSistema, elLocalEsDeGestion } from './pago.ts';
 import { DIAS_ENTRE_LECTURAS, ponerAlDiaLaNota } from './nota-de-google.ts';
 import { comoLista } from './listas.ts';
 import { elLibroDelLocal, loDeLaCuenta } from './escandallos.ts';
@@ -594,14 +594,11 @@ export async function loQueAvisaElReloj(
   let fallos = 0;
   const hace = contexto.ahora.getTime() - DIAS_ENTRE_LECTURAS * 24 * 60 * 60 * 1000;
 
-  // El plan es de la empresa: se pregunta una vez por cada una.
-  const deGestion = new Map<string, boolean>();
-  for (const { organizacionId } of cuentas) {
-    deGestion.set(organizacionId, await laOrganizacionEsDeGestion(contexto, organizacionId));
-  }
-
   for (const fila of filas) {
-    const enGestion = deGestion.get(fila.organizacion_id) === true;
+    const enGestion = await elLocalEsDeGestion(contexto, {
+      organizacionId: fila.organizacion_id,
+      localId: fila.id,
+    });
     const local: LocalDelReloj = {
       id: fila.id,
       organizacionId: fila.organizacion_id,

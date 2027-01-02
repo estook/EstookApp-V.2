@@ -247,10 +247,8 @@ export const adminAlargarLaPrueba = comando<
         select stripe_suscripcion from estook.los_clientes() where organizacion_id = ${e.organizacion_id}
       `;
       const id = filas[0]?.stripe_suscripcion ?? '';
-      const actual = await conStripe(contexto, () => pagos.leerSuscripcion(id));
       const nueva = await conStripe(contexto, () =>
         pagos.cambiarSuscripcion(id, {
-          linea: actual.linea,
           // A mediodía de Madrid del último día: la prueba acaba ese día, no el anterior.
           pruebaHasta: new Date(`${hasta}T12:00:00+02:00`),
         }),

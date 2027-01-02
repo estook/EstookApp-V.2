@@ -47,7 +47,7 @@ import {
   suCorreccion,
   type LaHistoria,
 } from '../emitir.ts';
-import { laOrganizacionLlevaEstookTpv } from '../pago.ts';
+import { elLocalLlevaEstookTpv } from '../pago.ts';
 import {
   laFormaQueSeCambia,
   losCambiosDeLaForma,
@@ -219,7 +219,7 @@ async function loQuePuede(contexto: Contexto, localId: string): Promise<LoQuePue
   // (S1, 0147). Lo de los tickets ya cobrados sí: la factura de uno y corregirlo.
   const organizacionId = contexto.sesion?.organizacionId ?? null;
   const conPro =
-    organizacionId === null || (await laOrganizacionLlevaEstookTpv(contexto, organizacionId));
+    organizacionId === null || (await elLocalLlevaEstookTpv(contexto, { organizacionId, localId }));
   return {
     todo,
     deUnTicket: p.de_un_ticket,

@@ -7,7 +7,6 @@ import {
   hastaCuandoConfirmar,
   horaEnElLocal,
   instanteEnElLocal,
-  llevaEstookTpv,
   masDias,
   type ClaseDeIntentoDeReserva,
 } from '@estook/dominio';
@@ -20,6 +19,7 @@ import {
   correoDeSeHaLiberado,
 } from './correos-de-reservas.ts';
 import { deUnoEnUno } from './los-intentos.ts';
+import { esUnLocalDePro } from './pago.ts';
 import { losAjustesDeReservas, type AjustesDeReservas } from './reservas.ts';
 import { laDireccionDeAhora } from './tu-enlace.ts';
 
@@ -84,16 +84,10 @@ export async function elLocalDeLaWeb(
     porque: 'Este local no tiene reservas por internet. Llámales por teléfono.',
   });
   if (l === undefined) throw noReserva;
-  const [plan] = await contexto.sql<{ plan: string; de_la_casa: boolean; es_ejemplo: boolean }[]>`
-    select plan, de_la_casa, es_ejemplo from estook.el_plan_de(${l.organizacion_id}::uuid)
-  `;
-  const esDePro =
-    plan !== undefined &&
-    llevaEstookTpv({
-      plan: plan.plan as 'pro',
-      deLaCasa: plan.de_la_casa,
-      esEjemplo: plan.es_ejemplo,
-    });
+  const esDePro = await esUnLocalDePro(contexto, {
+    organizacionId: l.organizacion_id,
+    localId: l.id,
+  });
   const ajustes = await losAjustesDeReservas(contexto, l.id);
   if (!esDePro || !ajustes.encendidas) throw noReserva;
   return {

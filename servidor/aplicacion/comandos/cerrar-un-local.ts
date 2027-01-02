@@ -1,12 +1,25 @@
 import { z } from 'zod';
-import { losLocalesAlCerrarUno, type LoQuePaga } from '@estook/dominio';
+import {
+  enUnoSinEmpezar,
+  losLocalesAlCerrarUno,
+  type CodigoDePlan,
+  type LoQuePaga,
+} from '@estook/dominio';
 import {
   cerrarLosQueTocan,
   losLocalesDeLaCuenta,
   type UnLocalDeLaCuenta,
 } from '../cerrar-un-local.ts';
 import { comando, FalloDeAplicacion, type Contexto } from '../contrato.ts';
-import { cambiarLoQueSePaga } from '../lo-que-se-paga.ts';
+import {
+  cambiarLaCuota,
+  conUnoMas,
+  elPlanDeUnoNuevo,
+  laCuotaPorLocal,
+  sinEse,
+  vanEnPlanesDistintos,
+} from '../cada-local-su-plan.ts';
+import { cambiarLoQueSePaga, elMomentoQueSeVio } from '../lo-que-se-paga.ts';
 import { deUnoEnUno } from '../los-intentos.ts';
 import { losPagos, type FilaDeSuscripcion } from '../pago.ts';
 import { laCuotaSigueALosLocales, laMia, tieneStripe } from './pago.ts';
@@ -108,14 +121,17 @@ export const cerrarUnLocal = comando<
 
     let el: string | null = null;
     if (laCobraStripe(contexto, fila)) {
-      const cuando = await cambiarLoQueSePaga(
-        contexto,
-        organizacionId,
-        fila.stripeSuscripcion,
-        loQueSePagaAlCerrar(fila),
-        `persona:${contexto.personaId ?? ''}`,
-        'cierra un local',
-      );
+      const quien = `persona:${contexto.personaId ?? ''}`;
+      const cuando = vanEnPlanesDistintos(fila)
+        ? await cerrarElSuyo(contexto, organizacionId, fila, local.id, quien)
+        : await cambiarLoQueSePaga(
+            contexto,
+            organizacionId,
+            fila.stripeSuscripcion,
+            loQueSePagaAlCerrar(fila),
+            quien,
+            'cierra un local',
+          );
       if (cuando !== 'hoy') {
         const { fila: queda } = await laMia(contexto);
         el = queda.pide?.el ?? queda.periodoHasta;
@@ -128,6 +144,26 @@ export const cerrarUnLocal = comando<
     return { dia: el, cerrado: cerrados > 0 };
   },
 });
+
+/** Con cada local en su plan, el que se cierra es el suyo, y los demás siguen en el que tienen (0286). */
+async function cerrarElSuyo(
+  contexto: Contexto,
+  organizacionId: string,
+  fila: FilaDeSuscripcion & { stripeSuscripcion: string },
+  localId: string,
+  quien: string,
+): Promise<'hoy' | 'al_acabar' | 'igual'> {
+  const antes = await laCuotaPorLocal(contexto, organizacionId, fila);
+  return cambiarLaCuota(
+    contexto,
+    organizacionId,
+    fila.stripeSuscripcion,
+    antes,
+    { cuota: sinEse(antes, localId) },
+    quien,
+    'cierra un local',
+  );
+}
 
 /** **No cerrarlo**: hasta ese día se puede echar atrás, y la cuota se queda como estaba. */
 export const noCerrarUnLocal = comando<z.infer<typeof unLocal>, { readonly abierto: true }>({
@@ -146,7 +182,22 @@ export const noCerrarUnLocal = comando<z.infer<typeof unLocal>, { readonly abier
       });
     }
     const { pide } = fila;
-    if (laCobraStripe(contexto, fila) && pide !== null) {
+    if (laCobraStripe(contexto, fila) && vanEnPlanesDistintos(fila)) {
+      const antes = await laCuotaPorLocal(contexto, organizacionId, fila);
+      await cambiarLaCuota(
+        contexto,
+        organizacionId,
+        fila.stripeSuscripcion,
+        antes,
+        {
+          cuota: antes.cuota.map((uno) =>
+            uno.localId === local.id ? { ...uno, luego: uno.hoy } : uno,
+          ),
+        },
+        `persona:${contexto.personaId ?? ''}`,
+        'no cierra el local',
+      );
+    } else if (laCobraStripe(contexto, fila) && pide !== null) {
       await cambiarLoQueSePaga(
         contexto,
         organizacionId,
@@ -167,6 +218,28 @@ export const noCerrarUnLocal = comando<z.infer<typeof unLocal>, { readonly abier
 });
 
 /**
+ * La cuota al volver a abrir uno (0286): en un sitio ya pagado del plan que tenía, si lo hay; y si no, uno más, que
+ * se cobra hoy. Lo usa también lo que se enseña antes de confirmar.
+ */
+export async function laCuotaAlVolverAAbrir(
+  contexto: Contexto,
+  organizacionId: string,
+  fila: FilaDeSuscripcion,
+  localId: string,
+) {
+  const antes = await laCuotaPorLocal(contexto, organizacionId, fila);
+  const [suyo] = await contexto.sql<{ plan: CodigoDePlan | null }[]>`
+    select case when plan = 'pausa' then vuelve_a_plan else plan end as plan
+      from estook.local where id = ${localId}::uuid
+  `;
+  const plan = suyo?.plan ?? elPlanDeUnoNuevo(antes.cuota);
+  return {
+    antes,
+    cuota: enUnoSinEmpezar(antes.cuota, localId, plan) ?? conUnoMas(antes, plan, localId),
+  };
+}
+
+/**
  * **Volver a abrirlo**: un local más, que entra y se cobra hoy, con lo ya pagado descontado. Si la cuota ya
  * lo incluye, o en los días gratis, no se cobra nada.
  */
@@ -180,9 +253,28 @@ export const volverAAbrirUnLocal = comando<
   enUnLocalCerrado: true,
 
   async ejecutar(contexto, entrada) {
-    const { organizacionId, local } = await elLocalYLaCuenta(contexto, entrada.local_id);
+    const { organizacionId, local, fila } = await elLocalYLaCuenta(contexto, entrada.local_id);
     if (local.como !== 'cerrado') {
       throw new FalloDeAplicacion('ya_hecho', { porque: 'Ese restaurante ya está abierto.' });
+    }
+    if (laCobraStripe(contexto, fila) && vanEnPlanesDistintos(fila)) {
+      const { antes, cuota } = await laCuotaAlVolverAAbrir(
+        contexto,
+        organizacionId,
+        fila,
+        local.id,
+      );
+      await contexto.sql`select estook.cambiar_el_cierre(${local.id}::uuid, 'abrir')`;
+      await cambiarLaCuota(
+        contexto,
+        organizacionId,
+        fila.stripeSuscripcion,
+        antes,
+        { cuota, mantieneLoPedido: true, ...elMomentoQueSeVio(contexto, entrada.momento) },
+        `persona:${contexto.personaId ?? ''}`,
+        'vuelve a abrir un local',
+      );
+      return { abierto: true };
     }
     await contexto.sql`select estook.cambiar_el_cierre(${local.id}::uuid, 'abrir')`;
     await laCuotaSigueALosLocales(

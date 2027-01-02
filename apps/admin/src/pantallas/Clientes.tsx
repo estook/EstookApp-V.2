@@ -18,12 +18,13 @@ import {
 } from '@estook/ui';
 import { IconoBuscar, IconoDescargar, IconoFiltros } from '@estook/iconos';
 import { FalloDeLaApi, type ErrorDeLaApi } from '@estook/cliente-api';
-import { centimos, conSimbolo, planPorCodigo } from '@estook/dominio';
+import { centimos, conSimbolo } from '@estook/dominio';
 import {
   cuandoEntro,
   elContrato,
   fechaCorta,
   laActividad,
+  losPlanesDe,
   type ClienteEnLista,
   type LaLista,
   type Pestana,
@@ -297,7 +298,7 @@ export function Clientes({
         >
           <span className="truncate font-medium">{c.nombre}</span>
           <span className="truncate text-secundario text-texto-suave">
-            {c.plan === null ? '' : `${planPorCodigo(c.plan)?.nombre ?? c.plan} · `}
+            {c.plan === null ? '' : `${losPlanesDe(c)} · `}
             {c.codigo}
             {c.esEjemplo ? ' · de ejemplo' : ''}
           </span>

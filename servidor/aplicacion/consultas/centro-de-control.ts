@@ -28,7 +28,9 @@ import {
   loQueCuestanSusDias,
   losDiasQueSeComparan,
   masDias,
+  esDeGestion,
   planPorCodigo,
+  type CodigoDePlan,
   porQueNecesitaAtencion,
   porcentajeDe,
   type ComoEstaAhora,
@@ -58,7 +60,7 @@ import { elGeneroDeCadaDia, type ElGeneroDeUnDia } from '../genero-del-dia.ts';
 import { comoLista } from '../listas.ts';
 import { losTotalesQueFaltanEnVarios } from '../los-totales-que-faltan.ts';
 import { loQuePuedeEnVarios, type LoQuePuede } from '../lo-que-puede.ts';
-import { enNombreDelSistema, laOrganizacionEsDeGestion, laSuscripcionDe } from '../pago.ts';
+import { enNombreDelSistema, laSuscripcionDe, paraElDominio } from '../pago.ts';
 import {
   esUnaFalta,
   lasEntradasDelHorario,
@@ -96,8 +98,7 @@ export interface UnLocalDelCentro extends RelojYFiscoDelLocal {
   readonly hoy: FechaOperativa;
   readonly minuto: number;
   /**
-   * Su plan, y si es el de gestión (0232). Hoy la suscripción es una por empresa y sale igual en todos; va
-   * en cada restaurante para que el Centro no lo dé por supuesto.
+   * Su plan, y si es el de gestión (0232). Cada restaurante lleva el suyo (0286).
    */
   readonly plan: string | null;
   readonly enGestion: boolean;
@@ -150,9 +151,19 @@ export async function misLocalesDelCentro(
      order by l.nombre
   `;
   const suscripcion = await laSuscripcionDe(contexto, organizacionId);
-  const plan = planPorCodigo(suscripcion?.plan ?? '')?.nombre ?? null;
-  const enGestion = await laOrganizacionEsDeGestion(contexto, organizacionId);
+  // Cada local con el suyo (0286). Si van todos en el mismo, no hay nada que leer de cada uno.
+  const suyos = new Map<string, string | null>(
+    suscripcion?.porPlan == null
+      ? []
+      : (
+          await contexto.sql<{ id: string; plan: string | null }[]>`
+            select id::text as id, plan from estook.local
+             where organizacion_id = ${organizacionId}::uuid and activo
+          `
+        ).map((l) => [l.id, l.plan]),
+  );
   return filas.map((f) => {
+    const suPlan = (suyos.get(f.id) ?? suscripcion?.plan ?? null) as CodigoDePlan | null;
     const corte = horaDeCorte(f.corte);
     const tramos: unknown = f.tramos === null ? null : JSON.parse(f.tramos);
     return {
@@ -170,8 +181,9 @@ export async function misLocalesDelCentro(
       tramos: Array.isArray(tramos) ? (tramos as TramoDelHorario[]) : [],
       hoy: jornadaDe(contexto.ahora, f.zona_horaria, corte),
       minuto: elMinutoDeLaJornada(contexto.ahora, f.zona_horaria, corte),
-      plan,
-      enGestion,
+      plan: planPorCodigo(suPlan ?? '')?.nombre ?? null,
+      enGestion:
+        suscripcion !== null && esDeGestion({ ...paraElDominio(suscripcion), plan: suPlan }),
     };
   });
 }

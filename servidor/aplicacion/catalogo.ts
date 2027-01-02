@@ -676,6 +676,11 @@ import {
   reanudarLaSuscripcion,
   volverDelPago,
 } from './comandos/pago.ts';
+import {
+  anadirUnLocal,
+  cambiarElPlanDeUnLocal,
+  empezarPorEstePlan,
+} from './comandos/cada-local-su-plan.ts';
 import { miLocalEnGoogle, miNotaEnGoogle } from './consultas/local-en-google.ts';
 import { loQueSeVende } from './consultas/lo-que-se-vende.ts';
 import { elDelivery } from './consultas/el-delivery.ts';
@@ -1258,6 +1263,9 @@ export const catalogo = {
     [abrirElPortal.nombre]: abrirElPortal,
     [cambiarDePlan.nombre]: cambiarDePlan,
     [quitarElCambioPedido.nombre]: quitarElCambioPedido,
+    [cambiarElPlanDeUnLocal.nombre]: cambiarElPlanDeUnLocal,
+    [anadirUnLocal.nombre]: anadirUnLocal,
+    [empezarPorEstePlan.nombre]: empezarPorEstePlan,
     // Cerrar un local, echarse atrás y volver a abrirlo (0234).
     [cerrarUnLocal.nombre]: cerrarUnLocal,
     [noCerrarUnLocal.nombre]: noCerrarUnLocal,

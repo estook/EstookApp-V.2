@@ -1144,8 +1144,7 @@ describe('el NIF y el plan de gestión (0231)', () => {
     // Bajar es al acabar lo pagado: se programa, y ese día entra con su cobro.
     const suya = await pagos.leerSuscripcion(fila.sub);
     await pagos.programar(suya, {
-      precio: fila.precio,
-      cantidad: 1,
+      lineas: [{ precio: fila.precio, cantidad: 1 }],
       intervalo: 'month',
       iva: suya.iva ?? '',
     });

@@ -182,24 +182,77 @@ export function claveDelPrecio(plan: CodigoDePlan, intervalo: Intervalo, locales
  * con el descuento de los grupos desde tres. Nulo si ese plan no tiene ese intervalo.
  */
 export function laCuota(plan: CodigoDePlan, intervalo: Intervalo, locales: number): number | null {
-  const elPlan = planPorCodigo(plan);
-  if (elPlan === undefined) return null;
-  const porLocal = intervalo === 'mes' ? elPlan.alMesPorLocal : elPlan.alAnoPorLocal;
-  const cuantos = Math.max(1, locales);
-  return porLocal === null ? null : elPrecioPorLocal(porLocal, cuantos) * cuantos;
+  return laCuotaDe({ plan, intervalo, locales });
+}
+
+/** La misma cuenta con **cada local en su plan** (0286). El descuento de los grupos lo dan todos juntos. */
+export function laCuotaDe(p: LoQuePaga): number | null {
+  const todos = Math.max(1, p.locales);
+  let suma = 0;
+  for (const { plan, locales } of losDeCadaPlan(p)) {
+    const elPlan = planPorCodigo(plan);
+    const porLocal = p.intervalo === 'mes' ? elPlan?.alMesPorLocal : elPlan?.alAnoPorLocal;
+    if (porLocal == null) return null;
+    suma += elPrecioPorLocal(porLocal, todos) * locales;
+  }
+  return suma;
 }
 
 // ── Subir y bajar, sin saldo a favor (0227) ──────────────────────────────────
 
+/** Cuántos locales van en cada plan (0286). */
+export type PorPlan = Readonly<Partial<Record<CodigoDePlan, number>>>;
+
 /** Lo que se paga: qué plan, cada cuánto y por cuántos locales. */
 export interface LoQuePaga {
+  /** El de todos. Si cada local lleva el suyo (0286), el mayor de ellos. */
   readonly plan: CodigoDePlan;
   readonly intervalo: Intervalo;
+  /** Todos los que se pagan, vayan en el plan que vayan. */
   readonly locales: number;
+  /** Cuántos van en cada plan, **solo si no llevan todos el mismo** (0286). */
+  readonly porPlan?: PorPlan | null | undefined;
 }
 
 /** De menos a más: lo que decide si un cambio de plan es subir o bajar. La Pausa, la primera. */
 const DE_MENOS_A_MAS: readonly CodigoDePlan[] = ['pausa', 'gestion', 'esencial', 'pro', 'pay'];
+
+/** Los locales de cada plan, del mayor al menor. Con todos en el mismo, uno solo. */
+export function losDeCadaPlan(
+  p: Pick<LoQuePaga, 'plan' | 'locales' | 'porPlan'>,
+): readonly { readonly plan: CodigoDePlan; readonly locales: number }[] {
+  const { porPlan } = p;
+  if (porPlan == null) return [{ plan: p.plan, locales: Math.max(1, p.locales) }];
+  return [...DE_MENOS_A_MAS].reverse().flatMap((plan) => {
+    const locales = porPlan[plan] ?? 0;
+    return locales > 0 ? [{ plan, locales }] : [];
+  });
+}
+
+/** Lo que se paga por unos locales, cada uno con su plan. Nulo sin ninguno. */
+export function loQueSePagaPor(
+  planes: readonly CodigoDePlan[],
+  intervalo: Intervalo,
+): LoQuePaga | null {
+  const porPlan: Partial<Record<CodigoDePlan, number>> = {};
+  for (const plan of planes) porPlan[plan] = (porPlan[plan] ?? 0) + 1;
+  const plan = losDeCadaPlan({ plan: 'pausa', locales: 1, porPlan })[0]?.plan;
+  if (plan === undefined) return null;
+  const todosElMismo = porPlan[plan] === planes.length;
+  return { plan, intervalo, locales: planes.length, porPlan: todosElMismo ? null : porPlan };
+}
+
+/** El plan de cada local que se paga, del mayor al menor: lo contrario de `loQueSePagaPor`. */
+export function unoPorUno(p: Pick<LoQuePaga, 'plan' | 'locales' | 'porPlan'>): CodigoDePlan[] {
+  return losDeCadaPlan(p).flatMap(({ plan, locales }) =>
+    Array.from({ length: locales }, () => plan),
+  );
+}
+
+/** Si un plan es mayor que otro: cambiar a él entra hoy. */
+export function esMasPlan(a: CodigoDePlan, que: CodigoDePlan): boolean {
+  return DE_MENOS_A_MAS.indexOf(a) > DE_MENOS_A_MAS.indexOf(que);
+}
 
 /**
  * **Cuándo entra un cambio** (0227). Una sola regla, igual al mes que al año:
@@ -211,18 +264,40 @@ const DE_MENOS_A_MAS: readonly CodigoDePlan[] = ['pausa', 'gestion', 'esencial',
  *   · **Lo que sube por un lado y baja por otro, espera**: de Gestión al año a Pro al mes dejaría un año
  *     a medias. Quien no quiera esperar sube dentro de su año.
  *   · **En los días gratis, todo entra hoy**: no se ha pagado nada.
+ *
+ * Con cada local en su plan (0286) es la misma regla: **sube** si en algún plan, o por encima de él, hay más
+ * locales que antes, y **baja** si hay menos. Uno que sube y otro que baja, espera.
  */
 export function cuandoEntraElCambio(
   de: LoQuePaga,
   a: LoQuePaga,
   enPrueba = false,
 ): 'hoy' | 'al_acabar' | 'igual' {
-  const plan = DE_MENOS_A_MAS.indexOf(a.plan) - DE_MENOS_A_MAS.indexOf(de.plan);
-  if (plan === 0 && a.intervalo === de.intervalo && a.locales === de.locales) return 'igual';
-  if (enPrueba || (de.plan === 'pausa' && plan > 0)) return 'hoy';
-  const baja =
-    plan < 0 || (de.intervalo === 'ano' && a.intervalo === 'mes') || a.locales < de.locales;
+  const diferencias = DE_MENOS_A_MAS.map(
+    (_, desde) => desdeEsePlan(a, desde) - desdeEsePlan(de, desde),
+  );
+  if (a.intervalo === de.intervalo && diferencias.every((d) => d === 0)) return 'igual';
+  // Con todo en Pausa (`de.plan` es el mayor), volver entra hoy aunque vuelva con menos locales.
+  if (enPrueba || (de.plan === 'pausa' && a.plan !== 'pausa')) return 'hoy';
+  const baja = diferencias.some((d) => d < 0) || (de.intervalo === 'ano' && a.intervalo === 'mes');
   return baja ? 'al_acabar' : 'hoy';
+}
+
+/** Cuántos locales hay en ese plan o en uno mayor. */
+function desdeEsePlan(p: LoQuePaga, desde: number): number {
+  return losDeCadaPlan(p)
+    .filter(({ plan }) => DE_MENOS_A_MAS.indexOf(plan) >= desde)
+    .reduce((suma, { locales }) => suma + locales, 0);
+}
+
+/** «1 local en Pro y 1 en Gestión». Con todos en el mismo, «2 locales en Pro». */
+export function cuantosDeCada(p: Pick<LoQuePaga, 'plan' | 'locales' | 'porPlan'>): string {
+  const partes = losDeCadaPlan(p).map(({ plan, locales }, i) => {
+    const nombre = planPorCodigo(plan)?.nombre ?? plan;
+    return `${i === 0 ? plural(locales, 'local', 'locales') : String(locales)} en ${nombre}`;
+  });
+  const ultima = partes.pop() ?? '';
+  return partes.length === 0 ? ultima : `${partes.join(', ')} y ${ultima}`;
 }
 
 /**
@@ -231,6 +306,12 @@ export function cuandoEntraElCambio(
  */
 export function aQuePasa(de: LoQuePaga, a: LoQuePaga): string {
   if (a.plan === 'pausa') return 'la Pausa';
+  // Con cada local en su plan (0286), los que quedan en cada uno.
+  if (de.porPlan != null || a.porPlan != null) {
+    const cada =
+      a.intervalo === de.intervalo ? '' : a.intervalo === 'ano' ? ', al año' : ', al mes';
+    return `${cuantosDeCada(a)}${cada}`;
+  }
   const cambian = [
     ...(a.intervalo === de.intervalo ? [] : [a.intervalo === 'ano' ? 'al año' : 'al mes']),
     ...(a.locales === de.locales ? [] : [`por ${plural(a.locales, 'local', 'locales')}`]),
@@ -263,7 +344,7 @@ export function elEstadoDeStripe(status: string): EstadoDeSuscripcion {
 
 export interface CorreoDeLaCuenta {
   /** Qué correo es, para no mandarlo dos veces el mismo día. */
-  readonly tipo: 'impago' | 'solo_lectura' | 'fin_de_prueba' | 'fin_de_pausa';
+  readonly tipo: 'impago' | 'solo_lectura' | 'fin_de_prueba' | 'fin_de_pausa' | 'sin_empezar';
   readonly clave: string;
   readonly asunto: string;
   /** Párrafos. El que manda el correo los pinta. */
@@ -356,25 +437,85 @@ export function elCorreoDeHoy(
   }
 
   const pausa = cuenta.pausa ?? null;
-  if (s.plan === 'pausa' && pausa !== null) {
-    const acaba = cuandoAcabaLaPausa(pausa.empezo);
-    const faltan = diasEntre(hoy, acaba);
-    if (faltan >= 1 && faltan <= DIAS_DE_AVISO_ANTES_DE_VOLVER) {
-      const vuelveA = planPorCodigo(pausa.vuelveA)?.nombre ?? 'tu plan';
-      return {
-        tipo: 'fin_de_pausa',
-        clave: acaba,
-        asunto: `${nombre}: tu Pausa acaba el ${fechaEnLetra(acaba)}`,
-        parrafos: [
-          `Tu Pausa llega a los seis meses el ${fechaEnLetra(acaba)}. Ese día vuelves solo a ${vuelveA}, como tenías antes, y todo se abre otra vez para apuntar.`,
-          'Si reabres antes, vuelve cuando quieras desde Ajustes › Plan y locales: se cobra solo la diferencia de lo que quede del mes.',
-          'Si no vas a seguir, cancela antes de esa fecha y no se te cobrará nada más.',
-        ],
-      };
-    }
-  }
+  return s.plan === 'pausa' && pausa !== null ? elCorreoDeFinDePausa(nombre, pausa, hoy) : null;
+}
 
-  return null;
+/** Siete días antes de que una Pausa llegue a sus seis meses. De toda la cuenta, o de un solo local (0286). */
+export function elCorreoDeFinDePausa(
+  nombre: string,
+  pausa: LaPausa,
+  hoy: FechaOperativa,
+  deUnLocal = false,
+): CorreoDeLaCuenta | null {
+  const acaba = cuandoAcabaLaPausa(pausa.empezo);
+  const faltan = diasEntre(hoy, acaba);
+  if (faltan < 1 || faltan > DIAS_DE_AVISO_ANTES_DE_VOLVER) return null;
+  const vuelveA = planPorCodigo(pausa.vuelveA)?.nombre ?? 'tu plan';
+  const dia = fechaEnLetra(acaba);
+  if (deUnLocal) {
+    return {
+      tipo: 'fin_de_pausa',
+      clave: `${acaba} ${nombre}`,
+      asunto: `${nombre}: su Pausa acaba el ${dia}`,
+      parrafos: [
+        `La Pausa de ${nombre} llega a los seis meses el ${dia}. Ese día vuelve solo a ${vuelveA}, como tenía antes, y se abre otra vez para apuntar. Tus otros restaurantes siguen igual.`,
+        'Si lo reabres antes, vuelve cuando quieras desde Ajustes › Plan y locales: se cobra solo la diferencia de lo que quede del mes.',
+        'Si no vas a seguir con él, ciérralo antes de esa fecha y no se te cobrará más.',
+      ],
+    };
+  }
+  return {
+    tipo: 'fin_de_pausa',
+    clave: acaba,
+    asunto: `${nombre}: tu Pausa acaba el ${dia}`,
+    parrafos: [
+      `Tu Pausa llega a los seis meses el ${dia}. Ese día vuelves solo a ${vuelveA}, como tenías antes, y todo se abre otra vez para apuntar.`,
+      'Si reabres antes, vuelve cuando quieras desde Ajustes › Plan y locales: se cobra solo la diferencia de lo que quede del mes.',
+      'Si no vas a seguir, cancela antes de esa fecha y no se te cobrará nada más.',
+    ],
+  };
+}
+
+/** Lo que se paga y no ha empezado, en quien paga dos locales o más (0286). */
+export interface LoPagadoSinEmpezar {
+  readonly nombre: string;
+  /** El día del siguiente cobro. */
+  readonly cobroEl: FechaOperativa;
+  /** Los pagados que no tienen ni nombre todavía. */
+  readonly sinCrear: number;
+  /** Los que tienen el alta a medias, por su nombre. */
+  readonly aMedias: readonly string[];
+}
+
+/**
+ * **Una semana antes de volver a cobrar**, si paga un local que no ha empezado (Richi, 2-ene): para que lo prepare,
+ * o para que deje de pagarlo. Uno por cobro.
+ */
+export function elCorreoDeLosSinEmpezar(
+  { nombre, cobroEl, sinCrear, aMedias }: LoPagadoSinEmpezar,
+  hoy: FechaOperativa,
+): CorreoDeLaCuenta | null {
+  const faltan = diasEntre(hoy, cobroEl);
+  const cuantos = sinCrear + aMedias.length;
+  if (cuantos === 0 || faltan < 1 || faltan > DIAS_DE_AVISO_ANTES_DE_COBRAR) return null;
+  const [primero] = aMedias;
+  const uno = cuantos === 1;
+  const que =
+    uno && primero !== undefined
+      ? `${primero} sigue a medias`
+      : uno
+        ? 'Tienes un restaurante pagado y sin empezar'
+        : `Tienes ${String(cuantos)} restaurantes pagados y sin empezar`;
+  return {
+    tipo: 'sin_empezar',
+    clave: cobroEl,
+    asunto: `${nombre}: ${que.charAt(0).toLowerCase() === 't' ? que.replace('Tienes', 'tienes') : que}`,
+    parrafos: [
+      `${que}, y el ${fechaEnLetra(cobroEl)} se renueva tu suscripción con ${uno ? 'él' : 'ellos'}.`,
+      `Prepararlo son unos minutos: lo buscas en Google y **puedes copiar la carta y los productos** del que ya tienes. Entra en el Centro de control y pulsa «${primero === undefined ? 'Empezar' : 'Seguir'}».`,
+      `Si al final no lo vas a abrir, díselo a Estook antes de ese día en Ajustes › Plan y locales y **no se te cobrará más**.`,
+    ],
+  };
 }
 
 // ── La Pausa (0135) ──────────────────────────────────────────────────────────
@@ -426,7 +567,7 @@ export function tocaVolverDeLaPausa(empezo: FechaOperativa, hoy: FechaOperativa)
 }
 
 export type PorQueNoSePausa =
-  'gestion_no_la_lleva' | 'ya_en_pausa' | 'en_prueba' | 'sin_pagar' | 'una_al_ano';
+  'gestion_no_la_lleva' | 'ya_en_pausa' | 'en_prueba' | 'sin_pagar' | 'una_al_ano' | 'paga_al_ano';
 
 /**
  * Si se puede pausar, o por qué no. `hoy` es **el día que empezaría**: al acabar lo pagado (0227). La
@@ -436,9 +577,15 @@ export type PorQueNoSePausa =
  *   · **En la prueba no hace falta**: no se paga nada, y quien cierra cancela.
  *   · **Con un cobro pendiente o en solo lectura, no**: primero se paga lo que se debe.
  *   · **Una al año**: doce meses desde que empezó la anterior.
+ *   · **Un local suelto, pagando al año, no** (0286): la Pausa se paga al mes, y todo va en una factura.
  */
 export function porQueNoSePuedePausar(
-  s: { readonly estado: EstadoDeSuscripcion; readonly plan: CodigoDePlan | null },
+  s: {
+    readonly estado: EstadoDeSuscripcion;
+    readonly plan: CodigoDePlan | null;
+    /** Se pausa uno y los demás siguen, pagando al año (0286). */
+    readonly alAnoConOtros?: boolean;
+  },
   ultimaPausa: FechaOperativa | null,
   hoy: FechaOperativa,
 ): { readonly porque: PorQueNoSePausa; readonly desde: FechaOperativa | null } | null {
@@ -446,6 +593,7 @@ export function porQueNoSePuedePausar(
   if (s.plan === 'gestion') return { porque: 'gestion_no_la_lleva', desde: null };
   if (s.estado === 'prueba') return { porque: 'en_prueba', desde: null };
   if (s.estado !== 'activa' || s.plan === null) return { porque: 'sin_pagar', desde: null };
+  if (s.alAnoConOtros === true) return { porque: 'paga_al_ano', desde: null };
   if (ultimaPausa !== null) {
     const desde = cuandoSePuedeOtraPausa(ultimaPausa);
     if (hoy < desde) return { porque: 'una_al_ano', desde };
@@ -467,6 +615,8 @@ export function porQueNoSePausaEnLetra(no: {
       return 'En la prueba no se paga nada: si cierras, cancela y no se te cobrará.';
     case 'sin_pagar':
       return 'Para pausar, la suscripción tiene que estar al día.';
+    case 'paga_al_ano':
+      return 'Pagas al año, y la Pausa va al mes: para pausar solo un restaurante, pasa antes a pagar al mes.';
     case 'una_al_ano':
       return `La Pausa se puede una vez al año: la siguiente, desde el ${fechaEnLetra(no.desde ?? ('' as FechaOperativa))}.`;
   }

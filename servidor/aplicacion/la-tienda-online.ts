@@ -10,7 +10,6 @@ import {
   esUnaLenguaDeLaCarta,
   faltanSusAlergenos,
   fechaEnElLocal,
-  llevaEstookTpv,
   precioEnLaPlataforma,
   soloEnLasLenguas,
   yaTraeSuEnvase,
@@ -42,7 +41,7 @@ import { comoLista } from './listas.ts';
 import { losGruposDeLosPlatos, type OpcionLeida } from './opciones.ts';
 import { hayPagoOnlineEnLaBase } from './hay-pago-online.ts';
 import { hayPuertasEnLaBase, loQueFaltaParaVenderOnline } from './las-puertas.ts';
-import { enNombreDelSistema } from './pago.ts';
+import { enNombreDelSistema, esUnLocalDePro } from './pago.ts';
 import { quienVendeEnElLocal } from './quien-vende.ts';
 import { loQueSonLosPlatos } from './que-es-cada-plato.ts';
 
@@ -297,24 +296,6 @@ export interface ElLocalDeLaTienda {
   readonly zona: string;
 }
 
-/** Si esa cuenta lleva Estook TPV (Pro): la tienda necesita una caja que reciba los pedidos. */
-export async function laCuentaEsDePro(
-  contexto: Contexto,
-  organizacionId: string,
-): Promise<boolean> {
-  const [plan] = await contexto.sql<{ plan: string; de_la_casa: boolean; es_ejemplo: boolean }[]>`
-    select plan, de_la_casa, es_ejemplo from estook.el_plan_de(${organizacionId}::uuid)
-  `;
-  return (
-    plan !== undefined &&
-    llevaEstookTpv({
-      plan: plan.plan as 'pro',
-      deLaCasa: plan.de_la_casa,
-      esEjemplo: plan.es_ejemplo,
-    })
-  );
-}
-
 /**
  * **El local de `estook.com/pedir/<dirección>`**: activo, de Pro y con la tienda empezada. Si no, nulo, y la
  * página dice que ahí no se pide, sin contar por qué. `direccion` ya es la de ahora (`laDireccionDeAhora`).
@@ -339,7 +320,10 @@ export async function elLocalDeLaTienda(
     `;
     if (l === undefined) return null;
     const tienda = await laTiendaGuardada(contexto, l.id);
-    if (tienda.empezadaEn === null || !(await laCuentaEsDePro(contexto, l.organizacion_id))) {
+    if (
+      tienda.empezadaEn === null ||
+      !(await esUnLocalDePro(contexto, { organizacionId: l.organizacion_id, localId: l.id }))
+    ) {
       return null;
     }
     return {

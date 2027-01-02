@@ -35,13 +35,13 @@ Lo que protege a Estook y todavía no decían. De dónde sale cada cosa, en [lo 
 
 ## 4 · Lo que decidió la IA por su cuenta
 
-- **Avisa y no bloquea el pago.** La dirección se escribe de corrido y se busca en ella el código postal: puede fallar. Y quien lleva el SII sí puede facturar con Estook, esté donde esté. Cuando la dirección tenga sus casillas (fila 2 del camino), se decide si se para.
+- **Avisa y no bloquea el pago.** La dirección se escribe de corrido y se busca en ella el código postal: puede fallar. Cuando la dirección tenga sus casillas (fila 2 del camino), se decide si se para. (Aquí decía que con el SII se puede facturar en cualquier sitio: no es así, y lo corrige la [0277](0277-sin-modo-sin-declarar-el-sii-y-el-logo-del-ticket.md).)
 - **En Gestión no se dice nada**: no lleva caja ni tickets.
 - **No se pone un plazo corto para reclamar.** La ley fija los suyos, y en un contrato que se acepta con una casilla es de lo primero que un juez quitaría.
 
 ## 5 · Lo que queda escrito para más adelante
 
-- **Fila 1, parte 3**: el enlace «Avisar de algo ilegal» al pie de las cartas, las tiendas y las reservas.
+- **Fila 1, parte 3**: el enlace para avisar de algo ilegal al pie de las cartas, las tiendas y las reservas. Cómo se escribe, en la [0277](0277-sin-modo-sin-declarar-el-sii-y-el-logo-del-ticket.md), 4.
 - **Fila 2**: la dirección fiscal con sus casillas, y el código postal aparte.
 - **Fila 5**: lo de la tarjeta se dice ya al elegir Pay, y otra vez en «Cómo cobras» ([la línea del cliente](../la-linea-del-cliente.md)).
 - **Fila 10, Android**: sin el alta aprobada no se cobra con tarjeta desde Estook. **Lo niega el servidor**, y la caja dice qué falta y lleva a ponerlo. El datáfono del banco no se quita nunca.
@@ -66,7 +66,7 @@ Lo que protege a Estook y todavía no decían. De dónde sale cada cosa, en [lo 
 | ------------------- | ------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **País Vasco**      | Sí      | Todavía no             | Allí rige TicketBAI. Verifacti ya lo hace en los tres territorios: falta construirlo en Estook                                                                                         |
 | **Navarra**         | Sí      | Todavía no             | Está fuera de VERI\*FACTU, y su sistema, NaTicket, no tiene norma ni fecha. **Puede que baste con facturar como quien lleva el SII**, sin enviar nada: hay que confirmarlo antes (A13) |
-| **Ceuta y Melilla** | Sí      | Todavía no             | Entran en VERI\*FACTU, con el IPSI en vez del IVA. Verifacti lo admite: faltan sus tipos en Estook                                                                                     |
+| **Ceuta y Melilla** | Sí      | Todavía no             | Entran en VERI\*FACTU, con el IPSI en vez del IVA. Verifacti lo admite: faltan en Estook los tipos de lo que se lleva el cliente, y probarlo                                           |
 | **Canarias** (IGIC) | Sí      | Sí                     | —                                                                                                                                                                                      |
 
 **Se recomienda no adelantarlo**: primero el piloto en Madrid, y abrir cada sitio cuando haya un restaurante que lo pida.

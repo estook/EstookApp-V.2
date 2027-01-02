@@ -393,11 +393,13 @@ describe('un día cerrado a mano', () => {
   it('está en los cobros, y se dice que no está en el IVA, aunque se sepa su tarjeta y su efectivo', async () => {
     const { trimestre } = await laGestoria();
     const { desde } = elTrimestreDe(hoy());
-    // Uno en el trimestre de antes, que no tiene ni un ticket, y otro en este, que sí.
+    // Uno en el trimestre de antes, que no tiene ni un ticket, y otro en este, que sí. **Nunca hoy**, que es
+    // cuando se hacen los tickets de esta prueba: el día 2 de cada trimestre, el de este es el 1.
+    const esHoy = Date.parse(hoy()) - Date.parse(desde) === 24 * 60 * 60_000;
     await bar.comoDuena(
       `insert into estook.cierre_de_caja (local_id, fecha_operativa, total_centimos, tarjeta_centimos, efectivo_centimos)
-       values ($1, $2::date - 1, 50000, 30000, 20000), ($1, $2::date + 1, 50000, 30000, 20000)`,
-      [bar.local, desde],
+       values ($1, $2::date - 1, 50000, 30000, 20000), ($1, $2::date + $3::int, 50000, 30000, 20000)`,
+      [bar.local, desde, esHoy ? 0 : 1],
     );
     expect((await laGestoria(trimestre.anterior)).avisos.iva.join(' ')).toContain(
       'No hay tickets de Estook TPV',

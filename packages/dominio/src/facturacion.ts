@@ -228,7 +228,7 @@ export const PARADAS: Readonly<Record<MotivoDeParada, Parada>> = {
     motivo: 'pais_vasco',
     titulo: 'Todavía no, en el País Vasco',
     porque:
-      'Con el domicilio fiscal en el País Vasco no se usa VERI*FACTU: allí rige TicketBAI, otro sistema de Hacienda. No es un fallo tuyo. Estook lo puede abrir más adelante con el mismo proveedor.',
+      'Con el domicilio fiscal en el País Vasco no se usa VERI*FACTU: allí rige TicketBAI, otro sistema de Hacienda, también para quien lleva el SII. No es un fallo tuyo. Estook lo puede abrir más adelante con el mismo proveedor.',
     todaviaNo: true,
   },
   navarra: {
@@ -250,26 +250,27 @@ export const PARADAS: Readonly<Record<MotivoDeParada, Parada>> = {
 export type TerritorioDelLocal = 'peninsula_y_baleares' | 'canarias' | 'ceuta' | 'melilla';
 
 /**
- * La parada que toca, o nula si el alta sigue. **El SII ya no para** (0127): quien lo lleva queda
- * fuera de VERI*FACTU por ley, y factura con Estook sin enviar nada (`fuera_sii`).
+ * La parada que toca, o nula si el alta sigue. **El SII no para** (0127): quien lo lleva queda fuera de
+ * VERI*FACTU por ley, y factura con Estook sin enviar nada (`fuera_sii`). **Pero solo libra de VERI*FACTU**
+ * (0277): en el País Vasco, TicketBAI obliga también a quien lleva el SII, y en Ceuta y Melilla lo que falta
+ * es el IPSI. Por eso esas dos se miran antes.
  */
 export function laParada(datos: {
   readonly territorio: TerritorioDelLocal;
   readonly enSii: boolean | null;
   readonly foral: HaciendaForal | null;
 }): Parada | null {
-  if (datos.enSii === true) return null;
-  if (datos.foral === 'navarra') return PARADAS.navarra;
-  if (datos.foral !== null) return PARADAS.pais_vasco;
+  if (datos.foral !== null && datos.foral !== 'navarra') return PARADAS.pais_vasco;
   if (datos.territorio === 'ceuta' || datos.territorio === 'melilla')
     return PARADAS.ceuta_o_melilla;
-  return null;
+  if (datos.enSii === true) return null;
+  return datos.foral === 'navarra' ? PARADAS.navarra : null;
 }
 
 /**
  * **La parada que se ve venir al pagar** (0276): en la dirección fiscal, escrita de corrido, se busca su
- * código postal. Solo avisa, antes de cobrar un plan con Estook TPV: quien lleva el SII puede seguir, y quien
- * decide de verdad es `laParada`, con los datos del alta.
+ * código postal. Solo avisa, antes de cobrar un plan con Estook TPV: la dirección se escribe de corrido y puede
+ * fallar. Quien decide de verdad es `laParada`, con los datos del alta.
  */
 export function laParadaDeUnaDireccion(direccion: string): Parada | null {
   const codigo = direccion.match(/(?<!\d)(?:0[1-9]|[1-4]\d|5[0-2])\d{3}(?!\d)/g)?.at(-1);

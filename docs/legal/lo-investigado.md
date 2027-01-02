@@ -587,6 +587,11 @@ Leído el 2-ene-2027 en el [Reglamento (UE) 2019/1150](https://www.boe.es/doue/2
 - **CITADO.** Le pide condiciones claras, avisar de los cambios con tiempo, decir por qué se suspende a alguien y, para echarlo del todo, 30 días (arts. 3 y 4).
 - **PENDIENTE.** Estook no tiene un buscador de restaurantes ni los compara, pero la definición es ancha: pregunta E7. **Lo que pide ya se cumple**: 30 días para los cambios (punto 19) y para cerrar una cuenta (punto 15), con su porqué.
 
+### L7 · El SII y TicketBAI
+
+- **CITADO.** TicketBAI obliga también a quien lleva el SII, en Álava ([preguntas de su Hacienda](https://web.araba.eus/documents/1247685/1249204/FAQs+2024.pdf/c20fd473-a8f4-0c9d-ec82-8c7485bfb000), 2.2 y 2.4) y en Gipuzkoa ([las suyas](https://www.gipuzkoa.eus/es/web/ogasuna/ticketbai/faq)). Mirado el 2-ene-2027.
+- **PENDIENTE.** Bizkaia: lo dice Verifacti, y su página oficial no se ha podido abrir.
+
 ## Lo que sí o sí necesita a un profesional, y cuándo
 
 | Qué                                                                             | Cuándo                                      |

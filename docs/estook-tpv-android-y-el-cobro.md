@@ -678,7 +678,7 @@ Los ejemplos con importes, y la comparación con otros, en la 0261, apartado 6.
 
 ### 12.7 Lo que hace falta para encenderlo de verdad
 
-Por este orden. **Nada de esto se hace hasta que Richi cierre la tarifa**, y hasta entonces no se ofrece a nadie.
+Por este orden. **Menos la prueba, nada de esto se hace hasta que Richi cierre la tarifa**, y hasta entonces no se ofrece a nadie.
 
 | N.º | Qué                                                                                                                                                                                                              | Quién                              |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |

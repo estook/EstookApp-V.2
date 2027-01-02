@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { abrirSinQueSeCaiga } from './abrir.ts';
 import { unico } from './cuenta-nueva.ts';
 import {
@@ -59,13 +59,42 @@ test('quien trabaja en dos no abre lo de quien los lleva, tampoco por su direcci
   expect(noes).toEqual([]);
 });
 
+/** Alguien nuevo en un restaurante, con su sesión puesta. Lo de otra prueba no le cambia sus locales. */
+async function entraAlguienNuevo(
+  page: Page,
+  request: APIRequestContext,
+  quien: { readonly correo: string; readonly nombre: string; readonly rol: string },
+): Promise<void> {
+  const direccion = await tokenDe(request, 'elena@ejemplo.estook.com');
+  const ella = await consultarEnLaApi<{
+    organizacion: { id: string };
+    locales: { id: string; nombre: string }[];
+  }>(request, direccion, 'quien_soy');
+  await ejecutarEnLaApi(request, direccion, 'invitar_persona', {
+    ...quien,
+    organizacion_id: ella.organizacion.id,
+    local_id: ella.locales.find((l) => l.nombre === 'Bar Faro')?.id,
+  });
+  const token = await tokenDeAlguienNuevo(request, quien.correo);
+  await yaHaAceptado(request, token);
+  await abrirSinQueSeCaiga(page, APP);
+  await page.evaluate((suyo) => {
+    window.localStorage.setItem('estook.sesion', suyo);
+  }, token);
+  await abrirSinQueSeCaiga(page, APP);
+}
+
 test('las nóminas del equipo, a quien no las lleva: se dice, y dónde están las suyas', async ({
   page,
   request,
-}) => {
-  await yaHaAceptado(request, await tokenDe(request, 'luis@ejemplo.estook.com'));
+}, info) => {
   const noes = losNoDeLaApi(page);
-  await entrarEnLaApp(page, 'luis@ejemplo.estook.com');
+  await entraAlguienNuevo(page, request, {
+    correo: `cocina-${unico(info)}@correo-de-prueba.com`,
+    nombre: 'Leo',
+    rol: 'jefe_de_cocina',
+  });
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Bar Faro');
   await irA(page, 'equipo/nominas');
   await expect(page.getByText('Tu acceso no incluye esta pantalla')).toBeVisible();
   await expect(page.getByText(/Las tuyas están en Mi ficha/)).toBeVisible();
@@ -105,26 +134,11 @@ test('tu primer día: el recorrido de la sala y sus tres pasos, y se va al hacer
   page,
   request,
 }, info) => {
-  const direccion = await tokenDe(request, 'elena@ejemplo.estook.com');
-  const ella = await consultarEnLaApi<{
-    organizacion: { id: string };
-    locales: { id: string; nombre: string }[];
-  }>(request, direccion, 'quien_soy');
-  const correo = `sala-${unico(info)}@correo-de-prueba.com`;
-  await ejecutarEnLaApi(request, direccion, 'invitar_persona', {
-    correo,
+  await entraAlguienNuevo(page, request, {
+    correo: `sala-${unico(info)}@correo-de-prueba.com`,
     nombre: 'Noa',
     rol: 'camarero',
-    organizacion_id: ella.organizacion.id,
-    local_id: ella.locales.find((l) => l.nombre === 'Bar Faro')?.id,
   });
-  const token = await tokenDeAlguienNuevo(request, correo);
-  await yaHaAceptado(request, token);
-  await abrirSinQueSeCaiga(page, APP);
-  await page.evaluate((suyo) => {
-    window.localStorage.setItem('estook.sesion', suyo);
-  }, token);
-  await abrirSinQueSeCaiga(page, APP);
 
   // Primero el recorrido, que habla de lo suyo: sin Almacén y sin «Editar».
   const primerDia = page.getByRole('region', { name: 'Tu primer día' });
